@@ -167,6 +167,10 @@ HMO = ADM.groupby("hmo").bill_amount_ngn.sum().sort_values(ascending=False) / BI
 CTL = C3.ctl
 QROWS = {k: len(v) for k, v in C3.R.items()}
 QNAMES = list(C3.Q)
+# Frequent attenders (privacy example in P.5 / P.8): counted from the database, never named. Not a student query.
+with sqlite3.connect(C3.DB) as _con:
+    _pn = pd.read_sql(f"SELECT patient_no FROM admissions WHERE admit_date LIKE '{C3.YEAR}%'", _con).patient_no.value_counts()
+FREQ = (_pn[_pn >= 3].value_counts().sort_index().rename_axis("admissions_2023").reset_index(name="patients"))
 NWARDS = len(C3.WARDS)
 WARDS_CSV = pd.read_csv(CORE / "Mercyland_Wards.csv")
 NCONS = len(pd.read_csv(CORE / "Mercyland_Consultants.csv"))

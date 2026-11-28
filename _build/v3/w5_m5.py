@@ -2,18 +2,17 @@
 the reference analysis behind Capstone3_Mercyland_SOLUTION.xlsx (SQL extraction from mercyland_hospital.db)."""
 from slidekit import GREEN, NAVY, ORANGE, RED
 from v3kit import T
-from w5_fx import (ABOVE, ADM, ALOS, BEDS, BEDS_NEED, BELOW, BILL, BD_LONG, C3, CEN_DAYS, CTL, D95, D100, DEPT_CI, EP_ALL, ESC, ESC_LOS,
+from w5_fx import (ABOVE, ADM, ALOS, BEDS, BEDS_NEED, BELOW, BILL, BD_LONG, C3, CEN_DAYS, CTL, D95, D100, DEPT_CI, EP_ALL, ESC, ESC_LOS, FREQ,
                    HMO, LONG, LOSB, LOSMAX, MEDLOS, MH_TABLES, MOCC, N_LONG, N_MOVER, NCONS, NQ4, NWARDS, OCC, PK_MON, RR,
                    SH_LONG, TYPE_LOS, WARD_LOS, WARD_P90, WARDS_CSV, YEAR, Nb, I, P)
 
 MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-_mk = sorted(MOCC)
+_mk = list(MOCC)          # calendar order (January ... December)
 _mv = [float(MOCC[k]) for k in _mk]
 _dept = sorted(DEPT_CI, key=lambda d: -DEPT_CI[d][0])
 _dcol = [RED if DEPT_CI[d][3].startswith("Above") else (GREEN if DEPT_CI[d][3].startswith("Below") else NAVY) for d in _dept]
 _short = {"Obstetrics & Gynaecology": "Obs & Gynae", "Internal Medicine": "Int. Medicine"}
 _ctl = CTL.loc[str(YEAR)]
-FREQ = C3.R["Q5_frequent_attenders"]
 CH_OCC = dict(kind="line", cats=MON, series=[("Occupancy", _mv), ("Target 85%", [0.85] * 12)], fmt="0%", colors=[NAVY, ORANGE],
               labels=[_mk.index(PK_MON)], label_fmt="0.0%", y_min=0.6, y_max=1.05, title=f"Monthly occupancy {YEAR}")
 CH_LOS = dict(kind="histogram", cats=[b for b, _ in LOSB], series=[("Admissions", [n for _, n in LOSB])], fmt="#,##0", labels=True,
@@ -56,13 +55,13 @@ M_P5 = dict(
         T("P.5.3", "Extracting and Reconciling Clinical Data",
           defn="Extract with five SQL queries, then reconcile the Excel extract to the database control totals before any "
                "analysis.",
-          code=["SELECT substr(admit_date, 1, 4) AS year,", "       COUNT(*) AS admissions,",
-                "       ROUND(SUM(bill_amount_ngn), 2) AS billing_ngn,",
-                "       SUM(CASE WHEN readmitted_30d = 'Yes'", "                THEN 1 ELSE 0 END) AS readmissions",
-                "FROM admissions", "GROUP BY year;"],
-          code_label="Q1  CONTROL TOTALS BY YEAR (Capstone3_Extraction_Queries.sql)", code_size=11.5,
+          code=["SELECT COUNT(*)             AS admissions,", "       SUM(bill_amount_ngn) AS billing_ngn,",
+                "       AVG(los_days)        AS alos", "FROM admissions", "WHERE admit_date LIKE '2023%';", "",
+                "SELECT readmitted_30d, COUNT(*) AS admissions", "FROM admissions", "WHERE admit_date LIKE '2023%'",
+                "GROUP BY readmitted_30d;"],
+          code_label="Q1 AND Q2  FY2023 CONTROL TOTALS (Capstone3_Extraction_Queries.sql)", code_size=11,
           grid=dict(label=f"FY{YEAR} reconciliation", widths=[1.5, 1.5, 0.8], size=12, rows=[
-              ["Control", "Database (Q1)", "Excel"], ["Admissions", I(_ctl.admissions), I(len(ADM))],
+              ["Control", "Database (Q1, Q2)", "Excel"], ["Admissions", I(_ctl.admissions), I(len(ADM))],
               ["Billing", Nb(_ctl.billing_ngn), Nb(BILL)], ["Readmissions", I(_ctl.readmissions), I((ADM.readmitted_30d == "Yes").sum())],
               ["Census days", "365", I(len(C3.c23))]]),
           order=["code", "grid"], split=0.58),
@@ -134,7 +133,7 @@ M_P5 = dict(
           grid=dict(label="Verification checks", widths=[2.6, 2.2, 0.8], size=12.5, rows=[
               ["Check", "Evidence", "Status"], ["Admissions = database", f"{I(len(ADM))} = {I(_ctl.admissions)}", "Pass"],
               ["Billing = database", Nb(BILL), "Pass"], ["LOS bands add up", f"{I(sum(n for _, n in LOSB))} = {I(len(ADM))}", "Pass"],
-              ["Identifiers in outputs", "None (Q2 selects none)", "Pass"], ["Clinical sign-off", "Readmission flags reviewed", "Pass"]])),
+              ["Identifiers in outputs", "None (Q3 selects none)", "Pass"], ["Clinical sign-off", "Readmission flags reviewed", "Pass"]])),
     ],
     takeaways=["Fix the data-protection rules in the brief.", "Reconcile the SQL extract to control totals first.",
                "Occupancy is bed-days ÷ bed-days.", "LOS is right-skewed: report median and P90; long stays fill beds.",

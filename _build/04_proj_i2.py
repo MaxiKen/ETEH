@@ -62,10 +62,10 @@ risk = (cv.Final_Score < ST) | (cv.Lecture_Attendance_Pct < AT)
 trig = np.where((cv.Final_Score < ST) & (cv.Lecture_Attendance_Pct < AT), "Score and attendance", np.where(cv.Final_Score < ST, "Low score", np.where(risk, "Low attendance", "")))
 NUM = ["Study_Hours_Wk", "Lecture_Attendance_Pct", "Last_Sem_Score", "Sleep_Hrs_Night", "Tutorials_Attended", "Exercise_Hrs_Wk"]
 corr = {k: float(np.corrcoef(cv[k], y)[0, 1]) for k in NUM}
-XP = ["Lecture_Attendance_Pct", "Study_Hours_Wk", "Last_Sem_Score", "Tutorials_Attended"]
-X = np.column_stack([cv[k] for k in XP] + [np.ones(len(cv))])
-beta, *_ = np.linalg.lstsq(X, y, rcond=None)
-r2 = 1 - ((y - X @ beta) ** 2).sum() / ((y - y.mean()) ** 2).sum()
+XP = ["Lecture_Attendance_Pct"]                     # one-input regression only (Week 4.4: SLOPE, INTERCEPT, RSQ)
+beta = np.polyfit(cv.Lecture_Attendance_Pct, y, 1)  # [slope, intercept]
+r2 = corr["Lecture_Attendance_Pct"] ** 2
+R2_HRS = corr["Study_Hours_Wk"] ** 2
 B_ATT = beta[0]
 FAC = risk.groupby(cv.Faculty).mean().sort_values(ascending=False)
 LVL = risk.groupby(cv.Level).mean()
@@ -104,7 +104,7 @@ def build():
     s2 = b.sheet("2 Clean & Reconcile", "Stage 2-3 - Cleaning the registry export with formulas, then proving the cohort", "", "P.2, P.4.2-3")
     s5 = b.sheet("3 Thresholds & At-Risk", "The progression rule, the at-risk list and the intervention estimate", "Yellow cells drive every sheet", "P.4.6-7")
     s3 = b.sheet("4 Dashboard", "Senate dashboard - is the problem in a faculty, or in student behaviour?", "", "P.4.4, P.4.8")
-    s4 = b.sheet("5 Drivers", "What drives exam performance? Correlation, group means and multiple regression", "", "P.4.5, Vol 4")
+    s4 = b.sheet("5 Drivers", "What drives exam performance? Correlation, group means and a one-input regression", "", "P.4.5, Vol 4")
     s6 = b.sheet("6 Senate Paper", "Senate paper, defence questions, ethics and marking guide", "", "P.4.9-10, P.7")
 
     # ---- thresholds first (the data table's calculated columns reference them)
@@ -191,8 +191,8 @@ def build():
             ("…low attendance only", '=COUNTIFS(tStudents[Trigger],"Low attendance")', int((trig == "Low attendance").sum()), "int", "Pastoral call"),
             ("…both", '=COUNTIFS(tStudents[Trigger],"Score and attendance")', int((trig == "Score and attendance").sum()), "int", "Adviser meeting first")])
     s.band("3.3", "Intervention estimate - lift attendance of students below the threshold")
-    o33 = s.calc([("Exam points per attendance point (multiple-regression coefficient)", "=INDEX(LINEST(tStudents[Final_Score],tStudents[[Lecture_Attendance_Pct]:[Tutorials_Attended]]),1,4)",
-             B_ATT, "dec3", "Holds hours, prior score and tutoring constant (sheet 5)"),
+    o33 = s.calc([("Exam points per attendance point (SLOPE, Week 4.4)", "=SLOPE(tStudents[Final_Score],tStudents[Lecture_Attendance_Pct])",
+             B_ATT, "dec3", "One-input regression on sheet 5"),
             ("At-risk students who would progress after the lift",
              f"=SUMPRODUCT((tStudents[At_Risk]=\"Yes\")*((tStudents[Lecture_Attendance_Pct]+(tStudents[Lecture_Attendance_Pct]<{ATl})*{LFl})>={ATl})"
              f"*((tStudents[Final_Score]+(tStudents[Lecture_Attendance_Pct]<{ATl})*{LFl}*{B_ATT:.6f})>={SCl}))", rescued, "int", "Coefficient typed as a value so pycel/Excel agree"),
@@ -206,14 +206,17 @@ def build():
     s.warn(f"Be honest about the mechanics: {mech} of the {rescued} rescued students already pass the exam bar and progress simply because attendance is part of the rule. "
            f"Only {rescued - mech} depend on the predicted exam gain. Association, not proven cause - evaluate with a comparison group.")
     s.band("3.4", "At-risk list for advisers - live (restricted distribution)")
-    s.para("Formula in B-cell below: =SORT(FILTER(HSTACK(tStudents[[Matric_No]:[Lecture_Attendance_Pct]],tStudents[Trigger]),tStudents[At_Risk]=\"Yes\"),6,1) - re-sorts and resizes when thresholds change.",
-           "note")
+    s.para("Two live formulas (Week 2 FILTER, SORT, SORTBY): B = SORT(FILTER(tStudents[[Matric_No]:[Lecture_Attendance_Pct]],tStudents[At_Risk]=\"Yes\"),6,1); "
+           "I = the Trigger column sorted the same way. Both resize when thresholds change.", "note")
     hdr = ["Matric_No", "Faculty", "Department", "Level", "Gender", "Final_Score", "Lecture_Attendance_Pct", "Trigger"]
     for j, h_ in enumerate(hdr):
         s.ws.write(s.r, 1 + j, h_, F["hdr"])
     s.r += 1
-    s.spill(s.r, 1, '=SORT(FILTER(HSTACK(tStudents[[Matric_No]:[Lecture_Attendance_Pct]],tStudents[Trigger]),tStudents[At_Risk]="Yes"),6,1)',
-            lst.astype(object).values.tolist())
+    vals = lst.astype(object).values.tolist()
+    s.spill(s.r, 1, '=SORT(FILTER(tStudents[[Matric_No]:[Lecture_Attendance_Pct]],tStudents[At_Risk]="Yes"),6,1)',
+            [v[:7] for v in vals])
+    s.spill(s.r, 8, '=SORTBY(FILTER(tStudents[Trigger],tStudents[At_Risk]="Yes"),'
+                    'FILTER(tStudents[Final_Score],tStudents[At_Risk]="Yes"),1)', [v[7:] for v in vals])
     s.ws.set_column(1, 1, 19)
     s.ws.set_column(3, 3, 22)
     s.r += len(lst) + 1
@@ -264,15 +267,14 @@ def build():
         rows.append((f"{fct}: {hi} minus {lo}", f'=AVERAGEIFS(tStudents[Final_Score],tStudents[{fct}],"{hi}")-AVERAGEIFS(tStudents[Final_Score],tStudents[{fct}],"{lo}")',
                      float(gap), "dec2", ""))
     s.calc(rows)
-    s.band("5.3", "Multiple regression: Exam ~ Attendance + Hours + Previous score + Tutoring")
-    lin = "LINEST(tStudents[Final_Score],tStudents[[Lecture_Attendance_Pct]:[Tutorials_Attended]],TRUE,TRUE)"
-    s.calc([("R²", f"=INDEX({lin},3,1)", r2, "dec4", "Compare with the Week 4 regression (4.4)"),
-            ("Attendance (per point)", f"=INDEX({lin},1,4)", beta[0], "dec3", "LINEST returns coefficients in REVERSE column order"),
-            ("Hours studied (per hour/week)", f"=INDEX({lin},1,3)", beta[1], "dec3", ""),
-            ("Previous score (per point)", f"=INDEX({lin},1,2)", beta[2], "dec3", ""),
-            ("Tutoring (per session)", f"=INDEX({lin},1,1)", beta[3], "dec3", ""),
-            ("Intercept", f"=INDEX({lin},1,5)", beta[4], "dec2", "")])
-    s.insight(f"Attendance and study hours explain most of the variation (R² {r2:.3f}). Sleep and physical activity show no relationship (|r| < {QUIET + .005:.2f}).")
+    s.band("5.3", "One-input regression (Week 4.4): Final_Score on Lecture_Attendance_Pct")
+    FS, LA = "tStudents[Final_Score]", "tStudents[Lecture_Attendance_Pct]"
+    s.calc([("Slope (exam points per attendance point)", f"=SLOPE({FS},{LA})", beta[0], "dec3", "SLOPE(known_y, known_x): y first"),
+            ("Intercept", f"=INTERCEPT({FS},{LA})", beta[1], "dec2", ""),
+            ("R² - attendance alone", f"=RSQ({FS},{LA})", r2, "dec4", "Share of the variation in exam scores"),
+            ("R² - study hours alone (for comparison)", f"=RSQ({FS},tStudents[Study_Hours_Wk])", R2_HRS, "dec4", "")])
+    s.insight(f"Attendance alone explains {r2:.0%} of the variation in exam scores and study hours {R2_HRS:.0%}; each attendance point "
+              f"goes with {beta[0]:.2f} more exam points. Sleep and physical activity show no relationship (|r| < {QUIET + .005:.2f}).")
 
     # ---- 6 Senate paper
     s = s6
@@ -289,13 +291,13 @@ def build():
     s.band("6.2", "Defence questions")
     s.grid([["Which faculty is worst?", f"{FAC.index[0]} ({FAC.iloc[0]:.1%}), and the gap holds within every attendance band - but it holds only {TOP_SHARE:.0%} of the at-risk students."],
             ["Why not target 100-level students?", f"100-level is highest ({LVL[100]:.1%} vs {LVL.drop(100).min():.1%}-{LVL.drop(100).max():.1%} for the others): add a first-year induction, but attendance is still the bigger lever."],
-            ["How reliable is the regression?", f"R² {r2:.2f} on {len(cv):,} students; coefficients are associations, the programme needs evaluation."],
+            ["How reliable is the regression?", f"Attendance alone explains {r2:.0%} of the variation (R² {r2:.2f}, {len(cv):,} students); the slope is an association, so the programme needs evaluation."],
             ["Could the thresholds be wrong?", "They are inputs on sheet 3 - the list, dashboard and estimate all recalculate."],
             ["Who sees names?", "Advisers only; the Senate sees aggregates."],
             ["What about the scores above 100?", f"{N_OVER} keying errors (a 100 typed wrongly); queried with the exams office and capped at 100 - none changes a rate."]],
            header=["Question", "Model answer"], merge_last=True)
     s.band("6.3", "Marking guide")
-    s.grid([["Cleaning & reconciliation", "25", "Formula pipeline; 5,840 students; all checks 0"], ["Analysis", "30", "Faculty/level/band rates, drivers, regression"],
+    s.grid([["Cleaning & reconciliation", "25", "Formula pipeline; 5,840 students; all checks 0"], ["Analysis", "30", "Faculty/level/band rates, drivers, one-input regression"],
             ["At-risk list & estimate", "20", "Threshold-driven list; estimate with range and caveat"], ["Dashboard", "10", "KPI cards, sorted bars, finding titles"],
             ["Senate paper & ethics", "15", "One page, numbers, restricted list, small-group rule"]], header=["Criterion", "Marks", "Full marks when…"], merge_last=True)
 
@@ -321,11 +323,11 @@ def brief(sens):
                          ["Faculty at-risk range", f"{min(risk.groupby(cv.Faculty).mean()):.1%} - {max(risk.groupby(cv.Faculty).mean()):.1%}"],
                          ["Attendance band <70% vs 90%+", f"{band_rate['<70%']:.1%} vs {band_rate['90-100%']:.1%}"],
                          ["r(attendance) / r(hours)", f"{corr['Lecture_Attendance_Pct']:.3f} / {corr['Study_Hours_Wk']:.3f}"],
-                         ["Multiple R² (4 predictors)", f"{r2:.4f}"], ["Attendance coefficient", f"{B_ATT:.3f} exam points per point"],
+                         ["R² attendance alone (RSQ)", f"{r2:.4f}"], ["Attendance slope (SLOPE)", f"{B_ATT:.3f} exam points per point"],
                          ["Students rescued (+5/+10/+15)", " / ".join(str(n) for _, n in sens) + f" ({mech} of the +10 figure via attendance alone)"]], [80, 100]),
                   ("h", "4. Teaching points"),
                   ("b", [f"Compare gradients, not just groups: faculty moves the rate {FAC.iloc[0] - FAC.iloc[-1]:.0%} points, attendance {band_rate['<70%'] - band_rate['90-100%']:.0%}.", "VLOOKUP is case-insensitive - upper-case variants match the master list.",
-                         "VALUE(\"84%\") = 0.84: strip the sign first.", "LINEST returns coefficients in reverse order.",
+                         "VALUE(\"84%\") = 0.84: strip the sign first.", "SLOPE(known_y, known_x) takes y first: swapping them gives a different number.",
                          "Make thresholds inputs: policy changes become a recalculation, not a rebuild."]),
                   ("note", "Solution: Capstone2_Kingsway_SOLUTION.xlsx. The at-risk list contains student IDs - treat the workbook as restricted."),
               ])

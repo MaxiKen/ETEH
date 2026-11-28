@@ -5,9 +5,8 @@ from v3kit import T
 from w5_fx import (BAD_N, BAD_TOT, BD_LONG, CEN_DAYS, DLOG2, DM, EASY, EP_ALL, G25, LINES, LONG, M24, M25, MED, MH_TABLES,
                    N_LOSSSKU, NCV, NRAW2, NRISK, NSTORES, OCC, PROG, Q4M25, QD, RESCUED, S25, SKUS, SMO_TABLES,
                    SQL_EASY, SQL_MED, TX_N, TX_TOT, XL_D40, XL_SS, XL_TOPM, YEAR, Nb, Nm, I, N, P)
-from w5_fx import C3, SM
+from w5_fx import FREQ, SM
 
-FREQ = C3.R["Q5_frequent_attenders"]
 _D40 = SM[(SM.Year == 2025) & (SM.Discount >= 0.4)]
 _D40L = (_D40.Profit < 0).mean()
 

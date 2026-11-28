@@ -22,80 +22,67 @@ DB = W3D / "mercyland_hospital.db"
 YEAR = 2023
 BEDS_TARGET = 0.85
 
+# Week 3 SQL only (3.2): SELECT, WHERE (=, LIKE, AND), GROUP BY, ORDER BY, COUNT / SUM / AVG and one JOIN.
+# No CASE, HAVING, subqueries or date functions: month, year and age band are added in Power Query (Add Column).
 Q = {
-    "Q1_control_totals": """-- Q1 Control totals by year (agree these with Health Records and Finance before any analysis)
-SELECT substr(admit_date, 1, 4)              AS year,
-       COUNT(*)                                   AS admissions,
-       ROUND(SUM(bill_amount_ngn), 2)              AS billing_ngn,
-       SUM(CASE WHEN readmitted_30d = 'Yes' THEN 1 ELSE 0 END) AS readmissions,
-       ROUND(AVG(los_days), 2)              AS alos
+    "Q1_control_totals": """-- Q1 FY2023 control totals (agree these with Health Records and Finance before any analysis)
+SELECT COUNT(*)             AS admissions,
+       SUM(bill_amount_ngn) AS billing_ngn,
+       AVG(los_days)        AS alos
 FROM admissions
-GROUP BY year
-ORDER BY year;""",
-    "Q2_admissions_2023": """-- Q2 FY2023 admissions extract for Excel - NO names or patient IDs (data minimisation)
-SELECT a.episode_id,
-       a.admit_date,
-       substr(a.admit_date, 1, 7)             AS month,
-       'Q' || ((CAST(substr(a.admit_date, 6, 2) AS INTEGER) + 2) / 3) AS quarter,
-       w.ward,
-       a.department,
-       d.grade                                    AS doctor_grade,
-       a.admission_route,
-       a.age,
-       CASE WHEN a.age < 18 THEN '0-17' WHEN a.age < 40 THEN '18-39'
-            WHEN a.age < 60 THEN '40-59' WHEN a.age < 75 THEN '60-74' ELSE '75+' END AS age_band,
-       a.diagnosis_group,
-       a.los_days,
-       a.hmo,
-       a.bill_amount_ngn,
-       a.readmitted_30d
-FROM admissions a
-JOIN wards   w ON w.ward_code   = a.ward_code
-JOIN doctors d ON d.consultant_id = a.consultant_id
-WHERE a.admit_date BETWEEN '2023-01-01' AND '2023-12-31'
-ORDER BY a.admit_date, a.episode_id;""",
-    "Q3_bed_census": """-- Q3 Daily bed census (whole history, for capacity trends)
-SELECT census_date,
-       substr(census_date, 1, 4) AS year,
-       substr(census_date, 1, 7) AS month,
-       inpatients,
-       open_beds,
-       occupancy_pct
-FROM bed_census
-ORDER BY census_date;""",
-    "Q4_readmission_by_department": """-- Q4 Cross-check for the Excel safety table
-SELECT department,
-       COUNT(*) AS discharges,
-       SUM(CASE WHEN readmitted_30d = 'Yes' THEN 1 ELSE 0 END) AS readmissions,
-       ROUND(AVG(CASE WHEN readmitted_30d = 'Yes' THEN 1.0 ELSE 0 END), 4) AS rate
+WHERE admit_date LIKE '2023%';""",
+    "Q2_readmission_control": """-- Q2 FY2023 readmission control (Yes / No counts)
+SELECT readmitted_30d, COUNT(*) AS admissions
 FROM admissions
 WHERE admit_date LIKE '2023%'
+GROUP BY readmitted_30d;""",
+    "Q3_admissions_2023": """-- Q3 FY2023 admissions extract for Excel - NO names or patient numbers (data minimisation)
+SELECT a.episode_id, a.admit_date, w.ward, a.department,
+       a.admission_route, a.age, a.diagnosis_group,
+       a.los_days, a.hmo, a.bill_amount_ngn, a.readmitted_30d
+FROM admissions a
+JOIN wards w ON w.ward_code = a.ward_code
+WHERE a.admit_date LIKE '2023%'
+ORDER BY a.admit_date, a.episode_id;""",
+    "Q4_bed_census": """-- Q4 Daily bed census (whole history, for capacity trends)
+SELECT census_date, inpatients, open_beds, occupancy_pct
+FROM bed_census
+ORDER BY census_date;""",
+    "Q5_readmissions_by_department": """-- Q5 Cross-check for the Excel safety table: FY2023 readmissions per department
+SELECT department, COUNT(*) AS readmissions
+FROM admissions
+WHERE admit_date LIKE '2023%'
+  AND readmitted_30d = 'Yes'
 GROUP BY department
-ORDER BY rate DESC;""",
-    "Q5_frequent_attenders": """-- Q5 Patients admitted 3+ times in FY2023 (counts only - the named list stays in the clinical system)
-SELECT admissions_2023, COUNT(*) AS patients
-FROM (SELECT patient_no, COUNT(*) AS admissions_2023
-      FROM admissions
-      WHERE admit_date LIKE '2023%'
-      GROUP BY patient_no
-      HAVING COUNT(*) >= 3)
-GROUP BY admissions_2023
-ORDER BY admissions_2023;""",
+ORDER BY readmissions DESC;""",
 }
+MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
+          "December"]
+AGE_BANDS = [(0, 17, "0-17"), (18, 39, "18-39"), (40, 59, "40-59"), (60, 74, "60-74"), (75, 200, "75+")]
 
 con = sqlite3.connect(DB)
 R = {k: pd.read_sql(v, con) for k, v in Q.items()}
 con.close()
-ctl = R["Q1_control_totals"].set_index("year")
-adm = R["Q2_admissions_2023"].copy()
+_q1 = R["Q1_control_totals"].iloc[0]
+_q2 = R["Q2_readmission_control"].set_index("readmitted_30d").admissions
+ctl = pd.DataFrame({"admissions": [int(_q1.admissions)], "billing_ngn": [round(float(_q1.billing_ngn), 2)],
+                    "readmissions": [int(_q2.get("Yes", 0))], "alos": [round(float(_q1.alos), 2)]}, index=[str(YEAR)])
+adm = R["Q3_admissions_2023"].copy()
 adm["admit_date"] = pd.to_datetime(adm.admit_date)
-cen = R["Q3_bed_census"].copy()
+# Power Query: Add Column > Date > Month > Name of Month; Add Column > Conditional Column (age_band)
+adm.insert(2, "month", adm.admit_date.dt.month.map(lambda m: MONTHS[m - 1]))
+adm.insert(adm.columns.get_loc("age") + 1, "age_band",
+           adm.age.map(lambda a: next(lab for lo, hi, lab in AGE_BANDS if lo <= a <= hi)))
+cen = R["Q4_bed_census"].copy()
 cen["census_date"] = pd.to_datetime(cen.census_date)
-cen["year"] = cen.year.astype(int)
+# Power Query: Add Column > Date > Year > Year; Date > Month > Name of Month
+cen.insert(1, "year", cen.census_date.dt.year.astype(int))
+cen.insert(2, "month", cen.census_date.dt.month.map(lambda m: MONTHS[m - 1]))
 assert len(adm) == int(ctl.loc[str(YEAR), "admissions"])
 
 SQLF.write_text("-- Mercyland Hospital - Capstone 3 extraction queries (SQLite; run against Data/mercyland_hospital.db in this folder)\n"
-                "-- Every query below was executed during the build; row counts are recorded on sheet 2 of the solution workbook.\n\n"
+                "-- Week 3 SQL only. Every query below was executed during the build; row counts are recorded on sheet 2 of the solution workbook.\n"
+                "-- After loading, Power Query adds month and year (Add Column > Date) and age_band (Conditional Column).\n\n"
                 + "\n\n".join(Q.values()) + "\n", encoding="utf-8")
 
 # ---------------------------------------------------------------- reference values
@@ -107,14 +94,14 @@ beds_needed = avg_in / BEDS_TARGET - c23.open_beds.mean()
 alos = adm.los_days.mean()
 rr = (adm.readmitted_30d == "Yes").mean()
 bill = adm.bill_amount_ngn.sum()
-months = sorted(adm.month.unique())
+months = [m for m in MONTHS if m in set(adm.month)]
 yrs = [2020, 2021, 2022, 2023]
 WARDS = sorted(adm.ward.unique())
 TYPES = ["Emergency", "Urgent", "Elective"]
 DEPTS = sorted(adm.department.unique())
 CONDS = sorted(adm.diagnosis_group.unique())
 HMOS = sorted(adm.hmo.unique())
-mocc = {m: cen[cen.month == m].inpatients.sum() / cen[cen.month == m].open_beds.sum() for m in months}
+mocc = {m: c23[c23.month == m].inpatients.sum() / c23[c23.month == m].open_beds.sum() for m in months}
 n_over = sum(v > BEDS_TARGET for v in mocc.values())
 LOSMAX = int(adm.los_days.max())
 LOSB = [(1, 3, "1-3 days"), (4, 7, "4-7 days"), (8, 14, "8-14 days"), (15, 21, "15-21 days"), (22, LOSMAX, "22+ days")]
@@ -158,12 +145,12 @@ def build():
     s.band("1.1", "The board's questions")
     s.scenario(f"Mercyland ({len(WARDS)} wards, {int(c23.open_beds.mean())} staffed beds) must decide on FY2024 capacity and safety priorities. The board asks: how full are we, which patients stay longest, "
                "are any departments' readmission rates genuinely worse, and does our payer mix carry revenue risk?")
-    s.grid([["Rule", "Applied as"], ["Data minimisation", "Only Q2's non-identifying columns leave the database; frequent attenders are counted, not named"],
+    s.grid([["Rule", "Applied as"], ["Data minimisation", "Only Q3's non-identifying columns leave the database; the other queries return totals only"],
             ["Occupancy", "Σ patients in house ÷ Σ staffed beds (bed-days), never an average of daily percentages"],
             ["Safety claims", "A department is flagged only when its 95% interval excludes the hospital rate"],
             ["Sign-off", "Clinical lead validates readmission findings before the board sees them"]], merge_last=True)
     s.band("1.2", "Delivery plan (about 5 contact hours)")
-    s.grid([["Stage", "Content", "Time"], ["Frame", "Questions, rules, data protection", "15 min"], ["Extract", "Five SQL queries (joins, CASE, HAVING)", "60 min"],
+    s.grid([["Stage", "Content", "Time"], ["Frame", "Questions, rules, data protection", "15 min"], ["Extract", "Five Week 3 queries (WHERE, GROUP BY, one JOIN); month, year and age band added in Power Query", "60 min"],
             ["Reconcile", "Control totals SQL = Excel", "15 min"], ["Analyse", "Capacity, LOS, readmission CIs, payer mix", "120 min"],
             ["Communicate", "Dashboard, board pack, defence", "45 min"]], merge_last=True)
 
@@ -171,8 +158,8 @@ def build():
     s = s2
     s.band("2.1", "Queries run (full text in the .sql file)")
     s.grid([[k, Q[k].splitlines()[0].lstrip("- "), len(R[k])] for k in Q], header=["Query", "Purpose", "Rows returned"], fmts=[None, None, "int"])
-    s.band("2.2", "Q1 control totals by year")
-    s.table(ctl.reset_index(), "tControl", fmts={"admissions": "int", "billing_ngn": "naira", "readmissions": "int", "alos": "dec2"})
+    s.band("2.2", f"Q1 + Q2 control totals, FY{YEAR}")
+    s.table(ctl.reset_index(names="year"), "tControl", fmts={"admissions": "int", "billing_ngn": "naira", "readmissions": "int", "alos": "dec2"})
     s.band("2.3", f"Reconciliation - FY{YEAR} extract (live) vs the database control totals (typed from Q1)")
     k = ctl.loc[str(YEAR)]
     rows = [("Admissions", "=ROWS(tAdm)", len(adm), float(k.admissions), "int"),
@@ -189,9 +176,15 @@ def build():
         s.ws.write_formula(r, 5, f'=IF(ROUND(D{r + 1}-C{r + 1},2)=0,"OK","CHECK")', F["cell"], "OK" if round(float(val) - exp, 2) == 0 else "CHECK")
         s.r += 1
     s.gap()
-    s.band("2.4", "Q5 frequent attenders (counts only)")
-    s.table(R["Q5_frequent_attenders"], "tFrequent", fmts={"patients": "int", "admissions_2023": "gen"})
-    s.para("The named list stays inside the clinical system; the board sees counts. This is the data-minimisation principle from Vol 3 in practice.", "note")
+    s.band("2.4", "Q5 readmissions by department - database vs Excel")
+    q5 = R["Q5_readmissions_by_department"]
+    s.table(q5.rename(columns={"readmissions": "SQL_readmissions"}), "tQ5Check", widths={"department": 26},
+            calc={"Excel_readmissions": ('=COUNTIFS(tAdm[department],[@department],tAdm[readmitted_30d],"Yes")', "int",
+                                         [int(((adm.department == d) & (adm.readmitted_30d == "Yes")).sum()) for d in q5.department]),
+                  "Status": ('=IF([@Excel_readmissions]=[@SQL_readmissions],"OK","CHECK")', None,
+                             ["OK" if int(((adm.department == d) & (adm.readmitted_30d == "Yes")).sum()) == n else "CHECK"
+                              for d, n in zip(q5.department, q5.readmissions)])})
+    s.para("Only totals and non-identifying columns leave the database; patient names and numbers stay in the clinical system.", "note")
 
     # ---- 3 Dashboard
     s = s3
@@ -204,8 +197,9 @@ def build():
     s.band("3.2", "Month by month")
     md = pd.DataFrame({"month": months})
     tm = s.table(md, "tMonthly", calc={"Admissions": ("=COUNTIFS(tAdm[month],[@month])", "int", [int((adm.month == m).sum()) for m in months]),
-                                       "Occupancy": ("=SUMIFS(tCensus[inpatients],tCensus[month],[@month])/SUMIFS(tCensus[open_beds],tCensus[month],[@month])", "pct",
-                                                     [cen[cen.month == m].inpatients.sum() / cen[cen.month == m].open_beds.sum() for m in months]),
+                                       "Occupancy": (f"=SUMIFS(tCensus[inpatients],tCensus[year],{YEAR},tCensus[month],[@month])"
+                                                     f"/SUMIFS(tCensus[open_beds],tCensus[year],{YEAR},tCensus[month],[@month])", "pct",
+                                                     [mocc[m] for m in months]),
                                        "Readmission": ('=COUNTIFS(tAdm[month],[@month],tAdm[readmitted_30d],"Yes")/[@Admissions]', "pct",
                                                        [(adm[adm.month == m].readmitted_30d == "Yes").mean() for m in months])})
     s.chart("column", [{"name": "Admissions", "categories": tm.ref("month"), "values": tm.ref("Admissions"), "color": "#9DB4C0"}],
@@ -317,12 +311,12 @@ def build():
     s.band("8.2", "Defence questions")
     s.grid([["Why not average the daily occupancy %?", "Bed-day ratios weight each day by its beds; with constant beds they agree, but the method must survive ward changes."],
             ["Is Surgery really worse?", f"Its interval ({dept_ci['Surgery'][1]:.1%}-{dept_ci['Surgery'][2]:.1%}) excludes {rr:.1%}; clinical review decides whether case mix explains it."],
-            ["Where are the patient names?", "Never extracted. Q2 selects no identifiers; Q5 returns counts only."],
+            ["Where are the patient names?", "Never extracted. Q3 selects no identifiers; the other queries return totals only."],
             ["Do the numbers match Finance?", "Billing reconciles to the database to the kobo (sheet 2)."],
             ["Why 85%?", "It is an input on sheet 4 - change it and the bed requirement recalculates."]],
            header=["Question", "Model answer"], merge_last=True)
     s.band("8.3", "Marking guide")
-    s.grid([["SQL extraction", "20", "Joins, CASE, HAVING; no identifiers; row counts recorded"], ["Reconciliation", "15", "All controls OK"],
+    s.grid([["SQL extraction", "20", "Week 3 queries (WHERE, GROUP BY, one JOIN); no identifiers; row counts recorded"], ["Reconciliation", "15", "All controls OK"],
             ["Capacity & LOS", "25", "Bed-day method; target what-if; distribution"], ["Readmission safety", "20", "CIs and correct interpretation"],
             ["Board pack", "20", "One page, recommendations with owners, confidentiality"]], header=["Criterion", "Marks", "Full marks when…"], merge_last=True)
 
@@ -339,7 +333,7 @@ def brief():
                   ("h", "1. Purpose"),
                   ("p", "Shows the full SQL-to-Excel pipeline on sensitive health data: extract only what is needed, reconcile, analyse with statistical care, report to a board."),
                   ("h", "2. Data"),
-                  ("p", "Data/mercyland_hospital.db and Capstone3_Extraction_Queries.sql (five queries, all tested)."),
+                  ("p", "Data/mercyland_hospital.db and Capstone3_Extraction_Queries.sql (five Week 3 queries, all tested). Month, year and age band are added in Power Query."),
                   ("h", "3. Answer key"),
                   ("t", [["Measure", f"FY{YEAR}"], ["Admissions", f"{len(adm):,}"], ["Occupancy (bed-days)", f"{occ:.1%}"], ["Days > 95% / > 100%", f"{d95} / {d100}"],
                          ["Extra beds for 85%", f"{int(np.ceil(beds_needed))}"], ["Average LOS", f"{alos:.2f} days"], ["Readmission", f"{rr:.2%}"],

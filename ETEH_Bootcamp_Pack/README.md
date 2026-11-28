@@ -4,7 +4,7 @@ Eaglet2EagleHub Ltd · Instructor: Abdulrahaman Kehinde
 
 > **New to the pack? Read `HOW_TO_USE_THIS_PACK.md` first.** It explains which file to open and when.
 
-## Edition 3.3: Week 3 uses Power Query and PivotTables only (no DAX)
+## Edition 3.3: Week 3 uses Power Query and PivotTables only (no DAX); capstones simplified
 
 Students learn one language for cleaning: **M, the code Power Query writes for each step**. DAX is no longer taught anywhere
 in the pack. Every module is still there; the Week 3 deck is now `ETEH_Vol3_Week3_Databases_PowerQuery_Dashboards_Slides.pptx`
@@ -33,9 +33,23 @@ in the pack. Every module is still there; the Week 3 deck is now `ETEH_Vol3_Week
   - Student Project 1 M3 asks how each value was built (Power Query step, PivotTable setting or cell ratio) instead of pasting DAX.
   - The Capstone deck (P.1.5, P.3.4) and Capstone 1 speak of PivotTable values. Power BI's DAX is named only as
     something new to learn after the course (P.9.6).
+- **Capstones 2 and 3 use only what the bootcamp teaches.**
+  - **Capstone 2 (Kingsway):**
+    - The four-input LINEST regression is replaced by the Week 4.4 one-input model: SLOPE, INTERCEPT and RSQ of
+      Final_Score on attendance, with RSQ for study hours alongside for comparison.
+    - The attendance slope barely moves (0.281 to 0.282 exam points), so the estimate is unchanged: +462 students
+      (386 to 563 for a +5 to +15 point lift). R² is now 0.22, for attendance alone.
+    - The adviser list uses SORT / FILTER / SORTBY (Week 2) instead of HSTACK.
+  - **Capstone 3 (Mercyland):**
+    - The five extraction queries use only Week 3 SQL: SELECT, WHERE with LIKE '2023%', GROUP BY, ORDER BY,
+      COUNT / SUM / AVG and one JOIN. CASE, HAVING, the subquery, substr and ROUND are gone.
+    - Month, year and age band are added in Power Query (Add Column › Date; Conditional Column).
+    - The readmission control is its own Yes / No query (Q2). The frequent-attender query (HAVING) is replaced by a
+      readmissions-by-department cross-check (Q5) that reconciles to Excel.
+    - Every board-pack figure is unchanged. The Capstone deck's P.5.3 panel shows the new queries.
 - `Ex3.2_Files/ETEH_Week3_SQL_Examples.sql` is now written by the deck build. It holds exactly the 13 SQL panels on the
   slides: 3.1–3.2 in DB Browser, and the 3.10.3 data checks.
-- Checks: deck lint 0 issues (Weeks 3 and 5); selftest 0 problems; verify_xlsx 0 mismatches; check_facts 20/0.
+- Checks: deck lint 0 issues (Weeks 3 and 5); selftest 0 problems; verify_xlsx 0 mismatches (including both capstone solutions); check_facts 20/0.
 
 ## Edition 3.2: simpler Week 3 and Week 4 decks
 
@@ -367,7 +381,7 @@ Rebuilt from scratch in the Week 1 format (`_build/02_sec_w4.py` with `_build/v3
 - Rebuilt in the edition 3 one-slide-per-topic design for P.1–P.9 (`_build/07_v3_capstone_deck.py`; copy in `_build/v3/w5_m1_2.py` … `w5_m8_9.py`). The edition 2 copy is kept in `_build/rev/t5_*.py`.
   - P.1–P.2: the project lifecycle and source governance, with each capstone's brief, data inventory and source register.
   - P.3 Capstone 1 SuperMart: FY2025 sales ₦733.2m (+20.4%) but margin 13.4% › 12.7%. Discount bands, a rate/mix margin bridge (rate −1.19 pts, mix +0.51 pts), the Q4 2025 margin of 9.8%, SKU and basket analysis, and the Furniture 20% discount cap (+₦17.7m–₦18.0m a year).
-  - P.4 Capstone 2 Kingsway: 5,885 raw rows cleaned to 5,840 students; progression 72.8% against a 90% target; 1,591 at risk (27.2%) by trigger; at-risk rate by faculty and attendance band; the tutorial-programme estimate (80.7%, +462 students, R² 0.34, labelled as an estimate).
+  - P.4 Capstone 2 Kingsway: 5,885 raw rows cleaned to 5,840 students; progression 72.8% against a 90% target; 1,591 at risk (27.2%) by trigger; at-risk rate by faculty and attendance band; the tutorial-programme estimate (80.7%, +462 students, R² 0.22 for attendance alone, labelled as an estimate).
   - P.5 Capstone 3 Mercyland FY2023: 12,626 admissions, bed-day occupancy 86.9% (June 98.1%; 60 days above 95%, 24 above 100%; about 5 extra beds for 85%); LOS mean 5.0, median 4 (8+ day stays are 18.2% of admissions but 42.2% of bed-days); readmission 8.7%; the Q4 escalation list (444 of 3,125 Q4 admissions: 275 readmitted within 30 days, 119 stays of 14+ days, 50 aged 75+).
   - P.6 workbook QA, P.7 executive defence, P.8 portfolio and CV, P.9 interviews (live Excel and SQL tests on the pack's own data, STAR) and the roadmap to Power BI, SQL and Python.
 - **Charts:** 23 native charts on 17 slides: column, bar, line and combo charts, a margin-bridge waterfall, and a one-screen dashboard (KPI cards plus three charts) for each capstone.

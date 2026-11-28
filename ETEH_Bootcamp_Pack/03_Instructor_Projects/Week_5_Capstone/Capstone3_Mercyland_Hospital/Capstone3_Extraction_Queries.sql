@@ -1,65 +1,38 @@
 -- Mercyland Hospital - Capstone 3 extraction queries (SQLite; run against Data/mercyland_hospital.db in this folder)
--- Every query below was executed during the build; row counts are recorded on sheet 2 of the solution workbook.
+-- Week 3 SQL only. Every query below was executed during the build; row counts are recorded on sheet 2 of the solution workbook.
+-- After loading, Power Query adds month and year (Add Column > Date) and age_band (Conditional Column).
 
--- Q1 Control totals by year (agree these with Health Records and Finance before any analysis)
-SELECT substr(admit_date, 1, 4)              AS year,
-       COUNT(*)                                   AS admissions,
-       ROUND(SUM(bill_amount_ngn), 2)              AS billing_ngn,
-       SUM(CASE WHEN readmitted_30d = 'Yes' THEN 1 ELSE 0 END) AS readmissions,
-       ROUND(AVG(los_days), 2)              AS alos
+-- Q1 FY2023 control totals (agree these with Health Records and Finance before any analysis)
+SELECT COUNT(*)             AS admissions,
+       SUM(bill_amount_ngn) AS billing_ngn,
+       AVG(los_days)        AS alos
 FROM admissions
-GROUP BY year
-ORDER BY year;
+WHERE admit_date LIKE '2023%';
 
--- Q2 FY2023 admissions extract for Excel - NO names or patient IDs (data minimisation)
-SELECT a.episode_id,
-       a.admit_date,
-       substr(a.admit_date, 1, 7)             AS month,
-       'Q' || ((CAST(substr(a.admit_date, 6, 2) AS INTEGER) + 2) / 3) AS quarter,
-       w.ward,
-       a.department,
-       d.grade                                    AS doctor_grade,
-       a.admission_route,
-       a.age,
-       CASE WHEN a.age < 18 THEN '0-17' WHEN a.age < 40 THEN '18-39'
-            WHEN a.age < 60 THEN '40-59' WHEN a.age < 75 THEN '60-74' ELSE '75+' END AS age_band,
-       a.diagnosis_group,
-       a.los_days,
-       a.hmo,
-       a.bill_amount_ngn,
-       a.readmitted_30d
+-- Q2 FY2023 readmission control (Yes / No counts)
+SELECT readmitted_30d, COUNT(*) AS admissions
+FROM admissions
+WHERE admit_date LIKE '2023%'
+GROUP BY readmitted_30d;
+
+-- Q3 FY2023 admissions extract for Excel - NO names or patient numbers (data minimisation)
+SELECT a.episode_id, a.admit_date, w.ward, a.department,
+       a.admission_route, a.age, a.diagnosis_group,
+       a.los_days, a.hmo, a.bill_amount_ngn, a.readmitted_30d
 FROM admissions a
-JOIN wards   w ON w.ward_code   = a.ward_code
-JOIN doctors d ON d.consultant_id = a.consultant_id
-WHERE a.admit_date BETWEEN '2023-01-01' AND '2023-12-31'
+JOIN wards w ON w.ward_code = a.ward_code
+WHERE a.admit_date LIKE '2023%'
 ORDER BY a.admit_date, a.episode_id;
 
--- Q3 Daily bed census (whole history, for capacity trends)
-SELECT census_date,
-       substr(census_date, 1, 4) AS year,
-       substr(census_date, 1, 7) AS month,
-       inpatients,
-       open_beds,
-       occupancy_pct
+-- Q4 Daily bed census (whole history, for capacity trends)
+SELECT census_date, inpatients, open_beds, occupancy_pct
 FROM bed_census
 ORDER BY census_date;
 
--- Q4 Cross-check for the Excel safety table
-SELECT department,
-       COUNT(*) AS discharges,
-       SUM(CASE WHEN readmitted_30d = 'Yes' THEN 1 ELSE 0 END) AS readmissions,
-       ROUND(AVG(CASE WHEN readmitted_30d = 'Yes' THEN 1.0 ELSE 0 END), 4) AS rate
+-- Q5 Cross-check for the Excel safety table: FY2023 readmissions per department
+SELECT department, COUNT(*) AS readmissions
 FROM admissions
 WHERE admit_date LIKE '2023%'
+  AND readmitted_30d = 'Yes'
 GROUP BY department
-ORDER BY rate DESC;
-
--- Q5 Patients admitted 3+ times in FY2023 (counts only - the named list stays in the clinical system)
-SELECT admissions_2023, COUNT(*) AS patients
-FROM (SELECT patient_no, COUNT(*) AS admissions_2023
-      FROM admissions
-      WHERE admit_date LIKE '2023%'
-      GROUP BY patient_no
-      HAVING COUNT(*) >= 3)
-GROUP BY admissions_2023
-ORDER BY admissions_2023;
+ORDER BY readmissions DESC;

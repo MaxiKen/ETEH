@@ -92,7 +92,7 @@ M_P4 = dict(
 
         T("P.4.7", "Quantifying the Intervention",
           defn="Size the effect of an intervention with a stated assumption, and report it as an estimate.",
-          simple=f"Assume the tutorial programme lifts attendance by {LIFT} points for students below {AT}%; the regression says each "
+          simple=f"Assume the tutorial programme lifts attendance by {LIFT} points for students below {AT}%; the one-input regression (SLOPE, 4.4) says each "
                  f"attendance point is worth {BETA['Lecture_Attendance_Pct']:.2f} exam points.",
           grid=dict(label="Re-applying the rule to the lifted cohort", widths=[2.6, 1.2], size=12.5, rows=[
               ["Measure", "Value"], [f"Students below {AT}% attendance", I(NLOWATT)], ["At-risk students who would progress", I(RESCUED)],
