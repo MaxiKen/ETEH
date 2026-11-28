@@ -23,7 +23,6 @@ from common import W2D
 def build(b):
     sal = W.table("tSal").copy()
     sal["Age"] = sal.Age.astype(int)
-    sal["Years_of_Experience"] = sal.Years_of_Experience.astype(int)
     cv = W.table("tCV")
     mon = W.table("tMonthly")
     dash = W.table("tDash25")
@@ -77,14 +76,27 @@ def build(b):
                "definitions, uncertainty and the decision memo.")
 
     r_sal = b.data("Salary", sal, "One salary-survey respondent (Nigerian tech and business roles)",
-                   fmts={"Annual_Salary_NGN": "naira"}, used_in="4.1, 4.2")
+                   fmts={"Annual_Salary_NGN": "naira", "Years_of_Experience": "dec1"}, used_in="4.1 - 4.4")
     r_st = b.data("Students", cv, "One Kingsway University student (study habits and final score)", used_in="4.2, 4.3, 4.4")
     r_mo = b.data("Monthly", mon, "One month of SuperMart chain sales, Jan 2022 - Dec 2025 (t = month number)",
                   fmts={"Month": "date", "Sales": "naira"}, used_in="4.5")
     r_sb = b.data("StoreBench", st, "One SuperMart store: floor area, 2025 target and 2025 sales",
                   fmts={"Annual_Target_2025": "naira", "Sales_2025": "naira"}, used_in="4.14")
-    for m_, refs in ((m41, [r_sal]), (m42, [r_sal, r_st]), (m43, [r_st]), (m44, [r_st]), (m45, [r_mo]), (m414, [r_sb])):
+    # ------------------------------------------------------------------ tutor data sheets, tutor sections, then students
+    from tut import t4
+    from tut import t4common as T4C
+    D4 = t4.data()
+    tr = T4C.data_sheets(b, D4)
+    R = lambda *names: [tr[n] for n in names]          # noqa: E731
+    for m_, refs in ((m41, [r_sal] + R("tOrders", "tLOS")), (m42, [r_sal, r_st, r_sb] + R("tOrders", "tCustRev", "tDash25")),
+                     (m43, [r_st, r_sal] + R("tHotel")), (m44, [r_sal, r_st]), (m45, [r_mo]), (m46, R("tHotel")),
+                     (m47, [r_sb, r_mo] + R("tDash25")), (m48, R("tLOS", "tCensus23")), (m49, R("tHotel", "tDash25")),
+                     (m410, R("tDash25")), (m411, [r_sal] + R("tDash25")), (m412, R("tDash25", "tOrders")),
+                     (m413, [r_sal] + R("tLOS")), (m414, [r_sb] + R("tDash25", "tLOS", "tOrders"))):
         m_.set_refs(refs)
+    t4.build(b, D4)
+    for m_ in M.values():
+        m_.student()
     f414 = m414.link_files([W2D / "SuperMart_Monthly_Sales_Bulletin_2025.pdf"])
 
     S = "tSalary[Annual_Salary_NGN]"

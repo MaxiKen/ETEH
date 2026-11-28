@@ -21,7 +21,8 @@ DELIMS = ["Comma", "Semicolon", "Pipe", "Tab"]
 def build(b):
     st = W.table("tStores")
     s25 = W.table("tSales25")
-    dirty = W.table("tDirty25")
+    from tut import t2
+    dirty = t2.C.data().DR          # the raw file as Excel opens it: real numbers and dates where Excel can read them
     deliv = W.table("tDeliv25")
     sm = W.sales()
 
@@ -83,6 +84,11 @@ def build(b):
                   "settings (untidy on purpose: three monthly exports pasted together)",
                   fmts={"Delivery_Date": "date", "Supplier_Phone": "gen", "Waybill_No": "gen", "Cost_NGN": "int"},
                   widths={"Supplier": 26, "Note": 30, "Waybill_No": 13}, used_in="2.5")
+    adm = W.table("tAdm23")
+    r_ad = b.data("Adm23", adm, "One Mercyland admission in 2023, from the pipe-delimited file (14 of its 22 columns)",
+                  fmts={"Admit_Date": "date", "Discharge_Date": "date", "Bill_Amount_NGN": "naira", "Age": "gen", "LOS_Days": "gen"},
+                  widths={"Episode_ID": 15, "Patient_Name": 22, "Department": 20, "Consultant_Name": 20, "HMO": 16},
+                  used_in="2.1, 2.3, 2.8A, 2.8B, 2.11 (tutor sections)")
     r_sm = b.data("SM", sm, "One clean SuperMart sales line, 2022-2025 (the PivotTable source)", fmts=sales_fmt,
                   widths={"Product_Name": 40, "Store_Name": 26}, used_in="2.10, 2.11")
 
@@ -91,15 +97,19 @@ def build(b):
                           W2D / "SuperMart_Sales_2025_DIRTY.csv", W2D / "SuperMart_Online_Sellers.json"])
     f22 = m22.link_files([W2D / "SuperMart_Sales_2025_DIRTY.csv"])
     f23 = m23.link_files([W2D / "SuperMart_Monthly_Sales_2025", W2D / "SuperMart_Online_RAW_Export.xlsx",
+                          W2D / "SuperMart_Sales_2025_DIRTY.csv", W2D / "Mercyland_Episodes_2023_pipe.txt",
                           CORE / "SuperMart_Stores_Sales_2022_2025.csv"])
     f24 = m24.link_files([W2D / "SuperMart_Store_Directory.html", W2D / "SuperMart_Monthly_Sales_Bulletin_2025.pdf"])
     f25 = m25.link_files([W2D / "SuperMart_Deliveries_2025_DIRTY.csv"])
     f26 = m26.link_files([W2D / "SuperMart_Sales_2025_DIRTY.csv"])
-    m25.set_refs([r_d, r_dl])
-    m28a.set_refs([r_st, r_s25])
-    m28b.set_refs([r_st])
-    m210.set_refs([r_sm])
-    m211.set_refs([r_sm])
+    m29.link_files([W2D / "Mercyland_Episodes_2023_DIRTY.csv", CORE / "Kingsway_Student_Results.csv"])
+    m211.link_files([CORE / "Kingsway_Student_Results.csv"])
+    # every Data_ table the module sheet uses (tutor and student sections)
+    for m_, refs in ((m21, [r_d, r_st, r_ad]), (m22, [r_d, r_s25, r_st]), (m23, [r_s25, r_d, r_ad]), (m24, [r_s25]),
+                     (m25, [r_d, r_dl, r_s25, r_st]), (m26, [r_d, r_s25, r_st]), (m27, [r_d, r_s25]),
+                     (m28a, [r_st, r_s25, r_d, r_ad]), (m28b, [r_st, r_s25, r_d, r_ad]), (m29, [r_s25, r_d]),
+                     (m210, [r_sm, r_s25, r_st, r_d]), (m211, [r_sm, r_ad])):
+        m_.set_refs(refs)
 
     raw = pd.read_csv(W2D / "SuperMart_Sales_2025_DIRTY.csv", dtype=str, keep_default_na=False, encoding="utf-8-sig")
     nonblank = raw[~(raw == "").all(axis=1)]
@@ -109,6 +119,12 @@ def build(b):
     months = sorted((W2D / "SuperMart_Monthly_Sales_2025").glob("*.csv"))
     month_rows = [len(pd.read_csv(f)) for f in months]
     stores_csv_n = len(pd.read_csv(CORE / "SuperMart_Stores_Sales_2022_2025.csv"))
+
+    # ------------------------------------------------------------------ tutor sections (top of every sheet), then students
+    from tut import t2
+    t2.build(b)
+    for m_ in mods.values():
+        m_.student()
 
     # ================================================================== 2.1
     m = m21

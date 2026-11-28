@@ -31,7 +31,8 @@ def build_week(n):
     folder = paths.sec(n)
     folder.mkdir(parents=True, exist_ok=True)
     fname = "ETEH_Capstone_Section_Examples.xlsx" if n == 5 else f"ETEH_Week{n}_Section_Examples.xlsx"
-    b = lkit.LBook(folder / fname, fname, n, title, week_label="Week 5 (Capstone)" if n == 5 else None)
+    b = lkit.LBook(folder / fname, fname, n, title, week_label="Week 5 (Capstone)" if n == 5 else None,
+                    layout="tutor")
     mod = __import__(modname)
     mod.build(b)
     b.close()

@@ -82,6 +82,12 @@ def build(b):
                     (m19, [ref_d])):
         m.set_refs(refs)
 
+    # ------------------------------------------------------------------ tutor sections (top of every sheet), then students
+    from tut import t1
+    t1.build(b)
+    for m in (m11, m12, m13, m14, m15, m16, m17, m18, m19):
+        m.student()
+
     # ================================================================== 1.1
     m = m11
     m.part("Part A · Data or information?")

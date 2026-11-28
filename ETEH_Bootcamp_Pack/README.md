@@ -4,6 +4,67 @@ Eaglet2EagleHub Ltd · Instructor: Abdulrahaman Kehinde
 
 > **New to the pack? Read `HOW_TO_USE_THIS_PACK.md` first.** It explains which file to open and when.
 
+## Edition 3.5: Section Examples rebuilt with a tutor section and a student section on every module sheet
+
+Every module sheet in the five Section Examples workbooks now has **two sections**, as the earlier editions did:
+
+1. **TUTOR SECTION (top).** The tutor teaches the slides from it. There is one block for **every mini-section in the deck**
+   (closely related mini-sections share a block), numbered like the slide. Each block has:
+   - short notes and the slide's own table;
+   - step-by-step instructions;
+   - a small **worked table on real data**, where every number is a live formula with its formula text shown beside it;
+   - a chart where it helps.
+
+   Conceptual topics get a practical demonstration too. For example, data vs information is shown as raw rows becoming a
+   summary; QA is shown as a text number hiding from SUM; anonymising is shown as a small-cell suppression rule.
+2. **STUDENT SECTION (below), done in class.**
+   - First the questions: multiple choice, Yes/No, True/False, short answers and numbers, close to edition 3.4.
+   - Then the **Practice tables**: one block per mini-section, labelled with the tutor example it follows. Students repeat
+     the tutor's steps on a new question.
+   - Every answer is checked straight away and appears on the Solutions tab with its live formula.
+
+| Workbook | Module sheets | Mini-sections taught | Questions | Practice items | Total checked |
+|---|---|---|---|---|---|
+| Week 1 Section Examples | 9 | all Week 1 topics | 105 | 166 | 271 |
+| Week 2 Section Examples | 12 | all 175 | 124 | 283 | 407 |
+| Week 3 Section Examples | 11 | all 124 | 93 | 212 | 305 |
+| Week 4 Section Examples | 14 | all 118 | 95 | 186 | 281 |
+| Capstone Section Examples | 9 | all 78 (P.1.1 to P.9.8) | 52 | 135 | 187 |
+
+**Capstone (Week 5).** Capstones 1-3 are now worked live in the tutor sections, using Weeks 1-4 skills only (no DAX, no
+LINEST, no SQL CASE/HAVING).
+- **New data tabs:** `tStores`, `tBasket` (FY2025 orders), `tSKU` and `tAtRiskTop20`. `tSM`, `tStudents` and
+  `tAdmissions` gained the columns the analysis needs.
+- **The deck's figures, rebuilt as formulas:**
+  - SuperMart: ₦733,215,255 sales, 12.74% margin, the discount bands, rate −1.19 / mix +0.51 points, 5 loss-making
+    stores, and the Furniture cap worth about ₦18m.
+  - Kingsway: 72.8% progression, triggers 868 / 324 / 399, and at-risk rate by attendance band.
+  - Mercyland: occupancy 86.9% by bed-days, LOS by ward, readmission intervals, and 444 Q4 escalations.
+- **P.5 occupancy question:** now uses the bed-day method, `=SUM(tCensus[inpatients])/SUM(tCensus[open_beds])`.
+- **P.6-P.9 practical work:** a reconciliation table, refresh and edge-case tests, a release checklist, a CV bullet and a
+  file name built from live numbers, a review calendar, and SQL GROUP BY and pandas lines shown next to the Excel formula
+  that gives the same answer.
+
+**Other fixes in this edition**
+- Week 4 deck: 4.4 watch-out now reads "each year adds ₦0.61m" (the SLOPE is ₦614,499 per year; it said ₦0.57m).
+- Week 4, 4.11: the "#NAME?" question now asks for the answer without the # sign. In Excel, typing `#NAME?` into a cell
+  creates an error value, so the answer could never be marked correct.
+- Tables of labels such as `<70%` or `<5` count with `"="&label`, so Excel reads the criterion as a label, not as
+  "less than".
+
+**Checks:**
+- `verify_xlsx.py` (every formula against its cached value):
+  - 0 mismatches in the Week 4 and Capstone Section Examples and in all four answer keys.
+  - Weeks 1-3 show only cases the checker cannot model, where Excel gives the cached value:
+    - Week 1: a SUBTOTAL demo with a deliberately hidden row, and a live "table found" check.
+    - Week 2: UNIQUE, TODAY and the `,,` TEXT format.
+    - Week 3: ROWS(A:A).
+- `selftest.py`: it now runs each sheet in its own process, so the large Week 3 and Week 4 workbooks fit in memory.
+  - Capstone: 162 questions, 0 problems.
+  - Week 4: 233 questions, 0 real problems. The 2 FORECAST.ETS answers cannot be calculated by the checker; Excel
+    calculates them.
+  - Week 3: 278 questions, 0 real problems. One FILTER/UNIQUE answer needs Excel 365.
+
 ## Edition 3.4: advanced mini-sections removed; data cleaning expanded to 20 problems
 
 Every topic the advanced-topics review marked **Remove** is gone (25 topics), and every file that used them was
@@ -237,13 +298,13 @@ cleaned copy of the data inside the workbook, so a mistake in an early task does
 ### Size and checks
 | Workbook | Sheets | Questions | Data sheets (tables) |
 |---|---|---|---|
-| Week 1 Section Examples | 9 modules | 105 | tStores25, tStudents, tSales, tDirtySales |
-| Week 2 Section Examples | 12 modules | 106 | tStores, tSales25, tDirty25, tSM |
-| Week 3 Section Examples | 11 modules | 94 | tTransactions, tProducts, tCustomers, tDimDate |
-| Week 4 Section Examples | 14 modules | 95 | tSalary, tStudents, tMonthly, tStoreBench |
-| Capstone Section Examples | 9 modules | 52 | tSM, tStudents, tAdmissions, tCensus |
+| Week 1 Section Examples | 9 modules | 105 + 166 practice | tStores25, tStudents, tSales, tDirtySales (+ tutor tables) |
+| Week 2 Section Examples | 12 modules | 124 + 283 practice | tStores, tSales25, tDirty25, tSM (+ tutor tables) |
+| Week 3 Section Examples | 11 modules | 93 + 212 practice | tTransactions, tProducts, tCustomers, tDimDate (+ tutor tables) |
+| Week 4 Section Examples | 14 modules | 95 + 186 practice | tSalary, tStudents, tMonthly, tStoreBench (+ tutor tables) |
+| Capstone Section Examples | 9 modules | 52 + 135 practice | tSM, tStudents, tAdmissions, tCensus, tStores, tBasket, tSKU, tAtRiskTop20 |
 | Week 1 Assignment · SuperMart Q1 2025 store review | 5 tasks | 46 (64 marks) | tSalesQ1, tStores |
-| Week 2 Assignment · Mercyland admissions: import, clean, summarise | 4 tasks | 32 (48 marks) | tWardMap, tAdm |
+| Week 2 Assignment · Mercyland admissions: import, clean, summarise | 4 tasks | 36 (52 marks) | tWardMap, tAdm |
 | Week 3 Assignment · Mercyland: SQL, Data Model and PivotTables | 5 tasks | 35 (52 marks) | tAdm23, tWards, tDoctors, tDate23 |
 | Week 4 Assignment · statistics, forecasting, what-if, ethics | 5 tasks | 32 (50 marks) | tSalary, tStudents, tHotelMonthly |
 

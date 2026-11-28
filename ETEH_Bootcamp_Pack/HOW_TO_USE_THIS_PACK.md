@@ -23,7 +23,14 @@
    - The first time each week, read the **Start_Here** tab. It lists every sheet in teaching order, the data each sheet
      uses and its question types.
 3. **Go to the sheet with the module's number** (for example `2.3 Connect & Combine`). Do only that sheet. Each sheet asks
-   about that module and the ones before it, nothing later.
+   about that module and the ones before it, nothing later. Every module sheet has **two sections**:
+   - **TUTOR SECTION (top, navy band):** the tutor teaches the slides from here, one block per mini-section with the same
+     number as the slide (for example `2.3.4`). Each block has short notes, the slide's table, step-by-step instructions, a
+     small worked table on real data (every number is a live formula, with the formula shown beside it) and a chart where
+     it helps. Conceptual topics (for example data vs information) get a practical demonstration too.
+   - **STUDENT SECTION (below):** your work in class. First the questions, then the **Practice tables**: one block per
+     mini-section, labelled with the tutor's example it follows (for example `2.3.4 … (tutor example 2.3.4 above)`).
+     Scroll up to that example, follow the same steps on the new question, and type your answer.
 4. **Read the gold box at the top of the sheet:**
    - **You learned:** a reminder of the module.
    - **Data to use:** exactly where the data is, as **File › Sheet › Table**, for example
@@ -71,7 +78,9 @@
 ## Week 5: capstone and projects (01, then 04)
 1. **Learn and practise:** work through the Capstone slides (`ETEH_Vol5`) together with
    `01_Section_Examples › Week_5_Capstone › ETEH_Capstone_Section_Examples.xlsx`. It has one sheet per module (P.1 to P.9)
-   and works exactly like Weeks 1 to 4, including the Solutions tab.
+   and works exactly like Weeks 1 to 4: a tutor section for every mini-section (P.1.1 to P.9.8) on top, the student
+   questions and practice tables below, and the Solutions tab. Capstone 1-3 are worked live on the data tabs (`tSM`,
+   `tStores`, `tBasket`, `tSKU`, `tStudents`, `tAtRiskTop20`, `tAdmissions`, `tCensus`) with Weeks 1-4 skills only.
 2. **Do a project:** open `04_Student_Projects › Week_5_Capstone`. Your tutor tells you which of the four projects to do.
    Each project folder holds everything for that project:
 

@@ -32,11 +32,24 @@ from xlsxwriter.utility import xl_rowcol_to_cell
 
 NAVY, TEAL, GOLD, PALE, GREEN, GREY = "#0B2545", "#13807A", "#E0A526", "#EEF4F8", "#E8F5E9", "#F2F2F2"
 NUM = {"naira": "₦#,##0", "naira2": "₦#,##0.00", "int": "#,##0", "dec1": "#,##0.0", "dec2": "#,##0.00",
-       "dec3": "0.000", "pct": "0.0%", "pct0": "0%", "pct2": "0.00%", "date": "yyyy-mm-dd", "gen": "General", "text": "@"}
+       "dec3": "0.000", "dec4": "0.0000", "pct": "0.0%", "pct0": "0%", "pct2": "0.00%", "date": "yyyy-mm-dd", "gen": "General",
+       "text": "@", "nairam": '₦#,##0.0,,"m"', "mon": "mmm yyyy"}
 TYPE_LABEL = {"mc": "Multiple choice", "yn": "Yes / No", "tf": "True / False", "short": "Short answer", "pick": "Choose from a list",
-              "num": "Number", "do": "Do it in Excel"}
+              "num": "Number", "do": "Do it in Excel", "open": "Written answer", "table": "Practice table",
+              "check": "Do it in Excel (checklist)"}
 DIRECT = {"mc": "Pick A, B, C or D", "yn": "Pick Yes or No", "tf": "Pick True or False",
-          "short": "Type a word or phrase", "pick": "Pick from the list", "num": "Type the number", "do": "Do it, then type the result"}
+          "short": "Type a word or phrase", "pick": "Pick from the list", "num": "Type the number", "do": "Do it, then type the result",
+          "open": "Write a sentence or two"}
+UNCHECKED = ("open", "table", "check")      # kinds without an automatic ✓ check (selftest skips them)
+
+# Column layout of a module sheet.  "classic" = assignments (narrow, question-only sheets);
+# "tutor" = Section Examples: a 12-column grid (B:M) that holds the tutor section's tables and the student questions.
+LAYOUTS = {
+    "classic": dict(widths={"A": 2, "B": 7, "C": 74, "D": 15, "E": 22, "F": 16}, q=1, qt=(2, 2), ty=3, ans=(4, 4), chk=(5, 5),
+                    last=5, qchars=82, ichars=120, ex_lab=(2, 2), ex_ft=(3, 4), ex_res=5, labchars=70, ftchars=34),
+    "tutor": dict(widths={"A": 2, **{c: 13.5 for c in "BCDEFGHIJKLM"}}, q=1, qt=(2, 6), ty=7, ans=(8, 8), chk=(9, 12),
+                  last=12, qchars=74, ichars=150, ex_lab=(2, 5), ex_ft=(6, 9), ex_res=10, labchars=58, ftchars=58),
+}
 
 BRAND = "ETEH Ltd  ·  Eaglet2EagleHub Limited  ·  Four-Week Excel Data Analytics Bootcamp"
 
@@ -81,10 +94,12 @@ class Ref:
 
 class LBook:
     def __init__(self, path, filename, week_no, week_title, title_suffix="Section Examples", assignment=False,
-                 with_solutions=True, intro=None, week_label=None, files_home=None):
+                 with_solutions=True, intro=None, week_label=None, files_home=None, layout="classic"):
         self.path, self.filename, self.week_no, self.week_title = path, filename, week_no, week_title
         self.week_label = week_label or f"Week {week_no}"
         self.files_home = files_home        # answer keys point at the students' copy instead of copying the files again
+        self.layout = layout
+        self._xb = None                     # xlhelp Book sharing this workbook (tutor sections), made on first use
         self.assignment = assignment
         self.with_solutions = with_solutions
         self.intro = intro
@@ -146,9 +161,9 @@ class LBook:
         self.modules.append(s)
         return s
 
-    def data(self, name, df, desc, fmts=None, widths=None, used_in="", calc=None):
-        """Sheet Data_<name> holding table t<name> in A1."""
-        sheet, table = f"Data_{name}", f"t{name}"
+    def data(self, name, df, desc, fmts=None, widths=None, used_in="", calc=None, sheet=None, table=None):
+        """Sheet Data_<name> holding table t<name> in A1 (sheet / table override the default names)."""
+        sheet, table = sheet or f"Data_{name}", table or f"t{name}"
         assert len(sheet) <= 31 and table not in self.tables
         ws = self.wb.add_worksheet(sheet)
         fmts = fmts or {}
@@ -179,16 +194,28 @@ class LBook:
                 ws.write_formula(1 + i, j, "=" + _W._prepare_table_formula(fx.lstrip("=")), self.nf(kind), _py(v))
             ws.set_column(j, j, max(len(c) + 3, 11))
         for j, c in enumerate(df.columns):
-            w = (widths or {}).get(c) or min(max(len(str(c)) + 3, int(df[c].astype(str).str.len().quantile(0.9)) + 2), 40)
+            w = (widths or {}).get(c) or min(max(len(str(c)) + 3, int(df[c].map(lambda v: len(str(v)) if v is not None else 0).quantile(0.9)) + 2), 40)
             ws.set_column(j, j, w)
         ws.freeze_panes(1, 0)
         self.tables[table] = sheet
+        if self._xb is not None:
+            self._xb.tables.add(table)
         self.datas.append(dict(sheet=sheet, table=table, rows=len(df), desc=desc, used_in=used_in,
                                cols=", ".join(map(str, df.columns))))
         return Ref(self.filename, sheet, table)
 
     def ref(self, table, note=""):
         return Ref(self.filename, self.tables[table], table, note)
+
+    @property
+    def xb(self):
+        """An xlhelp Book on this same workbook: the tutor sections use its formats and Sheet helpers."""
+        if self._xb is None:
+            import xlhelp
+            self._xb = xlhelp.Book(None, f"ETEH {self.week_label} - {self.title_suffix}", self.week_title, wb=self.wb)
+            self._xb.tables = set(self.tables)          # table names must stay unique across the whole workbook
+            self._xb.lbook = self
+        return self._xb
 
     # ------------------------------------------------------------------ build
     def close(self):
@@ -219,9 +246,9 @@ class LBook:
         import json
         from common import STAGE
         STAGE.mkdir(parents=True, exist_ok=True)
-        out = [dict(sheet=r["sheet"], cell=r["cell"], kind=r["kind"], answer=(r["value"] if r["kind"] == "num" else
+        out = [dict(sheet=r["sheet"], cell=r["cell"], check=r.get("check"), kind=r["kind"], answer=(r["value"] if r["kind"] == "num" else
                     (r["answer"].split(".")[0] if r["kind"] == "mc" else r["answer"])), fmt=r["fmt"],
-                    dynamic=bool(r.get("dynamic") and r.get("formula"))) for r in self.sol_rows]
+                    dynamic=bool(r.get("dynamic") and r.get("formula"))) for r in self.sol_rows if r["kind"] not in UNCHECKED]
         (STAGE / (Path(self.path).stem + ".answers.json")).write_text(json.dumps(out, default=str, indent=0))
 
     def _solutions(self):
@@ -242,6 +269,8 @@ class LBook:
                        F["note"])
         ws.set_row(2, 28)
         hdr = ["Sheet", "Q", "Question", "Answer", "How to get it"]
+        order = {m.name: i for i, m in enumerate(self.modules)}
+        self.sol_rows.sort(key=lambda x: (order.get(x["sheet"], 999), int(x["qid"][1:])))     # practice rows are added at close
         r = 4
         last_sheet = None
         for row in self.sol_rows:
@@ -345,15 +374,24 @@ class LBook:
         ws.fit_to_pages(1, 0)
 
 
+def _cl(b, key):
+    return "ABCDEFGHIJKLM"[LAYOUTS[b.layout][key][0]]
+
+
 def default_intro(b):
-    lines = [f"Work through the sheets in order. Open sheet {b.modules[0].code if b.modules else ''} after the matching "
+    lines = []
+    if b.layout == "tutor":
+        lines.append("Every module sheet has two parts. TUTOR SECTION (top): notes, small tables and step-by-step worked "
+                     "examples for every mini-section of the module; your tutor teaches the slides with it. STUDENT SECTION "
+                     "(below): questions, then practice tables you solve in class by following the tutor's examples.")
+    lines += [f"Work through the sheets in order. Open sheet {b.modules[0].code if b.modules else ''} after the matching "
              "module in the slides, and so on: each sheet only asks about what has been taught up to that module.",
              "The gold box at the top of every sheet tells you exactly which data to use: the File, the Sheet and the "
              "Table. 'No data' means the questions are answered from the slides.",
-             "Answer in the white cell with the gold border (column E). Multiple choice, Yes/No and True/False have a "
+             f"Answer in the white cell with the gold border (column {_cl(b, 'ans')}). Multiple choice, Yes/No and True/False have a "
              "drop-down list. Short answers are one word or phrase. Number answers: type the number only (no ₦ sign "
              "needed); percentages can be typed as 25% or 0.25.",
-             "Column F tells you straight away: ✓ Correct or ✗ Try again.",
+             f"Column {_cl(b, 'chk')} tells you straight away: ✓ Correct or ✗ Try again.",
              ]
     if b.with_solutions:
         lines.append("Stuck? The Solutions sheet (last tab) has every answer and a short explanation of how to get it.")
@@ -361,8 +399,6 @@ def default_intro(b):
 
 
 class LSheet:
-    COLS = {"A": 2, "B": 7, "C": 74, "D": 15, "E": 22, "F": 16}
-
     def __init__(self, book: LBook, code, name, title, learned, refs, files_folder):
         assert len(name) <= 31, name
         self.b, self.code, self.name, self.title = book, code, name, title
@@ -371,13 +407,17 @@ class LSheet:
         self.ws = book.wb.add_worksheet(name)
         self.n = 0
         self.kinds = []
-        ws, F = self.ws, book.F
+        self.L = LAYOUTS[book.layout]
+        self.practice = []          # deferred student practice from the tutor section (replayed in finish)
+        self.tutor_obj = None
+        self.has_tutor = False
+        ws, F, L = self.ws, book.F, self.L
         ws.hide_gridlines(2)
-        for c, w in self.COLS.items():
+        for c, w in L["widths"].items():
             ws.set_column(f"{c}:{c}", w)
         ws.write_url("B1", "internal:'Start_Here'!A1", F["link"], "◄ Start_Here")
         if book.with_solutions:
-            ws.write_url("E1", "internal:'Solutions'!A1", F["link"], "Solutions ►")
+            ws.write_url(0, L["ans"][0], "internal:'Solutions'!A1", F["link"], "Solutions ►")
         kind = "Task" if book.title_suffix.startswith("Assignment") else "Module"
         ws.write("B2", f"{kind} {code}  ·  {title}", F["title"])
         self.learned = learned
@@ -414,58 +454,81 @@ class LSheet:
         self.r = keep
 
     # ------------------------------------------------------------------ layout helpers
+    def _m(self, r, c0, c1, val, fmt):
+        if c1 > c0:
+            self.ws.merge_range(r, c0, r, c1, val, fmt)
+        else:
+            self.ws.write(r, c0, val, fmt)
+
     def info(self, label, text, fmt="info"):
         ws, F = self.ws, self.b.F
         ws.write(self.r, 1, label, F["lab"])
-        ws.merge_range(self.r, 2, self.r, 5, text, F[fmt])
-        ws.set_row(self.r, 13.5 * _lines(text, 120) + 4)
+        self._m(self.r, 2, self.L["last"], text, F[fmt])
+        ws.set_row(self.r, 13.5 * _lines(text, self.L["ichars"]) + 4)
         self.r += 1
 
     def part(self, title):
-        self.ws.merge_range(self.r, 1, self.r, 5, title, self.b.F["h2"])
+        self._m(self.r, 1, self.L["last"], title, self.b.F["h2"])
         self.ws.set_row(self.r, 18)
         self.r += 1
         self._qhdr = False
 
+    def banner(self, title, text, color):
+        """Section banner (TUTOR SECTION / STUDENT SECTION) across the whole sheet."""
+        f = self.b.wb.add_format({**self.b.base, "bold": True, "font_size": 13, "font_color": "white", "bg_color": color,
+                                  "valign": "vcenter"})
+        self.r += 1
+        self._m(self.r, 1, self.L["last"], title, f)
+        self.ws.set_row(self.r, 24)
+        self.r += 1
+        self._m(self.r, 1, self.L["last"], text, self.b.F["info"])
+        self.ws.set_row(self.r, 13.5 * _lines(text, self.L["ichars"]) + 4)
+        self.r += 2
+        self._qhdr = False
+
     def note(self, text):
-        self.ws.merge_range(self.r, 1, self.r, 5, text, self.b.F["note"])
-        self.ws.set_row(self.r, 13.5 * _lines(text, 125) + 3)
+        self._m(self.r, 1, self.L["last"], text, self.b.F["note"])
+        self.ws.set_row(self.r, 13.5 * _lines(text, self.L["ichars"] - 5) + 3)
         self.r += 1
 
     def example(self, title, steps, rows=()):
         """A short worked example: numbered steps, then (label, formula text, live formula, cached value, fmt) rows."""
-        F, ws = self.b.F, self.ws
+        F, ws, L = self.b.F, self.ws, self.L
         self.part("Worked example: " + title)
         for i, s in enumerate(steps, 1):
             ws.write(self.r, 1, i, F["qno"])
-            ws.merge_range(self.r, 2, self.r, 5, s, F["cell"])
-            ws.set_row(self.r, 13.5 * _lines(s, 120) + 3)
+            self._m(self.r, 2, L["last"], s, F["cell"])
+            ws.set_row(self.r, 13.5 * _lines(s, L["ichars"]) + 3)
             self.r += 1
         if rows:
-            for j, h in enumerate(["", "What we work out", "Formula typed", "", "Result"]):
-                if j == 2:
-                    ws.merge_range(self.r, 3, self.r, 4, h, F["hdr"])
-                elif j != 3:
-                    ws.write(self.r, 1 + j, h, F["hdr"])
+            ws.write(self.r, 1, "", F["hdr"])
+            self._m(self.r, *L["ex_lab"], "What we work out", F["hdr"])
+            self._m(self.r, *L["ex_ft"], "Formula typed", F["hdr"])
+            self._m(self.r, L["ex_res"], L["last"], "Result", F["hdr"])
             self.r += 1
             for lab, ftext, fx, val, fmt in rows:
                 ws.write(self.r, 1, "", F["cell"])
-                ws.write(self.r, 2, lab, F["cell"])
-                ws.merge_range(self.r, 3, self.r, 4, ftext, F["code"])
+                self._m(self.r, *L["ex_lab"], lab, F["cell"])
+                self._m(self.r, *L["ex_ft"], ftext, F["code"])
                 rf = self.b.nf(fmt, bold=True, border=1, border_color="#2E7D32", bg_color=GREEN)
+                if L["last"] > L["ex_res"]:
+                    ws.merge_range(self.r, L["ex_res"], self.r, L["last"], "", rf)
                 if fx is None:
-                    ws.write(self.r, 5, val, rf)
+                    ws.write(self.r, L["ex_res"], val, rf)
                 else:
-                    ws.write_formula(self.r, 5, fx, rf, val)
-                ws.set_row(self.r, 13.5 * max(_lines(lab, 70), _lines(ftext, 34)) + 3)
+                    ws.write_formula(self.r, L["ex_res"], fx, rf, val)
+                ws.set_row(self.r, 13.5 * max(_lines(lab, L["labchars"]), _lines(ftext, L["ftchars"])) + 3)
                 self.r += 1
         self.r += 1
 
     def _qheader(self):
-        F, ws = self.b.F, self.ws
+        F, L = self.b.F, self.L
         last = "Check" if self.b.with_solutions else "Marks"
-        for j, h in enumerate(["Q", "Question", "Type", "Your answer", last]):
-            ws.write(self.r, 1 + j, h, F["hdr"])
+        self.ws.write(self.r, L["q"], "Q", F["hdr"])
+        self._m(self.r, *L["qt"], "Question", F["hdr"])
+        self.ws.write(self.r, L["ty"], "Type", F["hdr"])
+        self._m(self.r, *L["ans"], "Your answer", F["hdr"])
+        self._m(self.r, *L["chk"], last, F["hdr"])
         self.r += 1
         self._qhdr = True
 
@@ -474,55 +537,74 @@ class LSheet:
             self._qheader()
         self.n += 1
         self.kinds.append(kind)
-        F, ws, r = self.b.F, self.ws, self.r
+        F, ws, r, L = self.b.F, self.ws, self.r, self.L
         full = text
         if options:
             full = text + "\n" + "\n".join(f"{'ABCD'[i]}.  {o}" for i, o in enumerate(options))
-        ws.write(r, 1, f"Q{self.n}", F["qno"])
-        ws.write(r, 2, full, F["q"])
-        ws.write(r, 3, DIRECT[kind], F["type"])
+        ws.write(r, L["q"], f"Q{self.n}", F["qno"])
+        self._m(r, *L["qt"], full, F["q"])
+        ws.write(r, L["ty"], DIRECT[kind], F["type"])
         mk = 2 if kind in ("num", "do") else 1
         self.marks = getattr(self, "marks", 0) + mk
+        if L["chk"][1] > L["chk"][0] and kind != "open":
+            ws.merge_range(r, L["chk"][0], r, L["chk"][1], "", F["chk"])
         if not self.b.with_solutions:
-            ws.write(r, 5, mk, F["marks"])
-        ws.set_row(r, 13.5 * _lines(full, 82) + 4)
+            ws.write(r, L["chk"][0], mk, F["marks"])
+        ws.set_row(r, 13.5 * _lines(full, L["qchars"]) + 4)
         self.r += 1
         return r, full
+
+    @property
+    def acol(self):
+        return self.L["ans"][0]
 
     def _sol(self, kind, r, qtext, answer, how, formula=None, value=None, fmt="gen", tol=None, dynamic=False):
         self.b.sol_rows.append(dict(sheet=self.name, code=self.code, title=self.title, qid=f"Q{self.n}", qtext=qtext,
                                     answer=answer, how=how, formula=formula, value=value, fmt=fmt, kind=kind, row=r,
-                                    cell=xl_rowcol_to_cell(r, 4), tol=tol, sheet_obj=self, dynamic=dynamic))
+                                    cell=xl_rowcol_to_cell(r, self.acol), check=xl_rowcol_to_cell(r, self.L["chk"][0]),
+                                    tol=tol, sheet_obj=self, dynamic=dynamic))
+
+    def _in(self, r, fmt=None):
+        """The learner's answer cell (merged across the answer columns when the layout has more than one)."""
+        a0, a1 = self.L["ans"]
+        fmt = fmt or self.b.F["in"]
+        if a1 > a0:
+            self.ws.merge_range(r, a0, r, a1, "", fmt)
+        self.ws.write_blank(r, a0, None, fmt)
 
     def _lit_check(self, r, accepted):
         if not self.b.with_solutions:
             return
-        inp = xl_rowcol_to_cell(r, 4)
+        inp = xl_rowcol_to_cell(r, self.acol)
         conds = ",".join(f'LOWER(TRIM({inp}))="{_q(str(a).lower())}"' for a in accepted)
-        self.ws.write_formula(r, 5, f'=IF({inp}="","",IF(OR({conds}),"✓ Correct","✗ Try again"))', self.b.F["chk"], "")
+        self.ws.write_formula(r, self.L["chk"][0], f'=IF({inp}="","",IF(OR({conds}),"✓ Correct","✗ Try again"))',
+                              self.b.F["chk"], "")
+
+    def _dv(self, r, source):
+        self.ws.data_validation(r, self.acol, r, self.acol, {"validate": "list", "source": list(source)})
 
     # ------------------------------------------------------------------ question types
     def mc(self, text, options, answer, how):
         assert answer in "ABCD"[:len(options)] and len(answer) == 1
         r, full = self._row("mc", text, options)
-        self.ws.write_blank(r, 4, None, self.b.F["in"])
-        self.ws.data_validation(r, 4, r, 4, {"validate": "list", "source": list("ABCD"[:len(options)])})
+        self._in(r)
+        self._dv(r, "ABCD"[:len(options)])
         self._lit_check(r, [answer])
         self._sol("mc", r, text, f"{answer}.  {options['ABCD'.index(answer)]}", how)
 
     def yn(self, text, answer, how):
         assert answer in ("Yes", "No")
         r, _ = self._row("yn", text)
-        self.ws.write_blank(r, 4, None, self.b.F["in"])
-        self.ws.data_validation(r, 4, r, 4, {"validate": "list", "source": ["Yes", "No"]})
+        self._in(r)
+        self._dv(r, ["Yes", "No"])
         self._lit_check(r, [answer])
         self._sol("yn", r, text, answer, how)
 
     def tf(self, text, answer: bool, how):
         a = "True" if answer else "False"
         r, _ = self._row("tf", text)
-        self.ws.write_blank(r, 4, None, self.b.F["in"])
-        self.ws.data_validation(r, 4, r, 4, {"validate": "list", "source": ["True", "False"]})
+        self._in(r)
+        self._dv(r, ["True", "False"])
         # Excel turns a typed True into the logical TRUE; LOWER(TRIM(TRUE)) = "true" so the check still works.
         self._lit_check(r, [a])
         self._sol("tf", r, text, a, how)
@@ -531,14 +613,14 @@ class LSheet:
         """Choose one word from a short drop-down list, e.g. Data / Information."""
         assert answer in choices
         r, _ = self._row("pick", text)
-        self.ws.write_blank(r, 4, None, self.b.F["in"])
-        self.ws.data_validation(r, 4, r, 4, {"validate": "list", "source": list(choices)})
+        self._in(r)
+        self._dv(r, choices)
         self._lit_check(r, [answer])
         self._sol("pick", r, text, answer, how)
 
     def short(self, text, answer, how, alts=(), kind="short"):
         r, _ = self._row(kind, text)
-        self.ws.write_blank(r, 4, None, self.b.F["in"])
+        self._in(r)
         self._lit_check(r, [answer, *alts])
         self._sol(kind, r, text, answer, how)
 
@@ -546,18 +628,26 @@ class LSheet:
         """A hands-on task whose result is a word / short text (e.g. 'which store is now at the top?')."""
         self.short(text, answer, how, alts, kind="do")
 
+    def open(self, text, model, how="Compare your answer with the model answer; your own words are fine."):
+        """A written answer (a sentence or two): no automatic check; the Solutions sheet shows a model answer."""
+        r, _ = self._row("open", text)
+        a0 = self.acol
+        self.ws.merge_range(r, a0, r, self.L["last"], "", self.b.F["in"])
+        self.ws.set_row(r, max(13.5 * _lines(text, self.L["qchars"]) + 4, 40))
+        self._sol("open", r, text, "Model answer: " + model, how)
+
     def num(self, text, formula, value, how, fmt="int", tol=None, do=False, dynamic=False):
         """Number answer. `formula` is the live Excel formula placed on the Solutions sheet (or None for a typed value)."""
         kind = "do" if do else "num"
         r, _ = self._row(kind, text)
-        self.ws.write_blank(r, 4, None, self.b.nf(fmt, bg_color="#FFFFFF", border=2, border_color=GOLD))
+        self._in(r, self.b.nf(fmt, bg_color="#FFFFFF", border=2, border_color=GOLD))
         if tol is None:
             tol = {"pct": 0.0006, "pct0": 0.006, "pct2": 0.00006, "dec1": 0.051, "dec2": 0.0051, "dec3": 0.00051}.get(fmt, 0.5)
         self.kinds[-1] = kind
         self._sol("num", r, text, value, how, formula=formula, value=value, fmt=fmt, tol=tol, dynamic=dynamic)
 
     def write_num_check(self, row):
-        r, inp = row["row"], xl_rowcol_to_cell(row["row"], 4)
+        r, inp = row["row"], xl_rowcol_to_cell(row["row"], self.acol)
         key = f"Solutions!{row['sol_cell']}"
         tol = row["tol"]
         if row["fmt"].startswith("pct"):
@@ -565,7 +655,36 @@ class LSheet:
         else:
             ok = f"ABS({inp}-{key})<={tol}"
         fx = f'=IF({inp}="","",IF(ISNUMBER({inp}),IF({ok},"✓ Correct","✗ Try again"),"✗ Type a number only"))'
-        self.ws.write_formula(r, 5, fx, self.b.F["chk"], "")
+        self.ws.write_formula(r, self.L["chk"][0], fx, self.b.F["chk"], "")
+
+    # ------------------------------------------------------------------ tutor section / student section
+    def tutor(self, intro=None):
+        """Start the TUTOR SECTION at the top of the sheet. Returns the tutor-block writer (learn/tutor.py)."""
+        import tutor as T
+        assert self.n == 0, f"{self.name}: the tutor section must come before the questions"
+        self.has_tutor = True
+        self.banner("TUTOR SECTION  ·  teach the slides with these notes, tables and worked steps",
+                    intro or ("Your tutor works through this part with the class after the module's slides. Every mini-section "
+                              "has a short note, the data it uses, numbered steps and a worked solution; every result is a live "
+                              "formula on the bootcamp data, so you can click it and see how it was worked out."), TEAL)
+        self.tutor_obj = T.Tutor(self)
+        return self.tutor_obj
+
+    def student(self, intro=None):
+        """Start the STUDENT SECTION (call after the tutor section, before the questions)."""
+        if self.tutor_obj is not None:
+            self.tutor_obj.close()
+        self.banner("STUDENT SECTION  ·  your turn, in class",
+                    intro or ("Answer the questions, then solve the practice tables at the end by following the tutor's worked "
+                              "examples above. Type in the white cells with the gold border; the Check column tells you at once "
+                              "whether you are right. The Solutions sheet (last tab) explains every answer."), NAVY)
+
+    def table_row_sol(self, r, text, answer, how, kind="table"):
+        """Register a self-checking practice table / checklist item (numbered like a question) for the Solutions sheet."""
+        self.kinds.append(kind)
+        self.b.sol_rows.append(dict(sheet=self.name, code=self.code, title=self.title, qid=f"Q{self.n}", qtext=text,
+                                    answer=answer, how=how, formula=None, value=None, fmt="gen", kind=kind, row=r,
+                                    cell=xl_rowcol_to_cell(r, self.acol), check=None, tol=None, sheet_obj=self, dynamic=False))
 
     # ------------------------------------------------------------------ finish
     @property
@@ -580,6 +699,9 @@ class LSheet:
         return seen
 
     def finish(self):
+        if self.practice:
+            import tutor as T
+            T.replay(self)
         self._header()
         self.ws.freeze_panes(2, 0)
         self.ws.set_landscape()

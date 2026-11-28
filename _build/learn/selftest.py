@@ -48,26 +48,78 @@ def run(path, mode):
     tmp = tempfile.NamedTemporaryFile(suffix=".xlsx", delete=False).name
     wb.save(tmp)
     from pycel import ExcelCompiler
+    import pycel.lib.text as _pt
+    if not getattr(_pt, "_eteh_trim", False):          # pycel's TRIM only collapses inner runs; Excel also strips both ends
+
+        class _Trim:
+            def __init__(self, rx):
+                self.rx = rx
+
+            def sub(self, repl, text, *a, **k):
+                return self.rx.sub(repl, text, *a, **k).strip(" ")
+        _pt.RE_MULTI_SPACE = _Trim(_pt.RE_MULTI_SPACE)
+        _pt._eteh_trim = True
     wb2 = openpyxl.load_workbook(tmp)
     T = V.table_map(wb2)
+    names = {}
+    try:
+        names = {n: dn.attr_text for n, dn in wb2.defined_names.items()}
+    except Exception:  # noqa: BLE001
+        pass
     for ws in wb2.worksheets:
         for row in ws.iter_rows():
             for c in row:
                 v = c.value
                 v = getattr(v, "text", v)
                 if c.data_type == "f" and isinstance(v, str) and v.startswith("="):
-                    c.value = V.translate(v, T, ws.title, c.row, c.column)
+                    nf = V.translate(v, T, ws.title, c.row, c.column)
+                    for n, ref in names.items():
+                        nf = re.sub(rf"(?<![\w.]){re.escape(n)}(?![\w(])", ref, nf)
+                    c.value = nf
         for k in list(ws.tables.keys()):
             del ws.tables[k]
+    try:
+        for k in list(wb2.defined_names.keys()):
+            del wb2.defined_names[k]
+    except Exception:  # noqa: BLE001
+        pass
     wb2.save(tmp)
+    ws = row = c = None
+    del wb, wb2, T                     # free the openpyxl copies before pycel loads its own
     sys.path.insert(0, str(HERE.parent))
+    bad, skipped = [], 0
+    order = []
+    for a in ans:                      # one compiler per sheet: pycel keeps every cell it touches, so a whole-book
+        if a["sheet"] not in order:    # compiler can run out of memory on the Week 3-4 books
+            order.append(a["sheet"])
+    import multiprocessing as mp
+    ctx = mp.get_context("fork")
+    with ctx.Pool(1, maxtasksperchild=1) as pool:     # a fresh process per sheet: its memory is returned when it exits
+        for sheet in order:
+            bad_s, sk_s = pool.apply(_sheet_job, (tmp, [a for a in ans if a["sheet"] == sheet], mode))
+            bad += bad_s
+            skipped += sk_s
+            if os.environ.get("SELFTEST_VERBOSE"):
+                print(f"   {mode}: {sheet}: {len(bad_s)} problem(s)", flush=True)
+    os.unlink(tmp)
+    return len(ans), bad, skipped
+
+
+def _sheet_job(tmp, ans, mode):
+    from pycel import ExcelCompiler
     xc = ExcelCompiler(filename=tmp, plugins=["pycel_plugin"])
+    return _eval_sheet(xc, ans, mode)
+
+
+def _eval_sheet(xc, ans, mode):
     bad, skipped = [], 0
     for a in ans:
-        col = "F"
-        r = re.match(r"[A-Z]+(\d+)", a["cell"]).group(1)
+        if a.get("check"):
+            ref = a["check"]
+        else:
+            ref = "F" + re.match(r"[A-Z]+(\d+)", a["cell"]).group(1)
         try:
-            got = xc.evaluate(f"{V.qs(a['sheet'])}!{col}{r}")
+            got = xc.evaluate(f"{V.qs(a['sheet'])}!{ref}")
         except Exception as e:  # noqa: BLE001
             got = f"ERR {type(e).__name__}"
             xc.graph_todos, xc.range_todos = [], []
@@ -77,8 +129,7 @@ def run(path, mode):
         ok = (got == "✓ Correct") if mode == "right" else (got != "✓ Correct")
         if not ok:
             bad.append((a["sheet"], a["cell"], a["kind"], a["answer"], got))
-    os.unlink(tmp)
-    return len(ans), bad, skipped
+    return bad, skipped
 
 
 if __name__ == "__main__":

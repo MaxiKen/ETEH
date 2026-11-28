@@ -93,11 +93,30 @@ def build(b):
     sql_fixed.write_text(sql_src.replace("(folder Week3_Data_Files)", "(both databases are in this Ex3.2_Files folder)"), encoding="utf-8")
     f31 = m31.link_files([W3D / "supermart_online_01_schema.sql"])
     f32 = m32.link_files([db, W3D / "mercyland_hospital.db", sql_fixed])
-    f34 = m34.link_files([CORE / f"SuperMart_Online_{t}.csv" for t in ("transactions", "products", "customers", "deliveries")])
+    f34 = m34.link_files([CORE / f"SuperMart_Online_{t}.csv" for t in ("transactions", "products", "customers", "deliveries")]
+                         + [W2D / "SuperMart_Monthly_Sales_2025", W2D / "SuperMart_Sales_2025_DIRTY.csv"])
     f310 = m310.link_files([W2D / "Mercyland_Episodes_2023_DIRTY.csv"])
-    m35.set_refs([r_tx, r_pr, r_cu, r_dd])
-    m36a.set_refs([r_tx, r_pr])
-    m36b.set_refs([r_tx, r_dd])
+    # ------------------------------------------------------------------ tutor data sheets, tutor sections, then students
+    from tut import t3
+    from tut import t3common as T3C
+    D3 = t3.data()
+    tr = T3C.data_sheets(b, D3)
+    R = lambda *names: [tr[n] for n in names]          # noqa: E731
+    for m_, refs in ((m31, [r_tx, r_cu, r_pr] + R("tSellers", "tDeliveries", "tStates", "tLines")),
+                     (m32, [r_tx, r_cu, r_pr] + R("tDeliveries", "tLines")),
+                     (m33, [r_tx, r_pr] + R("tLines")),
+                     (m34, [r_tx, r_cu] + R("tDeliveries", "tLines", "tDash")),
+                     (m35, [r_tx, r_pr, r_cu, r_dd]),
+                     (m36a, [r_tx, r_pr, r_cu, r_dd] + R("tLines")),
+                     (m36b, [r_tx, r_dd] + R("tLines", "tDash", "tDashStores", "tAdm23", "tCensus", "tCV")),
+                     (m37, [r_tx, r_cu] + R("tLines", "tDash", "tDashStores", "tAdm23", "tCV")),
+                     (m38, R("tDash", "tDashStores")),
+                     (m39, R("tDash", "tDashStores", "tAdm23", "tCensus", "tCV")),
+                     (m310, R("tMsDirty", "tAdm23"))):
+        m_.set_refs(refs)
+    t3.build(b, D3)
+    for m_ in M.values():
+        m_.student()
 
     # ================================================================== 3.1
     m = m31

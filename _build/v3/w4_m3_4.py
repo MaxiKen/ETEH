@@ -221,7 +221,7 @@ M44 = dict(
               ["Finding", f"Each year of experience goes with about {Nm(B1, 2)} more salary a year, on average."],
               ["Fit", f"Experience explains {P(S1['r2'], 0)} of the variation in salary (R-squared)."],
               ["Limits", f"{I(len(SAL))} survey respondents; association only; curve at the extremes."]]),
-          watch="Never present a coefficient as a promise: 'each year adds ₦0.57m' is an average, not a pay rule."),
+          watch="Never present a coefficient as a promise: 'each year adds ₦0.61m' is an average, not a pay rule."),
     ],
     takeaways=["Regression estimates the average change in y per unit of x.",
                "SLOPE, INTERCEPT and RSQ give the equation and how much it explains.",
