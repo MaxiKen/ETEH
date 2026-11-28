@@ -52,7 +52,7 @@ M31 = dict(
                 "Identify primary keys, foreign keys and what one row of a table means.",
                 "Explain why relational (linked) tables beat one big sheet, especially as data grows.",
                 "Read the table map of supermart_online.db: tables, keys and links.",
-                "Describe data types, indexes and views, and tell a recording design from a star."],
+                "Describe data types and views, and tell a recording design from a star."],
     topics=[
         T("3.1.1", "What Is a Database?",
           defn="A database is an organised collection of related data, stored and managed by a database management system "
@@ -166,20 +166,7 @@ FROM transactions LIMIT 1;""", extra=[["Insert quantity = 0", CHK_ERR.replace("E
                 widths=[1.6, 1.3, 1.1], split=0.5),
           watch="Money stored as text cannot be summed; give every column the type of the data it holds."),
 
-        T("3.1.10", "Indexes and Query Performance",
-          defn="An index is a sorted lookup structure on one or more columns that lets the DBMS find matching rows without "
-               "reading the whole table.",
-          simple="Index the columns you filter and join on most. EXPLAIN QUERY PLAN shows whether a query uses an index (SEARCH) "
-                 "or reads every row (SCAN).",
-          like="Like the index at the back of a textbook: go straight to the page.",
-          grid=dict(label="EXPLAIN QUERY PLAN on transactions", widths=[1.6, 3.2], size=11.5, rows=[
-              ["Filter", "Plan"],
-              ["order_date (indexed)", PLAN_DATE],
-              ["payment_method (no index)", PLAN_PAY],
-              ["January 2024 result", f"{I(JAN24.n)} orders, {N(JAN24.v)}"]]),
-          watch="Do not index every column: each index must be updated on every insert, which slows writing."),
-
-        T("3.1.11", "Views",
+        T("3.1.10", "Views",
           defn="A view is a named, stored query that can be queried like a table; it holds no data of its own and runs its "
                "query each time it is used.",
           simple=f"v_order_lines joins transactions, customers, products, sellers and deliveries into one {VIEW_COLS}-column "
@@ -192,7 +179,7 @@ GROUP BY customer_zone
 ORDER BY lines DESC;""", widths=[1.4, 0.9], split=0.55),
           watch="A view is not a copy: it always shows the current data in the tables underneath."),
 
-        T("3.1.12", "Star Schema versus the Recording Design",
+        T("3.1.11", "Star Schema versus the Recording Design",
           defn="A recording design splits data into many small linked tables so each fact is stored once; a star schema has "
                "one central fact table joined directly to dimension tables.",
           simple="The recording design suits taking orders; a star suits analysis and PivotTables, because every "
@@ -204,37 +191,12 @@ ORDER BY lines DESC;""", widths=[1.4, 0.9], split=0.55),
               ["Star (for analysis)", "1 fact + customers, products, sellers, deliveries, DimDate", "PivotTables"]]),
           watch="Chains such as transactions → customers → nigeria_states make filters slow and confusing in a model."),
 
-        T("3.1.13", "Fact Tables and Dimension Tables",
-          defn="A fact table records measurable events at a stated grain plus keys to dimensions; a dimension table "
-               "describes the who, what, where and when used to filter and group facts.",
-          simple="Facts are long and narrow and mostly numbers; dimensions are short and wide and mostly text.",
-          like="Facts are till receipts; dimensions are the customer and product cards the receipts point to.",
-          grid=dict(label="Tables in supermart_online.db", widths=[1.4, 1.1, 0.9, 2.4], rows=[
-              ["Table", "Type", "Rows", "Holds"],
-              ["transactions", "Fact", I(len(TX)), "quantity, total_price, commission_amount"],
-              ["customers", "Dimension", I(len(CU)), "name, state, zone, membership_tier"],
-              ["products", "Dimension", I(len(PR)), "category, subcategory, brand_name"],
-              ["sellers", "Dimension", I(len(SE)), "store_name, store_state, rating"]]),
-          watch="Do not sum numbers held in a dimension (such as customers.total_spent) alongside the fact rows."),
-
-        T("3.1.14", "OLTP versus OLAP",
-          defn="Online transaction processing (OLTP) systems record many small, fast writes; online analytical processing "
-               "(OLAP) systems answer large read-only questions over history.",
-          simple="The marketplace app is OLTP: one order at a time, many linked tables. The analyst's Data Model is OLAP: years of "
-                 "orders summarised, in a star.",
-          like="OLTP is the till recording each sale; OLAP is the manager's report reading all the till rolls.",
-          grid=dict(label="The same orders, two jobs", widths=[1.4, 2.2, 2.2], rows=[
-              ["Aspect", "OLTP (marketplace app)", "OLAP (Data Model)"],
-              ["Typical action", "Insert one order", "Sum six years of orders"],
-              ["Data here", f"{I(len(TX))} order lines, {TX.order_date.min()[:4]}–{TX.order_date.max()[:4]}", "Totals by month, zone, category"],
-              ["Shape", "Many linked tables", "Star"]]),
-          watch="Heavy reports run on the live OLTP system slow down the people taking orders."),
     ],
     takeaways=["A database enforces types, keys and links; a spreadsheet does not.",
                "Primary keys identify one row; foreign keys must point at a real row.",
                "Relational tables store each fact once, so they stay correct and fast as data grows.",
-               "Indexes speed up filters; views save queries for re-use.",
-               "Record in linked tables (OLTP); analyse in a star (OLAP)."],
+               "Views save queries for re-use.",
+               "Record in linked tables; analyse in a star of facts and dimensions."],
 )
 
 # ---------------------------------------------------------------- 3.2

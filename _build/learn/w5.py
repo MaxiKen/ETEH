@@ -46,8 +46,8 @@ def build(b):
     p5 = mod("P.5", "P.5 Capstone3 Mercyland", "Capstone 3: Mercyland Hospital Operations",
              "Occupancy measured properly, length of stay, readmissions, one escalation rule, the hospital dashboard "
              "and the clinical board pack.")
-    p6 = mod("P.6", "P.6 Workbook QA", "Workbook QA and Stress Testing",
-             "The 00_README standard, reconciliation, stress, refresh and edge-case tests, performance and sign-off.")
+    p6 = mod("P.6", "P.6 Workbook QA", "Workbook QA and Testing",
+             "The 00_README standard, reconciliation, refresh and edge-case tests, and sign-off.")
     p7 = mod("P.7", "P.7 Executive Defence", "The Ten-Minute Executive Defence",
              "Structuring ten minutes, the live demo, panel questions, challenge, plain-language explanations and "
              "closing for a decision.")
@@ -188,7 +188,8 @@ def build(b):
                                                "passwords", "the raw data"], "A", "Anyone can pick up the workbook.")
     m.mc("Reconciliation testing means ...", ["checking totals and row counts against the source", "changing colours",
                                               "deleting old sheets", "adding charts"], "A", "e.g. 3,312 rows and ₦733,215,255.")
-    m.yn("Should you test the workbook with messier and larger data before release?", "Yes", "Stress testing.")
+    m.yn("Should you check how the workbook behaves with blanks, zeros and a filter that returns no rows before release?", "Yes",
+         "Error and edge-case audit (P.6.5).")
     m.tf("After Refresh All, every PivotTable and chart should still show correct totals.", True, "Refresh testing.")
 
     # ================================================================== P.7

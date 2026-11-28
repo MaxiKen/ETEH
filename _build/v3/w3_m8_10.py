@@ -33,7 +33,7 @@ M38 = dict(
                 "Plan from audience, questions and decisions.",
                 "Lay out a grid with a colour system and type hierarchy.",
                 "Build KPI cards, choose visuals and connect slicers and timelines.",
-                "Assemble, print, check accessibility and performance, and QA before release."],
+                "Assemble, print, check accessibility, and QA before release."],
     topics=[
         T("3.8.1", "What Is a Dashboard?",
           defn="A dashboard is a single screen that monitors a small set of agreed KPIs for one audience, using live, refreshable data.",
@@ -86,7 +86,7 @@ M38 = dict(
               ["Colour", "Meaning", "Stores"],
               ["Navy", "At or above target", f"{len(ON)} (best: {DSA.iloc[0].Store_ID} {DSA.iloc[0].Store_Name} {P(DSA.iloc[0].Attainment)})"],
               ["Red", "Below target", f"{len(BELOW)} (lowest: {LOW.Store_ID} {LOW.Store_Name} {P(LOW.Attainment)})"]]),
-          watch="About 1 man in 12 cannot tell red from green: add a label or symbol as well as colour (3.8.17)."),
+          watch="About 1 man in 12 cannot tell red from green: add a label or symbol as well as colour (3.8.16)."),
 
         T("3.8.6", "Typography and Label Hierarchy",
           defn="Type hierarchy uses a few consistent sizes so that size signals importance.",
@@ -189,17 +189,7 @@ M38 = dict(
               ["Scaling", "Fit to 1 page", "Nothing split"]]),
           watch="'Fit to 1 page' on a huge sheet prints text too small to read; design for the page."),
 
-        T("3.8.16", "Web and Mobile Viewing",
-          defn="Responsive dashboard design keeps a dashboard usable in a browser or on a phone, as well as in desktop Excel.",
-          simple="Design for the smallest screen: fewer visuals, bigger text, nothing that needs hovering.",
-          grid=dict(label="Phone issues and fixes", widths=[2, 2.4], rows=[
-              ["Issue", "Fix"],
-              ["Small fonts", "Larger KPI values"],
-              ["Too many visuals", "Cards first, charts below"],
-              ["Hover-only details", "Show values as data labels"]]),
-          watch="Some features (certain slicer styles, macros) do not work in Excel for the web; test there."),
-
-        T("3.8.17", "Accessibility",
+        T("3.8.16", "Accessibility",
           defn="An accessible dashboard can be read by people with low vision or colour-vision deficiency: strong contrast "
                "(4.5:1 for text), meaning not carried by colour alone, alt text on charts.",
           simple="Add the status as text next to the colour.",
@@ -209,18 +199,7 @@ M38 = dict(
               for r in [DSA.iloc[0], DSA.iloc[-2], DSA.iloc[-1]]]),
           watch="Red/green dots with no text are invisible to many colour-blind readers."),
 
-        T("3.8.18", "Dashboard Performance",
-          defn="Dashboard performance is how fast it calculates and refreshes; slowness usually comes from many pivot caches, "
-               "volatile functions or heavy queries.",
-          simple="Use one source table, non-volatile functions (SUMIFS, INDEX) and only the columns you need.",
-          grid=dict(label="Causes and fixes", widths=[1.8, 1.8, 1.4], rows=[
-              ["Cause of slowness", "Fix", "Sheet 3.8"],
-              ["Many caches", "One shared source", "One table: tDash"],
-              ["Volatile functions", "INDEX / SUMIFS", "None used"],
-              ["Unused columns", "Remove in Power Query", f"{D.table('tDash').shape[1]} columns kept"]]),
-          watch="OFFSET, INDIRECT and TODAY recalculate on every change; a few thousand of them freeze a dashboard."),
-
-        T("3.8.19", "Dashboard QA Checklist",
+        T("3.8.17", "Dashboard QA Checklist",
           defn="Dashboard QA checks before release that every KPI reconciles, every slicer drives every visual, no errors "
                "show, the default view is useful and the refresh date is visible.",
           simple="Write the checks down and record the results.",
@@ -236,7 +215,7 @@ M38 = dict(
                "Plan from questions and decisions; lay out on a grid.",
                "Colour for meaning, three type sizes, KPIs with comparisons.",
                "Slicers connected to every visual; timelines for dates.",
-               "Accessible, fast, printable, and QA'd against control totals."],
+               "Accessible, printable, and QA'd against control totals."],
 )
 
 # ---------------------------------------------------------------- 3.9

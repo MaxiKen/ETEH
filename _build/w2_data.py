@@ -61,6 +61,26 @@ def dirty_raw():
 
 
 @lru_cache(None)
+def deliv_raw():
+    """SuperMart_Deliveries_2025_DIRTY.csv exactly as text (UTF-8, no BOM)."""
+    return pd.read_csv(W2 / "SuperMart_Deliveries_2025_DIRTY.csv", dtype=str, keep_default_na=False, encoding="utf-8")
+
+
+def _excel_cell(v, col):
+    """What Excel (UK / Nigeria regional settings) does to one CSV cell when it opens the file."""
+    if v == "":
+        return None
+    if col == "Delivery_Date":
+        try:
+            return pd.to_datetime(v, format="%d/%m/%Y")        # day-first; month-first values above 12 stay text
+        except ValueError:
+            return v
+    if col in ("Supplier_Phone", "Waybill_No", "Cost_NGN") and v.isdigit():
+        return int(v)                                          # leading zero dropped; 15 digits shown as 2.02501E+14
+    return v
+
+
+@lru_cache(None)
 def lc_dirty_raw():
     return pd.read_csv(W2 / "Mercyland_Episodes_2023_DIRTY.csv", dtype=str, keep_default_na=False)
 
@@ -82,6 +102,7 @@ def _files():
         ("SuperMart_Online_Sellers.json", "JSON", "UTF-8", 200, "Seller directory from an API"),
         ("SuperMart_Store_Directory.html", "Web page (HTML)", "UTF-8", 12, "Store directory published on the intranet"),
         ("SuperMart_Monthly_Sales_Bulletin_2025.pdf", "PDF (1 table)", "n/a", 13, "Store x month sales in ₦ millions"),
+        ("SuperMart_Deliveries_2025_DIRTY.csv", "CSV (comma)", "UTF-8 (no BOM)", len(deliv_raw()), "Supplier deliveries Jan-Mar 2025, three exports pasted together"),
     ]
     return pd.DataFrame(rows, columns=["File", "Format", "Encoding", "Rows", "What it holds"])
 
@@ -126,6 +147,11 @@ def _dirty25():
 def _defects25():
     lg = L("dirty_sm_log")
     return lg.rename(columns={"What was injected": "Example", "Rows affected": "Rows"})[["Defect", "Example", "Rows", "Expected fix"]]
+
+
+def _deliv25():
+    d = deliv_raw()
+    return pd.DataFrame({c: pd.Series([_excel_cell(v, c) for v in d[c]], dtype=object) for c in d.columns})
 
 
 def _lc_dirty():
@@ -210,7 +236,7 @@ def _store_perf():
 
 _BUILD = {
     "tFiles": _files, "tMonthFiles": _month_files, "tSales25": _sales25, "tStores": _stores, "tAdm23": _adm23,
-    "tDirty25": _dirty25, "tDefects25": _defects25, "tLCDirty": _lc_dirty, "tLCDefects": _lc_defects, "tBulletin": _bulletin,
+    "tDirty25": _dirty25, "tDeliv25": _deliv25, "tDefects25": _defects25, "tLCDirty": _lc_dirty, "tLCDefects": _lc_defects, "tBulletin": _bulletin,
     "tWebStores": _web_stores, "tZoneCat": _zone_cat, "tMonthSales": _month_sales, "tCatQuarter": _cat_quarter,
     "tSellers": _sellers, "tDept23": _dept23, "tStorePerf": _store_perf,
 }

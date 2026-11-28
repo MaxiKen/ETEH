@@ -25,8 +25,6 @@ _gsum = [float(g.sum()) for g in _grp]
 _gcum = list(np.cumsum(_gsum) / sum(_gsum))
 
 # 4.3.5 scatter: hours studied against score
-# 4.4.5 residuals against experience (simple model)
-_res = pd.Series(B.S1["resid"]).values
 
 # 4.5.7 forecast chart: 48 actual months, then 12 forecast months with the 95% band
 _act = C.S.tolist()
@@ -55,13 +53,6 @@ CHARTS = {
                   title=f"{P(A.K80 / len(A.CUST), 0)} of customers bring 80% of revenue"),
     "4.3.5": dict(kind="scatter", points=[("Students", CV.Study_Hours_Wk.tolist(), EX.tolist())], trend=True, marker=3,
                   x_title="Hours studied per week", y_title="Final score", title=f"Hours studied and score: r = {B.R['Study_Hours_Wk']:.2f}"),
-    "4.3.8": dict(kind="column", cats=["2023", "2024", "Both years"],
-                  series=[(rc, [float(B.SPY.loc[(2023, rc), "mean"]), float(B.SPY.loc[(2024, rc), "mean"]), float(B.SPA[rc])])
-                          for rc in ("Deluxe", "Standard Twin")],
-                  fmt="0%", labels=True, label_fmt="0.0%", legend=True, colors=[NAVY, ORANGE],
-                  title="Deluxe cancels less in each year, more overall"),
-    "4.4.5": dict(kind="scatter", points=[("Residual", SAL.Years_of_Experience.tolist(), _res.tolist())], marker=3, fmt=FM,
-                  x_title="Years of experience", y_title="Actual − predicted", title="Residuals bend: low at both ends, high in the middle"),
     "4.5.3": dict(kind="column", cats=C.MSHORT, series=[("Seasonal index", [float(C.SI[m]) for m in range(1, 13)])], fmt="0.00",
                   legend=False, point_colors=[(ORANGE if C.SI[m] >= 1.2 else None) for m in range(1, 13)],
                   title="Seasonal index, 2022-24 (1.00 = a normal month)"),

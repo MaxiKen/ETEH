@@ -120,12 +120,12 @@ def build(key):
     A.q(s, "3.4", "2023 arrivals: Standard Twin rate.", sp_yr.loc[2023, "Standard Twin"], None, "pct", 1)
     A.q(s, "3.5", "2024 arrivals: Deluxe rate.", sp_yr.loc[2024, "Deluxe"], None, "pct", 1)
     A.q(s, "3.6", "2024 arrivals: Standard Twin rate.", sp_yr.loc[2024, "Standard Twin"], None, "pct", 1)
-    A.long(s, "3.7", "Explain what you see and whether the GM's conclusion holds.",
-           f"Simpson's paradox. Overall Deluxe cancels more ({sp_all['Deluxe']:.1%} vs {sp_all['Standard Twin']:.1%}), but within EACH year Standard Twin cancels more "
+    A.long(s, "3.7", "Compare the overall rates with the rates inside each year. Is arrival year a confounder (4.3)? Does the GM's conclusion hold?",
+           f"Year is a confounder. Overall Deluxe cancels more ({sp_all['Deluxe']:.1%} vs {sp_all['Standard Twin']:.1%}), but within EACH year Standard Twin cancels more "
            f"(2023: {sp_yr.loc[2023, 'Standard Twin']:.1%} vs {sp_yr.loc[2023, 'Deluxe']:.1%}; 2024: {sp_yr.loc[2024, 'Standard Twin']:.1%} vs {sp_yr.loc[2024, 'Deluxe']:.1%}). "
            f"Deluxe bookings are concentrated in 2024 ({int(sp_n.loc[2024, 'Deluxe']):,} of {int(sp_n.Deluxe.sum()):,}), the year with more cancellations overall, which "
            "inflates its pooled rate. Room type is not the driver - do not raise Deluxe deposits on this evidence; look at channel and lead time.",
-           marks=5, rows=5, guide="Names Simpson's paradox 2; explains the mix (year weights) 2; correct conclusion 1.")
+           marks=5, rows=5, guide="Sees that the result reverses inside each year 2; names year as the confounder and explains the mix 2; correct conclusion 1.")
     A.q(s, "3.8", "Correlation between Days_Ahead and Cancelled (1 = cancelled, 0 = stayed).", r_lead, None, "dec3", 3, "Point-biserial r; CORREL works.", header=True)
     A.long(s, "3.9", "In two sentences: what is the strongest cancellation driver you found, with evidence?",
            f"Lead time: bookings made 181+ days ahead cancel {band_rate['181+']:.1%} of the time vs {band_rate['0-7']:.1%} for 0-7 days (r = {r_lead:.2f}). "
@@ -158,7 +158,7 @@ def main():
     for k in (False, True):
         print("P2", "KEY" if k else "student", "->", build(k))
     brief_pdf(FOLDER / "Project2_Brief.pdf", "Student Project 2 - Atlantic Pearl Hotel: Cancellations, Revenue and a Deposit Policy",
-              "Power Query cleaning · KPIs (occupancy, ADR, RevPAR) · Simpson's paradox · what-if · executive memo", "Student Project 2 brief", [
+              "Power Query cleaning · KPIs (occupancy, ADR, RevPAR) · confounders · what-if · executive memo", "Student Project 2 brief", [
                   ("h", "1. The client and the question"),
                   ("p", f"Atlantic Pearl is a {ROOMS}-room business hotel on Lekki, Lagos. About a third of all bookings are cancelled. The General Manager asks: "
                         "<b>Which bookings cancel, why, and would a deposit policy pay for itself?</b> The GM already suspects Deluxe guests - test that belief before accepting it."),

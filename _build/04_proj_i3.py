@@ -236,7 +236,7 @@ def build():
     s.table(wd, "tLOSWard", widths={"ward": 16},
             calc={"Admissions": ("=COUNTIFS(tAdm[ward],[@ward])", "int", [int((adm.ward == w).sum()) for w in WARDS]),
                   "Mean_LOS": ("=AVERAGEIFS(tAdm[los_days],tAdm[ward],[@ward])", "dec2", [adm[adm.ward == w].los_days.mean() for w in WARDS]),
-                  "P90_LOS": ("=AGGREGATE(16,6,tAdm[los_days]/(tAdm[ward]=[@ward]),0.9)", "dec1", [adm[adm.ward == w].los_days.quantile(.9) for w in WARDS]),
+                  "P90_LOS": ("=PERCENTILE.INC(FILTER(tAdm[los_days],tAdm[ward]=[@ward]),0.9)", "dec1", [adm[adm.ward == w].los_days.quantile(.9) for w in WARDS]),
                   "Bed_days": ("=SUMIFS(tAdm[los_days],tAdm[ward],[@ward])", "int", [int(adm[adm.ward == w].los_days.sum()) for w in WARDS])})
     s.band("5.2", "By admission type")
     s.table(pd.DataFrame({"admission_route": TYPES}), "tLOSType", widths={"admission_route": 16},

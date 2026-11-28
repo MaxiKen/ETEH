@@ -1,12 +1,28 @@
 """Week 2 edition-3 slide copy: Modules 2.5 (cleaning in Excel), 2.6 (Power Query transforms), 2.7 (Excel vs PQ).
 Practice file throughout: SuperMart_Sales_2025_DIRTY.csv, loaded as table tDirty25. Figures from w2_fx."""
 from v3kit import T
-from w2_fx import DF, F, CTRL, N, I, P, Nm, S
+import pandas as pd
+
+import w2_data as D
+from w2_fx import DF, DL, F, CTRL, N, I, P, Nm, S
 
 CC = DF["cat_counts"]
 BAND = F["bands"]
 ZN = F["zone"]
 FR = F["first_rows"]
+
+
+def _d(t):
+    """mm/dd/yyyy text -> '17 Jan 2025' (the real date)."""
+    return pd.to_datetime(t, format="%m/%d/%Y").strftime("%-d %b %Y")
+
+
+def _wrong(t):
+    """mm/dd/yyyy text read day-first, as Excel on Nigerian settings does."""
+    return pd.to_datetime(t, format="%d/%m/%Y").strftime("%-d %b %Y")
+
+
+DL_ROW = {no: i + 2 for i, no in enumerate(D.deliv_raw().Delivery_No)}   # Excel row in Data_Deliv25
 
 
 def _cat(*names):
@@ -17,8 +33,8 @@ M25 = dict(
     id="2.5", title="Data Cleaning with Excel",
     subtitle="Measure every problem in the dirty 2025 sales export, fix it with Excel's own tools and formulas, then prove "
              "the result against the POS control totals.",
-    objectives=["Describe the twelve common data quality problems.", "Remove duplicates and blank rows safely.",
-                "Fix numbers and dates stored as text.", "Clean text and standardise categories.",
+    objectives=["Detect the 20 common data quality problems, one formula each.", "Remove duplicates, blank rows, headers and totals safely.",
+                "Fix numbers, dates, swapped dates and mixed units.", "Clean text, standardise categories and match codes.",
                 "Verify a cleaned dataset against control totals."],
     topics=[
         T("2.5.1", "Understanding Dirty Data",
@@ -36,20 +52,39 @@ M25 = dict(
                                    ["Missing Quantity", "(blank)", I(DF["qty_blank"])]]),
           watch="Count each problem before fixing anything. The count is your proof that the cleaning worked."),
 
-        T("2.5.2", "The Twelve Common Data Quality Problems",
-          simple="Use a checklist, not guesswork. Write one detection formula per problem and run it over the whole column.",
-          grid=dict(label="The twelve problems", widths=[1, 1], size=12, rows=[
-              ["Problem", "Problem"], ["1  Duplicates", "7  Bad or mixed dates"], ["2  Missing values", "8  Out-of-range values"],
-              ["3  Inconsistent case and spacing", "9  Combined values in one column"],
-              ["4  Inconsistent categories", "10  Hidden characters"], ["5  Wrong data types", "11  Mixed units"],
-              ["6  Numbers stored as text", "12  Structure: blank rows, extra headers"]]),
-          fx=[["=COUNTBLANK(tDirty25[Order_ID])", I(DF["blank_rows"]), "Blank rows"],
-              ["=SUMPRODUCT(--ISTEXT(tDirty25[Sales]))", I(DF["sales_text"]), "Sales stored as text"],
-              ["=COUNTIF(tDirty25[Customer_Name],\"N/A\")", I(DF["na_cust"]), "Placeholder names"],
-              ["=COUNTIF(tDirty25[Quantity],\"<0\")", I(DF["qty_neg"]), "Negative quantities"]],
-          fx_label="ONE DETECTION FORMULA PER PROBLEM", order=["grid", "fx"], stack=True),
+        T("2.5.2", "The 20 Common Data Quality Problems (1 to 10)",
+          simple="Use a checklist, not guesswork. Run one detection formula per problem over the whole column and write the count down.",
+          grid=dict(label="Missing, repeated and messy text", widths=[0.45, 2.5, 2.6, 0.75], size=11.5, rows=[
+              ["#", "Problem", "Example in our files", "Topic"],
+              ["1", "Duplicate records", "Row_ID 7026 appears twice", "2.5.4"],
+              ["2", "Missing values", "Quantity left blank", "2.5.11"],
+              ["3", "Placeholder values", "Customer_Name = 'N/A'", "2.5.11"],
+              ["4", "Blank rows and empty columns", f"{DF['blank_rows']} spacer rows; empty Column1", "2.5.13"],
+              ["5", "Repeated headers and total rows", "A TOTAL row closes each month", "2.5.14"],
+              ["6", "Extra spaces", "' South-West' with a leading space", "2.5.7"],
+              ["7", "Inconsistent case", "'LAGOS - IKEJA', 'lagos - ikeja'", "2.5.8"],
+              ["8", "Inconsistent spellings", "'Furnitre', 'Tech', 'Office Supply'", "2.5.8"],
+              ["9", "Hidden characters", "CHAR(160) or a line feed in names", "2.5.7"],
+              ["10", "Garbled characters (wrong encoding)", "'â‚¦' where the file says ₦", "2.5.17"]]),
+          watch="Problems 1 to 5 change the number of rows; fix them first, then the text problems."),
 
-        T("2.5.3", "Removing Duplicates",
+        T("2.5.3", "The 20 Common Data Quality Problems (11 to 20)",
+          simple="Wrong types, wrong values and wrong structure. These are the problems that make totals wrong without any error message.",
+          grid=dict(label="Types, values and structure", widths=[0.45, 2.5, 2.6, 0.75], size=11.5, rows=[
+              ["#", "Problem", "Example in our files", "Topic"],
+              ["11", "Numbers stored as text", DF["text_sales_example"] + " typed with ₦ and commas", "2.5.6"],
+              ["12", "Percentages stored as text", "Discount '20%' instead of 0.2", "2.5.6"],
+              ["13", "Dates stored as text, mixed formats", "14/05/2025, 04-May-2025, 2025.06.10", "2.5.9"],
+              ["14", "Day and month swapped", f"{DL['amb_text']}: {_wrong(DL['amb_text'])} or {_d(DL['amb_text'])}?", "2.5.10"],
+              ["15", "Leading zeros lost, long IDs as E+", f"{DL['phone']} becomes {DL['phone_num']}", "2.5.17"],
+              ["16", "Impossible values", "Negative Quantity; shipped before ordered", "2.5.12"],
+              ["17", "Keying errors and outliers", "Sales typed 100 times too large", "2.5.12"],
+              ["18", "Mixed units", f"'{DL['g_example']}' beside '261.0 kg'", "2.5.16"],
+              ["19", "Combined values in one column", "Store_Location 'Abuja, FCT'", "2.5.15"],
+              ["20", "Codes not in the lookup table", "Store_ID 'ST5' and 'ST13'", "2.5.18"]]),
+          watch="Practice files: SuperMart_Sales_2025_DIRTY.csv (tDirty25) and SuperMart_Deliveries_2025_DIRTY.csv (tDeliv25)."),
+
+        T("2.5.4", "Removing Duplicates",
           defn="A duplicate is a record that appears more than once. Data › Remove Duplicates deletes every repeat of the "
                "columns you tick, keeping the first.",
           simple="Some POS lines were exported twice. Row_ID should be unique; tick all columns so only exact copies go.",
@@ -63,7 +98,7 @@ M25 = dict(
           watch=f"Run it before deleting blank rows and Excel reports {DF['dup_all']} removed: the {DF['blank_rows'] - 1} "
                 f"extra blank rows count as copies of the first."),
 
-        T("2.5.4", "Finding and Replacing Values",
+        T("2.5.5", "Finding and Replacing Values",
           simple="Find & Replace (Ctrl+H) changes every match at once. By default it matches part of a cell, which can "
                  "damage good values.",
           grid=dict(label=f"Replace 'Tech' with 'Technology' in Category ({CC['Tech']} cells say 'Tech')", widths=[1.8, 1, 2.4],
@@ -76,7 +111,7 @@ M25 = dict(
           order=["grid", "steps"], split=0.6,
           watch="Select the column first. With one cell selected, Replace All works on the whole sheet."),
 
-        T("2.5.5", "Fixing Numbers Stored as Text",
+        T("2.5.6", "Fixing Numbers Stored as Text",
           simple="A number typed with ₦ or commas arrives as text. It sits left-aligned and SUM ignores it.",
           fx=[["=VALUE(SUBSTITUTE(SUBSTITUTE(R23,\"₦\",\"\"),\",\",\"\"))", "239240",
                "Strip ₦ and commas, then convert"],
@@ -89,7 +124,7 @@ M25 = dict(
           order=["fx", "grid"], stack=True,
           watch="Paste the converted column back as Values before deleting the original."),
 
-        T("2.5.6", "Cleaning Text with TRIM and CLEAN",
+        T("2.5.7", "Cleaning Text with TRIM and CLEAN",
           defn="TRIM removes leading and trailing spaces and reduces inner runs of spaces to one. CLEAN removes the "
                "non-printing characters with codes 0 to 31, such as the line feed CHAR(10).",
           simple="Invisible characters make 'South-West' and ' South-West' two different zones.",
@@ -104,7 +139,7 @@ M25 = dict(
           order=["fx", "grid"], split=0.62,
           watch="CLEAN does not remove CHAR(160). Substitute it with a normal space first, then TRIM."),
 
-        T("2.5.7", "Standardising Categorical Values",
+        T("2.5.8", "Standardising Categorical Values",
           simple="One category spelt several ways splits every count and total. Map each variant to one standard value.",
           grid=dict(label=f"Category: {DF['cat_bad']} cells in 9 non-standard spellings", widths=[3.4, 1.4], size=12, rows=[
               ["Variants (count)", "Standard"],
@@ -116,7 +151,7 @@ M25 = dict(
               ["=PROPER(O23)", "Fixes case only, not spelling"]],
           order=["grid", "fx"], stack=True),
 
-        T("2.5.8", "Fixing Incorrect Dates",
+        T("2.5.9", "Fixing Incorrect Dates",
           simple="A date stored as text cannot be sorted, filtered by month or subtracted. Repair each pattern with its own formula.",
           fx=[[f"dd/mm/yyyy ({DF['d_slash']})", "14/05/2025", "=DATE(RIGHT(C24,4), MID(C24,4,2), LEFT(C24,2))"],
               [f"dd-Mon-yyyy ({DF['d_mon']})", "04-May-2025", "=DATEVALUE(C63)"],
@@ -129,19 +164,48 @@ M25 = dict(
           watch="DATEVALUE reads dd/mm/yyyy using your PC's regional settings. On a US-set PC 03/04/2025 becomes 4 March. "
                 "DATE with LEFT/MID/RIGHT is safe everywhere."),
 
-        T("2.5.9", "Handling Missing Values",
-          simple="A blank is not zero. Decide for each column whether to recover, flag or exclude, and write the decision down.",
+        T("2.5.10", "Day and Month Swapped",
+          simple=f"{DL['us_name']} writes dates month-first (US order). Excel on Nigerian settings reads day-first: "
+                 f"{DL['us_bad']} stay text (no month above 12) and {DL['us_amb']} become the wrong date with no warning.",
+          grid=dict(label=f"{DL['us_name']} dates in tDeliv25 ({DL['us_n']} rows)", widths=[1.3, 1.9, 1.3], size=12, rows=[
+              ["In the file", "Excel reads it as", "Real date"],
+              [DL["imp_text"], "Text: there is no month 17", _d(DL["imp_text"])],
+              [DL["amb_text"], f"{_wrong(DL['amb_text'])} (wrong)", _d(DL["amb_text"])],
+              ["Rows affected", f"{DL['us_bad']} text + {DL['us_amb']} wrong", f"all {DL['us_n']}"]]),
+          fx=[[f"=DATE(RIGHT(B{DL_ROW[DL['imp_no']]},4), LEFT(B{DL_ROW[DL['imp_no']]},2), MID(B{DL_ROW[DL['imp_no']]},4,2))", "Month-first text to a date"],
+              [f"=DATE(YEAR(B{DL_ROW[DL['amb_no']]}), DAY(B{DL_ROW[DL['amb_no']]}), MONTH(B{DL_ROW[DL['amb_no']]}))", "Swap a wrong date back"]],
+          order=["grid", "fx"], stack=True,
+          watch="Fix by source, not cell by cell: once one date from a supplier is impossible day-first, treat every date "
+                "from that supplier as month-first."),
+
+        T("2.5.11", "Handling Missing Values and Placeholders",
+          simple="A blank is not zero, and 'N/A', '-' or 999 typed into a cell is a blank in disguise. Decide for each column "
+                 "whether to recover, flag or exclude, and write the decision down.",
           grid=dict(label="Decisions for the dirty sales file", widths=[1.8, 0.7, 2.4], size=12, rows=[
               ["Problem", "Count", "Decision"], ["Quantity blank", I(DF["qty_blank"]), "Flag; ask the store (do not type 0)"],
               ["Customer_Name = 'N/A'", I(DF["na_cust"]), "Set to blank; report to IT"],
-              ["Negative Quantity", I(DF["qty_neg"]), "Flag as possible returns"],
-              ["Ship_Date before Order_Date", I(DF["ship_before"]), "Flag; query the store"]]),
+              ["Other placeholders: -, TBD, NULL, 999", "0", "Search for each with COUNTIF"],
+              ["Rule", "", "Unknown stays blank, never 0"]]),
           fx=[["=IF(S31=\"\", \"Missing\", \"\")", "Flag column"],
               ["=AVERAGEIFS(tDirty25[Quantity], tDirty25[Quantity], \"<>\")", "Averages ignore blanks"]],
           order=["grid", "fx"], split=0.58,
           watch="Typing 0 into a blank quantity changes averages and makes Sales ÷ Quantity a #DIV/0! error."),
 
-        T("2.5.10", "Removing Blank Rows and Empty Columns",
+        T("2.5.12", "Impossible Values and Keying Errors",
+          defn="An impossible value breaks a business rule, such as a negative quantity on a sale or a ship date before "
+               "the order date. A keying error is a value typed wrongly, such as extra zeros.",
+          simple="Write each rule as a check and count the rows that break it. Correct them from the receipt or the store, never by guessing.",
+          grid=dict(label="Rules checked on tDirty25", widths=[2.0, 2.6, 0.8], size=12, rows=[
+              ["Rule", "Check", "Rows"],
+              ["Quantity is above 0", "=COUNTIF(tDirty25[Quantity], \"<0\")", I(DF["qty_neg"])],
+              ["Shipped on or after ordered", "Check column: =[@Ship_Date]<[@Order_Date]", I(DF["ship_before"])],
+              ["Sales in the normal range", "Sort Largest to Smallest; =MAX(tDirty25[Sales])", I(DF["x100"])]]),
+          points=[f"Largest Sales value: {N(DF['top_sales'][0])}, 100 times its receipt",
+                  "A negative quantity may be a return: confirm before using ABS",
+                  "Flag the rows in a Check column; do not delete them"],
+          points_label="BEFORE YOU CORRECT", order=["grid", "points"], stack=True),
+
+        T("2.5.13", "Removing Blank Rows and Empty Columns",
           simple="Blank rows break a table into pieces: sorting, filtering and Ctrl+A stop at the first gap.",
           grid=dict(label="Structure defects", widths=[1.6, 2.4, 1.3], size=12, rows=[
               ["Defect", "How to detect", "Fix"],
@@ -153,7 +217,24 @@ M25 = dict(
           order=["grid", "steps"], split=0.6,
           watch="Use a key column that is never blank in a real row. Blanks in the whole sheet would also catch real rows."),
 
-        T("2.5.11", "Using Text to Columns",
+        T("2.5.14", "Repeated Headers and Total Rows Inside the Data",
+          defn="When several exports or report pages are pasted into one sheet, each brings its own header row, and reports "
+               "often end with a TOTAL row. Neither is a record.",
+          simple=f"SuperMart_Deliveries_2025_DIRTY.csv is three monthly exports pasted together: {DL['heads']} extra header "
+                 f"rows and {DL['totals']} TOTAL rows sit among {DL['real']} real deliveries.",
+          grid=dict(label="Checks on tDeliv25", widths=[1.9, 3.0, 1.2], size=11.5, rows=[
+              ["Check", "Formula", "Result"],
+              ["Rows received", "=ROWS(tDeliv25)", I(DL["rows"])],
+              ["Repeated header rows", "=COUNTIF(tDeliv25[Delivery_No], \"Delivery_No\")", I(DL["heads"])],
+              ["TOTAL rows", "=COUNTIF(tDeliv25[Delivery_No], \"TOTAL\")", I(DL["totals"])],
+              ["Cost as received", "=SUM(tDeliv25[Cost_NGN])", N(DL["cost_all"])],
+              ["Real deliveries only", "=SUMIFS(tDeliv25[Cost_NGN], tDeliv25[Delivery_No], \"DL-*\")", N(DL["cost"])]]),
+          steps=["Filter Delivery_No: tick only Delivery_No and TOTAL", "Select the visible rows › Delete Row",
+                 "Clear the filter; check =ROWS(tDeliv25) = " + str(DL["real"])],
+          order=["grid", "steps"], split=0.64,
+          watch="A TOTAL row doubles every sum. Header rows also turn number and date columns into text, so remove them first."),
+
+        T("2.5.15", "Using Text to Columns",
           defn="Text to Columns splits one column into several at a delimiter or at fixed widths.",
           simple="Product_ID holds three codes in one. Split it so the manager can filter by category code.",
           grid=dict(label="Product_ID split at '-'", widths=[1.6, 0.9, 0.9, 1.1], size=12, rows=[
@@ -164,7 +245,49 @@ M25 = dict(
           order=["grid", "steps"], split=0.55,
           watch="Text to Columns overwrites the cells to the right without asking. Make room first."),
 
-        T("2.5.12", "Verifying a Clean Dataset",
+        T("2.5.16", "Mixed Units",
+          defn="Mixed units means one column holds measurements in different units (kg and g, naira and thousands of "
+               "naira), often typed with the unit inside the cell.",
+          simple=f"Weight says '261.0 kg' for three suppliers and '{DL['g_example']}' for {DL['us_name']}. "
+                 "As text in two units it cannot be added or compared.",
+          grid=dict(label="Weight in tDeliv25 converted to kilograms", widths=[1.5, 1.1, 0.7, 1.2], size=12, rows=[
+              ["Weight as received", "Weight_Value", "Unit", "Weight_kg"],
+              ["261.0 kg", "261", "kg", "261.0"], [DL["g_example"], DL["g_example"].split()[0], "g",
+                                                   f"{int(DL['g_example'].split()[0]) / 1000:.1f}"],
+              [f"All {DL['real']} deliveries", f"{DL['kgs']} in kg", f"{DL['grams']} in g", f"{DL['kg_total']:,.1f}"]]),
+          steps=["Copy Weight into an empty column", "Data › Text to Columns › Delimited › Space",
+                 "Weight_kg: =IF([@Unit]=\"g\", [@Weight_Value]/1000, [@Weight_Value])", "Check the total with =SUM"],
+          order=["grid", "steps"], split=0.55,
+          watch="Never add numbers in different units: 28,500 g counted as 28,500 kg is a lorry load, not a box of laptops."),
+
+        T("2.5.17", "Protecting Values at Import: Leading Zeros, Long IDs and Encoding",
+          defn="Excel guesses each column's type when it opens a file. A phone number loses its leading 0, an ID of 12 or "
+               "more digits shows in scientific notation, and a UTF-8 file read with the wrong encoding garbles symbols such as ₦.",
+          simple="These are fixed at import, before the damage is saved.",
+          grid=dict(label="SuperMart_Deliveries_2025_DIRTY.csv", widths=[1.8, 1.7, 2.3], size=11.5, rows=[
+              ["In the file", "Excel shows", "Fix"],
+              [DL["phone"], str(DL["phone_num"]), "Type Text, or =TEXT(x, \"00000000000\")"],
+              [DL["waybill"], f"{float(DL['waybill']):.5E}", "Type Text"],
+              ["Includes ₦5,000", "Includes â‚¦5,000", "File Origin: 65001 Unicode (UTF-8)"]]),
+          steps=["Data › Get Data › From Text/CSV › the file", "File Origin: 65001: Unicode (UTF-8)",
+                 "Transform Data › select Supplier_Phone and Waybill_No", "Data Type: Text › Replace current › Close & Load"],
+          order=["grid", "steps"], split=0.56,
+          watch="Excel keeps only 15 significant digits. A 16-digit number saved as a number loses its last digit for good."),
+
+        T("2.5.18", "Codes That Do Not Match the Lookup Table",
+          defn="An orphan code is a key (store, product or customer ID) with no matching row in its lookup table, so "
+               "lookups return #N/A and PivotTables show it as a separate item.",
+          simple="Count every code against the master list before you merge or look anything up.",
+          grid=dict(label="Store_ID in tDeliv25 checked against tStores", widths=[1.4, 1.8, 2.2], size=12, rows=[
+              ["Store_ID", "Found in tStores?", "Delivery note says"],
+              ["ST5", "0 (not found)", "ST05: zero missing"],
+              ["ST13", "0 (not found)", "ST03: there is no ST13"],
+              ["ST01 to ST12", "1 (found)", "Correct"]]),
+          fx=[["=COUNTIF(tStores[Store_ID], [@Store_ID])", "Check column: 0 means not in the list"]],
+          order=["grid", "fx"], stack=True,
+          watch="Do not delete orphan rows: the cost is real. Correct the code from the source document, or list it for the owner."),
+
+        T("2.5.19", "Verifying a Clean Dataset",
           defn="Control totals are agreed figures from the source system (row count, totals) that a cleaned dataset must match.",
           simple="Cleaning is finished only when every control total matches.",
           grid=dict(label="POS control totals vs the cleaned table, tSales25", widths=[2.2, 1.5, 1.5], size=12.5, rows=[
@@ -177,11 +300,11 @@ M25 = dict(
           watch=f"Some Sales values were keyed 100 times too large (largest {N(DF['top_sales'][0])}). Totals will not "
                 f"match until they are corrected from the receipts: find them with a sort or MAX."),
     ],
-    takeaways=["Measure each problem first; the count proves the fix.",
-               "Remove duplicates on all columns, after removing blank rows.",
-               "Convert text numbers with SUBSTITUTE + VALUE; repair text dates by pattern.",
-               "TRIM, CLEAN and CHAR(160) for hidden characters; a mapping table for categories.",
-               "Done means every control total matches."],
+    takeaways=["Run the 20-problem checklist and count each problem first; the count proves the fix.",
+               "Fix rows first: blank rows, repeated headers, TOTAL rows, then duplicates.",
+               "Convert text numbers with SUBSTITUTE + VALUE; repair dates by pattern and by source.",
+               "TRIM, CLEAN, CHAR(160), a mapping table and a code check against the master list.",
+               "Protect IDs at import; convert units before adding; done means every control total matches."],
 )
 
 M26 = dict(
@@ -384,7 +507,7 @@ M26 = dict(
           grid=dict(label="What happens at Refresh", widths=[1.6, 1.8, 2], size=12, rows=[
               ["Source change", "Effect", "Prevention"], ["New rows or new month file", "Rows increase; works", "Check the counts"],
               ["Column renamed", "Steps fail: column not found", "Agree fixed names; rename early"],
-              ["File moved", "Source step fails", "Parameter for the path"],
+              ["File moved", "Source step fails", "Change Source to the new path"],
               ["New column added", "Ignored if you used Remove Other Columns", "Choose columns to keep"]]),
           watch="After every refresh, re-check the control totals. A query can run without errors and still be wrong."),
     ],

@@ -63,7 +63,7 @@ def build(b):
     m.do(f"Open {f} › mercyland_hospital_schema.sql in Notepad. What is the primary key of the admissions table?",
          "episode_id", "episode_id TEXT PRIMARY KEY.")
     m.mc("In admissions, ward_code REFERENCES wards(ward_code). What is ward_code in admissions?",
-         ["A primary key", "A foreign key", "A view", "An index"], "B", "It points at the wards table.")
+         ["A primary key", "A foreign key", "A view", "A data type"], "B", "It points at the wards table.")
     m.pick("What is the relationship between wards and admissions?", ["One-to-many", "One-to-one", "Many-to-many"],
            "One-to-many", "One ward, many admissions.")
     m.pick("admissions (one row per hospital stay, with bill and length of stay)", ["Fact table", "Dimension table"],

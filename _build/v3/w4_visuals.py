@@ -228,18 +228,7 @@ VIS = {
                    title="Store sales as z-scores: above 0 is above average"),
         split=0.5, stack=False),
 
-    "4.2.7": dict(chart=dict(kind="bar", cats=[A.sname(n) for n in STZ.Store_Name], series=[("Composite", STZ.Comp.tolist())],
-                             fmt="+0.0;-0.0;0", legend=False, point_colors=[NAVY if c >= 0 else ORANGE for c in STZ.Comp],
-                             title="Composite score: the average of three z-scores"),
-                  split=0.55),
-
-    "4.2.8": dict(chart=dict(kind="line", cats=[f"{d:%d %b}" for d in A.C23.Census_Date],
-                             series=[("Occupancy", OCC.tolist()), ("Mean − 2 SD", [OLO] * len(OCC)), ("Mean + 2 SD", [OHI] * len(OCC))],
-                             fmt="0%", colors=[NAVY, ORANGE, ORANGE], markers=False,
-                             title=f"{len(A.ANOM)} days fall outside the ±2 SD lines"),
-                  split=0.48),
-
-    "4.2.9": dict(chart=dict(kind="bar", cats=[n for n, _ in RATIO], series=[("Mean ÷ median", [r for _, r in RATIO])],
+    "4.2.7": dict(chart=dict(kind="bar", cats=[n for n, _ in RATIO], series=[("Mean ÷ median", [r for _, r in RATIO])],
                              fmt="0.00", labels=True, legend=False, point_colors=[NAVY if r < 1.2 else ORANGE for _, r in RATIO],
                              title="Mean ÷ median above 1.2: lopsided, so use the median"),
                   split=0.5),
@@ -273,7 +262,7 @@ VIS = {
                              x_title="Years of experience", title="Like with like: average salary within each experience band"),
                   split=0.5),
 
-    "4.3.9": dict(chart=dict(kind="column", cats=list(AB.index.astype(str)), series=[("Average exam score", AB.tolist())],
+    "4.3.8": dict(chart=dict(kind="column", cats=list(AB.index.astype(str)), series=[("Average exam score", AB.tolist())],
                              fmt="0", labels=True, label_fmt="0.0", legend=False, x_title="Lecture attendance",
                              title="What the reader sees: average score by attendance band"),
                   split=0.5),
@@ -300,20 +289,20 @@ VIS = {
                              title=f"R² = {S1['r2']:.2f}: experience explains {P(S1['r2'], 0)}"),
                   split=0.5),
 
-    "4.4.6": dict(chart=dict(kind="line", cats=[str(x) for x in YEARS],
+    "4.4.5": dict(chart=dict(kind="line", cats=[str(x) for x in YEARS],
                              series=[("Prediction", [A1 + B1 * x for x in YEARS]), ("Upper (+2 SE)", [A1 + B1 * x + 1.96 * SEY for x in YEARS]),
                                      ("Lower (−2 SE)", [A1 + B1 * x - 1.96 * SEY for x in YEARS])],
                              fmt=FM, colors=[NAVY, GREY, GREY], x_title="Years of experience",
                              title=f"At 10 years: {_m(B.PRED)} (about {_m(B.PRED - B.PI)} to {_m(B.PRED + B.PI)})"),
                   split=0.48),
 
-    "4.4.7": dict(chart=dict(kind="line", cats=list(XAVG.index.astype(str)),
+    "4.4.6": dict(chart=dict(kind="line", cats=list(XAVG.index.astype(str)),
                              series=[("Actual average", XAVG.tolist()), ("Straight line", [A1 + B1 * XMID[k] for k in XAVG.index.astype(str)])],
                              fmt=FM, colors=[NAVY, ORANGE], x_title="Years of experience",
                              title="The real pattern bends; the straight line does not"),
                   split=0.5),
 
-    "4.4.8": dict(chart=dict(kind="column", cats=["2 years", "5 years", "10 years", "15 years"],
+    "4.4.7": dict(chart=dict(kind="column", cats=["2 years", "5 years", "10 years", "15 years"],
                              series=[("Predicted salary", [A1 + B1 * x for x in (2, 5, 10, 15)])], fmt=FM, labels=True, label_fmt=FM1,
                              legend=False, title="What HR reads: predicted salary by experience"),
                   split=0.55),

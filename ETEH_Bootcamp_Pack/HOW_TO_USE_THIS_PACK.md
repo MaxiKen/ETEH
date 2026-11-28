@@ -45,7 +45,7 @@
 | Week | Attached-file folders (next to the workbook) | All other sheets use |
 |---|---|---|
 | 1 | none | the `Data_…` tabs inside the workbook, or the slides |
-| 2 | `Ex2.1_Files`, `Ex2.2_Files`, `Ex2.3_Files`, `Ex2.4_Files`, `Ex2.6_Files` | the `Data_…` tabs, or the slides |
+| 2 | `Ex2.1_Files`, `Ex2.2_Files`, `Ex2.3_Files`, `Ex2.4_Files`, `Ex2.5_Files`, `Ex2.6_Files` | the `Data_…` tabs, or the slides |
 | 3 | `Ex3.1_Files` (schema), `Ex3.2_Files` (the two `.db` databases and the SQL examples), `Ex3.4_Files`, `Ex3.10_Files` | the `Data_…` tabs, or the slides |
 | 4 | `Ex4.14_Files` | the `Data_…` tabs, or the slides |
 

@@ -67,3 +67,9 @@ and the build prints no OVERFLOW / CLIP / TABLE / TITLE / NOTE warnings for it.
 | ALL | cap | - | Discount cap is Furniture-only everywhere: 1.1.4, 1.1.5, 1.2.4 (167 lines, -₦17.5m -> +₦0.4m, gain ₦18.0m), 1.3.12, 1.4.10, P.1.x, P.3.9 (₦17.7m-₦18.0m; all-category = phase 2), P.7.6, P.8.x; Week 1 workbook 1.2.4 rebuilt (FY2025 Category x Discount table, category + cap inputs); Capstone 1 SOLUTION '5 What-If' + memo + brief; Capstone section workbook outcome wording; slide_content/slide_facts aligned |
 | ALL | QA | - | lint_decks: 663 pairs, Next links, module footers, order, pages = 0 issues; lint_topics: 0 empty cells / bad shapes / duplicate cases; qa_trace: 9,368 figures, 129 not in any workbook all recomputed from CSV/SQLite by hand (all correct) |
 | V3/V5 | fix | - | Try-it repointed: 3.8.11 -> Week 2 '2.10 Live Pivots', P.1.5 -> 'P.3 Capstone1 SuperMart', P.4.5 -> Capstone 2 SOLUTION '4 Dashboard'; 4.6.10 cancellation rate labelled 2024 |
+
+## Edition 3.4 (removals + data cleaning)
+- topic_surgery.py now handles weeks 2-5 (F() blocks, P. tags). DROP lists: rev/new_topics_w2..w5.py (3.3 numbering).
+- Removed 25 topics (W2 7, W3 10, W4 6, W5 2); dependants fixed by hand (Capstone 3 P90, P2 3.7, learn w2-w5, a2-a4).
+- 2.5 rebuilt: 20-problem checklist (2.5.2-2.5.3) + 6 new fix topics; new source file SuperMart_Deliveries_2025_DIRTY.csv
+  (01_build_datasets.dirty_deliveries_2025 / write_deliveries; table tDeliv25 in w2_data; facts DL in w2_fx).

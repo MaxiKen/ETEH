@@ -71,7 +71,7 @@ M_P8 = dict(
           defn="List only tools you can demonstrate, describe the level honestly, and say how you used AI and how you checked "
                "its output.",
           grid=dict(label="Describe honestly as", widths=[1.2, 4.7], size=12.5, rows=[
-              ["Tool", "Level you can demonstrate"], ["Excel", "Power Query (M for cleaning), Data Model, PivotTables, what-if, Solver"],
+              ["Tool", "Level you can demonstrate"], ["Excel", "Power Query (M for cleaning), Data Model, PivotTables, what-if (Goal Seek, data tables, scenarios)"],
               ["SQL", "Simple SELECT, WHERE, GROUP BY and two-table JOIN queries (SQLite)"],
               ["Statistics", "Descriptive statistics, correlation, simple regression, FORECAST.ETS"],
               ["AI", "Co-pilot drafting, every output verified against control totals"]]),

@@ -56,7 +56,7 @@ M43 = dict(
                 "Calculate Pearson correlation with CORREL and read its size and sign.",
                 "Build and read a correlation matrix.",
                 "Check scatterplots before trusting r.",
-                "Recognise causation traps, confounders and Simpson's paradox, and report correlation responsibly."],
+                "Recognise causation traps and confounders, and report correlation responsibly."],
     topics=[
         T("4.3.1", "What Correlation Measures",
           defn="Correlation (r) measures how closely two numeric columns move together in a straight line, from -1 (perfectly "
@@ -113,7 +113,7 @@ M43 = dict(
                 "not on a supposed cause."),
 
         T("4.3.7", "Confounding Variables",
-          defn="A confounder is a third variable linked to both columns that creates or inflates the association between them.",
+          defn="A confounder is a third variable linked to both columns that creates, inflates, hides or even reverses the association between them.",
           simple="Test a suspected confounder by comparing like with like: hold it fixed and see if the gap remains.",
           grid=dict(label="Salary gap, female vs male (tSal, average salary)", widths=[2.8, 1.6], rows=[
               ["Comparison", "Female vs male"],
@@ -122,17 +122,7 @@ M43 = dict(
               [f"Same experience: {k} years", P(GAPX.loc[k, 'gap'])] for k in ["3-5", "6-10", "11-15"]]),
           watch="Compared within the same experience band the gap is smaller: experience explains part of the raw gap, not all. Report both."),
 
-        T("4.3.8", "Simpson's Paradox",
-          defn="Simpson's paradox is when a trend that appears in every group reverses when the groups are combined.",
-          simple="It happens when one group is concentrated in the subgroup with the highest rate; always check the split before the total.",
-          grid=dict(label="Atlantic Pearl cancellation rate: Deluxe vs Standard Twin (tHotel)", widths=[1.5, 1.2, 1.4], rows=[
-              ["Arrivals", "Deluxe", "Standard Twin"],
-              ["2023", P(SPY.loc[(2023, "Deluxe"), "mean"]), P(SPY.loc[(2023, "Standard Twin"), "mean"])],
-              ["2024", P(SPY.loc[(2024, "Deluxe"), "mean"]), P(SPY.loc[(2024, "Standard Twin"), "mean"])],
-              ["Both years", P(SPA["Deluxe"]), P(SPA["Standard Twin"])]]),
-          watch="Deluxe cancels less in each year but more overall, because most Deluxe bookings fall in 2024, the high-cancellation year."),
-
-        T("4.3.9", "Reporting Correlation Responsibly",
+        T("4.3.8", "Reporting Correlation Responsibly",
           defn="A responsible correlation statement gives r, the number of rows, the shape seen in the scatter, and states that it "
                "shows association, not cause.",
           simple="Name the population, the period and any confounders you checked.",
@@ -146,18 +136,18 @@ M43 = dict(
     takeaways=["r measures straight-line association from -1 to +1, nothing more.",
                "Read the sign for direction and the size for strength.",
                "A matrix shows every pair; plot the scatter before trusting r.",
-               "Confounders and Simpson's paradox can create or reverse a link.",
+               "A confounder can create, hide or even reverse a link.",
                "Report r, n, shape and 'association, not cause'."],
 )
 
 
 M44 = dict(
     id="4.4", title="Linear Regression",
-    subtitle="Fit a straight line with one input, read the slope and R-squared, check the residuals, and predict honestly.",
+    subtitle="Fit a straight line with one input, read the slope and R-squared, and predict honestly.",
     objectives=["Explain what a regression estimates and when to use it.",
                 "Fit a simple regression with SLOPE, INTERCEPT and RSQ, or a trendline.",
                 "Write and read the regression equation.",
-                "Check the residuals for a pattern.",
+                "Read R-squared: how much of the variation the line explains.",
                 "Predict with a range, inside the data, and report the model's limits."],
     topics=[
         T("4.4.1", "What Linear Regression Does",
@@ -199,15 +189,7 @@ M44 = dict(
               ["Left to other things (education, job, city…)", P(1 - S1["r2"])]]),
           watch="A high R-squared does not make the model right, and a low one is normal for human behaviour."),
 
-        T("4.4.5", "Residual Analysis",
-          defn="A residual is actual minus predicted. Residuals should scatter randomly around zero; a pattern means the model "
-               "misses something.",
-          simple="Plot residuals against the input, or average them by band.",
-          grid=dict(label="Average residual by experience (simple model)", widths=[1.4, 1.6], rows=[
-              ["Years", "Avg residual"]] + [[k, Nm(v, 2)] for k, v in RESB.items()]),
-          watch="Negative at both ends, positive in the middle: salary rises then flattens, so a straight line overpredicts the extremes."),
-
-        T("4.4.6", "Making Predictions with a Regression",
+        T("4.4.5", "Making Predictions with a Regression",
           defn="A prediction plugs input values into the equation; a rough 95% range is the prediction plus or minus 2 standard errors "
                "of the estimate.",
           simple="Always give the range, not just the point.",
@@ -218,21 +200,21 @@ M44 = dict(
               ["Rough 95% range", f"{Nm(PRED - PI)} to {Nm(PRED + PI)}"]]),
           watch=f"Do not predict outside the data: experience runs 0 to {XMAX:.0f} years, so a 40-year profile is extrapolation."),
 
-        T("4.4.7", "Regression Limitations",
+        T("4.4.6", "Regression Limitations",
           defn="A regression assumes a straight-line relationship, independent errors with constant spread, and inputs measured "
                "without bias; it describes association in the sample.",
           simple="Know what the model cannot tell you before you use it.",
           grid=dict(label="Limits of the salary model", widths=[1.8, 3], rows=[
               ["Limit", "In this model"],
-              ["Linearity", "Residuals curve at both ends (4.4.5)"],
+              ["Linearity", "The scatter bends at both ends: a straight line fits the middle best (4.4.2)"],
               ["Range", f"0 to {XMAX:.0f} years only"],
               ["Omitted inputs", "Job family, city and employer are not in the model"],
               ["Cause", "Survey data: association, not cause"]]),
           watch="A model with omitted inputs can give biased coefficients; say which inputs were left out."),
 
-        T("4.4.8", "Reporting a Regression Honestly",
-          defn="An honest regression report states the outcome, the input, the sample, the slope, R-squared, the residual "
-               "check and the limits.",
+        T("4.4.7", "Reporting a Regression Honestly",
+          defn="An honest regression report states the outcome, the input, the sample, the slope, R-squared "
+               "and the limits.",
           simple="Lead with the plain-language finding, then the numbers.",
           grid=dict(label="Summary for HR", widths=[1.2, 3.6], size=11.5, rows=[
               ["Part", "Wording"],
@@ -244,7 +226,7 @@ M44 = dict(
     takeaways=["Regression estimates the average change in y per unit of x.",
                "SLOPE, INTERCEPT and RSQ give the equation and how much it explains.",
                "R-squared for one input is r squared; the rest is left to other things.",
-               "Patterned residuals warn that a straight line misses something.",
+               "Plot the scatter: a bend means a straight line misses something.",
                "Predict with a range, inside the data's range only."],
 )
 

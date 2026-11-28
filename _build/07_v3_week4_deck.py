@@ -29,7 +29,7 @@ for p in PARTS:
         print(f"(skipping {p}: not written yet)")
 
 SHEETS = {"4.1": "4.1 Descriptive Stats", "4.2": "4.2 Distributions & Z", "4.3": "4.3 Correlation", "4.4": "4.4 Regression",
-          "4.5": "4.5 Forecasting", "4.6": "4.6 What-If & Solver", "4.7": "4.7 Storytelling", "4.8": "4.8 Report Writing",
+          "4.5": "4.5 Forecasting", "4.6": "4.6 What-If", "4.7": "4.7 Storytelling", "4.8": "4.8 Report Writing",
           "4.9": "4.9 Presentations", "4.10": "4.10 Audit & Protect", "4.11": "4.11 AI Co-pilots", "4.12": "4.12 Verify AI",
           "4.13": "4.13 Ethics PII PHI", "4.14": "4.14 Benchmarks"}
 

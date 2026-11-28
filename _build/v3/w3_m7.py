@@ -1,4 +1,4 @@
-"""Week 3 edition-3 slide copy: Module 3.7 (chart anatomy and the 17 Excel chart types).
+"""Week 3 edition-3 slide copy: Module 3.7 (chart anatomy and the 14 Excel chart types).
 Chart data: SuperMart Stores POS lines 2022-2025 (tDash for FY2025), SuperMart Online, Kingsway and Mercyland (w3_fx)."""
 import numpy as np
 import pandas as pd
@@ -49,13 +49,13 @@ def zone_rows(cols=("Sales", "Margin")):
 
 
 M37 = dict(
-    id="3.7", title="Chart Anatomy and the 17 Excel Chart Types",
-    subtitle="What makes a chart effective, the parts of every chart, and which of the 17 types answers which question.",
+    id="3.7", title="Chart Anatomy and the 14 Excel Chart Types",
+    subtitle="What makes a chart effective, the parts of every chart, and which of the 14 types answers which question.",
     objectives=["State what makes a chart effective in five seconds.",
                 "Name and format every part of an Excel chart.",
                 "Write titles that state the finding, with scope and annotations.",
                 "Choose the chart type from the question being asked.",
-                "Build the 17 chart types from column to sparkline, and know their traps."],
+                "Build the 14 chart types from column to sparkline, and know their traps."],
     topics=[
         T("3.7.1", "What Makes a Chart Effective",
           defn="An effective chart answers one question accurately, quickly and honestly, with nothing that distracts from the message.",
@@ -202,24 +202,7 @@ M37 = dict(
               ["Sleep hours", f"{R['Sleep_Hrs_Night']:.2f}", "No relationship"]]),
           watch="Correlation is not cause: attendance and score may both reflect motivation."),
 
-        T("3.7.17", "Bubble Chart",
-          defn="A bubble chart is a scatter chart in which a third numeric variable sets the size of each point.",
-          simple="Use it only when the third number matters; bubble sizes are hard to compare precisely.",
-          grid=dict(label="Kingsway: one bubble per department", widths=[1.6, 1.4, 2], rows=[
-              ["Variable", "Shown as", "Read it as"],
-              ["Hours studied (avg)", "Across", "Further right = more study"],
-              ["Exam score (avg)", "Up", "Higher = better"],
-              ["Students", "Bubble size", "Bigger = more students"]]),
-          watch="Excel sizes bubbles by area by default; switching to width exaggerates big values."),
-
-        T("3.7.18", "Radar Chart",
-          defn="A radar chart plots several measures on spokes from a centre, drawing one profile per item.",
-          simple="Use it for a few items and a few measures on the same scale; here each is a share of the best zone.",
-          grid=dict(label="FY2025 zone profile (1.00 = best zone)", widths=[1.5] + [0.9] * 4, size=11.5, rows=[
-              ["Zone", "Sales", "Profit", "Orders", "Margin"]] + [[z] + [f"{RAD.loc[z, m]:.2f}" for m in ("Sales", "Profit", "Orders", "Margin")] for z in Z]),
-          watch="Radar charts with many spokes or items become tangled; a small table often reads better."),
-
-        T("3.7.19", "Combo Chart with Secondary Axis",
+        T("3.7.17", "Combo Chart with Secondary Axis",
           defn="A combo chart draws two chart types together, with a secondary value axis for a series on a different scale.",
           simple="Columns for sales, a line for margin on a % secondary axis. Label both axes.",
           grid=dict(label="FY2025 by zone", widths=[1.4, 1.6, 0.9], rows=zone_rows()),
@@ -229,7 +212,7 @@ M37 = dict(
           watch=f"South-East ({P(ZS.loc['South-East', 'Margin'])}) beats North-Central ({P(ZS.loc['North-Central', 'Margin'])}) "
                 "on margin despite lower sales; unlabelled axes hide that."),
 
-        T("3.7.20", "Waterfall Chart",
+        T("3.7.18", "Waterfall Chart",
           defn="A waterfall chart shows how a starting value becomes an ending value through a series of increases and decreases.",
           simple="The standard chart for explaining a change, such as this year's profit against last year's.",
           grid=dict(label="Profit bridge FY2024 → FY2025", widths=[2.2, 1.6], rows=[
@@ -238,7 +221,7 @@ M37 = dict(
               ["FY2025 profit", N(P25.sum())]]),
           watch="Right-click the last bar › Set as total; otherwise Excel draws it as another increase."),
 
-        T("3.7.21", "Funnel Chart",
+        T("3.7.19", "Funnel Chart",
           defn="A funnel chart shows values through sequential stages, each a subset of the one before.",
           simple="Use it when stages happen in order, such as order placed, shipped, delivered.",
           grid=dict(label="SuperMart Online order funnel", widths=[2.2, 1, 1.2], rows=[
@@ -248,37 +231,28 @@ M37 = dict(
               ["Delivered or completed", I(NETL), P(NETL / N_LINES)]]),
           watch="Stages that are not subsets of each other do not belong in a funnel."),
 
-        T("3.7.22", "Treemap Chart",
+        T("3.7.20", "Treemap Chart",
           defn="A treemap shows a hierarchy as nested rectangles whose areas are proportional to their values.",
           simple="Best for many categories when the question is 'which parts are biggest?'",
           grid=dict(label="Net revenue by subcategory", widths=[1.4, 1.4, 1.6], rows=[
               ["Subcategory", "Category", "Net revenue"]] + [[s, c, N(x)] for (c, s), x in list(SUB.items())[:4]]),
           watch="Small rectangles cannot be labelled; treemaps show the big parts, not exact values."),
 
-        T("3.7.23", "Sunburst Chart",
-          defn="A sunburst chart shows a hierarchy as concentric rings: the inner ring is the top level, outer rings the detail.",
-          simple="Use it for two or three levels, such as category then subcategory.",
-          grid=dict(label="Net revenue rings", widths=[0.8, 1.6, 2.6], rows=[
-              ["Ring", "Level", "Largest"],
-              ["Inner", f"Category ({NCAT})", f"{CATN.index[0]} {Nm(CATN.iloc[0])}"],
-              ["Outer", f"Subcategory ({NSUB})", f"{SUB.index[0][1]} {Nm(SUB.iloc[0])}, {SUB.index[1][1]} {Nm(SUB.iloc[1])}"]]),
-          watch="Outer-ring segments are hard to compare by angle; use a sorted bar for precise ranking."),
-
-        T("3.7.24", "Histogram Chart",
+        T("3.7.21", "Histogram Chart",
           defn="A histogram shows the distribution of a numeric variable by counting values in consecutive ranges (bins).",
           simple="The bars touch, because the axis is a continuous scale.",
           grid=dict(label="Mercyland length of stay", widths=[1.2, 1.2], rows=[
               ["Days", "Admissions"]] + [[str(k), I(n)] for k, n in BINS.items()]),
           watch="Bin width changes the picture; state it, and try two widths before choosing."),
 
-        T("3.7.25", "Box and Whisker Chart",
+        T("3.7.22", "Box and Whisker Chart",
           defn="A box and whisker plot shows a distribution's median, quartiles, range and outliers, one box per group.",
           simple="It is the best chart for comparing distributions side by side.",
           grid=dict(label="Length of stay (days) by department", widths=[1.8, 0.7, 0.9, 0.7], rows=[
               ["Department", "Q1", "Median", "Q3"]] + [[d, F1(r[0.25]), F1(r[0.5]), F1(r[0.75])] for d, r in BOX.head(5).iterrows()]),
           watch="Compare medians and box heights: Surgery stays run longest; Obstetrics & Gynaecology stays are short and tightly grouped."),
 
-        T("3.7.26", "Sparklines",
+        T("3.7.23", "Sparklines",
           defn="A sparkline is a small chart drawn inside one cell: a line, columns or win/loss.",
           simple="Put sparklines next to the numbers so readers see each row's trend without a full chart.",
           grid=dict(label="FY2025 monthly sales per store", widths=[2.2, 1, 1, 1.2], rows=[
@@ -295,7 +269,7 @@ M37 = dict(
                "Format every part with Ctrl+1; start value axes at zero.",
                "Label few points directly; delete single-series legends.",
                "Comparison, time, part-whole, relationship, distribution: each has its chart.",
-               "17 types, from column to sparkline; each has a trap."],
+               "14 types, from column to sparkline; each has a trap."],
 )
 
 # ---------------------------------------------------------------- charts (edition 3): every series comes from the data above
@@ -345,28 +319,21 @@ CHARTS = {
     "3.7.16": dict(kind="scatter", points=[("Students", CV.Lecture_Attendance_Pct.tolist(), CV.Final_Score.tolist())], trend=True, marker=3,
                    x_title="Lecture attendance %", y_title="Final score", x_min=float(np.floor(CV.Lecture_Attendance_Pct.min() / 10) * 10), x_max=100,
                    title=f"Attendance and score: r = {R['Lecture_Attendance_Pct']:.2f}"),
-    "3.7.17": dict(kind="bubble", points=[("Departments", DEPT.H.tolist(), DEPT.S.tolist(), DEPT.n.tolist())], scale=35,
-                   x_title="Average study hours per week", y_title="Average final score", h=2.9,
-                   title="Kingsway departments: study, score and size"),
-    "3.7.18": dict(kind="radar", cats=["Sales", "Profit", "Orders", "Margin"], series=[(z, [float(RAD.loc[z, m]) for m in ("Sales", "Profit", "Orders", "Margin")]) for z in Z],
-                   fmt="0.00", legend=True, title="Zone profile (1.00 = best zone)", h=2.9),
-    "3.7.19": dict(kind="combo", cats=Z, series=[("Sales", ZS.Sales.tolist()), ("Margin", ZS.Margin.tolist())], fmt=FM, y2_fmt="0%",
+    "3.7.17": dict(kind="combo", cats=Z, series=[("Sales", ZS.Sales.tolist()), ("Margin", ZS.Margin.tolist())], fmt=FM, y2_fmt="0%",
                    title="Sales (columns) and margin (line, right axis)"),
-    "3.7.20": dict(kind="waterfall", cats=["FY2024"] + [f"{c}" for c in P24.index] + ["FY2025"], start=float(P24.sum()),
+    "3.7.18": dict(kind="waterfall", cats=["FY2024"] + [f"{c}" for c in P24.index] + ["FY2025"], start=float(P24.sum()),
                    steps=[float(P25[c] - P24[c]) for c in P24.index], fmt=FM, label_fmt='₦#,##0.0,,"m"', title="Profit bridge, FY2024 to FY2025", h=2.7),
-    "3.7.21": dict(kind="funnel", cats=["Orders placed", "Shipped", "Delivered or completed"], values=[N_LINES, SHIPPED, NETL], label_fmt="#,##0",
+    "3.7.19": dict(kind="funnel", cats=["Orders placed", "Shipped", "Delivered or completed"], values=[N_LINES, SHIPPED, NETL], label_fmt="#,##0",
                    title="SuperMart Online order funnel (lines)", h=2.3),
-    "3.7.22": dict(kind="treemap", tree=[(sc, float(v)) for (c, sc), v in TOPSUB] + [("Other", OTHER)], title="Net revenue by subcategory", h=2.9),
-    "3.7.23": dict(kind="sunburst", rings=[(c, [(sc, float(v)) for (cc, sc), v in SUB.items() if cc == c]) for c in CATN.index],
-                   title="Category (inner) and subcategory (outer)", h=2.9),
-    "3.7.24": dict(kind="histogram", cats=[str(k) for k in BINS.index], series=[("Admissions", BINS.tolist())], fmt="#,##0", legend=False,
+    "3.7.20": dict(kind="treemap", tree=[(sc, float(v)) for (c, sc), v in TOPSUB] + [("Other", OTHER)], title="Net revenue by subcategory", h=2.9),
+    "3.7.21": dict(kind="histogram", cats=[str(k) for k in BINS.index], series=[("Admissions", BINS.tolist())], fmt="#,##0", legend=False,
                    x_title="Length of stay (days), bin width 5", title="Most stays are short; a long right tail"),
-    "3.7.25": dict(kind="box", box=[_whisk(d) for d in BOX.index], fmt="0", y_title="Days", title="Length of stay by department (whiskers: 1.5 × IQR)", h=2.8),
-    "3.7.26": dict(kind="sparklines", rows=[(s, SP.loc[s].tolist()) for s in DSS.Store_Name], ncol=2, label_w=1.95, h=3.0,
+    "3.7.22": dict(kind="box", box=[_whisk(d) for d in BOX.index], fmt="0", y_title="Days", title="Length of stay by department (whiskers: 1.5 × IQR)", h=2.8),
+    "3.7.23": dict(kind="sparklines", rows=[(s, SP.loc[s].tolist()) for s in DSS.Store_Name], ncol=2, label_w=1.95, h=3.0,
                    title="FY2025 monthly sales, one sparkline per store (orange = high point)", label="SPARKLINES FROM OUR DATA"),
 }
-ORDER = {"3.7.10": ["chart", "steps"], "3.7.19": ["chart", "steps"], "3.7.26": ["chart", "steps"]}
-SPLIT = {"3.7.10": 0.58, "3.7.19": 0.58, "3.7.26": 0.62}
+ORDER = {"3.7.10": ["chart", "steps"], "3.7.17": ["chart", "steps"], "3.7.23": ["chart", "steps"]}
+SPLIT = {"3.7.10": 0.58, "3.7.17": 0.58, "3.7.23": 0.62}
 for t in M37["topics"]:
     if t["tag"] in CHARTS:
         t["chart"] = CHARTS[t["tag"]]

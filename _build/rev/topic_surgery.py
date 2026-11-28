@@ -1,6 +1,6 @@
 """One-off source surgery for the decks: drop topics, insert new topics, renumber tags, rewrite cross-references.
 
-    python3 _build/rev/topic_surgery.py 3|4 [--apply]
+    python3 _build/rev/topic_surgery.py 2|3|4|5 [--apply]
 
 Topic blocks are recognised by lines that start with `        T("x.y.z",` inside the v3/w{week}_m*.py copy files. A block
 ends where the next topic starts or at the line `    ],`. New topics (rev/new_topics_w{week}.py: INSERT = {after_tag: [src, ...]})
@@ -16,21 +16,26 @@ from pathlib import Path
 B = Path(__file__).resolve().parents[1]
 WEEK = sys.argv[1]
 APPLY = "--apply" in sys.argv
-PARTS = {"3": ["w3_m1_2", "w3_m3_5", "w3_m6a", "w3_m6b", "w3_m7", "w3_m8_10"],
-         "4": ["w4_m1_2", "w4_m3_4", "w4_m5_6", "w4_m7_10", "w4_m11_14"]}[WEEK]
+PARTS = {"2": ["w2_m1_4", "w2_m5_7", "w2_m8", "w2_m9_11"],
+         "3": ["w3_m1_2", "w3_m3_5", "w3_m6a", "w3_m6b", "w3_m7", "w3_m8_10"],
+         "4": ["w4_m1_2", "w4_m3_4", "w4_m5_6", "w4_m7_10", "w4_m11_14"],
+         "5": ["w5_m1_2", "w5_m3", "w5_m4", "w5_m5", "w5_m6_7", "w5_m8_9"]}[WEEK]
+PFX = "P" if WEEK == "5" else WEEK
 FILES = [B / "v3" / f"{p}.py" for p in PARTS]
 spec = importlib.util.spec_from_file_location("nt", B / "rev" / f"new_topics_w{WEEK}.py")
 NT = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(NT)
 DROP, INSERT = set(NT.DROP), NT.INSERT
 CITERS = [B / "v3" / f"w{WEEK}_charts.py", B / "v3" / f"w{WEEK}_extra.py", B / "v3" / f"w{WEEK}_fx.py",
-          B / "learn" / f"w{WEEK}.py", B / "learn" / f"a{WEEK}.py", B / "learn" / "w5.py",
-          *sorted((B / "v3").glob("w5_*.py")), *sorted(B.glob("04_proj_*.py")), B / "proj_common.py", B / "rev" / "check_facts.py"]
-CITERS = [c for c in CITERS if c.exists()]
+          B / "v3" / f"w{WEEK}_visuals.py", B / "v3" / f"w{WEEK}_examples.py",
+          *sorted((B / "learn").glob("*.py")), *sorted((B / "v3").glob("w5_*.py")), *sorted(B.glob("04_proj_*.py")),
+          B / "proj_common.py", B / "rev" / "check_facts.py", *sorted(B.glob("0[0-9]_v3_week*_deck.py")),
+          B / "07_v3_capstone_deck.py"]
+CITERS = list(dict.fromkeys(c for c in CITERS if c.exists() and c not in FILES))
 
-START = re.compile(r'^        T\("(\d+\.\d+\.\d+(?:n\d+)?)",')
-END = re.compile(r"^    \],")
-TAG = re.compile(r"(?<![\w.])(" + WEEK + r"\.\d{1,2}\.\d{1,2}(?:n\d+)?)(?!\d|\.\d|n\d)")
+START = re.compile(r'^\s+[TF]\("(' + PFX + r'\.\d+\.\d+(?:n\d+)?)",')
+END = re.compile(r"^(    \],|\])\s*$")
+TAG = re.compile(r"(?<![\w.])(" + PFX + r"\.\d{1,2}\.\d{1,2}(?:n\d+)?)(?!\d|\.\d|n\d)")
 
 
 def blocks(lines):

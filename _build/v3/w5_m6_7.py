@@ -1,4 +1,4 @@
-"""Capstone edition-3 slide copy: Modules P.6 (workbook QA and stress testing) and P.7 (the ten-minute executive defence).
+"""Capstone edition-3 slide copy: Modules P.6 (workbook QA and testing) and P.7 (the ten-minute executive defence).
 Figures from w5_fx."""
 from slidekit import NAVY, ORANGE
 from v3kit import T
@@ -13,11 +13,11 @@ def _v(x):
 
 
 M_P6 = dict(
-    id="P.6", title="Workbook QA and Stress Testing",
-    subtitle="Proving a workbook is correct, fast, portable and maintainable before anyone else opens it.",
+    id="P.6", title="Workbook QA and Testing",
+    subtitle="Proving a workbook is correct, portable and maintainable before anyone else opens it.",
     objectives=["Explain what workbook QA protects against.", "Write a 00_README to a standard.",
-                "Build live reconciliation tests.", "Stress-test size, structure, refresh and edge cases.",
-                "Measure performance and sign off a frozen release."],
+                "Build live reconciliation tests.", "Test refreshes, dependencies and edge cases.",
+                "Sign off and freeze the release."],
     topics=[
         T("P.6.1", "The Purpose of Workbook QA",
           defn="Workbook QA is the set of checks that proves a workbook gives the right numbers, keeps giving them after a "
@@ -47,16 +47,7 @@ M_P6 = dict(
               ["Test", "Workbook = control", "Result"]] + [[t, _v(a), "PASS" if abs(a - b) < .5 else "FAIL"] for t, a, b in RECON]),
           order=["grid", "fx"], stack=True),
 
-        T("P.6.4", "Stress Testing with Larger and Messier Data",
-          defn="A stress test runs the workbook on bigger or messier data than it was built on, to find where it breaks.",
-          grid=dict(label="Stress tests and pass criteria", widths=[1.6, 2.6, 2.0], size=12, rows=[
-              ["Test", "How", "Pass criterion"],
-              ["10× rows", f"Append the {I(LINES)} lines 10 times", "Refresh under 60 s"],
-              ["Extra column", "Insert 'Store_Location' mid-file", "Queries use names, not positions"],
-              ["Empty month", "Delete all December rows", "No #DIV/0!; cards show 0 cleanly"],
-              ["Dirty rows", "Re-run the dirty returns", f"Still {I(CLEAN)} rows after cleaning"]])),
-
-        T("P.6.5", "Testing Refreshes and Dependencies",
+        T("P.6.4", "Testing Refreshes and Dependencies",
           defn="Test the whole refresh chain from a clean start: source file › Power Query › Data Model › dashboard.",
           steps=["Close the file and start Excel fresh", "Replace the RAW file with next month's export", "Data › Refresh All",
                  "Check row counts and every reconciliation cell"],
@@ -66,7 +57,7 @@ M_P6 = dict(
               ["Row count unchanged", "Query points at the old file"], ["#REF! after refresh", "A column renamed in the source"]]),
           order=["steps", "grid"], split=0.48),
 
-        T("P.6.6", "Error and Edge Case Audit",
+        T("P.6.5", "Error and Edge Case Audit",
           defn="An edge-case audit hunts for errors, blanks in required fields and possible division by zero, then tests the "
                "extremes: the smallest group, an empty period, a zero denominator.",
           fx=[("=COUNTBLANK(tSM[Sales])", "0", "Blanks in a required field"),
@@ -75,24 +66,17 @@ M_P6 = dict(
           fx_widths=[3.9, 0.7, 2.0], stack=True,
           watch=f"Check the smallest group ({SMALL_STORE.idxmin()}) renders in every visual before the board filters to it."),
 
-        T("P.6.7", "Performance Testing",
-          defn="Performance testing times the refresh, checks file size and visual response, against targets set before testing.",
-          grid=dict(label="Targets for a monthly workbook", widths=[1.4, 1.3, 3.0], size=12, rows=[
-              ["Metric", "Target", "Remedy if missed"], ["Refresh", "Under 60 s", "Group by month and store in Power Query"],
-              ["File size", "Under 30 MB", "Load to the Data Model only"], ["Slicer response", "Under 2 s", "Remove unused columns in Power Query"],
-              ["Formulas", "No volatile functions", "Replace OFFSET/INDIRECT with INDEX"]])),
-
-        T("P.6.8", "Release Sign-Off",
+        T("P.6.6", "Release Sign-Off",
           defn="Release sign-off records who tested, what was tested, the control totals used, the version and the date. The "
                "signed file is frozen.",
           grid=dict(label="Capstone 1 sign-off", widths=[1.6, 4.3], size=12.5, rows=[
               ["Item", "Record"], ["Tested by", "A peer analyst, not the builder"],
-              ["What was tested", "Reconciliation (all PASS), stress, refresh, slicers, second machine"],
+              ["What was tested", "Reconciliation (all PASS), refresh, edge cases, slicers, second machine"],
               ["Control totals", f"{N(S25)} sales; {I(LINES)} lines; {I(CTRL['Distinct orders'])} FY2025 orders"],
               ["Version", "v1.0, frozen and archived read-only; changes go into v1.1"]])),
     ],
     takeaways=["QA proves correct, robust, portable and maintainable.", "Every deliverable opens on a 00_README.",
-               "Reconciliation tests are live formulas that must show PASS.", "Stress, refresh and edge cases before release.",
+               "Reconciliation tests are live formulas that must show PASS.", "Test refresh and edge cases before release.",
                "Sign off, freeze and version the file."],
 )
 

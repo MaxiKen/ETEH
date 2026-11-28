@@ -4,6 +4,67 @@ Eaglet2EagleHub Ltd · Instructor: Abdulrahaman Kehinde
 
 > **New to the pack? Read `HOW_TO_USE_THIS_PACK.md` first.** It explains which file to open and when.
 
+## Edition 3.4: advanced mini-sections removed; data cleaning expanded to 20 problems
+
+Every topic the advanced-topics review marked **Remove** is gone (25 topics), and every file that used them was
+updated. No module was removed. Data cleaning (2.5) now teaches **20 common data quality problems** instead of 12.
+
+| Deck | Before | Now |
+|---|---|---|
+| Vol2 Week 2 | 220 slides, 175 topics | 220 slides, 175 topics (7 removed, 7 cleaning topics added) |
+| Vol3 Week 3 | 179 slides, 134 topics | 168 slides, 124 topics |
+| Vol4 Week 4 | 185 slides, 124 topics | 179 slides, 118 topics |
+| Vol5 Capstone | 120 slides, 80 topics | 118 slides, 78 topics |
+
+**Removed topics (numbers as they were in edition 3.3):**
+- **Week 2:** 2.3.7 parameters for paths and credentials; 2.4.5 audit-ready refresh; 2.8.12 AGGREGATE, 2.8.29 IFNA,
+  2.8.30 SWITCH, 2.8.65 LET (2.8 now has **61 functions**: 2.8A = 1-30, 2.8B = 31-61); 2.10.18 calculated fields.
+- **Week 3:** 3.1.10 indexes, 3.1.13 fact and dimension tables (still taught in 3.1.11 and 3.5), 3.1.14 OLTP vs OLAP;
+  3.3.3 DSN vs DSN-less; 3.6.19 empty cells and items with no data; 3.7 bubble, radar and sunburst charts (3.7 is now
+  **14 Excel chart types**); 3.8.16 web and mobile viewing, 3.8.18 dashboard performance.
+- **Week 4:** 4.2.7 composite scores, 4.2.8 anomaly detection; 4.3.8 Simpson's paradox; 4.4.5 residual analysis;
+  4.6.9-4.6.10 Solver (4.6 is now **Goal Seek, Data Tables and Scenarios**).
+- **Capstone:** P.6.4 stress testing, P.6.7 performance testing (P.6 is now **Workbook QA and Testing**).
+
+**Files updated because they used a removed topic:**
+- **Capstone 3:** P90 length of stay by ward is now `=PERCENTILE.INC(FILTER(tAdm[los_days],tAdm[ward]=[@ward]),0.9)`
+  (Week 4 percentiles + Week 2 FILTER) instead of AGGREGATE. Same values.
+- **Student Project 2, task 3.7:** the room-type reversal is now asked as a confounder question (taught in 4.3.7):
+  "Is arrival year a confounder?" Same data, same marks.
+- **Workbooks:** questions on Solver, residuals, OLTP/OLAP, DSN, indexes, "show items with no data", parameters and
+  stress testing were replaced with questions on taught topics (two-variable data tables, data types, star schema,
+  driver bitness, % of Column Total, Change Source, edge-case audit). Wrong options that named removed charts (radar,
+  bubble) now name taught ones.
+- Module objectives, subtitles, takeaways, glossaries, the Week 4 sheet name (`4.6 What-If`) and the 2.8 sheet names
+  (`2.8A Functions 1-30`, `2.8B Functions 31-61`) follow the decks.
+
+**Data cleaning, 2.5 (now 19 topics):**
+- **2.5.2-2.5.3 The 20 Common Data Quality Problems:** duplicates; missing values; placeholder values (N/A, -, TBD, 999);
+  blank rows and empty columns; repeated headers and total rows; extra spaces; inconsistent case; inconsistent spellings;
+  hidden characters; garbled characters (wrong encoding); numbers stored as text; percentages stored as text; text and
+  mixed-format dates; day and month swapped; leading zeros lost and long IDs in E+ form; impossible values; keying errors
+  and outliers; mixed units; combined values in one column; codes not in the lookup table. Each row gives an example
+  from our files and the topic that fixes it.
+- **New fix topics:** 2.5.10 Day and Month Swapped; 2.5.12 Impossible Values and Keying Errors; 2.5.14 Repeated Headers and
+  Total Rows; 2.5.16 Mixed Units; 2.5.17 Protecting Values at Import (leading zeros, long IDs, encoding); 2.5.18 Codes That
+  Do Not Match the Lookup Table. 2.5.11 now covers placeholders as well as blanks.
+- **New practice file `Ex2.5_Files › SuperMart_Deliveries_2025_DIRTY.csv`** (table `tDeliv25` in the workbook). It holds
+  36 supplier deliveries from January to March 2025, as three monthly exports pasted together, so it has 41 rows:
+  2 repeated header rows and 3 TOTAL rows. `=SUM(Cost)` gives ₦59,656,800; the real total is ₦29,828,400.
+  - One supplier, Kano Tech Distributors, writes its dates month-first. Five of its nine dates stay text and four turn
+    into the wrong date.
+  - Phone numbers lose their leading 0 and 15-digit waybill numbers show as 2.02501E+14.
+  - Weight is in kg for three suppliers and in g for one (total 4,659.1 kg).
+  - Store codes `ST5` and `ST13` are not in tStores (they are really ST05 and ST03).
+  - Four notes contain ₦ (the encoding lesson). The file is saved as UTF-8 without a BOM on purpose.
+  - The main dirty sales file is unchanged, because Capstone 1, Project 1 and Weeks 3-4 rely on its control totals.
+- **Week 2 workbook:** 2.5 has two new parts: "Which of the 20 problems is it?" and 14 questions on tDeliv25 (124
+  questions in all, up from 106). The **Week 2 assignment** adds "Name the problem" on the Mercyland export (36
+  questions, 52 marks).
+
+**Checks:** lint 0 issues on Weeks 2, 3, 4 and the capstone; self-tests 0 problems (Week 2-5 workbooks, Week 2-4 answer
+keys); `verify_xlsx` 0 mismatches (Week 2-5 workbooks, Capstone 3, Project 2 key); `check_facts` 20 / 0.
+
 ## Edition 3.3: Week 3 uses Power Query and PivotTables only (no DAX); capstones simplified
 
 Students learn one language for cleaning: **M, the code Power Query writes for each step**. DAX is no longer taught anywhere
@@ -123,7 +184,7 @@ every exercise that needs outside files has its **own folder next to the workboo
 ```
 01_Section_Examples/
   Week_1/  ETEH_Week1_Section_Examples.xlsx
-  Week_2/  ETEH_Week2_Section_Examples.xlsx   Ex2.1_Files/  Ex2.2_Files/  Ex2.3_Files/  Ex2.4_Files/  Ex2.6_Files/
+  Week_2/  ETEH_Week2_Section_Examples.xlsx   Ex2.1_Files/  Ex2.2_Files/  Ex2.3_Files/  Ex2.4_Files/  Ex2.5_Files/  Ex2.6_Files/
   Week_3/  ETEH_Week3_Section_Examples.xlsx   Ex3.1_Files/  Ex3.2_Files/  Ex3.4_Files/  Ex3.10_Files/
   Week_4/  ETEH_Week4_Section_Examples.xlsx   Ex4.14_Files/
   Week_5_Capstone/  ETEH_Capstone_Section_Examples.xlsx

@@ -245,11 +245,11 @@ M22 = dict(
 
 M23 = dict(
     id="2.3", title="Connecting and Importing with Power Query",
-    subtitle="The connectors you will actually use: workbooks, CSV, text, several sheets, whole folders, parameters and refresh.",
+    subtitle="The connectors you will actually use: workbooks, CSV, text, several sheets, whole folders, source paths and refresh.",
     objectives=["Connect Power Query to workbooks, CSV and text files.",
                 "Import several worksheets from one workbook.",
                 "Combine every file in a folder into one table.",
-                "Change source paths and use parameters.",
+                "Change source paths when files move.",
                 "Refresh queries and control refresh options."],
     topics=[
         T("2.3.1", "Connecting to Excel Workbooks",
@@ -315,17 +315,7 @@ M23 = dict(
           order=["steps", "grid"], split=0.5,
           watch="Keep sources in one shared project folder (e.g. OneDrive or SharePoint), not in Downloads."),
 
-        T("2.3.7", "Using Parameters for Paths and Credentials",
-          defn="A parameter is a named value that queries can use in place of a typed constant, such as a folder path.",
-          simple="Store the folder path once as a parameter. Point every query at the parameter; to move the project, "
-                 "change one value.",
-          steps=["Home › Manage Parameters › New", "Name: DataFolder; Type: Text; Current Value: the folder path",
-                 "In each Source step replace the typed path with DataFolder & \"SuperMart_Sales_2025_DIRTY.csv\""],
-          points=["Usernames and passwords live in Data source settings, never in M code",
-                  "Privacy levels stop data from one source leaking into another"],
-          points_label="CREDENTIALS", order=["steps", "points"], split=0.58),
-
-        T("2.3.8", "Refreshing Queries After Source Changes",
+        T("2.3.7", "Refreshing Queries After Source Changes",
           simple="Refresh reruns every step on the current source. Choose when it happens.",
           grid=dict(label="Refresh options", widths=[2.2, 2.4], size=12, rows=[
               ["Command or setting", "Effect"], ["Data › Refresh All (Ctrl+Alt+F5)", "Every query and PivotTable"],
@@ -338,17 +328,17 @@ M23 = dict(
     takeaways=["Workbook, CSV and text connectors all show their options as editable step arguments.",
                "Select multiple items for several sheets; stack only sheets with the same columns.",
                "From Folder › Combine appends every file; keep Source.Name for traceability.",
-               "Change Source fixes broken paths; parameters make projects portable.",
+               "Change Source (Data Source Settings) fixes broken paths.",
                "Refresh All reruns every query; set refresh-on-open where it helps."],
 )
 
 M24 = dict(
     id="2.4", title="Web and PDF Data Sources (Practice Files)",
     subtitle="Practise on two published sources: inspect and import the store directory web page, extract the PDF sales "
-             "bulletin, tidy it, reconcile it to the ledger and refresh it safely.",
+             "bulletin, tidy it, and reconcile it to the ledger.",
     objectives=["Read a web page before importing its tables.", "Extract a table from a PDF and spot-check it.",
                 "Unpivot a cross-tab report into a tidy table.", "Reconcile imported figures to the system of record.",
-                "Build a refresh that anyone can rerun and prove correct."],
+                "Explain small differences caused by rounding."],
     topics=[
         T("2.4.1", "Beginner: Inspect the Store Directory Web Page",
           simple="Data › From Web reads the tables inside a web page (online, or a saved .html file). Read the page in a "
@@ -404,23 +394,12 @@ M24 = dict(
                   "Take totals from the ledger in naira, never from rounded report cells"],
           points_label="CONCLUSION", order=["grid", "points"], split=0.6),
 
-        T("2.4.5", "Advanced Practical: Audit-Ready Refresh",
-          simple="An audit-ready refresh can be rerun by anyone, and proved correct, without asking you.",
-          like="Like a pilot's checklist before take-off: the same checks, ticked every time, by whoever is flying.",
-          points=["Add a Source column: file name and table ID (Table001)", "Control queries: row count and total check",
-                  "Load the controls to a 99_Checks sheet", "Log each refresh: date, checks, initials"],
-          points_label="BUILD IT",
-          grid=dict(label="99_Checks after each refresh", widths=[2.2, 1.0], size=12, rows=[
-              ["Check", "Expected"], ["Stores in Table001", "12"], ["Rows after unpivot", "144"],
-              ["Stores differing from ledger", "0"]]),
-          order=["points", "grid"], split=0.56,
-          watch="A refresh that runs without errors can still be wrong. The checks are what prove it is right."),
     ],
     takeaways=["Read a web page or PDF before importing it; footnotes change meanings.",
                "Pick the table (Table001), not the page, and spot-check three cells.",
                "Unpivot Other Columns turns report cross-tabs into tidy rows.",
-               "Reconcile to the ledger; never total rounded report cells.",
-               "Audit-ready means a Source column, control checks and a refresh log."],
+               "Reconcile to the ledger, store by store.",
+               "Never total rounded report cells; rounding explains small gaps."],
 )
 
 MODULES = [M21, M22, M23, M24]

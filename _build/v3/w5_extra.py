@@ -6,7 +6,7 @@ SUMMARY = {
     "P.3": "Diagnose SuperMart's falling margin end to end and cost a Furniture discount cap.",
     "P.4": "Define progression for Kingsway, find where risk concentrates and size an attendance intervention.",
     "P.5": "Extract Mercyland data with SQL, measure occupancy, LOS and readmission safely, and brief the board.",
-    "P.6": "Prove a workbook with a README, reconciliation, stress, refresh, edge-case and performance tests, then sign off.",
+    "P.6": "Prove a workbook with a README, reconciliation, refresh and edge-case tests, then sign off.",
     "P.7": "Plan and deliver a ten-minute defence, handle challenge and close for a decision.",
     "P.8": "Turn the capstones into an anonymised portfolio, honest CV bullets and a professional profile.",
     "P.9": "Prepare for live Excel, SQL and behavioural interviews and plan the next tools to learn.",
@@ -34,6 +34,5 @@ GLOSSARY = sorted([
     ("Release sign-off", "A record of who tested what, against which control totals, for which frozen version."),
     ("SHA-256 fingerprint", "A code computed from a file's bytes; any change to the file changes it."),
     ("STAR", "Situation, Task, Action, Result: a structure for behavioural interview answers."),
-    ("Stress test", "Running a workbook on larger or messier data to see whether it still works."),
     ("Time box", "A fixed share of the project hours given to each stage."),
 ])

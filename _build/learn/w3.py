@@ -43,13 +43,13 @@ def build(b):
 
     m31 = mod("3.1", "3.1 Database Basics", "Database Fundamentals",
               "Databases, tables, rows and fields, primary and foreign keys, relational vs flat files, why relational "
-              "databases cope as data grows, the SuperMart table map, data types, indexes, views, star schema, fact and "
-              "dimension tables, OLTP vs OLAP.")
+              "databases cope as data grows, the SuperMart table map, data types, views, and the star schema with fact and "
+              "dimension tables.")
     m32 = mod("3.2", "3.2 SQL with SQLite", "Introduction to SQL and SQLite",
               "DB Browser for SQLite (Database Structure, Browse Data, Execute SQL) and simple queries: SELECT, FROM, "
               "WHERE, AND / OR / NOT, ORDER BY, LIMIT, GROUP BY, a two-table JOIN and DISTINCT.")
     m33 = mod("3.3", "3.3 ODBC Connections", "Connecting Excel to Databases with ODBC",
-              "ODBC and drivers, DSN and DSN-less connections, credentials, importing a table vs writing SQL, refreshing, "
+              "ODBC and drivers, configuring a connection, credentials, importing a table vs writing SQL, refreshing, "
               "troubleshooting, the CSV export route and a first PivotTable on the imported data.")
     m34 = mod("3.4", "3.4 Merge & Append", "Merging and Appending in Power Query",
               "Merge vs append, the four join kinds (inner, left outer, full outer, left anti), expand vs aggregate, the "
@@ -63,13 +63,13 @@ def build(b):
                "bands and Group By.")
     m36b = mod("3.6B", "3.6B KPIs & Time", "KPIs and Time Comparisons with PivotTables",
                "Years and months from the date table, Running Total In (year to date), % Difference From (growth), "
-               "% of Column Total, empty cells, naming and formatting value fields, retail / hospital / university KPIs "
+               "% of Column Total, naming and formatting value fields, retail / hospital / university KPIs "
                "and checking a PivotTable.")
-    m37 = mod("3.7", "3.7 Chart Types", "Chart Anatomy and the 17 Excel Chart Types",
+    m37 = mod("3.7", "3.7 Chart Types", "Chart Anatomy and the 14 Excel Chart Types",
               "What makes a chart effective, chart parts (axes, legend, labels, titles) and when to use each chart type.")
     m38 = mod("3.8", "3.8 Dashboard Build", "Dashboard Development",
               "Dashboard purpose and design principles, planning, layout, colour, KPI cards, slicers and timelines, "
-              "interaction, printing, accessibility, performance and the QA checklist.")
+              "interaction, printing, accessibility and the QA checklist.")
     m39 = mod("3.9", "3.9 Blueprints", "Three Dashboard Blueprints",
               "The SuperMart retail, Kingsway progression and Mercyland operations dashboards.")
     m310 = mod("3.10", "3.10 Files to Dashboards", "File Extracts into Power Query, PivotTables and Dashboards",
@@ -106,7 +106,7 @@ def build(b):
                                     "The first column of every table", "A password for the database"], "B",
          "Each value appears once and is never blank, e.g. transaction_id.")
     m.mc("In the transactions table, customer_id points to a row in the customers table. What is customer_id in "
-         "transactions?", ["A primary key", "A foreign key", "An index", "A view"], "B",
+         "transactions?", ["A primary key", "A foreign key", "A data type", "A view"], "B",
          "A foreign key links a row to the primary key of another table.")
     m.mc("Why does a relational database keep a customer's state on ONE row of customers, not on every order line?",
          ["It looks nicer", "Each fact is stored once, so a change is made in one place and cannot disagree",
@@ -114,17 +114,15 @@ def build(b):
          "Store each fact once; order lines only keep customer_id and look the details up.")
     m.mc("What is a view?", ["A saved query that looks like a table", "A copy of the database file",
                              "A type of chart", "A backup"], "A", "supermart_online.db has a view called v_order_lines.")
-    m.mc("What does an index do?", ["Deletes duplicates", "Makes lookups and filters on a column faster",
-                                    "Changes data types", "Encrypts the table"], "B",
-         "Like the index of a book: it finds rows without reading every page.")
+    m.mc("Which data type should a column of prices such as 2499.50 have in the database?", ["TEXT", "REAL (a decimal number)",
+                                                                                          "DATE", "INTEGER"], "B",
+         "Numbers with decimals are stored as REAL so they can be added up.")
     m.pick("transactions (one row per order line, with amounts)", ["Fact table", "Dimension table"], "Fact table",
            "Fact tables hold the events and the numbers you add up.")
     m.pick("customers (one row per customer, with name, state and tier)", ["Fact table", "Dimension table"],
            "Dimension table", "Dimension tables describe the who / what / where / when.")
-    m.pick("A till system recording every sale as it happens", ["OLTP", "OLAP"], "OLTP",
-           "OLTP = online transaction processing: many small writes.")
-    m.pick("A model built for analysing sales by month, region and category", ["OLTP", "OLAP"], "OLAP",
-           "OLAP = online analytical processing: reading and summarising.")
+    m.yn("In a star schema, does the fact table sit in the middle with the dimension tables around it?", "Yes",
+         "Each dimension links to the fact table by a key.")
     m.yn("Can one Excel worksheet hold 5,000,000 order lines?", "No",
          "A worksheet stops at 1,048,576 rows; a database has no such limit, and Excel reaches it through a connection.")
     m.part("Part B · Read the schema file")
@@ -183,14 +181,13 @@ def build(b):
     m = m33
     m.part("ODBC")
     m.mc("What is ODBC?", ["A chart type", "A standard way for programs such as Excel to connect to databases",
-                           "A file format", "A chart type"], "B", "Open Database Connectivity.")
+                           "A file format", "An Excel function"], "B", "Open Database Connectivity.")
     m.mc("What must be installed before Excel can connect to SQLite with ODBC?", ["A printer", "The SQLite ODBC driver",
                                                                                  "Power BI", "Python"], "B",
          "Each database type needs its own driver.")
-    m.mc("A DSN-less connection stores the connection details ...", ["in the Windows ODBC settings",
-                                                                     "inside the connection string in the workbook",
-                                                                     "in a text file on the desktop", "nowhere"], "B",
-         "A DSN stores them in Windows; DSN-less puts them in the connection string.")
+    m.mc("Excel is 64-bit. Which SQLite ODBC driver must you install?", ["The 32-bit driver", "The 64-bit driver",
+                                                                          "Either one", "No driver is needed"], "B",
+         "The driver must match Office's bitness (3.3.2).")
     m.yn("Is it safe to type a database password into a workbook you will email to others?", "No",
          "Use Windows authentication or ask for credentials at refresh; never save passwords in shared files.")
     m.mc("Why write a SQL query in the connection instead of importing the whole table?",
@@ -317,9 +314,9 @@ def build(b):
     m.mc("Year is on Rows. Which setting shows growth on the previous year?",
          ["% Difference From, Base field Year, Base item (previous)", "% of Column Total", "Running Total In",
           "Distinct Count"], "A", "No year is typed in, so it keeps working next year.")
-    m.mc("A PivotTable hides sellers with no sales. Which setting lists them?",
-         ["PivotTable Options › Display › Show items with no data on rows", "Delete the filter", "Sort A to Z",
-          "Insert a chart"], "A", "Add 'For empty cells show: 0' to print a zero.")
+    m.mc("Zone is on Columns. Which Show Values As option gives each zone's share of its column?",
+         ["% of Column Total", "Running Total In", "% Difference From", "Rank Largest to Smallest"], "A",
+         "Each column adds up to 100%.")
     m.mc("Where should ₦#,##0 be set so it survives a refresh?",
          ["Value Field Settings › Number Format", "Home › Number on the cells", "In Power Query", "In the chart"], "A",
          "Cell formats are lost when the PivotTable changes shape.")
@@ -343,8 +340,8 @@ def build(b):
     m.pick("Share of 3 categories in one total (adds to 100%).", C, "Pie", "Only for a few parts of one whole.")
     m.pick("Study hours against final score for 5,840 students.", C, "Scatter", "Scatter shows the relationship between two numbers.")
     m.mc("Which chart shows how a starting value moves to an ending value through ups and downs?",
-         ["Waterfall", "Radar", "Doughnut", "Treemap"], "A", "e.g. FY2024 margin → FY2025 margin, step by step.")
-    m.mc("Which chart shows the spread of values in bins?", ["Histogram", "Pie", "Line", "Bubble"], "A",
+         ["Waterfall", "Line", "Doughnut", "Treemap"], "A", "e.g. FY2024 margin → FY2025 margin, step by step.")
+    m.mc("Which chart shows the spread of values in bins?", ["Histogram", "Pie", "Line", "Doughnut"], "A",
          "A histogram counts values in ranges (bins).")
     m.mc("A good chart title ...", ["just says 'Chart 1'", "states the finding, e.g. 'Five stores made a loss in 2025'",
                                     "is always empty", "repeats the axis names"], "B", "Titles that state the finding.")

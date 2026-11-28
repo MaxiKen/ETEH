@@ -33,7 +33,7 @@ def build(b):
                   "causation, SLOPE, INTERCEPT, RSQ and FORECAST.LINEAR.")
     t3 = b.module("T3", "T3 Forecasting", "Forecasting", "Module 4.5: trend, seasonality, moving averages, linear trend "
                   "forecasts and forecast error.")
-    t4 = b.module("T4", "T4 What-If", "What-if analysis", "Module 4.6: Goal Seek, data tables, scenarios and Solver.")
+    t4 = b.module("T4", "T4 What-If", "What-if analysis", "Module 4.6: Goal Seek, data tables and scenarios.")
     t5 = b.module("T5", "T5 Report AI Ethics", "Reporting, AI and ethics", "Modules 4.7 - 4.13: storytelling, reports, "
                   "slides, auditing, AI co-pilots, verifying AI and data ethics.")
     r_s = b.data("Salary", sal, "One salary-survey respondent", fmts={"Annual_Salary_NGN": "naira"}, used_in="T1")
@@ -107,7 +107,7 @@ def build(b):
           f"=ROUND(FORECAST.LINEAR({n + 1},tHotelMonthly[Room_Nights],tHotelMonthly[Month_No]),0)",
           round(float(np.polyval(np.polyfit(hm.Month_No, rn, 1), n + 1))), "FORECAST.LINEAR(next month, y, x).")
     m.mc("A hotel's December is busy every year. That pattern is called ...", ["seasonality", "trend", "an outlier",
-                                                                              "a residual"], "A",
+                                                                              "a z-score"], "A",
          "FORECAST.ETS can model it.")
     m.mc("Forecast 500, actual 400. What is the absolute percentage error?", ["20%", "25%", "80%", "100"], "B",
          "|400 − 500| ÷ 400 = 25%.")
@@ -122,7 +122,7 @@ def build(b):
     m.num("Data table: profit at 4,000 room nights (rate ₦80,000)?", "=(80000-50000)*4000", 120_000_000,
           "(80,000 − 50,000) × 4,000.", fmt="naira")
     m.pick("Compare Low, Base and High seasons, each with its own rate and room nights.",
-           ["Goal Seek", "Data Table", "Scenario Manager", "Solver"], "Scenario Manager", "Named sets of inputs.")
+           ["Goal Seek", "Data Table", "Scenario Manager", "Flash Fill"], "Scenario Manager", "Named sets of inputs.")
 
     # ================================================================== T5
     m = t5
@@ -131,7 +131,7 @@ def build(b):
     m.mc("Which goes first in a report?", ["Executive summary", "Appendix", "Raw data", "Methodology"], "A",
          "One page, decision first.")
     m.mc("A formula gives #REF!. Which tool shows which cells it uses?", ["Trace Precedents", "Flash Fill", "Slicer",
-                                                                         "Solver"], "A", "Formulas › Trace Precedents.")
+                                                                         "Goal Seek"], "A", "Formulas › Trace Precedents.")
     m.yn("An AI tool says the median salary is ₦9.5m. Should you check it with =MEDIAN before using it?", "Yes",
          "Verify every AI number with a control calculation.")
     m.yn("May you paste the salary survey with names and phone numbers into a public AI chatbot?", "No",

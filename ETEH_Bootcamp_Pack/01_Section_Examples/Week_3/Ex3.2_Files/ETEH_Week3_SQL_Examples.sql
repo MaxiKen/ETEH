@@ -15,7 +15,7 @@ SELECT typeof(quantity)    AS quantity,
        typeof(order_date)  AS order_date
 FROM transactions LIMIT 1;
 
--- 3.1.11 Views
+-- 3.1.10 Views
 -- database: supermart_online.db
 SELECT customer_zone, COUNT(*) AS lines
 FROM v_order_lines

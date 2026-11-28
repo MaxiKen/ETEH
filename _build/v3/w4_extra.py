@@ -4,9 +4,9 @@ SUMMARY = {
     "4.1": "Summarise a column's centre, spread and shape, flag outliers and use the ToolPak's Descriptive Statistics.",
     "4.2": "Read distributions, run a Pareto analysis, rank with percentiles and standardise with z-scores.",
     "4.3": "Measure association with CORREL, build a matrix and avoid the causation traps.",
-    "4.4": "Fit and read a simple regression: slope, intercept, R-squared, residuals and honest predictions.",
+    "4.4": "Fit and read a simple regression: slope, intercept, R-squared and honest predictions.",
     "4.5": "Find trend and seasonality, forecast with moving averages and FORECAST.ETS, and measure the error.",
-    "4.6": "Answer what-if questions with Goal Seek, data tables, scenarios and Solver, and document them.",
+    "4.6": "Answer what-if questions with Goal Seek, data tables and scenarios, and document them.",
     "4.7": "Turn a finding into a decision with a headline, a three-act structure and honest evidence.",
     "4.8": "Write a structured report with an executive summary, clean tables and a checked PDF.",
     "4.9": "Build and deliver a deck with one message per slide and charts made for projection.",
@@ -19,7 +19,6 @@ SUMMARY = {
 
 GLOSSARY = sorted([
     ("Coefficient of variation", "Standard deviation divided by the mean: spread without units."),
-    ("Composite score", "An average of standardised measures used to rank items on several measures at once."),
     ("Interquartile range (IQR)", "Q3 minus Q1: the spread of the middle 50% of values."),
     ("Median", "The middle value after sorting; not moved by extremes."),
     ("Normal distribution", "The symmetric bell curve: about 68% within 1 SD and 95% within 2 SD of the mean."),

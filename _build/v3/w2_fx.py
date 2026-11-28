@@ -76,6 +76,30 @@ DF["x100"] = int(_x100.sum())
 DF["x100_rows"] = sorted(set(int(r) for r in _rid[_x100]))
 DF["top_sales"] = [int(v) for v in _sv.nlargest(3)]
 
+# ---------------------------------------------------------------- dirty deliveries facts (SuperMart_Deliveries_2025_DIRTY.csv)
+DV = D.deliv_raw()                 # as text
+DX = D.table("tDeliv25")           # as Excel opens it (UK / Nigeria settings)
+_real = DV[DV.Delivery_No.str.startswith("DL-")]
+_us = _real[_real.Supplier == "Kano Tech Distributors"]
+_cost_cells = [v for v in DX.Cost_NGN if isinstance(v, (int, float))]
+DL = dict(rows=len(DV), heads=int((DV.Delivery_No == "Delivery_No").sum()), totals=int((DV.Delivery_No == "TOTAL").sum()),
+          real=len(_real), cost=int(_real.Cost_NGN.astype(int).sum()), cost_all=int(sum(_cost_cells)),
+          us_name="Kano Tech Distributors", us_n=len(_us), us_bad=int((_us.Delivery_Date.str[3:5].astype(int) > 12).sum()),
+          text_dates=int(sum(isinstance(v, str) for v in DX.Delivery_Date)),
+          grams=int(_real.Weight.str.endswith(" g").sum()), kgs=int(_real.Weight.str.endswith(" kg").sum()),
+          kg_total=round(float(sum(float(w.split()[0]) / (1000 if w.endswith(" g") else 1) for w in _real.Weight)), 1),
+          bad_codes=[c for c in _real.Store_ID if c not in set(D.stores().Store_ID)],
+          phone=_real.Supplier_Phone.iloc[0], phone_num=int(_real.Supplier_Phone.iloc[0]),
+          waybill=_real.Waybill_No.iloc[0], notes=int(_real.Note.str.contains("₦").sum()),
+          sups=_real.Supplier.nunique())
+DL["us_amb"] = DL["us_n"] - DL["us_bad"]
+_amb = _us[_us.Delivery_Date.str[3:5].astype(int) <= 12].iloc[0]
+DL["amb_text"], DL["amb_no"] = _amb.Delivery_Date, _amb.Delivery_No
+_imp = _us[_us.Delivery_Date.str[3:5].astype(int) > 12].iloc[0]
+DL["imp_text"], DL["imp_no"] = _imp.Delivery_Date, _imp.Delivery_No
+_g = _real[_real.Weight.str.endswith(" g")].iloc[0]
+DL["g_example"] = _g.Weight
+
 # ---------------------------------------------------------------- dirty Mercyland facts
 _bill = pd.to_numeric(LC.Bill_Amount_NGN.str.replace(",", ""), errors="coerce")
 LF = dict(

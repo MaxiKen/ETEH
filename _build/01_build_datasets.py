@@ -867,7 +867,7 @@ def build_hotel():
     LOG.append(dict(Dataset="AtlanticPearl_Reservations_2023_2024.csv", Organisation="Atlantic Pearl Hotel, Lekki (320 rooms)",
                     Rows=len(out), Columns=out.shape[1], Grain="One room reservation",
                     Period=f"{out.Check_In.min()} to {out.Check_In.max()}",
-                    Main_Use="Pivots, what-if (Goal Seek, Data Tables, Solver), cancellation analysis, student project 2",
+                    Main_Use="Pivots, what-if (Goal Seek, Data Tables, scenarios), cancellation analysis, student project 2",
                     Built_From="Original ETEH teaching data (neworgs.py): cancellations rise with days booked ahead; Deluxe rooms "
                                "reopened after a 2024 refurbishment"))
     for c_, t_, d_, e_ in [("Reservation_ID", "Text", "Reservation key", "APH-00001"), ("Booked_On / Check_In", "Date", "When booked / when due to arrive", "2024-10-02"),
@@ -999,7 +999,7 @@ def dirty_lifecare_2023(raw, adm):
     log.append(("Ward label variants", "Iroko / IROKO WARD / Mahogony Ward / trailing spaces", len(idx), "TRIM + mapping table"))
     idx = r.choice(n, int(n * 0.05), replace=False)
     d.loc[idx, "Gender"] = [{"Male": "M", "Female": "F"}[g] if i % 2 else g.lower() for i, g in zip(idx, d.loc[idx, "Gender"])]
-    log.append(("Coded vs full labels", "Gender recorded as M/F/male/female", len(idx), "SWITCH / Replace Values"))
+    log.append(("Coded vs full labels", "Gender recorded as M/F/male/female", len(idx), "Replace Values / mapping table"))
     idx = r.choice(n, int(n * 0.03), replace=False)
     d.loc[idx, "Admission_Route"] = [{"Emergency": "EMERG", "Urgent": "urgent", "Elective": "Elective "}[a] for a in d.loc[idx, "Admission_Route"]]
     log.append(("Abbreviations", "Admission_Route EMERG / urgent / 'Elective '", len(idx), "Standardise to Emergency/Urgent/Elective"))
@@ -1101,6 +1101,77 @@ def dirty_diabetes(diab):
 # ======================================================================================
 # 9. WEEK 2 IMPORT-PRACTICE FILES (csv, txt, semicolon/EU locale, folder, html, json, pdf)
 # ======================================================================================
+def dirty_deliveries_2025(stores):
+    """SuperMart supplier deliveries, Jan-Mar 2025: a small companion to the dirty sales file (2.5).
+    It holds the problems the sales extract does not: three monthly exports pasted together (repeated header
+    rows and a TOTAL row per month), one supplier whose system writes dates month-first, phone numbers and
+    15-digit waybill numbers that Excel turns into numbers, weights in mixed units, store codes that are not in
+    the store list, and a ₦ sign that breaks when the UTF-8 file is read with the wrong encoding.
+    Returns (raw text table as written to CSV, clean truth, defect log, control totals)."""
+    r = np.random.default_rng(SEED + 7)
+    sup = [("Harbour Paper Mills Ltd", "08031245678", (40, 250), (180_000, 900_000)),
+           ("Benin Furniture Works", "08129876543", (80, 400), (400_000, 2_500_000)),
+           ("Kano Tech Distributors", "07065432190", (5, 60), (300_000, 3_000_000)),
+           ("Ikeja Office Supplies Ltd", "09012345670", (10, 90), (100_000, 600_000))]
+    us_days = iter([17, 5, 22, 9, 14, 3, 25, 11, 19])        # Kano Tech: 5 impossible as day-first, 4 ambiguous
+    rows = []
+    for m in (1, 2, 3):
+        for k, st in enumerate(stores.Store_ID.tolist()):
+            si = (k + m) % 4
+            name, phone, (w0, w1), (c0, c1) = sup[si]
+            day = next(us_days) if si == 2 else int(r.integers(1, 29))
+            rows.append(dict(date=pd.Timestamp(2025, m, day), Store_ID=st, Supplier=name, Supplier_Phone=phone,
+                             kg=round(float(r.uniform(w0, w1)), 1), Cost_NGN=int(round(r.integers(c0, c1) / 50) * 50)))
+    t = pd.DataFrame(rows).sort_values(["date", "Store_ID"]).reset_index(drop=True)
+    t.insert(0, "Delivery_No", [f"DL-2025-{i:04d}" for i in range(1, len(t) + 1)])
+    t["Waybill_No"] = [f"2025{d.month:02d}{d.day:02d}{int(r.integers(1_000_000, 9_999_999))}" for d in t.date]
+    truth = t.rename(columns={"date": "Delivery_Date", "kg": "Weight_kg"})[
+        ["Delivery_No", "Delivery_Date", "Store_ID", "Supplier", "Supplier_Phone", "Waybill_No", "Weight_kg", "Cost_NGN"]]
+    # ---- the export as received (all text)
+    d = pd.DataFrame({"Delivery_No": t.Delivery_No,
+                      "Delivery_Date": [x.strftime("%m/%d/%Y") if s_ == sup[2][0] else x.strftime("%d/%m/%Y")
+                                        for x, s_ in zip(t.date, t.Supplier)],
+                      "Store_ID": t.Store_ID, "Supplier": t.Supplier, "Supplier_Phone": t.Supplier_Phone,
+                      "Waybill_No": t.Waybill_No,
+                      "Weight": [f"{int(round(w * 1000))} g" if s_ == sup[2][0] else f"{w:.1f} kg" for w, s_ in zip(t.kg, t.Supplier)],
+                      "Cost_NGN": t.Cost_NGN.astype(str), "Note": ""})
+    # keyed wrongly: the January ST05 delivery as 'ST5' and the March ST03 delivery as 'ST13'
+    for st_, m_, v in (("ST05", 1, "ST5"), ("ST03", 3, "ST13")):
+        i = t.index[(t.Store_ID == st_) & (t.date.dt.month == m_)][0]
+        d.loc[i, "Store_ID"] = v
+    for i in (2, 13, 21, 33):
+        d.loc[i, "Note"] = "Includes ₦5,000 fuel surcharge"
+    head = pd.DataFrame([dict(zip(d.columns, d.columns))])
+    parts = []
+    for m in (1, 2, 3):
+        blk = d[t.date.dt.month == m]
+        tot = pd.DataFrame([{c: "" for c in d.columns} | {"Delivery_No": "TOTAL", "Cost_NGN": str(int(t.Cost_NGN[t.date.dt.month == m].sum()))}])
+        parts += ([head] if m > 1 else []) + [blk, tot]
+    raw = pd.concat(parts, ignore_index=True)
+    n_us = int((t.Supplier == sup[2][0]).sum())
+    n_us_bad = int(sum(1 for x, s_ in zip(t.date, t.Supplier) if s_ == sup[2][0] and x.day > 12))
+    log = pd.DataFrame([
+        ("Repeated header rows", "Three monthly exports pasted together: the header appears again above February and March", 2, "Filter Delivery_No = 'Delivery_No' and delete / Remove Rows"),
+        ("Total rows inside the data", "A TOTAL row closes each month; SUM counts every naira twice", 3, "Filter Delivery_No = 'TOTAL' and delete"),
+        ("Day and month swapped", f"{sup[2][0]} writes mm/dd/yyyy; {n_us_bad} of its dates are impossible as dd/mm, {n_us - n_us_bad} are silently wrong", n_us, "Rebuild with DATE(year, first part, second part) for that supplier"),
+        ("Leading zeros lost", "Supplier_Phone 08031245678 becomes 8031245678 when Excel reads it as a number", len(t), "Import the column as Text, or =TEXT(x,\"00000000000\")"),
+        ("Long ID shown in scientific notation", "15-digit Waybill_No shows as 2.02501E+14", len(t), "Import the column as Text"),
+        ("Mixed units", f"Weight in kg for three suppliers and in g for {sup[2][0]}", n_us, "Split number and unit; divide grams by 1,000"),
+        ("Codes not in the lookup table", "Store_ID 'ST5' and 'ST13' are not in the store list (really ST05 and ST03)", 2, "COUNTIF against tStores; correct from the delivery note"),
+        ("Wrong encoding", "The ₦ in Note shows as 'â‚¦' when the UTF-8 file is opened with the wrong encoding", 4, "From Text/CSV › File Origin: 65001 Unicode (UTF-8)"),
+    ], columns=["Defect", "What was injected", "Rows affected", "Expected fix"])
+    ctrl = pd.DataFrame([("Deliveries", len(truth)), ("Total cost (₦)", int(truth.Cost_NGN.sum())),
+                         ("Total weight (kg)", round(float(truth.Weight_kg.sum()), 1)), ("Stores", truth.Store_ID.nunique()),
+                         ("Suppliers", truth.Supplier.nunique())], columns=["Control total (after cleaning)", "Value"])
+    return raw, truth, log, ctrl
+
+
+def write_deliveries(stores):
+    raw, truth, log, ctrl = dirty_deliveries_2025(stores)
+    raw.to_csv(W2D / "SuperMart_Deliveries_2025_DIRTY.csv", index=False, encoding="utf-8")
+    stage("dirty_dl_truth", truth); stage("dirty_dl_log", log); stage("dirty_dl_ctrl", ctrl)
+
+
 def week2_files(sales, stores, adm, dirty_sm):
     # (a) monthly CSV folder for "Combine Files from Folder"
     folder = W2D / "SuperMart_Monthly_Sales_2025"
@@ -1120,6 +1191,8 @@ def week2_files(sales, stores, adm, dirty_sm):
     eu.to_csv(W2D / "SuperMart_Store_Targets_EU_semicolon.csv", sep=";", index=False, encoding="cp1252")
     # (d) dirty SuperMart extract as CSV (UTF-8 with BOM so ₦ survives)
     dirty_sm.to_csv(W2D / "SuperMart_Sales_2025_DIRTY.csv", index=False, encoding="utf-8-sig")
+    # (d2) dirty supplier deliveries, Jan-Mar 2025 (UTF-8 without BOM on purpose: the encoding lesson in 2.5)
+    write_deliveries(stores)
     # (e) JSON - seller directory
     smo_s = pd.read_pickle(STAGE / "smo_sellers.pkl")
     (W2D / "SuperMart_Online_Sellers.json").write_text(

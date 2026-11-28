@@ -1,4 +1,4 @@
-"""Week 4 edition-3 slide copy: Modules 4.5 (time series and forecasting) and 4.6 (what-if analysis and Solver).
+"""Week 4 edition-3 slide copy: Modules 4.5 (time series and forecasting) and 4.6 (what-if analysis).
 Data: tMonthly (Lagos Retail monthly sales 2022-2025) and tHotel (Atlantic Pearl bookings). Every number is computed here."""
 import calendar
 
@@ -186,18 +186,18 @@ M45 = dict(
 
 
 M46 = dict(
-    id="4.6", title="Goal Seek, Data Tables, Scenarios and Solver",
+    id="4.6", title="Goal Seek, Data Tables and Scenarios",
     subtitle="Answer what-if questions with a clean input-output model: Goal Seek for a target, data tables for sensitivity, "
-             "scenarios for named cases, and Solver for the best plan within limits.",
+             "and scenarios for named cases.",
     objectives=["Build a model with separate inputs and formula outputs.",
                 "Use Goal Seek and know its limits.",
                 "Build one- and two-variable data tables and read a sensitivity grid.",
                 "Store and compare scenarios with Scenario Manager.",
-                "Set up a simple Solver problem, and document the analysis."],
+                "Document the analysis so someone else can rerun it."],
     topics=[
         T("4.6.1", "What Is What-If Analysis?",
-          defn="What-if analysis changes a model's inputs to see how its outputs respond: for a target, a range, named cases or "
-               "the best answer.",
+          defn="What-if analysis changes a model's inputs to see how its outputs respond: for a target, a range of values or "
+               "named cases.",
           simple="Inputs in their own cells, outputs as formulas that use them.",
           grid=dict(label="Atlantic Pearl profit model (tHotel, 2024 stayed stays)", widths=[2.2, 2.4], rows=[
               ["Input", "Value"],
@@ -270,25 +270,7 @@ M46 = dict(
               ["Swing to plan for", Nm(SCP["Optimistic"] - SCP["Pessimistic"])]]),
           watch="The summary is static: rerun it after any change to the model."),
 
-        T("4.6.9", "Enabling Solver",
-          defn="Solver is a free Excel add-in that finds the best value of a formula by changing several cells within constraints.",
-          simple="Enable once: File › Options › Add-ins › Manage Excel Add-ins › Go › tick Solver Add-in. It appears on the Data tab.",
-          grid=dict(label=f"The Atlantic Pearl problem: split {ROOMS} rooms across four segments", widths=[1.5, 3.3], rows=[
-              ["Solver part", "In this example"],
-              ["Objective", "Maximise expected net value per night"],
-              ["Changing cells", "Rooms given to each segment"],
-              ["Constraints", f"Total <= {ROOMS}; within each segment's demand; OTA <= 50%"]]),
-          watch="On a Mac: Tools › Excel Add-ins. Goal Seek cannot handle more than one input or any limit."),
-
-        T("4.6.10", "Formulating an Optimisation Problem",
-          defn="An optimisation needs an objective cell, decision cells, and constraints, all linked by formulas.",
-          simple="Net value per room = ADR x (1 - cancellation rate) x (1 - commission).",
-          grid=dict(label="Net value per room, 2024 bookings (tHotel)", widths=[1.6, 0.9, 0.9, 0.9, 1.0], size=11, rows=[
-              ["Segment", "ADR", "Cancel", "Comm.", "Net"]] + [
-              [SHORTSEG[s], Nk(SG.adr[s]), P(SG.cr[s], 0), P(COMM[s], 0), N(SG.net[s])] for s in SG.net.sort_values(ascending=False).index]),
-          watch="OTA has the highest ADR but the lowest net value after cancellations and commission."),
-
-        T("4.6.11", "Documenting What-If Analysis",
+        T("4.6.9", "Documenting What-If Analysis",
           defn="Documentation records the inputs and their source, the assumptions, the tools and settings used, the results and "
                "the limits.",
           simple="Someone else must be able to rerun and challenge the analysis.",
@@ -296,7 +278,7 @@ M46 = dict(
               ["Item", "Recorded"],
               ["Inputs", "2024 stayed bookings from tHotel"],
               ["Assumptions", f"{ROOMS} rooms; {N(VC)} variable; {Nm(FC / 1e3, 1).replace('m', 'bn')} fixed; scenario values"],
-              ["Tools", "Goal Seek, data tables, 3 scenarios, Solver (Simplex LP)"],
+              ["Tools", "Goal Seek, one- and two-variable data tables, 3 scenarios"],
               ["Limits", "Annual averages; no seasonality; demand caps assumed"]]),
           watch="Keep the notes on the model sheet; a separate document goes out of date."),
     ],
@@ -304,7 +286,7 @@ M46 = dict(
                "Goal Seek finds one input for one target, with no limits.",
                "Data tables show sensitivity; colour them to find break-even.",
                "Scenarios move several inputs together; summaries compare them.",
-               "Solver optimises within constraints; document everything."],
+               "Document inputs, assumptions, tools and limits on the model sheet."],
 )
 
 for _m in (M45, M46):

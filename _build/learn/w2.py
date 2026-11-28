@@ -4,7 +4,7 @@ Progression rule for Week 2 (Week 1 skills are assumed)
     2.1 - 2.4  importing files and Power Query: read counts from what Excel / Power Query shows; no new functions
     2.5        cleaning in Excel with the functions shown in 2.5 (TRIM, CLEAN, PROPER, COUNTBLANK, ROWS)
     2.6 - 2.7  Power Query transforms; choosing Excel or Power Query
-    2.8A/B     the 65 functions: one simple use each, on the 12-row tStores table where possible
+    2.8A/B     the 61 functions: one simple use each, on the 12-row tStores table where possible
     2.9        M language basics
     2.10-2.11  PivotTables and PivotCharts on tSM
 """
@@ -22,6 +22,7 @@ def build(b):
     st = W.table("tStores")
     s25 = W.table("tSales25")
     dirty = W.table("tDirty25")
+    deliv = W.table("tDeliv25")
     sm = W.sales()
 
     mods = {}
@@ -38,22 +39,24 @@ def build(b):
             "column quality and distribution, managing queries and loading results.")
     m23 = M("2.3", "2.3 Connect & Combine", "Connecting and Importing with Power Query",
             "Connecting to workbooks, CSV and text files, importing several sheets, combining every file in a folder, "
-            "file paths and parameters, and refreshing.")
+            "file paths and source settings, and refreshing.")
     m24 = M("2.4", "2.4 Web & PDF Sources", "Web and PDF Data Sources",
             "Reading a web page before importing, extracting a PDF table, unpivoting a cross-tab, reconciling to the "
-            "ledger, and an audit-ready refresh.")
+            "ledger.")
     m25 = M("2.5", "2.5 Excel Cleaning", "Data Cleaning with Excel",
-            "Dirty data, the twelve common problems, Remove Duplicates, Find & Replace, numbers stored as text, TRIM and "
-            "CLEAN, standardising categories, fixing dates, missing values, Text to Columns and control totals.")
+            "Dirty data, the 20 common data quality problems, Remove Duplicates, Find & Replace, numbers stored as text, "
+            "TRIM and CLEAN, standardising categories, fixing dates and swapped dates, missing values and placeholders, "
+            "impossible values, repeated headers and total rows, Text to Columns, mixed units, protecting IDs at import, "
+            "codes not in the lookup table and control totals.")
     m26 = M("2.6", "2.6 PQ Transforms", "Cleaning and Transforming in Power Query",
             "Removing rows and columns, duplicates, filtering, replacing values, data types with locale, splitting and "
             "merging columns, trimming, conditional and custom columns, Group By, pivot / unpivot, Applied Steps.")
     m27 = M("2.7", "2.7 Excel vs PQ", "Excel vs Power Query Cleaning",
             "When manual Excel cleaning is fine, when Power Query is better, reproducibility and auditability.")
-    m28a = M("2.8A", "2.8A Functions 1-33", "The 65 Analytical Excel Functions (1-33)",
+    m28a = M("2.8A", "2.8A Functions 1-30", "The 61 Analytical Excel Functions (1-30)",
              "SUM to TEXTJOIN: conditional totals and counts (SUMIF(S), COUNTIF(S), AVERAGEIFS), MEDIAN, LARGE, SMALL, "
              "ROUND, ABS, IF, IFS, AND, OR, IFERROR, TEXT and joining text.")
-    m28b = M("2.8B", "2.8B Functions 34-65", "Text, Date, Lookup and Dynamic Array Functions",
+    m28b = M("2.8B", "2.8B Functions 31-61", "Text, Date, Lookup and Dynamic Array Functions",
              "LEFT, RIGHT, MID, LEN, FIND, SUBSTITUTE, UPPER, PROPER, TEXTBEFORE, dates (DATE, YEAR, EOMONTH, "
              "NETWORKDAYS), lookups (XLOOKUP, VLOOKUP, INDEX/MATCH) and dynamic arrays (UNIQUE, FILTER, SORT).")
     m29 = M("2.9", "2.9 M Language", "M Language",
@@ -76,6 +79,10 @@ def build(b):
                    widths={"Product_Name": 40, "Store_Name": 26}, used_in="2.8A")
     r_d = b.data("Dirty25", dirty, "One line of SuperMart_Sales_2025_DIRTY.csv exactly as Excel opens it (untidy on purpose)",
                  fmts={"Order_Date": "date", "Ship_Date": "date", "Row_ID": "gen"}, used_in="2.5")
+    r_dl = b.data("Deliv25", deliv, "One line of SuperMart_Deliveries_2025_DIRTY.csv as Excel opens it on Nigerian "
+                  "settings (untidy on purpose: three monthly exports pasted together)",
+                  fmts={"Delivery_Date": "date", "Supplier_Phone": "gen", "Waybill_No": "gen", "Cost_NGN": "int"},
+                  widths={"Supplier": 26, "Note": 30, "Waybill_No": 13}, used_in="2.5")
     r_sm = b.data("SM", sm, "One clean SuperMart sales line, 2022-2025 (the PivotTable source)", fmts=sales_fmt,
                   widths={"Product_Name": 40, "Store_Name": 26}, used_in="2.10, 2.11")
 
@@ -86,8 +93,9 @@ def build(b):
     f23 = m23.link_files([W2D / "SuperMart_Monthly_Sales_2025", W2D / "SuperMart_Online_RAW_Export.xlsx",
                           CORE / "SuperMart_Stores_Sales_2022_2025.csv"])
     f24 = m24.link_files([W2D / "SuperMart_Store_Directory.html", W2D / "SuperMart_Monthly_Sales_Bulletin_2025.pdf"])
+    f25 = m25.link_files([W2D / "SuperMart_Deliveries_2025_DIRTY.csv"])
     f26 = m26.link_files([W2D / "SuperMart_Sales_2025_DIRTY.csv"])
-    m25.set_refs([r_d])
+    m25.set_refs([r_d, r_dl])
     m28a.set_refs([r_st, r_s25])
     m28b.set_refs([r_st])
     m210.set_refs([r_sm])
@@ -173,9 +181,9 @@ def build(b):
     m.mc("Next month a new file is saved into the folder. What do you do to include it?",
          ["Rebuild the query", "Click Refresh", "Copy and paste it in", "Nothing: it cannot be added"], "B",
          "Refresh re-reads the folder and picks up the new file.")
-    m.mc("Why store a folder path in a parameter?",
-         ["It looks nicer", "So you change the path in one place when the files move", "It makes queries run faster",
-          "Excel requires it"], "B", "A parameter is a named value used by many queries.")
+    m.mc("The monthly folder is moved to a new drive and Refresh fails. What do you do?",
+         ["Rebuild the query", "Open Data Source Settings › Change Source and point it at the new folder",
+          "Delete the workbook", "Copy the data in by hand"], "B", "Change Source fixes a moved file or folder (2.3.6).")
     m.tf("A workbook connection can list several sheets so you can choose which one to load.", True,
          "The Navigator lists every sheet and table in the workbook.")
     m.part("Part B · Try it in Excel")
@@ -241,6 +249,57 @@ def build(b):
          "Control totals prove the clean data is complete and correct.")
     m.yn("A Quantity cell is blank. Should you type 0 into it?", "No",
          "Blank means unknown; 0 means 'none sold'. Flag it and ask the store.")
+
+    # ---- the 20 problems, practised on the deliveries file
+    dv = W.deliv_raw()
+    real = dv[dv.Delivery_No.str.startswith("DL-")]
+    us = real[real.Supplier == "Kano Tech Distributors"]
+    amb = us[us.Delivery_Date.str[3:5].astype(int) <= 12].iloc[1]
+    amb_true = pd.to_datetime(amb.Delivery_Date, format="%m/%d/%Y").strftime("%-d %B %Y")
+    amb_xl = pd.to_datetime(amb.Delivery_Date, format="%d/%m/%Y").strftime("%-d %B %Y")
+    m.part("Part C · Which of the 20 problems is it?")
+    P20 = ["Inconsistent spellings", "Placeholder values", "Mixed units", "Codes not in the lookup table",
+           "Repeated headers and total rows", "Leading zeros lost"]
+    m.pick("Category says 'Furnitre' in some rows.", P20, "Inconsistent spellings", "Map each variant to one standard value.")
+    m.pick("Customer_Name says 'N/A'.", P20, "Placeholder values", "'N/A' is a blank in disguise: set it to blank and flag it.")
+    m.pick("Weight says '261.0 kg' in one row and '28500 g' in another.", P20, "Mixed units", "Split the number from the unit and convert to one unit.")
+    m.pick("A phone number 08129876543 shows as 8129876543.", P20, "Leading zeros lost",
+           "Excel read it as a number. Import the column as Text.")
+    m.part(f"Part D · Try it on tDeliv25 (file: {f25} › SuperMart_Deliveries_2025_DIRTY.csv)")
+    m.num("How many rows does tDeliv25 have?", "=ROWS(tDeliv25)", len(deliv), "Every row of the file, including headers and totals.")
+    m.num("How many repeated header rows are inside tDeliv25?", '=COUNTIF(tDeliv25[Delivery_No],"Delivery_No")',
+          int((dv.Delivery_No == "Delivery_No").sum()), "The header was pasted again above February and March.")
+    m.num("How many TOTAL rows are inside tDeliv25?", '=COUNTIF(tDeliv25[Delivery_No],"TOTAL")',
+          int((dv.Delivery_No == "TOTAL").sum()), "One TOTAL row closes each month.")
+    m.num("What does =SUM(tDeliv25[Cost_NGN]) give?", "=SUM(tDeliv25[Cost_NGN])",
+          int(sum(v for v in deliv.Cost_NGN if isinstance(v, (int, float)))),
+          "It adds the TOTAL rows too, so every naira is counted twice.", fmt="naira")
+    m.num("What is the total cost of the real deliveries only?",
+          '=SUMIFS(tDeliv25[Cost_NGN],tDeliv25[Delivery_No],"DL-*")', int(real.Cost_NGN.astype(int).sum()),
+          "Only rows whose Delivery_No starts with DL- are deliveries.", fmt="naira")
+    m.num("How many Weight cells are in grams?", '=COUNTIF(tDeliv25[Weight],"* g")', int(real.Weight.str.endswith(" g").sum()),
+          "All from Kano Tech Distributors. Divide them by 1,000 to get kg.")
+    m.num("Excel shows the first Supplier_Phone (cell E2 of Data_Deliv25) as a number. How many digits does it have?",
+          "=LEN(Data_Deliv25!E2)", len(real.Supplier_Phone.iloc[0]) - 1,
+          "A Nigerian mobile number has 11 digits: the leading 0 was lost.")
+    m.mc("Which formula gives the phone number back with its leading 0?",
+         ['=TEXT(E2,"00000000000")', "=VALUE(E2)", "=TRIM(E2)", "=E2*10"], "A",
+         "TEXT with eleven zeros pads the number back to 11 digits as text.")
+    m.num("How many Delivery_Date cells are text?", "=SUMPRODUCT(--ISTEXT(tDeliv25[Delivery_Date]))",
+          int(sum(isinstance(v, str) for v in deliv.Delivery_Date)),
+          "5 month-first dates with a 'month' above 12, plus the 2 repeated header cells.")
+    m.mc(f"Kano Tech Distributors wrote {amb.Delivery_Date} for {amb_true}. What does Excel on Nigerian settings show?",
+         [amb_xl, amb_true, "#VALUE!", "Nothing"], "A",
+         "It reads the first number as the day, so the date is silently wrong. Fix every date from this supplier.")
+    m.num("Add a check column =COUNTIF(tStores[Store_ID],[@Store_ID]). On the real delivery rows, how many show 0?", None,
+          int((~real.Store_ID.isin(st.Store_ID)).sum()), "ST5 (really ST05) and ST13 (really ST03).", do=True)
+    m.mc("Store_ID 'ST5' is not in tStores. What should you do?",
+         ["Correct it to ST05 from the delivery note", "Delete the row", "Leave it as it is", "Change it to ST13"], "A",
+         "The delivery is real; only its code is wrong.")
+    m.mc("The ₦ in the Note column shows as 'â‚¦'. What went wrong?",
+         ["The file was read with the wrong encoding", "The numbers are stored as text", "The column is too narrow",
+          "A formula error"], "A", "Import with Data › From Text/CSV and File Origin 65001: Unicode (UTF-8).")
+    m.yn("Can you add '28500 g' and '261.0 kg' together as they are?", "No", "Convert both to kg first: 28.5 + 261.0.")
 
     # ================================================================== 2.6
     m = m26
@@ -406,7 +465,7 @@ def build(b):
     m.yn("If you filter the PivotChart with its field buttons, does the linked PivotTable change too?", "Yes",
          "They share the same fields and filters.")
     m.mc("Which chart type is best for comparing sales across four zones?", ["Pie with 20 slices", "Clustered column",
-                                                                           "Scatter", "Radar"], "B",
+                                                                           "Scatter", "Line"], "B",
          "Columns make it easy to compare a few categories.")
     m.mc("Which chart type is best for a trend over 12 months?", ["Line", "Pie", "Doughnut", "Treemap"], "A",
          "A line shows change over time.")

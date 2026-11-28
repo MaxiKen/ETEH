@@ -225,12 +225,12 @@ M41 = dict(
 
 M42 = dict(
     id="4.2", title="Distributions, Pareto, Percentiles and Z-Scores",
-    subtitle="Read a distribution's shape, apply the 80/20 rule, rank and standardise values, and decide what counts as abnormal.",
+    subtitle="Read a distribution's shape, apply the 80/20 rule, rank values and standardise them with z-scores.",
     objectives=["Describe a distribution and compare it with the normal curve.",
                 "Build a histogram and choose its bins.",
                 "Run a Pareto analysis and state the real split.",
                 "Rank and band values with percentile ranks.",
-                "Standardise with z-scores, combine measures and flag anomalies."],
+                "Standardise values with z-scores and read how unusual they are."],
     topics=[
         T("4.2.1", "What a Distribution Is",
           defn="A distribution shows how often each value, or range of values, occurs in a column.",
@@ -298,26 +298,7 @@ M42 = dict(
           fx=[("=STANDARDIZE(x,AVERAGE(r),STDEV.S(r))", "z-score of x: same as (x - AVERAGE(r)) / STDEV.S(r)")], fx_widths=[3, 3],
           watch="z-scores assume a roughly symmetric spread; with heavy skew, use percentile ranks instead."),
 
-        T("4.2.7", "Standardising Multi-Measure Comparisons",
-          defn="Standardising turns measures with different units into z-scores so they can be averaged into one composite score.",
-          simple="Average the z-scores of sales, margin and target attainment to rank stores on all three at once.",
-          grid=dict(label="SuperMart stores FY2025: composite of three z-scores", widths=[2, 0.8, 0.8, 0.9, 1], size=11, rows=[
-              ["Store", "Sales z", "Margin z", "Attain. z", "Composite"]] + [
-              [sname(r.Store_Name), f"{r.z_Sales:+.2f}", f"{r.z_Margin:+.2f}", f"{r.z_Attain:+.2f}", f"{r.Comp:+.2f}"]
-              for r in STZ.iloc[[0, 1, 2, -1]].itertuples()]),
-          watch="Equal weights are a choice; agree the weights with the decision-maker and state them."),
-
-        T("4.2.8", "Detecting Anomalies Systematically",
-          defn="Systematic anomaly detection applies one written rule, such as |z| > 2 or the 1.5 x IQR fences, to every row.",
-          simple="The rule finds candidates; a person then checks each one against what happened.",
-          grid=dict(label="Mercyland daily bed occupancy 2023 (tCensus23), rule |z| > 2", widths=[2.6, 1.8], rows=[
-              ["Measure", "Value"],
-              ["Mean / SD occupancy", f"{P(OCC.mean())} / {P(OCC.std())}"],
-              ["Days flagged", f"{len(ANOM)} of 365, {ANOM_TXT}"],
-              ["Lowest day", f"{LOWDAY.Census_Date:%d %b %Y}: {P(LOWDAY.Occupancy_Pct)} (z {OZ.min():.2f})"]]),
-          watch="For a hospital, low occupancy is not the risk: also apply a fixed operational limit, such as 95% full."),
-
-        T("4.2.9", "Choosing the Right Distribution Summary",
+        T("4.2.7", "Choosing the Right Distribution Summary",
           defn="The right summary depends on the shape and the question: mean and SD for symmetric data, median and percentiles for "
                "skewed data, counts and shares for categories.",
           simple="Look at the histogram first, then pick the summary.",
@@ -334,7 +315,7 @@ M42 = dict(
                "Check the 68 / 95 rule before assuming a bell curve.",
                "Pareto: report the real split, not 80/20 by habit.",
                "Percentile ranks and z-scores put values on a common scale.",
-               "Anomaly rules find candidates; people confirm them."],
+               "A z-score beyond ±2 is unusual; check it before you act on it."],
 )
 
 for _m in (M41, M42):

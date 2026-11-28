@@ -155,7 +155,7 @@ M210 = dict(
     subtitle="Summarise the 9,994 SuperMart lines (2022-2025) by any field in seconds, then group, compare, format, filter and refresh.",
     objectives=["Explain what a PivotTable does and why analysts use it.", "Prepare a source that meets the requirements.",
                 "Build a pivot with the four areas.", "Choose aggregations, group dates and numbers, and show values as %.",
-                "Format, sort, filter, refresh, add calculated fields, slicers and timelines."],
+                "Format, sort, filter and refresh; add slicers and timelines."],
     topics=[
         T("2.10.1", "What Is a PivotTable?",
           defn="A PivotTable is an interactive summary of a table: it groups rows by the fields you choose and aggregates "
@@ -240,7 +240,7 @@ M210 = dict(
           grid=dict(label="Store pivot, filter Year = 2025", widths=[2, 1.4, 1.4], size=12.5, rows=[
               ["Store", "Sales", "Profit"]] + [[s, N(r.Sales), N(r.Profit)] for s, r in SMF["store"].head(3).iterrows()]),
           points=["PivotTable Analyze › Options › Show Report Filter Pages: one sheet per item",
-                  "Select multiple items for several years", "A slicer does the same, visibly (2.10.19)"],
+                  "Select multiple items for several years", "A slicer does the same, visibly (2.10.18)"],
           points_label="MORE", order=["grid", "points"], split=0.6),
 
         T("2.10.11", "Grouping Dates",
@@ -250,7 +250,7 @@ M210 = dict(
           points=["Right-click a date › Group › Months, Quarters, Years", "Days with Number of days = 7 for weeks",
                   "Ungroup to see each date"],
           points_label="HOW", order=["grid", "points"], split=0.5,
-          watch="Dates stored as text cannot be grouped. Fix them first (2.5.8, 2.6.6)."),
+          watch="Dates stored as text cannot be grouped. Fix them first (2.5.9, 2.6.6)."),
 
         T("2.10.12", "Grouping Numbers and Text",
           simple="Right-click a number field in Rows › Group to make bands. Select text items › Group to combine them.",
@@ -308,18 +308,7 @@ M210 = dict(
           points_label="HOW", order=["grid", "points"], split=0.6,
           watch="Every pivot on the same source shares one cache: refreshing one refreshes them all."),
 
-        T("2.10.18", "Calculated Fields and Calculated Items",
-          defn="A calculated field is a new value field computed from the sums of other fields. A calculated item is a new item "
-               "inside a row or column field.",
-          grid=dict(label="FY2025 chain margin", widths=[3, 1.2], size=12.5, rows=[
-              ["Method", "Margin"], ["Calculated field: = Profit / Sales (sum ÷ sum)", P(CTRL["profit"] / CTRL["sales"])],
-              ["Average of each line's margin (wrong)", P(SMF["avg_line_margin"])]]),
-          steps=["PivotTable Analyze › Fields, Items & Sets › Calculated Field", "Name: Margin; Formula: = Profit / Sales",
-                 "Format as 0.0%"],
-          order=["grid", "steps"], split=0.58,
-          watch="Averaging line margins gives every line the same weight. A ₦444 line counts as much as a ₦14m one."),
-
-        T("2.10.19", "Slicers and Timelines with PivotTables",
+        T("2.10.18", "Slicers and Timelines with PivotTables",
           defn="A slicer is a set of filter buttons for one field. A timeline is a slider for filtering a date field by year, "
                "quarter, month or day.",
           grid=dict(label="Live pivots with a Zone slicer and an Order_Date timeline", widths=[2.2, 1.6], size=12.5, rows=[
@@ -333,7 +322,7 @@ M210 = dict(
                "Build on an Excel table; check headers, blanks and types first.",
                "Rows, Columns, Values, Filters; few items in Columns.",
                "Read the caption: Count of Sales means text slipped in.",
-               "Group dates, Show Values As, calculated fields for ratios; refresh after every change."],
+               "Group dates and use Show Values As; refresh after every change."],
 )
 
 M211 = dict(

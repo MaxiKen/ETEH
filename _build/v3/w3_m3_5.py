@@ -57,23 +57,7 @@ M33 = dict(
           order=["steps", "grid"], split=0.45,
           watch="A 32/64-bit mismatch is the most common ODBC failure, and the message does not say so."),
 
-        T("3.3.3", "DSN versus DSN-less Connections",
-          defn="A DSN (data source name) is a connection saved in Windows under a name; a DSN-less connection keeps the full "
-               "connection string inside the workbook.",
-          simple="A DSN is handy but lives on your PC only. DSN-less travels with the file; colleagues need just the driver.",
-          like="A DSN is a speed-dial entry on your phone; DSN-less is the full number written on the document.",
-          **CODE("""
-Driver={SQLite3 ODBC Driver};
-Database=C:\\ETEH\\01_Section_Examples\\Week_3\\
-         Ex3.2_Files\\supermart_online.db;""", label="DSN-LESS CONNECTION STRING"),
-          grid=dict(label="Which to use", widths=[1.1, 1.6, 1.8], rows=[
-              ["Type", "Stored", "On a colleague's PC"],
-              ["DSN", "Windows, your PC", "Only if they create the same DSN"],
-              ["DSN-less", "In the workbook", "Works if the driver is installed"]]),
-          split=0.5,
-          watch="A workbook built on a DSN only your PC has fails for everyone else with 'Data source name not found'."),
-
-        T("3.3.4", "Configuring a Connection in Excel",
+        T("3.3.3", "Configuring a Connection in Excel",
           defn="Excel's ODBC connector (Get Data › From Other Sources › From ODBC) opens a connection and lets you pick a "
                "table or send your own SQL statement.",
           simple=f"Paste the zone query from 3.2.14 under Advanced options: only its {ZONE_ROWS} result rows travel to Excel.",
@@ -86,7 +70,7 @@ Database=C:\\ETEH\\01_Section_Examples\\Week_3\\
           order=["steps", "grid"], split=0.55,
           watch="Don't load every table 'just in case': each one is read again on every refresh."),
 
-        T("3.3.5", "Authentication and Credential Security",
+        T("3.3.4", "Authentication and Credential Security",
           defn="Authentication proves who is connecting: Windows (integrated) authentication, a database username and "
                "password, or a token.",
           simple="Power Query keeps credentials in its own store on your PC, not in the workbook. Never type a password into "
@@ -99,7 +83,7 @@ Database=C:\\ETEH\\01_Section_Examples\\Week_3\\
               ["Password in connection string", "Visible to anyone with the file", "Never"]]),
           watch="SQLite has no logins at all: protect the .db file with folder permissions instead."),
 
-        T("3.3.6", "Importing a Whole Table versus Writing SQL",
+        T("3.3.5", "Importing a Whole Table versus Writing SQL",
           defn="Query folding, or SQL pushdown, means sending the filtering and summarising to the database so only the result "
                "is transferred.",
           simple="Import the whole table and you filter in Excel; write SQL and the database does the work and sends the answer.",
@@ -110,7 +94,7 @@ Database=C:\\ETEH\\01_Section_Examples\\Week_3\\
               ["Rows not transferred", I(N_LINES - ZONE_ROWS), ""]]),
           watch="On a server with millions of rows, approach A can take minutes or fail; approach B takes seconds."),
 
-        T("3.3.7", "Refreshing Database Queries",
+        T("3.3.6", "Refreshing Database Queries",
           defn="Refreshing re-runs a query's connection and SQL and replaces the loaded result with the current data.",
           simple="Data › Refresh All re-runs every saved query. The SQL is stored in the workbook, so anyone can refresh it.",
           grid=dict(label="Refresh settings (Query Properties)", widths=[2, 1.4, 2], rows=[
@@ -120,7 +104,7 @@ Database=C:\\ETEH\\01_Section_Examples\\Week_3\\
               ["Enable background refresh", "Off for big queries", "No half-loaded results"]]),
           watch="A refresh that fails leaves the old numbers on screen; read the status message before you send the file."),
 
-        T("3.3.8", "Troubleshooting ODBC Errors",
+        T("3.3.7", "Troubleshooting ODBC Errors",
           defn="Most ODBC failures fall into four groups: driver mismatch, wrong path, missing credentials, and SQL that does "
                "not fit the dialect or the data types.",
           simple="SQLite stores dates as text. Compare text with text (in quotes), or the filter silently returns the wrong rows.",
@@ -130,7 +114,7 @@ Database=C:\\ETEH\\01_Section_Examples\\Week_3\\
               ["order_date LIKE '2025%'", I(LIKE25), "Correct: text starting 2025"],
               ["order_date >= '2025-01-01'", I(GOOD), "Correct"]]),
           watch="Zero rows or all rows, with no error, is the signature of a type mismatch in WHERE."),
-        T("3.3.9", "Another Route: Export a Table to CSV",
+        T("3.3.8", "Another Route: Export a Table to CSV",
           defn="DB Browser can export any table or view to a CSV file, which Excel imports with Data › From Text/CSV.",
           simple="Use this when the ODBC driver cannot be installed, for example on a Mac or a locked work laptop. The CSV is a "
                  "snapshot: it does not refresh.",
@@ -144,7 +128,7 @@ Database=C:\\ETEH\\01_Section_Examples\\Week_3\\
           order=["steps", "grid"], split=0.52,
           watch=f"Check the row count after loading: transactions must arrive with {I(N_LINES)} data rows."),
 
-        T("3.3.10", "Analyse the Imported Table in Excel",
+        T("3.3.9", "Analyse the Imported Table in Excel",
           defn="Once the data is an Excel table, everything from Weeks 1 and 2 works on it: functions, PivotTables and charts.",
           simple="Load transactions as a table, insert a PivotTable, put order_status in Rows and total_price in Values. The "
                  "totals match the SQL you ran in 3.2.",
@@ -154,7 +138,7 @@ Database=C:\\ETEH\\01_Section_Examples\\Week_3\\
 
     ],
     takeaways=["ODBC + a matching driver connects Excel to almost any database.",
-               "Prefer DSN-less strings so the workbook travels; refresh before you share.",
+               "Match the driver to Office's bitness; refresh before you share.",
                "Credentials stay in the credential store, never in cells.",
                "No driver? Export the table to CSV and import it with Data › From Text/CSV.",
                "Once imported, analyse with PivotTables and check the totals against SQL."],

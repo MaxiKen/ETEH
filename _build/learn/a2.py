@@ -98,6 +98,12 @@ def build(b):
          "Home › Advanced Editor shows Table.TransformColumns(..., Text.Trim).")
     m.yn("After cleaning, should you check that the row count and the total bill still make sense?", "Yes",
          "Control totals.")
+    m.part("Part C · Name the problem (the 20-problem checklist, 2.5.2 - 2.5.3)")
+    P = ["Impossible values", "Missing values", "Numbers stored as text", "Inconsistent spellings"]
+    m.pick("Age is 150 in some rows.", P, "Impossible values", "No patient is 150: query the record.")
+    m.pick("Discharge_Date is earlier than Admit_Date.", P, "Impossible values", "A stay cannot end before it starts.")
+    m.pick("HMO is blank for some episodes.", P, "Missing values", "Blank means unknown: label it only if the policy allows.")
+    m.pick("Ward says 'Mahogony Ward' in some rows.", P, "Inconsistent spellings", "Map it to 'Mahogany Ward'.")
 
     # ================================================================== T3
     m = t3

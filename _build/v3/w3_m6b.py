@@ -29,7 +29,7 @@ M36B = dict(
              "KPI sets and how to check a PivotTable. All with PivotTable settings, no formula language.",
     objectives=["Put years and months from the date table on a PivotTable.",
                 "Show year to date with Running Total In, and growth with % Difference From.",
-                "Show shares with % of Column Total, and show empty cells as 0.",
+                "Show shares with % of Column Total.",
                 "Name and format value fields so the PivotTable reads clearly.",
                 "Define retail, hospital and university KPI sets, then check the numbers."],
     topics=[
@@ -43,7 +43,7 @@ M36B = dict(
           steps=["Rows: tDimDate › Year, then Month", "Month sorts Jan to Dec because it is sorted by Month_No (3.5)",
                  "Collapse or expand a year with the − / + buttons"],
           order=["grid", "steps"], split=0.5,
-          watch="If every year shows the same total, the date table is not related to the fact table (3.6.24)."),
+          watch="If every year shows the same total, the date table is not related to the fact table (3.6.23)."),
 
         T("3.6.16", "Year to Date with Running Total In",
           defn="Show Values As › Running Total In adds each month to the months before it, giving a year-to-date figure.",
@@ -80,20 +80,7 @@ M36B = dict(
           order=["grid", "steps"], split=0.55,
           watch="% of Grand Total with years on Columns gives shares of all years together, which is rarely what you want."),
 
-        T("3.6.19", "Empty Cells and Items with No Data",
-          defn="A PivotTable leaves a cell empty when no rows match, and hides items that have no data at all.",
-          simple="PivotTable Options can show 0 in empty cells and list items with no data, for example sellers with no sales.",
-          grid=dict(label="Sellers on Rows, sale_type = Net", widths=[2.1, 1.1, 1.6], rows=[
-              ["Setting", "Rows shown", "Sellers with no net sales"],
-              ["Default", I(SELLER.size), "Hidden"],
-              ["Show items with no data", I(len(SE)), "Listed, cell empty"],
-              ["+ For empty cells show: 0", I(len(SE)), "Listed as 0"]]),
-          steps=["Right-click › PivotTable Options › Layout & Format", "For empty cells show: 0",
-                 "Display tab › Show items with no data on rows"],
-          order=["grid", "steps"], split=0.52,
-          watch="Showing every item against a large table fills the PivotTable with zero rows; use it where the zeros matter."),
-
-        T("3.6.20", "Naming and Formatting Value Fields",
+        T("3.6.19", "Naming and Formatting Value Fields",
           defn="Value Field Settings sets each value field's custom name and number format for the whole PivotTable.",
           simple="Rename 'Sum of total_price' to Net revenue and give it ₦#,##0; set 0.0% on shares and growth.",
           grid=dict(label="Before and after", widths=[1.8, 1.4, 1.5], rows=[
@@ -106,7 +93,7 @@ M36B = dict(
           order=["grid", "steps"], split=0.55,
           watch="Formatting the cells instead of the field is lost when the PivotTable refreshes or changes shape."),
 
-        T("3.6.21", "Retail KPIs",
+        T("3.6.20", "Retail KPIs",
           defn="A retail KPI set measures trading: sales, profit, margin, orders, basket value, units per basket and target attainment.",
           simple="Totals and counts come from the PivotTable; each ratio is one total divided by another in a cell beside it.",
           grid=dict(label="SuperMart Stores, FY2025", widths=[2, 1.6, 2.4], size=11.5, rows=[
@@ -118,7 +105,7 @@ M36B = dict(
               ["Target attainment", P(FY25 / TARGET25), "Sales ÷ total annual target"]]),
           watch="Basket value uses distinct orders, not lines: one order has several lines."),
 
-        T("3.6.22", "Hospital KPIs",
+        T("3.6.21", "Hospital KPIs",
           defn="A hospital KPI set measures flow and quality: admissions, average and median length of stay, 30-day "
                "readmission rate, bed occupancy and cost per admission.",
           simple="Report the median with the average: a few very long stays pull the average up.",
@@ -132,7 +119,7 @@ M36B = dict(
               ["Cost per admission", N(LC.Bill_Amount_NGN.mean()), "Average of the bill"]]),
           watch="Occupancy comes from the daily bed census, not from admissions; the grains differ, so keep separate tables."),
 
-        T("3.6.23", "University KPIs",
+        T("3.6.22", "University KPIs",
           defn="A university KPI set measures progression: enrolment, average exam score, grade A rate, attendance and the "
                "number of students at risk.",
           simple="Write each definition down. At risk here means exam score below 62 or attendance below 65%: a Conditional "
@@ -146,7 +133,7 @@ M36B = dict(
               ["At-risk students", f"{I(AR)} ({P(AR / len(CV))})"]]),
           watch=f"Definitions change results: with 'below 60' instead of 'below 62', {I(AR)} at risk becomes {I(AR2)}."),
 
-        T("3.6.24", "Checking a PivotTable",
+        T("3.6.23", "Checking a PivotTable",
           defn="Checking a PivotTable means comparing its totals with a simple formula on the source and testing one field "
                "at a time until the wrong part is found.",
           simple="The commonest fault: the same total on every row, because the table on Rows is not related to the facts.",
@@ -158,7 +145,7 @@ M36B = dict(
           order=["steps", "grid"], split=0.5,
           watch="Excel also shows a yellow 'Relationships between tables may be needed' bar; read it."),
 
-        T("3.6.25", "PivotTable and Power Query Quick Reference",
+        T("3.6.24", "PivotTable and Power Query Quick Reference",
           defn="Most questions this week are answered by one of six PivotTable or Power Query settings.",
           simple="Make flags and bands in Power Query; summarise and compare in the PivotTable.",
           grid=dict(label="Need, where in Excel, result in our data", widths=[1.3, 2.6, 1.8], size=11.5, rows=[
@@ -173,7 +160,7 @@ M36B = dict(
     ],
     takeaways=["Years and months come from the related date table.",
                "Running Total In gives year to date; % Difference From (previous) gives growth.",
-               "% of Column Total gives shares; PivotTable Options shows empty cells as 0.",
+               "% of Column Total gives shares of each column.",
                "Name and format value fields in Value Field Settings.",
                "Check every PivotTable total against a simple formula on the source."],
 )

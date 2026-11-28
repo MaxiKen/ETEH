@@ -146,7 +146,7 @@ M36A = dict(
               ["Beauty (lowest)", I(CAT_N["Beauty"]), N(CAT["Beauty"])], ["Grand Total", I(N_NET), N(NETREV)]]),
           steps=["Drag sale_type to Filters", "Choose Net › OK", "Or: PivotTable Analyze › Insert Slicer › sale_type"],
           order=["grid", "steps"], split=0.58,
-          watch=f"Check the filter is on: the Grand Total falls from {N(GROSS)} (3.3.10) to {N(NETREV)} once cancelled and "
+          watch=f"Check the filter is on: the Grand Total falls from {N(GROSS)} (3.3.9) to {N(NETREV)} once cancelled and "
                 "returned lines are left out."),
 
         T("3.6.9", "Summarise Values By: Sum, Count and Average",
@@ -186,7 +186,7 @@ M36A = dict(
               [c, N(CAT[c]), P(SHARE[c])] for c in CAT.index[:3]] + [["Beauty", N(CAT["Beauty"]), P(SHARE["Beauty"])],
                                                                    ["Grand Total", N(NETREV), "100.0%"]]),
           steps=["Drag total_price to Values a second time", "Right-click it › Show Values As › % of Grand Total",
-                 "Rename it Share (3.6.20)"],
+                 "Rename it Share (3.6.19)"],
           order=["grid", "steps"], split=0.55,
           watch="The shares must add up to 100%. If they do not, check the filter: a share of filtered data is still 100% of what is shown."),
 

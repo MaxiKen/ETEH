@@ -4,7 +4,7 @@ Progression rule for Week 4 (Weeks 1-3 are assumed)
     4.1 - 4.2   descriptive statistics, distributions, percentiles, z-scores (one function per question)
     4.3 - 4.4   correlation and simple regression (CORREL, SLOPE, INTERCEPT, RSQ, FORECAST.LINEAR)
     4.5         time series: moving average, a linear trend forecast and MAE / MAPE (ETS ideas as multiple choice)
-    4.6         what-if: a three-cell profit model for Goal Seek, data tables, scenarios and Solver
+    4.6         what-if: a three-cell profit model for Goal Seek, data tables and scenarios
     4.7 - 4.9   storytelling, reports, slides (ideas only)
     4.10        auditing, protection, macros
     4.11 - 4.13 AI co-pilots, verification, ethics
@@ -41,19 +41,18 @@ def build(b):
               "quartiles, the 1.5 × IQR outlier rule and the ToolPak Descriptive Statistics, with worked examples.")
     m42 = mod("4.2", "4.2 Distributions & Z", "Distributions, Pareto, Percentiles and Z-Scores",
               "Distribution shape, the normal curve, histograms, Pareto (80/20), percentile rank, z-scores and "
-              "standardising measures, and spotting anomalies.")
+              "standardising values.")
     m43 = mod("4.3", "4.3 Correlation", "Correlation Analysis",
               "Pearson correlation with CORREL, correlation matrices, reading scatterplots first, correlation vs "
-              "causation, confounders and Simpson's paradox.")
+              "causation and confounders.")
     m44 = mod("4.4", "4.4 Regression", "Linear Regression",
-              "Simple regression with SLOPE, INTERCEPT and RSQ, the equation, R², residuals, prediction with "
+              "Simple regression with SLOPE, INTERCEPT and RSQ, the equation, R², prediction with "
               "FORECAST.LINEAR and the limits of a model.")
     m45 = mod("4.5", "4.5 Forecasting", "Time Series and Forecasting",
               "Trend, seasonality, moving averages, FORECAST.ETS and the Forecast Sheet, forecast accuracy (MAE, MAPE) "
               "and choosing a simple method.")
-    m46 = mod("4.6", "4.6 What-If & Solver", "Goal Seek, Data Tables, Scenarios and Solver",
-              "Goal Seek, one- and two-variable data tables, Scenario Manager and summaries, and Solver "
-              "(objective, variable cells, constraints).")
+    m46 = mod("4.6", "4.6 What-If", "Goal Seek, Data Tables and Scenarios",
+              "Goal Seek, one- and two-variable data tables, Scenario Manager and summaries, and documenting a model.")
     m47 = mod("4.7", "4.7 Storytelling", "Data Storytelling",
               "The three-act narrative, the headline message, message hierarchy, evidence for the audience, titles that "
               "state the finding, annotation and avoiding misleading charts.")
@@ -234,13 +233,13 @@ def build(b):
     m.info("Model", "Price ₦2,500 per unit, Units sold 4,000, Cost ₦1,800 per unit. "
            "Profit = (Price − Cost) × Units.")
     m.part("Part A · Which tool?")
-    T = ["Goal Seek", "Data Table", "Scenario Manager", "Solver"]
+    T = ["Goal Seek", "One-variable data table", "Two-variable data table", "Scenario Manager"]
     m.pick("What price gives a profit of exactly ₦4,000,000?", T, "Goal Seek", "One input, one target.")
-    m.pick("Show profit for prices ₦2,000 to ₦3,000 in steps of ₦100.", T, "Data Table", "One input, many values.")
+    m.pick("Show profit for prices ₦2,000 to ₦3,000 in steps of ₦100.", T, "One-variable data table", "One input, many values.")
     m.pick("Compare a Best, Base and Worst case, each changing several inputs.", T, "Scenario Manager",
            "Named sets of inputs with a summary report.")
-    m.pick("Choose units of three products to maximise profit within a budget.", T, "Solver",
-           "An objective, variable cells and constraints.")
+    m.pick("Show profit for every combination of five prices and five unit levels.", T, "Two-variable data table",
+           "Two inputs: one down the side, one across the top.")
     m.part("Part B · Work it out")
     m.num("What is the profit in the model?", "=(2500-1800)*4000", 2_800_000, "(2,500 − 1,800) × 4,000.", fmt="naira")
     m.num("Goal Seek: what price gives a profit of ₦4,000,000?", "=1800+4000000/4000", 2800,
@@ -249,7 +248,7 @@ def build(b):
           "(2,200 − 1,800) × 4,000.", fmt="naira")
     m.num("Worst case: price ₦2,300, units 3,500, cost ₦1,900. What is the profit?", "=(2300-1900)*3500", 1_400_000,
           "(2,300 − 1,900) × 3,500.", fmt="naira")
-    m.tf("Solver is an add-in that must be enabled before it appears on the Data tab.", True, "File › Options › Add-ins.")
+    m.tf("Goal Seek changes only one input cell to reach its target.", True, "For several inputs at once, use scenarios.")
 
     # ================================================================== 4.7
     m = m47
