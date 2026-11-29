@@ -173,7 +173,7 @@ def m34(m, k):
           data="tTransactions")
     m.num("Same steps: quantity kept by the inner join.", int(TX[~nod].quantity.sum()), "SUMIFS on non-blank delivery_id.",
           formula='=SUMIFS(tTransactions[quantity],tTransactions[delivery_id],"<>")', data="tTransactions")
-    m.num("Same steps: commission kept by the inner join.", int(TX[~nod].commission_amount.sum()), "SUMIFS on non-blank delivery_id.", fmt=N,
+    m.num("Same steps: commission kept by the inner join (2 decimals).", round(float(TX[~nod].commission_amount.sum()), 2), "SUMIFS on non-blank delivery_id.", fmt="dec2",
           formula='=SUMIFS(tTransactions[commission_amount],tTransactions[delivery_id],"<>")', data="tTransactions")
     m.short("Read the Merge dialog: 'The selection matches … of 11,000 rows'. Type the number.", f"{int((~nod).sum())}", "Matches.",
             alts=(f"{int((~nod).sum()):,}",))

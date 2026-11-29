@@ -54,7 +54,7 @@ def m35(m, k):
     slide(m, "3.5.3")
     m.worked([("Units sold (fact numeric column, from the order-lines view)", "=SUM(tLines[quantity])", int(L.quantity.sum()), "int", "PivotTable Values")],
              label="Worked example: the numbers a fact table adds up")
-    m.num("Same steps: total commission_amount in tLines.", int(L.commission_amount.sum()), "SUM.", fmt=N, formula="=SUM(tLines[commission_amount])",
+    m.num("Same steps: total commission_amount in tLines (2 decimals).", round(float(L.commission_amount.sum()), 2), "SUM.", fmt="dec2", formula="=SUM(tLines[commission_amount])",
           data="tLines")
     q(m, "Same steps: units on Returned lines.", "SUMIFS", "tTransactions", [("order_status", "Returned")], "SUMIFS on status.", col="quantity")
     q(m, "Same steps: units sold in 2025 order lines.", "SUMIFS", "tTransactions", [("order_date", ">=", pd.Timestamp(2025, 1, 1))], "SUMIFS on date.",

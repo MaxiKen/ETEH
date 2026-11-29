@@ -233,8 +233,8 @@ def m32(m, k):
              label="Worked example: the SQL answer, checked in Excel")
     m.num("Same steps: SELECT SUM(quantity) FROM transactions; What does it return?", int(TX.quantity.sum()), "SUM of quantity.",
           formula="=SUM(tTransactions[quantity])", data="f32_smo")
-    m.num("Same steps: SELECT SUM(commission_amount) FROM transactions;", int(TX.commission_amount.sum()), "SUM of commission.",
-          fmt=N, formula="=SUM(tTransactions[commission_amount])", data="f32_smo")
+    m.num("Same steps: SELECT SUM(commission_amount) FROM transactions;", round(float(TX.commission_amount.sum()), 2), "SUM of commission (2 decimals: ₦143,638,048.75).",
+          fmt="dec2", formula="=SUM(tTransactions[commission_amount])", data="f32_smo")
     m.num("Same steps: SELECT COUNT(*) FROM customers;", len(CU), "Rows.", formula="=COUNTA(tCustomers[last_name])", data="f32_smo")
     m.pick("Which SQL statement only reads data?", ["SELECT", "UPDATE", "DELETE", "INSERT"], "SELECT", "Never changes data.")
     m.tf("SQL is declarative: you say what you want, not how to get it.", True, "The database plans the work.")
