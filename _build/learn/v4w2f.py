@@ -156,7 +156,7 @@ def m28b(m, k):
           "Position of '-'.", formula=f'=FIND("-",{st("Store_Name", 11)})', data="tStores")
     m.num(f"Same steps: the second dash in {sv('Order_ID', 2)}.", 8, "=FIND(\"-\",cell,FIND(\"-\",cell)+1).",
           formula=f'=FIND("-",{s("Order_ID", 2)},FIND("-",{s("Order_ID", 2)})+1)', data="tSales25")
-    m.pick("What does FIND return when the text is not there?", ["#VALUE!", "0", "#N/A", "FALSE"], "#VALUE!", "An error.")
+    m.mc("What does FIND return when the text is not there?", ["#VALUE!", "0", "#N/A", "FALSE"], "A", "An error.")
 
     # ------------------------------------------------------------------ 2.8.36 SEARCH
     pn = "Office Star - Contemporary Task Swivel Chair"
@@ -515,7 +515,7 @@ def m28b(m, k):
           formula='=VLOOKUP("ST04",tStores,10,FALSE)', data="tStores")
     m.num("Same steps on a cell: the target of the store in Data_Sales25 row 2 (Store_ID in column I).", int(sti.Target_2025[sv("Store_ID", 2)]),
           f"=VLOOKUP({s('Store_ID', 2)},tStores,9,FALSE).", fmt="naira", formula=f"=VLOOKUP({s('Store_ID', 2)},tStores,9,FALSE)", data="tSales25")
-    m.pick('What does =VLOOKUP("ST13",tStores,8,FALSE) return?', ["#N/A", "0", "Blank", "#REF!"], "#N/A", "Not found.")
+    m.mc('What does =VLOOKUP("ST13",tStores,8,FALSE) return?', ["0", "Blank", "#N/A", "#REF!"], "C", "Not found.")
 
     # ------------------------------------------------------------------ 2.8.55 XLOOKUP
     att = sti.Sales_2025 / sti.Target_2025
@@ -599,7 +599,7 @@ def m28b(m, k):
           '=COUNTIF(tStores[Target_2025],">60000000").', formula='=COUNTIF(tStores[Target_2025],">60000000")', data="tStores")
     short(m, "Same steps: filter Zone = South-East on Data_Stores. Which store comes first?", ST[ST.Zone == "South-East"].Store_Name.iloc[0],
           "The first visible row.", "tStores")
-    m.pick("What error does FILTER give when its spill range is blocked?", ["#SPILL!", "#N/A", "#REF!", "#VALUE!"], "#SPILL!", "Clear the cells.")
+    m.mc("What error does FILTER give when its spill range is blocked?", ["#N/A", "#SPILL!", "#REF!", "#VALUE!"], "B", "Clear the cells.")
 
     # ------------------------------------------------------------------ 2.8.59 UNIQUE
     cnt = S.Customer_ID.value_counts()
