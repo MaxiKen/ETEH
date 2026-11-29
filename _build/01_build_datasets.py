@@ -367,9 +367,9 @@ def build_supermart_online():
 
     tables = {"customers": c, "sellers": s, "products": p, "deliveries": d, "transactions": t}
     for k, df in tables.items():
-        df.to_csv(CORE / f"SuperMart_Online_{k}.csv", index=False)
+        df.to_csv(CORE / f"SuperMart_Online_{k.title()}.csv", index=False)
         stage(f"smo_{k}", df)
-    LOG.append(dict(Dataset="SuperMart_Online_<table>.csv (5 tables) + supermart_online.db", Organisation="SuperMart Online marketplace",
+    LOG.append(dict(Dataset="SuperMart_Online_<table>.csv (5 tables) + SuperMart_Online.db", Organisation="SuperMart Online marketplace",
                     Rows=sum(len(v) for v in tables.values()), Columns=sum(v.shape[1] for v in tables.values()),
                     Grain="customers, sellers, products, deliveries, transactions (1 line per order)",
                     Period=f"{t.order_date.min()} to {t.order_date.max()}",
@@ -533,10 +533,10 @@ JOIN products  p ON p.product_id  = t.product_id
 JOIN sellers   s ON s.seller_id   = t.seller_id
 LEFT JOIN deliveries d ON d.delivery_id = t.delivery_id;
 """
-    (W3D / "supermart_online_01_schema.sql").write_text(schema, encoding="utf-8")
+    (W3D / "SuperMart_Online_Schema.sql").write_text(schema, encoding="utf-8")
     states = pd.DataFrame(sorted(STATE_ZONE.items()), columns=["state", "zone"])
     order = [("nigeria_states", states)] + [(k, tables[k]) for k in ["customers", "sellers", "products", "deliveries", "transactions"]]
-    lines = ["-- SuperMart Online marketplace - data load (run AFTER supermart_online_01_schema.sql)",
+    lines = ["-- SuperMart Online marketplace - data load (run AFTER SuperMart_Online_Schema.sql)",
              "PRAGMA foreign_keys = ON;", "BEGIN TRANSACTION;"]
     for name, df in order:
         cols = ", ".join(df.columns)
@@ -547,14 +547,14 @@ LEFT JOIN deliveries d ON d.delivery_id = t.delivery_id;
             vals = ",\n  ".join("(" + ", ".join(_sql_literal(v) for v in r) + ")" for r in chunk)
             lines.append(f"INSERT INTO {name} ({cols}) VALUES\n  {vals};")
     lines.append("COMMIT;")
-    (W3D / "supermart_online_02_data.sql").write_text("\n".join(lines), encoding="utf-8")
+    (W3D / "SuperMart_Online_Data.sql").write_text("\n".join(lines), encoding="utf-8")
 
-    dbp = W3D / "supermart_online.db"
+    dbp = W3D / "SuperMart_Online.db"
     if dbp.exists():
         dbp.unlink()
     con = sqlite3.connect(dbp)
     con.executescript(schema)
-    con.executescript((W3D / "supermart_online_02_data.sql").read_text(encoding="utf-8"))
+    con.executescript((W3D / "SuperMart_Online_Data.sql").read_text(encoding="utf-8"))
     con.commit()
     # integrity verification
     chk = con.execute("PRAGMA foreign_key_check").fetchall()
@@ -580,7 +580,7 @@ def build_supermart_online_raw_export(tables):
     p = tables["products"].copy()
     p.loc[p.product_name == "Polo Shirt", "product_name"] = " Polo Shirt"
     p.loc[p.product_name == "Tecno Spark 10", "product_name"] = "Techno Spark 10"
-    with pd.ExcelWriter(W2D / "SuperMart_Online_RAW_Export.xlsx", engine="xlsxwriter") as xw:
+    with pd.ExcelWriter(W2D / "SuperMart_Online_Export_RAW.xlsx", engine="xlsxwriter") as xw:
         t_raw.to_excel(xw, sheet_name="Transactions", index=False)
         tables["sellers"].to_excel(xw, sheet_name="Sellers", index=False)
         p.to_excel(xw, sheet_name="Products", index=False)
@@ -607,7 +607,7 @@ def build_lifecare():
     for nm, df in [("lc_adm", adm), ("lc_patients", patients), ("lc_doctors", doctors), ("lc_wards", wards),
                    ("lc_census", census_df)]:
         stage(nm, df)
-    LOG.append(dict(Dataset="Mercyland_Inpatient_Episodes_2019_2024.csv (+ Patients, Consultants, Wards, Daily_Bed_Census) + mercyland_hospital.db",
+    LOG.append(dict(Dataset="Mercyland_Inpatient_Episodes_2019_2024.csv (+ Patients, Consultants, Wards, Daily_Bed_Census) + Mercyland_Hospital.db",
                     Organisation="Mercyland Specialist Hospital, Abuja", Rows=len(adm), Columns=adm.shape[1],
                     Grain="One inpatient episode (admission to discharge)", Period=f"{adm.Admit_Date.min()} to {adm.Admit_Date.max()}",
                     Main_Use="Cleaning, LOS/occupancy/readmission KPIs, SQL, PivotTables, statistics, capstone 3",
@@ -708,8 +708,8 @@ JOIN patients p ON p.patient_no = a.patient_no
 JOIN doctors  d ON d.consultant_id = a.consultant_id
 JOIN wards    w ON w.ward_code  = a.ward_code;
 """
-    (W3D / "mercyland_hospital_schema.sql").write_text(schema, encoding="utf-8")
-    dbp = W3D / "mercyland_hospital.db"
+    (W3D / "Mercyland_Hospital_Schema.sql").write_text(schema, encoding="utf-8")
+    dbp = W3D / "Mercyland_Hospital.db"
     if dbp.exists():
         dbp.unlink()
     con = sqlite3.connect(dbp)
@@ -1180,15 +1180,15 @@ def week2_files(sales, stores, adm, dirty_sm):
     folder.mkdir()
     s25 = sales[pd.to_datetime(sales.Order_Date).dt.year == 2025]
     for m, g in s25.groupby(pd.to_datetime(s25.Order_Date).dt.month):
-        g.to_csv(folder / f"2025-{m:02d}_SuperMart_Sales.csv", index=False)
+        g.to_csv(folder / f"SuperMart_Sales_2025_{m:02d}.csv", index=False)
     # (b) pipe-delimited TXT
     lc23 = adm[pd.to_datetime(adm.Admit_Date).dt.year == 2023]
-    lc23.to_csv(W2D / "Mercyland_Episodes_2023_pipe.txt", sep="|", index=False)
+    lc23.to_csv(W2D / "Mercyland_Episodes_2023_Pipe_Delimited.txt", sep="|", index=False)
     # (c) EU-locale CSV: semicolon delimiter, comma decimals, Windows-1252
     eu = stores.copy()
     eu["Floor_Area_sqm"] = eu.Floor_Area_sqm.map(lambda v: f"{v:.1f}".replace(".", ","))
     eu["Annual_Target_2025"] = eu.Annual_Target_2025.map(lambda v: f"{v:,.2f}".replace(",", " ").replace(".", ","))
-    eu.to_csv(W2D / "SuperMart_Store_Targets_EU_semicolon.csv", sep=";", index=False, encoding="cp1252")
+    eu.to_csv(W2D / "SuperMart_Store_Targets_EU_Semicolon.csv", sep=";", index=False, encoding="cp1252")
     # (d) dirty SuperMart extract as CSV (UTF-8 with BOM so ₦ survives)
     dirty_sm.to_csv(W2D / "SuperMart_Sales_2025_DIRTY.csv", index=False, encoding="utf-8-sig")
     # (d2) dirty supplier deliveries, Jan-Mar 2025 (UTF-8 without BOM on purpose: the encoding lesson in 2.5)
@@ -1215,7 +1215,7 @@ def week2_files(sales, stores, adm, dirty_sm):
 <h2>Table 2: Opening hours</h2>
 <table id="hours"><tr><th>Days</th><th>Hours</th></tr><tr><td>Monday - Saturday</td><td>08:00 - 21:00</td></tr><tr><td>Sunday</td><td>12:00 - 20:00</td></tr></table>
 <p>Footnote: Floor area excludes car parks and warehouse space.</p></body></html>"""
-    (W2D / "SuperMart_Store_Directory.html").write_text(html, encoding="utf-8")
+    (W2D / "SuperMart_Stores_Directory.html").write_text(html, encoding="utf-8")
     # (g) PDF bulletin - store x month cross-tab for 2025 (₦ millions)
     make_pdf_bulletin(s25, stores)
 

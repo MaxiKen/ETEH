@@ -81,12 +81,12 @@ inv = []
 for fn, fmt, delim, enc, how in [
     ("SuperMart_Sales_2025_DIRTY.csv", "CSV", "Comma", "UTF-8 with BOM", "Data > From Text/CSV"),
     ("SuperMart_Monthly_Sales_2025\\ (12 files)", "Folder of CSV", "Comma", "UTF-8", "Data > Get Data > From Folder > Combine"),
-    ("Lifecare_Admissions_2023_pipe.txt", "TXT", "Pipe |", "UTF-8", "From Text/CSV, delimiter = Custom '|'"),
-    ("SuperMart_Store_Targets_EU_semicolon.csv", "CSV (EU locale)", "Semicolon ;", "Windows-1252", "From Text/CSV, File Origin 1252, locale German/French"),
+    ("Lifecare_Admissions_2023_Pipe_Delimited.txt", "TXT", "Pipe |", "UTF-8", "From Text/CSV, delimiter = Custom '|'"),
+    ("SuperMart_Store_Targets_EU_Semicolon.csv", "CSV (EU locale)", "Semicolon ;", "Windows-1252", "From Text/CSV, File Origin 1252, locale German/French"),
     ("Lifecare_Admissions_2023_DIRTY.csv", "CSV", "Comma", "UTF-8", "From Text/CSV, then clean (2.5/2.6)"),
-    ("SuperMart_Online_RAW_Export.xlsx", "Workbook", "-", "-", "Data > From Workbook (5 sheets)"),
+    ("SuperMart_Online_Export_RAW.xlsx", "Workbook", "-", "-", "Data > From Workbook (5 sheets)"),
     ("SuperMart_Online_Sellers.json", "JSON", "-", "UTF-8", "Get Data > From File > From JSON, expand records"),
-    ("SuperMart_Store_Directory.html", "Web page", "-", "UTF-8", "Data > From Web (paste file:/// path)"),
+    ("SuperMart_Stores_Directory.html", "Web page", "-", "UTF-8", "Data > From Web (paste file:/// path)"),
     ("SuperMart_Monthly_Sales_Bulletin_2025.pdf", "PDF", "-", "-", "Get Data > From File > From PDF (Microsoft 365)")]:
     p = W2D / fn.split("\\")[0]
     if p.is_dir():
@@ -105,8 +105,8 @@ s.gap()
 s.band("2.1.6", "Delimiters and text qualifiers - why product names have quotes around them")
 s.scenario("SuperMart product names contain commas and inch-marks, e.g. Linden 10\" Round Wall Clock, Black. In a comma-delimited file the "
            "comma inside the name would split the field in two, so the exporter wraps the field in double quotes and doubles any quote inside it.")
-raw_line = open(W2D / "SuperMart_Monthly_Sales_2025" / "2025-01_SuperMart_Sales.csv", encoding="utf-8").readlines()[1].strip()
-s.code("Raw line in 2025-01_SuperMart_Sales.csv:\n" + raw_line)
+raw_line = open(W2D / "SuperMart_Monthly_Sales_2025" / "SuperMart_Sales_2025_01.csv", encoding="utf-8").readlines()[1].strip()
+s.code("Raw line in SuperMart_Sales_2025_01.csv:\n" + raw_line)
 s.grid([["Delimiter ,", "Separates the 21 fields"], ['Text qualifier "', 'Wraps a field that itself contains a comma'],
         ['Escaped quote ""', 'A literal " inside a qualified field (10" = 10 inches)'],
         ["Result after import", "Product_Name = Linden 10\" Round Wall Clock, Black  (one field, not two)"]], header=["Element", "Role"], merge_last=True)
@@ -115,7 +115,7 @@ s.gap()
 s.band("2.1.8", "Locale and encoding traps - the EU targets file")
 s.scenario("SuperMart's European franchise consultant sent targets from a French-locale laptop: semicolons between fields, comma as decimal "
            "mark, a space (or non-breaking space) as thousands separator, saved in Windows-1252. Opened with UK settings, every target becomes text.")
-eu = open(W2D / "SuperMart_Store_Targets_EU_semicolon.csv", encoding="cp1252").read().splitlines()
+eu = open(W2D / "SuperMart_Store_Targets_EU_Semicolon.csv", encoding="cp1252").read().splitlines()
 s.code("\n".join(eu[:5]))
 eut = pd.DataFrame({"Store_ID": [l_.split(";")[0] for l_ in eu[1:7]], "Target_as_text": [l_.split(";")[-1] for l_ in eu[1:7]]})
 vals = [float(x.replace(" ", "").replace(",", ".")) for x in eut.Target_as_text]
@@ -242,14 +242,14 @@ let
 in
     Source''')
 s.band("2.3.3", "Text file with a pipe delimiter - Lifecare admissions 2023")
-pip = open(W2D / "Lifecare_Admissions_2023_pipe.txt", encoding="utf-8").read().splitlines()
+pip = open(W2D / "Lifecare_Admissions_2023_Pipe_Delimited.txt", encoding="utf-8").read().splitlines()
 s.code("\n".join(x[:150] for x in pip[:3]))
 lc23 = lc[lc.Admission_Date.dt.year == 2023]
 s.calc([("Rows in the file (excluding header)", len(pip) - 1, len(pip) - 1, "int", "Count after import must equal this"),
         ("Lifecare 2023 admissions in the core dataset", len(lc23), len(lc23), "int", "Independent control"),
         ("Check", f'=IF({len(pip) - 1}={len(lc23)},"PASS","FAIL")', "PASS" if len(pip) - 1 == len(lc23) else "FAIL", None, "")])
 s.code('''let
-    Source   = Csv.Document(File.Contents(pFolderPath & "Lifecare_Admissions_2023_pipe.txt"),
+    Source   = Csv.Document(File.Contents(pFolderPath & "Lifecare_Admissions_2023_Pipe_Delimited.txt"),
                             [Delimiter = "|", Encoding = 65001, QuoteStyle = QuoteStyle.None]),
     Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
     Typed    = Table.TransformColumnTypes(Promoted, {{"Admission_Date", type date}, {"Discharge_Date", type date},
@@ -257,7 +257,7 @@ s.code('''let
 in
     Typed''')
 s.band("2.3.4 / 2.3.8", "Several sheets from one workbook, and refreshing")
-s.grid([["SuperMart_Online_RAW_Export.xlsx", "Excel.Workbook(File.Contents(...), true) lists 5 sheets: customers, sellers, products, deliveries, transactions", "Pick each sheet as its own query; do NOT append - they are different tables (joined in Week 3)"],
+s.grid([["SuperMart_Online_Export_RAW.xlsx", "Excel.Workbook(File.Contents(...), true) lists 5 sheets: customers, sellers, products, deliveries, transactions", "Pick each sheet as its own query; do NOT append - they are different tables (joined in Week 3)"],
         ["Refresh All (Ctrl+Alt+F5)", "Re-runs every query from source", "After dropping a new monthly file into the folder"],
         ["Refresh on open", "Query Properties > Refresh data when opening the file", "Dashboards others open"],
         ["Refresh every N minutes", "Query Properties", "Live operational sheets only - not big files"]],
@@ -268,11 +268,11 @@ s.grid([["SuperMart_Online_RAW_Export.xlsx", "Excel.Workbook(File.Contents(...),
 # ======================================================================================
 s = b.sheet("2.4 Web & PDF Sources", "2.4  Web and PDF Data Sources (local practice files)",
             "From Web on a saved HTML page, From PDF on the FY2025 bulletin, unpivot, join and reconcile", "2.4.1 - 2.4.5")
-s.band("2.4.1", "Beginner: inspect the web source - SuperMart_Store_Directory.html")
+s.band("2.4.1", "Beginner: inspect the web source - SuperMart_Stores_Directory.html")
 s.scenario("Head Office publishes its store directory as a web page. Open the HTML file in a browser first: it has TWO tables "
-           "(the directory and opening hours) and a footnote. Data > From Web, paste the file path (file:///C:/ETEH/.../SuperMart_Store_Directory.html), "
+           "(the directory and opening hours) and a footnote. Data > From Web, paste the file path (file:///C:/ETEH/.../SuperMart_Stores_Directory.html), "
            "and the Navigator lists Table 1 and Table 2 - pick 'stores'.")
-html = pd.read_html(str(W2D / "SuperMart_Store_Directory.html"))
+html = pd.read_html(str(W2D / "SuperMart_Stores_Directory.html"))
 hd = html[0]
 s.table(hd.rename(columns=lambda c: c.replace(" ", "_").replace("(", "").replace(")", "")), "tWebStores",
         fmts={"Floor_area_sq_m": "gen"}, widths={"Store": 26, "Manager": 18})

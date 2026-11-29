@@ -4,7 +4,7 @@
 
 Student file:  02_Assignments/Week_N/ETEH_WeekN_Assignment.xlsx           (Marks column, no Solutions sheet)
                02_Assignments/Week_N/Assignment_Files/                   (only when a task links external files)
-Answer key:    03_Instructor_Projects/Week_N/ETEH_WeekN_Assignment_ANSWER_KEY.xlsx   (✓ checks + Solutions sheet)
+Answer key:    03_Instructor_Projects/Week_N/ETEH_WeekN_Assignment_Answer_Key.xlsx   (✓ checks + Solutions sheet)
 
 Every task sheet stays inside the week's teaching: Week 1 tasks use Week 1 skills only, and so on.
 """
@@ -59,7 +59,7 @@ def build_week(n):
     for key in (False, True):
         folder = paths.ipr(n) if key else paths.asg(n)
         folder.mkdir(parents=True, exist_ok=True)
-        fname = f"ETEH_Week{n}_Assignment" + ("_ANSWER_KEY" if key else "") + ".xlsx"
+        fname = f"ETEH_Week{n}_Assignment" + ("_Answer_Key" if key else "") + ".xlsx"
         b = lkit.LBook(folder / fname, fname, n, title, title_suffix="Assignment" + (" · Answer key" if key else ""),
                        assignment=key, with_solutions=key, intro=tutor_intro(n) if key else student_intro(n),
                        files_home=paths.rel(paths.asg(n)) if key else None)

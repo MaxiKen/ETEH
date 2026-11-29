@@ -4,7 +4,7 @@
 
 Engine: _build/v3deck.py (template _build/templates/ETEH_deck_template.pptx). Copy lives in _build/v3/w3_*.py;
 example tables and every SQL result come from _build/w3_data.py (the SQL printed on a slide is the SQL that was run on
-01_Section_Examples/Week_3/Ex3.2_Files: supermart_online.db or mercyland_hospital.db); other figures are computed in _build/v3/w3_fx.py.
+01_Section_Examples/Week_3/Module_3.2_Files: SuperMart_Online.db or Mercyland_Hospital.db); other figures are computed in _build/v3/w3_fx.py.
 """
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ CFG = v3deck.Config(
     week=3,
     week_title="Week 3: Databases, Power Query, Data Modelling & Dashboards",
     title_sub="Explore databases, combine tables in Power Query, model them in a star, analyse with PivotTables and build dashboards that reconcile",
-    out=v3deck.ROOT / "ETEH_Bootcamp_Pack" / "ETEH_Vol3_Week3_Databases_PowerQuery_Dashboards_Slides.pptx",
+    out=v3deck.ROOT / "ETEH_Bootcamp_Pack" / "ETEH_Week3_Slides_Databases_Dashboards.pptx",
     workbook="ETEH_Week3_Section_Examples.xlsx",
     modules=MODULES,
     sheets=SHEETS,
@@ -58,9 +58,9 @@ CFG = v3deck.Config(
 )
 
 def write_sql_examples():
-    """ETEH_Week3_SQL_Examples.sql = exactly the SQL panels on the slides (copied to Ex3.2_Files by the Week 3 workbook)."""
+    """ETEH_Week3_SQL_Examples.sql = exactly the SQL panels on the slides (copied to Module_3.2_Files by the Week 3 workbook)."""
     out = ["-- ETEH Week 3 - SQL examples (SQLite), edition 3.3: every query shown on the Week 3 slides.",
-           "-- Run each against the database named above it (both databases are in this Ex3.2_Files folder) in DB Browser for "
+           "-- Run each against the database named above it (both databases are in this Module_3.2_Files folder) in DB Browser for "
            "SQLite (Execute SQL tab).",
            "-- The result printed on the slide is what the query returns on these files.", ""]
     for m in MODULES:

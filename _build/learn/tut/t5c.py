@@ -443,14 +443,14 @@ def p9(b, D):
         ("Weeks for Power BI", '=XLOOKUP("Power BI",tRoad[Tool],tRoad[Weeks])', 4, "int", "First: Power Query and the star schema transfer.")],
        [("t", "Which Excel skill transfers directly to Power BI: Power Query or Goal Seek?", "Power Query")], extra=rd)
 
-    dbs = [("supermart_online.db", 6, 11000), ("mercyland_hospital.db", 5, 58856)]
+    dbs = [("SuperMart_Online.db", 6, 11000), ("Mercyland_Hospital.db", 5, 58856)]
 
     def db(mm):
         df = pd.DataFrame(dbs, columns=["Database", "Tables", "Main_Rows"])
         table(mm, df, "tDB", "tDB: the two practice databases from Week 3", fmts={"Tables": "int", "Main_Rows": "int"}, widths={"Database": 22})
 
     tp(m, "P.9.7",
-       [("Tables to practise on", "=SUM(tDB[Tables])", 11, "int", ""), ("Admissions rows in mercyland_hospital.db", "=INDEX(tDB[Main_Rows],2)", 58856, "int", "")],
+       [("Tables to practise on", "=SUM(tDB[Tables])", 11, "int", ""), ("Admissions rows in Mercyland_Hospital.db", "=INDEX(tDB[Main_Rows],2)", 58856, "int", "")],
        [("t", "Which program opens the .db files: DB Browser for SQLite or Word?", "DB Browser for SQLite", None, None, ("db browser",))], extra=db)
 
     py = [("len(df)", "=ROWS(tSM)", len(D.SM), "int"), ("df['Sales'].sum()", "=SUM(tSM[Sales])", float(D.SM.Sales.sum()), N),

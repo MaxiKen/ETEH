@@ -20,7 +20,7 @@ def m21(b, D):
                                                   "The files themselves are in " + DATA),
                ("tDirty25", "Sheet Data_Dirty25 (starts in A1)", "SuperMart_Sales_2025_DIRTY.csv as Excel opens it: 3,387 rows, 21 columns, "
                                                                  "defects left in on purpose."),
-               ("tAdm23", "Sheet Data_Adm23 (starts in A1)", "Mercyland_Episodes_2023_pipe.txt imported: 12,626 admissions (14 of the 22 columns).")])
+               ("tAdm23", "Sheet Data_Adm23 (starts in A1)", "Mercyland_Episodes_2023_Pipe_Delimited.txt imported: 12,626 admissions (14 of the 22 columns).")])
     m.h("tFiles")
     m.s.table(FILES, "tFiles", fmts={"Rows": "int"}, widths={"File": 40, "Format": 18, "Encoding": 15, "What it holds": 44})
 
@@ -50,13 +50,13 @@ def m21(b, D):
     m.topic("2.1.3", "Importing from .xlsx and .xls workbooks",
             "Data › Get Data › From File › From Excel Workbook connects to another workbook. The Navigator lists every sheet and table; "
             "you tick the ones you need and either Load them or Transform Data first.")
-    m.do([("Data › Get Data › From File › From Excel Workbook › pick SuperMart_Online_RAW_Export.xlsx › Import.",
+    m.do([("Data › Get Data › From File › From Excel Workbook › pick SuperMart_Online_Export_RAW.xlsx › Import.",
            "The Navigator lists 5 sheets: Transactions, Sellers, Products, Deliveries, Customers."),
           ("Click Transactions once (do not tick it yet) and read the preview.", "15 columns, from transaction_id to order_date."),
           ("Tick Transactions › Transform Data.", "The Power Query Editor opens with the query 'Transactions'."),
           ("Home › Close & Load.", "A new sheet with an 11,000-row table called Transactions.")])
     m.turn()
-    m.ex_text("How many rows does the Customers sheet of SuperMart_Online_RAW_Export.xlsx hold?", "2500", alts=("2,500",))
+    m.ex_text("How many rows does the Customers sheet of SuperMart_Online_Export_RAW.xlsx hold?", "2500", alts=("2,500",))
     m.ex_text("Which sheet of the workbook has the most rows?", "Transactions")
     m.ex_text("How many columns does the Deliveries sheet have?", "13")
 
@@ -84,7 +84,7 @@ def m21(b, D):
     m.topic("2.1.5", "Importing from TXT files",
             "A .txt file is read the same way as a CSV, but its delimiter is often something else: a pipe |, a tab or a semicolon. "
             "Choose Delimiter › Custom and type the character.")
-    m.steps(["Data › From Text/CSV › Mercyland_Episodes_2023_pipe.txt.",
+    m.steps(["Data › From Text/CSV › Mercyland_Episodes_2023_Pipe_Delimited.txt.",
              "Delimiter › --Custom-- › type | (Shift + the key above Enter).",
              "Check the preview: 22 columns, one admission per row.",
              "Transform Data, keep the 14 columns used on Data_Adm23, then Close & Load."])
@@ -95,7 +95,7 @@ def m21(b, D):
     m.turn()
     m.ex("How many 2023 admissions were Emergency admissions?", '=COUNTIF(tAdm23[Admission_Route],"Emergency")',
          int((A.Admission_Route == "Emergency").sum()), "int", short="Emergency admissions 2023")
-    m.ex_text("Which character separates the fields in Mercyland_Episodes_2023_pipe.txt?", "|", alts=("pipe",))
+    m.ex_text("Which character separates the fields in Mercyland_Episodes_2023_Pipe_Delimited.txt?", "|", alts=("pipe",))
 
     # ---------------------------------------------------------------- 2.1.6
     line = ('6683,SM-2025-107503,2025-01-01,2025-01-06,Standard Class,SMC-0294,Chijioke Obasi,Consumer,ST06,Uyo - Ewet,Uyo,'
@@ -103,7 +103,7 @@ def m21(b, D):
     m.topic("2.1.6", "Delimiters and text qualifiers",
             "The delimiter separates fields. A text qualifier (usually the double quote) wraps a field that contains the delimiter, so "
             "the comma in \"Linden 10\"\" Round Wall Clock, Black\" stays part of the name. Two quotes inside a quoted field mean one quote.")
-    m.h("A real line from 2025-01_SuperMart_Sales.csv (Row_ID 6683)")
+    m.h("A real line from SuperMart_Sales_2025_01.csv (Row_ID 6683)")
     inp = m.s.inputs([("Line as stored in the file", line, "text", "Paste any other line here to test it")])
     cell = inp["Line as stored in the file"]
     naive = line.count(",") + 1
@@ -141,7 +141,7 @@ def m21(b, D):
     m.topic("2.1.8", "Locale and encoding traps (UTF-8, Windows-1252)",
             "Encoding decides which bytes mean which characters: open a UTF-8 file as Windows-1252 and ₦ becomes â‚¦. Locale decides how "
             "numbers and dates are read: in France 2400,0 is two thousand four hundred and the thousands separator is a space.")
-    m.steps(["Data › From Text/CSV › SuperMart_Store_Targets_EU_semicolon.csv.",
+    m.steps(["Data › From Text/CSV › SuperMart_Store_Targets_EU_Semicolon.csv.",
              "File Origin: 1252: Western European (Windows). Delimiter: Semicolon.",
              "Transform Data. Right-click Annual_Target_2025 › Change Type › Using Locale › Decimal Number, French (France).",
              "In a worksheet, NUMBERVALUE does the same job: you tell it the decimal and group separators."])
@@ -296,12 +296,12 @@ def m23(b, D):
             "Excel.Workbook lists every sheet, table and named range in a file. Navigating to one item adds a step that picks it by name "
             "and kind, so the query survives the sheet being moved.")
     code(m, '''let
-    Source       = Excel.Workbook(File.Contents(DataFolder & "SuperMart_Online_RAW_Export.xlsx"), null, true),
+    Source       = Excel.Workbook(File.Contents(DataFolder & "SuperMart_Online_Export_RAW.xlsx"), null, true),
     Transactions = Source{[Item = "Transactions", Kind = "Sheet"]}[Data],
     Promoted     = Table.PromoteHeaders(Transactions, [PromoteAllScalars = true])
 in
     Promoted''', "M behind the Navigator (Home › Advanced Editor shows it)")
-    m.do([("Data › Get Data › From File › From Excel Workbook › SuperMart_Online_RAW_Export.xlsx.", "The Navigator lists 5 sheets."),
+    m.do([("Data › Get Data › From File › From Excel Workbook › SuperMart_Online_Export_RAW.xlsx.", "The Navigator lists 5 sheets."),
           ("Tick Sellers › Transform Data.", "Source, Navigation, Promoted Headers, Changed Type."),
           ("Click the Source step.", "A table of 5 rows: Name, Data, Item, Kind, Hidden."),
           ("Close & Load To… › Only Create Connection.", "Saved for 2.3.4.")])
@@ -329,7 +329,7 @@ in
             "Text files use the same Csv.Document function with a different delimiter. Fixed-width files have no delimiter: split them "
             "at character positions.")
     code(m, '''let
-    Source   = Csv.Document(File.Contents(DataFolder & "Mercyland_Episodes_2023_pipe.txt"), [Delimiter = "|", Columns = 22, Encoding = 65001]),
+    Source   = Csv.Document(File.Contents(DataFolder & "Mercyland_Episodes_2023_Pipe_Delimited.txt"), [Delimiter = "|", Columns = 22, Encoding = 65001]),
     Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
     Typed    = Table.TransformColumnTypes(Promoted, {{"Admit_Date", type date}, {"Discharge_Date", type date},
                    {"Age", Int64.Type}, {"Bill_Amount_NGN", type number}})
@@ -351,12 +351,12 @@ in
                  ["Products", 800, 15, "product_id, seller_id"], ["Deliveries", 10430, 13, "delivery_id, order_id, customer_id"],
                  ["Customers", 2500, 15, "customer_id"]],
              header=["Sheet", "Rows", "Columns", "Key columns (join on these in Week 3)"], merge_last=True)
-    m.do([("From Excel Workbook › SuperMart_Online_RAW_Export.xlsx › tick Select multiple items.", "A tick box appears beside every sheet."),
+    m.do([("From Excel Workbook › SuperMart_Online_Export_RAW.xlsx › tick Select multiple items.", "A tick box appears beside every sheet."),
           ("Tick Transactions, Sellers and Products › Transform Data.", "Three queries in the Queries pane."),
           ("Group the three queries as 'Online'.", "Ready to be merged in Week 3.")])
     m.turn()
     m.ex_text("Which column links Transactions to Deliveries?", "delivery_id")
-    m.ex_text("How many sheets does SuperMart_Online_RAW_Export.xlsx contain?", "5", alts=("five",))
+    m.ex_text("How many sheets does SuperMart_Online_Export_RAW.xlsx contain?", "5", alts=("five",))
 
     # ---------------------------------------------------------------- 2.3.5
     m.topic("2.3.5", "Combining files from a folder",
@@ -402,7 +402,7 @@ in
             "Refresh All (Ctrl+Alt+F5) reruns every query and PivotTable; Alt+F5 refreshes the selected one. Query Properties can refresh "
             "on open or every n minutes. Check the row count after each refresh.")
     m.do([("Data › Queries & Connections › right-click qSales_Raw › Properties.", "Usage tab: Refresh data when opening the file."),
-          ("Add a copy of 2025-12_SuperMart_Sales.csv to the monthly folder as 2026-01_test.csv › Refresh All.",
+          ("Add a copy of SuperMart_Sales_2025_12.csv to the monthly folder as SuperMart_Sales_2026_01.csv › Refresh All.",
            "The combined query grows by the December row count. Delete the test file and refresh again."),
           ("Compare the loaded rows with =SUM(tMonthFiles[Rows]).", "Equal again after removing the test file.")])
     m.turn()
@@ -418,7 +418,7 @@ def m24(b, D):
     m = ModuleSheet(b, "2.4 Web & PDF Sources", "2.4  Web and PDF Data Sources (Practice Files)",
                     "Tutor walk-through after Module 2.4: a saved web page, a PDF table, unpivoting, reconciling and audit checks",
                     "2.4.1 - 2.4.5")
-    m.dataset([("tWebStores", "On this sheet, below", "Table 1 of SuperMart_Store_Directory.html as From Web returns it: every value is text."),
+    m.dataset([("tWebStores", "On this sheet, below", "Table 1 of SuperMart_Stores_Directory.html as From Web returns it: every value is text."),
                ("tBulletin", "On this sheet, below", "The table in SuperMart_Monthly_Sales_Bulletin_2025.pdf: one row per store, ₦ millions by "
                                                      "month, totals row removed."),
                ("tSales25", "Sheet Data_Sales25 (starts in A1)", "The ledger the bulletin is reconciled to.")])
@@ -427,8 +427,8 @@ def m24(b, D):
     m.topic("2.4.1", "Beginner: inspect the store directory web page",
             "From Web reads the HTML tables on a page. A saved page works the same way as a live one: paste its file:/// path. "
             "Web tables arrive as text, so dates and numbers need types (with the right locale).")
-    m.steps(["Open SuperMart_Store_Directory.html in a browser: 2 tables (stores, opening hours) and a footnote.",
-             "Data › From Web › paste file:///C:/…/SuperMart_Store_Directory.html › OK.",
+    m.steps(["Open SuperMart_Stores_Directory.html in a browser: 2 tables (stores, opening hours) and a footnote.",
+             "Data › From Web › paste file:///C:/…/SuperMart_Stores_Directory.html › OK.",
              "Navigator › Table 1 › Transform Data.",
              "Opened is text such as 02 Mar 2015: Change Type › Using Locale › Date, English (United Kingdom)."])
     m.h("tWebStores (as imported) with the type fixes as calculated columns")

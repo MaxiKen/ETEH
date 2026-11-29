@@ -38,8 +38,8 @@ CFG = v3deck.Config(
     week_title="Capstone: Three End-to-End Builds, Executive Defence & Career Launch",
     title_sub="Run a full analytics project from brief to handover, prove every number, defend it to a panel and turn it "
               "into a portfolio",
-    out=v3deck.ROOT / "ETEH_Bootcamp_Pack" / "ETEH_Vol5_Capstone_Career_Slides.pptx",
-    workbook="ETEH_Capstone_Section_Examples.xlsx",
+    out=v3deck.ROOT / "ETEH_Bootcamp_Pack" / "ETEH_Week5_Slides_Capstone_Career.pptx",
+    workbook="ETEH_Week5_Section_Examples.xlsx",
     modules=MODULES,
     sheets=SHEETS,
     data=w5_data,
@@ -51,7 +51,7 @@ CFG = v3deck.Config(
     title_notes="Welcome to the capstone. Weeks 1-4 taught the tools. Now we run three complete projects on the bootcamp data, "
                 "prove every number, defend the findings to a panel and turn the work into a portfolio.",
     assignment="",
-    assessment="Assessment: the capstone builds, the four projects (04_Student_Projects › Week_5_Capstone), "
+    assessment="Assessment: the capstone builds, the four projects (04_Student_Projects › Week_5), "
                "a ten-minute defence and a write-up.",
     volume="Volume 5 of 5",
     modules_text="9 modules",

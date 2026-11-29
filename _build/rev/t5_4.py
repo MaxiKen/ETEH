@@ -1,6 +1,6 @@
 from revlib import T
 
-TRY = "ETEH_Capstone_Section_Examples.xlsx  ›  sheet 'P.4 Capstone2 Crestview'"
+TRY = "ETEH_Week5_Section_Examples.xlsx  ›  sheet 'P.4 Capstone2 Crestview'"
 SOL = "03_Instructor_Projects  ›  Capstone2_Crestview_SOLUTION.xlsx  ›  "
 
 

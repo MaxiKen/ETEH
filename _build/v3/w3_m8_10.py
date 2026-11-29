@@ -327,7 +327,7 @@ M310 = dict(
         T("3.10.1", "Beginner: profile the extract before loading",
           defn="Data profiling summarises each column of a dataset (rows, blanks, distinct values, ranges) to find problems "
                "before the data is used.",
-          simple="Mercyland_Episodes_2023_DIRTY.csv (Week_3 › Ex3.10_Files). Problems found now are cheap; problems found on a dashboard are not.",
+          simple="Mercyland_Episodes_2023_DIRTY.csv (Week_3 › Module_3.10_Files). Problems found now are cheap; problems found on a dashboard are not.",
           grid=dict(label=f"Profile: {I(len(RAW))} rows, {RAW.shape[1]} columns", widths=[1.6, 0.8, 0.9, 2.2], rows=[
               ["Column", "Blank", "Distinct", "Action"],
               ["Discharge_Date", I(PROFILE["Discharge_Date"][0]), I(PROFILE["Discharge_Date"][1]), "Flag; don't guess dates"],
@@ -389,7 +389,7 @@ M310 = dict(
               ["Billing (₦)", f"{SRC.Bill_Amount_NGN.sum():,.2f}", f"{SQLREC.b:,.2f}",
                "PASS" if abs(SRC.Bill_Amount_NGN.sum() - SQLREC.b) < 0.5 else "FAIL"]]),
           points=["Source: the EMR extract Mercyland_Inpatient_Episodes_2019_2024.csv",
-                  "SQL: COUNT(*) and SUM(bill_amount_ngn) on mercyland_hospital.db",
+                  "SQL: COUNT(*) and SUM(bill_amount_ngn) on Mercyland_Hospital.db",
                   "Dashboard: the Admissions card and Sum of bill_amount_ngn, no slicers"],
           points_label="WHERE EACH NUMBER COMES FROM", stack=True,
           watch="A difference of one row is still a FAIL: find it before anyone sees the dashboard."),

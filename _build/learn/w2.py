@@ -93,13 +93,13 @@ def build(b):
                   widths={"Product_Name": 40, "Store_Name": 26}, used_in="2.10, 2.11")
 
     # files next to the workbook
-    f21 = m21.link_files([W2D / "SuperMart_Store_Targets_EU_semicolon.csv", W2D / "Mercyland_Episodes_2023_pipe.txt",
+    f21 = m21.link_files([W2D / "SuperMart_Store_Targets_EU_Semicolon.csv", W2D / "Mercyland_Episodes_2023_Pipe_Delimited.txt",
                           W2D / "SuperMart_Sales_2025_DIRTY.csv", W2D / "SuperMart_Online_Sellers.json"])
     f22 = m22.link_files([W2D / "SuperMart_Sales_2025_DIRTY.csv"])
-    f23 = m23.link_files([W2D / "SuperMart_Monthly_Sales_2025", W2D / "SuperMart_Online_RAW_Export.xlsx",
-                          W2D / "SuperMart_Sales_2025_DIRTY.csv", W2D / "Mercyland_Episodes_2023_pipe.txt",
+    f23 = m23.link_files([W2D / "SuperMart_Monthly_Sales_2025", W2D / "SuperMart_Online_Export_RAW.xlsx",
+                          W2D / "SuperMart_Sales_2025_DIRTY.csv", W2D / "Mercyland_Episodes_2023_Pipe_Delimited.txt",
                           CORE / "SuperMart_Stores_Sales_2022_2025.csv"])
-    f24 = m24.link_files([W2D / "SuperMart_Store_Directory.html", W2D / "SuperMart_Monthly_Sales_Bulletin_2025.pdf"])
+    f24 = m24.link_files([W2D / "SuperMart_Stores_Directory.html", W2D / "SuperMart_Monthly_Sales_Bulletin_2025.pdf"])
     f25 = m25.link_files([W2D / "SuperMart_Deliveries_2025_DIRTY.csv"])
     f26 = m26.link_files([W2D / "SuperMart_Sales_2025_DIRTY.csv"])
     m29.link_files([W2D / "Mercyland_Episodes_2023_DIRTY.csv", CORE / "Kingsway_Student_Results.csv"])
@@ -115,7 +115,7 @@ def build(b):
     nonblank = raw[~(raw == "").all(axis=1)]
     n_blank = len(raw) - len(nonblank)
     n_after = len(nonblank.drop_duplicates())
-    pipe_n = len(pd.read_csv(W2D / "Mercyland_Episodes_2023_pipe.txt", sep="|", dtype=str))
+    pipe_n = len(pd.read_csv(W2D / "Mercyland_Episodes_2023_Pipe_Delimited.txt", sep="|", dtype=str))
     months = sorted((W2D / "SuperMart_Monthly_Sales_2025").glob("*.csv"))
     month_rows = [len(pd.read_csv(f)) for f in months]
     stores_csv_n = len(pd.read_csv(CORE / "SuperMart_Stores_Sales_2022_2025.csv"))
@@ -133,9 +133,9 @@ def build(b):
                                     "Data stored outside the workbook (files, databases, web pages) that you bring in",
                                     "Only data from the internet", "A chart copied from PowerPoint"], "B",
          "External = it lives outside the workbook and is imported or connected.")
-    m.pick(f"Which delimiter separates the values in {f21} › SuperMart_Store_Targets_EU_semicolon.csv?", DELIMS,
+    m.pick(f"Which delimiter separates the values in {f21} › SuperMart_Store_Targets_EU_Semicolon.csv?", DELIMS,
            "Semicolon", "Open it in Notepad: the values are separated by ; (common in European files).")
-    m.pick(f"Which delimiter separates the values in {f21} › Mercyland_Episodes_2023_pipe.txt?", DELIMS, "Pipe",
+    m.pick(f"Which delimiter separates the values in {f21} › Mercyland_Episodes_2023_Pipe_Delimited.txt?", DELIMS, "Pipe",
            "The | character (called a pipe) separates the values.")
     m.pick(f"Which delimiter separates the values in {f21} › SuperMart_Sales_2025_DIRTY.csv?", DELIMS, "Comma",
            "CSV = comma-separated values.")
@@ -152,9 +152,9 @@ def build(b):
     m.yn("Is double-clicking a CSV the safest way to open it for analysis?", "No",
          "Use Data › From Text/CSV so you control the delimiter, encoding and data types.")
     m.part("Part B · Try it in Excel")
-    m.num(f"Data › From Text/CSV › {f21} › SuperMart_Store_Targets_EU_semicolon.csv (delimiter: Semicolon). "
+    m.num(f"Data › From Text/CSV › {f21} › SuperMart_Store_Targets_EU_Semicolon.csv (delimiter: Semicolon). "
           "How many store rows load (not counting the header)?", None, 12, "12 stores, one row each.", do=True)
-    m.num(f"Import {f21} › Mercyland_Episodes_2023_pipe.txt with the delimiter set to Pipe (or Custom: |). "
+    m.num(f"Import {f21} › Mercyland_Episodes_2023_Pipe_Delimited.txt with the delimiter set to Pipe (or Custom: |). "
           "How many rows load (not counting the header)?", None, pipe_n,
           f"{pipe_n:,} admission episodes. The count shows in the Queries & Connections pane after loading.", do=True)
     m.mc("SuperMart_Online_Sellers.json comes from a web service (API). What kind of format is JSON?",
@@ -205,13 +205,13 @@ def build(b):
     m.part("Part B · Try it in Excel")
     m.num(f"How many CSV files are in {f23} › SuperMart_Monthly_Sales_2025?", None, len(months),
           "One file per month of 2025.", do=True)
-    m.num(f"Open {f23} › SuperMart_Monthly_Sales_2025 › 2025-01_SuperMart_Sales.csv with Data › From Text/CSV. "
+    m.num(f"Open {f23} › SuperMart_Monthly_Sales_2025 › SuperMart_Sales_2025_01.csv with Data › From Text/CSV. "
           "How many rows does it have (not counting the header)?", None, month_rows[0],
           f"January 2025 has {month_rows[0]} sales lines.", do=True)
     m.num(f"Get Data › From File › From Folder › {f23} › SuperMart_Monthly_Sales_2025 › Combine & Load. "
           "How many rows does the combined table have?", None, sum(month_rows),
           f"All 12 months stacked: {sum(month_rows):,} rows (the FY2025 sales lines).", do=True)
-    m.num(f"Get Data › From File › From Excel Workbook › {f23} › SuperMart_Online_RAW_Export.xlsx. "
+    m.num(f"Get Data › From File › From Excel Workbook › {f23} › SuperMart_Online_Export_RAW.xlsx. "
           "How many sheets does the Navigator list?", None, 5,
           "Transactions, Sellers, Products, Deliveries and Customers.", do=True)
     m.num(f"Connect to {f23} › SuperMart_Stores_Sales_2022_2025.csv. How many rows load?", None, stores_csv_n,
@@ -220,7 +220,7 @@ def build(b):
     # ================================================================== 2.4
     m = m24
     m.part("Part A · Web pages and PDFs")
-    m.num(f"Open {f24} › SuperMart_Store_Directory.html in your browser. How many tables are on the page?", None, 2,
+    m.num(f"Open {f24} › SuperMart_Stores_Directory.html in your browser. How many tables are on the page?", None, 2,
           "Table 1: Store directory and Table 2: Opening hours. Read a page before you import it.", do=True)
     m.num("How many stores are listed in Table 1 of the web page?", None, 12, "ST01 to ST12.", do=True)
     m.do("In Table 1 of the web page, which city is store ST04 in?", "Port Harcourt", "ST04 = Port Harcourt - GRA.")

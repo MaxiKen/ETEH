@@ -34,18 +34,18 @@ M21 = dict(
                  "and several sheets.",
           grid=dict(label="Formats you will meet this week", widths=[1.2, 2.6, 2.4], size=12, rows=[
               ["Format", "What it holds", "Our example"],
-              [".xlsx / .xls", "Sheets, tables, types, formulas", "SuperMart_Online_RAW_Export.xlsx (5 sheets)"],
+              [".xlsx / .xls", "Sheets, tables, types, formulas", "SuperMart_Online_Export_RAW.xlsx (5 sheets)"],
               [".csv", "Plain text, one record per line, comma-separated", "SuperMart_Sales_2025_DIRTY.csv"],
-              [".txt", "Plain text with another delimiter, e.g. | or Tab", "Mercyland_Episodes_2023_pipe.txt"],
+              [".txt", "Plain text with another delimiter, e.g. | or Tab", "Mercyland_Episodes_2023_Pipe_Delimited.txt"],
               [".json", "Nested records from web services (APIs)", "SuperMart_Online_Sellers.json (200 sellers)"],
-              [".html", "Web page; tables inside <table> tags", "SuperMart_Store_Directory.html"],
+              [".html", "Web page; tables inside <table> tags", "SuperMart_Stores_Directory.html"],
               [".pdf", "Printed layout; tables must be extracted", "SuperMart_Monthly_Sales_Bulletin_2025.pdf"]]),
           watch="A CSV has no types: Excel guesses them on opening. That guess is where most import errors start."),
 
         T("2.1.3", "Importing from .xlsx and .xls Workbooks",
           simple="Import from another workbook through Get Data, so the link is recorded and can be refreshed, instead of "
                  "copying and pasting.",
-          steps=["Data › Get Data › From File › From Excel Workbook", "Pick SuperMart_Online_RAW_Export.xlsx › Import",
+          steps=["Data › Get Data › From File › From Excel Workbook", "Pick SuperMart_Online_Export_RAW.xlsx › Import",
                  "The Navigator lists every sheet and table: tick Transactions", "Click Transform Data to clean, or Load"],
           steps_label="HOW TO DO IT IN EXCEL",
           grid=dict(label="What the Navigator shows", widths=[1.5, 1, 1], size=12, rows=[
@@ -69,7 +69,7 @@ M21 = dict(
 
         T("2.1.5", "Importing from TXT Files",
           simple="A .txt file is the same idea as a CSV with a different separator. Tell Excel which character splits the fields.",
-          grid=dict(label="First lines of Mercyland_Episodes_2023_pipe.txt", widths=[1], size=11, rows=[
+          grid=dict(label="First lines of Mercyland_Episodes_2023_Pipe_Delimited.txt", widths=[1], size=11, rows=[
               ["Raw text (first 6 of 22 fields)"],
               ["Episode_ID|Patient_No|Patient_Name|Age|Gender|Blood_Group|…"],
               ["ADM2023-40124|MSH-P001804|Ahmed Y. Oseni|23|Male|O+|…"],
@@ -108,7 +108,7 @@ M21 = dict(
           defn="Locale is the set of regional rules for numbers and dates (decimal mark, separators, day/month order). "
                "Encoding is the code table that turns bytes into characters.",
           simple="The same text means different things under different rules. Tell Excel the file's locale and encoding.",
-          grid=dict(label="SuperMart_Store_Targets_EU_semicolon.csv (Windows-1252, European format)", widths=[1.8, 1.7, 1.6],
+          grid=dict(label="SuperMart_Store_Targets_EU_Semicolon.csv (Windows-1252, European format)", widths=[1.8, 1.7, 1.6],
                     size=12, rows=[
                         ["In the file", "Wrong reading", "Right reading"],
                         ["2400,0", "24000 or text", "2,400.0 sq m"],
@@ -254,7 +254,7 @@ M23 = dict(
     topics=[
         T("2.3.1", "Connecting to Excel Workbooks",
           simple="Power Query reads a workbook as a list of sheets and tables. You choose which one to open.",
-          fx=[["Excel.Workbook(File.Contents(\"…\\SuperMart_Online_RAW_Export.xlsx\"), null, true)", "Lists the 5 sheets"],
+          fx=[["Excel.Workbook(File.Contents(\"…\\SuperMart_Online_Export_RAW.xlsx\"), null, true)", "Lists the 5 sheets"],
               ["Source{[Item=\"Transactions\",Kind=\"Sheet\"]}[Data]", "Opens the Transactions sheet (11,000 rows)"],
               ["Table.PromoteHeaders(…)", "Makes row 1 the headers"]],
           fx_label="THE M CODE BEHIND THE NAVIGATOR", fx_head=["Step formula", "What it does"], fx_widths=[3.6, 2.0],
@@ -285,7 +285,7 @@ M23 = dict(
                  "sheets that share the same columns.",
           steps=["From Excel Workbook › tick Select multiple items", "Tick each sheet you need › Transform Data",
                  "To stack similar sheets: connect to the workbook, keep the Data column, expand it"],
-          grid=dict(label="SuperMart_Online_RAW_Export.xlsx", widths=[1.4, 1, 2.2], size=12, rows=[
+          grid=dict(label="SuperMart_Online_Export_RAW.xlsx", widths=[1.4, 1, 2.2], size=12, rows=[
               ["Sheet", "Rows", "Joins on"], ["Transactions", "11,000", "seller_id, product_id, customer_id"],
               ["Sellers", "200", "seller_id"], ["Products", "800", "product_id"], ["Customers", "2,500", "customer_id"],
               ["Deliveries", "10,430", "order_id"]]),
@@ -345,7 +345,7 @@ M24 = dict(
                  "browser first: which tables exist, what one row means, the units and the footnotes.",
           like="Like reading a menu before ordering: you check what each dish is and its size before you tell the waiter.",
           ex=dict(t="tWebStores", cols=["Store ID", "Store", "Opened", "Floor area (sq m)"], n=4, size=11.5,
-                  note="Table 1 of SuperMart_Store_Directory.html (12 stores)."),
+                  note="Table 1 of SuperMart_Stores_Directory.html (12 stores)."),
           steps=["Open the file in a browser; note 2 tables and a footnote", "Data › From Web › paste the file:/// path",
                  "Navigator › Table 1 › Transform Data", "Opened is text such as 02 Mar 2015: Change Type › Using Locale "
                  "› Date, English (United Kingdom)"],

@@ -340,7 +340,7 @@ TOPICS = [
       who="SuperMart Online",
       case="A manager says: 'Nigerians prefer cash, so most of our online customers pay on delivery. Let's hire more cash "
            "riders.' The analyst checks payment_method in all 11,000 transactions.",
-      steps=["Open SuperMart_Online_transactions.csv.",
+      steps=["Open SuperMart_Online_Transactions.csv.",
              "Count the transactions for each payment_method.",
              "Divide each count by 11,000 to get its share."],
       table=[["Payment method", "Transactions", "Share"],

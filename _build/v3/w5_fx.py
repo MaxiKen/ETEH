@@ -210,7 +210,7 @@ for _col, _test in [("Sales", lambda v: isinstance(v, str)), ("Discount", lambda
         BA.append((_col, str(_hit[_col].iloc[0]), str(_after) if _col != "Sales" else f"{int(_after)} (number)"))
 
 # ================================================================ P.9 SuperMart Online SQL screen + the STAR story
-DB = W3D / "supermart_online.db"
+DB = W3D / "SuperMart_Online.db"
 SQL_EASY = ("SELECT payment_method, COUNT(*) AS orders,\n       SUM(total_price) AS revenue\nFROM transactions\n"
             "WHERE order_status = 'Delivered'\nGROUP BY payment_method\nORDER BY revenue DESC;")
 SQL_MED = ("SELECT p.brand_name, COUNT(*) AS orders,\n       SUM(t.total_price) AS net_revenue\nFROM transactions t\n"

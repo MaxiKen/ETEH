@@ -41,8 +41,8 @@ def smo():
 
 DATASETS_TEXT = {
     "SuperMart Stores": "SuperMart Retail - 12 Nigerian stores, 9,994 sales lines 2022-2025 (built from 'Sample - Superstore.csv': stores re-mapped, dates +8 yrs, values x1,000 = ₦)",
-    "SuperMart Online": "SuperMart Online marketplace - 5 related tables, 11,000 orders 2020-2025 (built from 'e-commerce.xlsx'; keys and ₦ prices standardised). SQL: supermart_online.db",
-    "Mercyland": "Mercyland Specialist Hospital, Abuja - 58,856 inpatient episodes 2019-2024, 200 staffed beds. SQL: mercyland_hospital.db",
+    "SuperMart Online": "SuperMart Online marketplace - 5 related tables, 11,000 orders 2020-2025 (built from 'e-commerce.xlsx'; keys and ₦ prices standardised). SQL: SuperMart_Online.db",
+    "Mercyland": "Mercyland Specialist Hospital, Abuja - 58,856 inpatient episodes 2019-2024, 200 staffed beds. SQL: Mercyland_Hospital.db",
     "Mercyland Screening": "Mercyland community diabetes screening programme - 60,000 adult screenings, 2023-2024",
     "Kingsway": "Kingsway University, Ilorin - 5,840 students, 2024/2025 first semester",
     "Kingsway Welfare": "Kingsway student welfare survey - 9,600 respondents, SENSITIVE",

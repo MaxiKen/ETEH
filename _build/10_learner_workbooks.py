@@ -17,6 +17,8 @@ sys.path[:0] = [HERE, os.path.join(HERE, "v3"), os.path.join(HERE, "learn")]
 import lkit  # noqa: E402
 import paths  # noqa: E402
 
+V4 = {1: "v4w1"}   # Edition 4 content files (the others still use the Edition 3.5 builders)
+
 WEEKS = {
     1: ("Week 1 · Data Analytics Foundations & Core Microsoft Excel", "w1"),
     2: ("Week 2 · External Data, Power Query, Functions & PivotTables", "w2"),
@@ -30,10 +32,10 @@ def build_week(n):
     title, modname = WEEKS[n]
     folder = paths.sec(n)
     folder.mkdir(parents=True, exist_ok=True)
-    fname = "ETEH_Capstone_Section_Examples.xlsx" if n == 5 else f"ETEH_Week{n}_Section_Examples.xlsx"
+    fname = "ETEH_Week5_Section_Examples.xlsx" if n == 5 else f"ETEH_Week{n}_Section_Examples.xlsx"
     b = lkit.LBook(folder / fname, fname, n, title, week_label="Week 5 (Capstone)" if n == 5 else None,
                     layout="tutor")
-    mod = __import__(modname)
+    mod = __import__(V4.get(n, modname))
     mod.build(b)
     b.close()
     q = sum(m.nq for m in b.modules)

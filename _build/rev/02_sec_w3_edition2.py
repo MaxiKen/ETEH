@@ -15,7 +15,7 @@ from xlhelp import Book  # noqa: E402
 
 OUT = SEC / "ETEH_Week3_Section_Examples.xlsx"
 SQL_OUT = W3D / "ETEH_Week3_SQL_Examples.sql"
-DB_SMO = W3D / "supermart_online.db"
+DB_SMO = W3D / "SuperMart_Online.db"
 DB_LC = W3D / "lifecare_hospital.db"
 
 sm = sm_sales()
@@ -59,7 +59,7 @@ def sqlblock(s, tag, title, sql, db=DB_SMO, n=12, name=None, fmts=None, note=Non
 # 3.1 Database fundamentals
 # ======================================================================================
 s = b.sheet("3.1 Database Basics", "3.1  Database Fundamentals",
-            "Tables, keys, normalisation, views, star vs normalised - on supermart_online.db", "3.1.1 - 3.1.15")
+            "Tables, keys, normalisation, views, star vs normalised - on SuperMart_Online.db", "3.1.1 - 3.1.15")
 s.band("3.1.1-4", "The SuperMart Online database: tables, primary keys and foreign keys")
 meta = [["customers", "customer_id", "state → nigeria_states", len(cu), "One customer"],
         ["sellers", "seller_id", "store_state → nigeria_states", len(se), "One marketplace seller"],
@@ -82,7 +82,7 @@ s.calc([("Customer cells in the flat view (customer_name, tier, state, zone on a
 s.grid([["1NF", "Atomic values, no repeating groups", "delivery_address '431 Road, Calabar' + separate city/state columns; never 'Phone1, Phone2' in one cell"],
         ["2NF", "Every non-key column depends on the whole key", "product_name lives in products, not in transactions"],
         ["3NF", "No column depends on another non-key column", "zone depends on state → the lookup is nigeria_states (32 rows); customers also keeps a copy of zone for convenience (0 mismatches today - check it after every load)"]],
-       header=["Form", "Rule", "In supermart_online.db"])
+       header=["Form", "Rule", "In SuperMart_Online.db"])
 s.gap()
 s.band("3.1.10-15", "Views, star schema, facts, dimensions, OLTP vs OLAP")
 s.grid([["View", "v_order_lines joins transactions + customers + products + sellers + deliveries", "Analysts query one 'table'; logic lives in the database"],
@@ -96,8 +96,8 @@ s.grid([["View", "v_order_lines joins transactions + customers + products + sell
 # 3.2 SQL and SQLite
 # ======================================================================================
 s = b.sheet("3.2 SQL with SQLite", "3.2  Introduction to SQL and SQLite",
-            "17 runnable queries on supermart_online.db - each shown with its real result", "3.2.1 - 3.2.17")
-s.scenario("Open Week3_Data_Files/supermart_online.db in DB Browser for SQLite (free) or any SQLite tool, paste a query, press Run. "
+            "17 runnable queries on SuperMart_Online.db - each shown with its real result", "3.2.1 - 3.2.17")
+s.scenario("Open Week3_Data_Files/SuperMart_Online.db in DB Browser for SQLite (free) or any SQLite tool, paste a query, press Run. "
            "Every query here is also saved in ETEH_Week3_SQL_Examples.sql. Results below were produced by running the exact SQL shown.")
 sqlblock(s, "3.2.5", "SELECT and FROM - first rows of products", "SELECT product_id, product_name, category, price\nFROM products\nLIMIT 5", n=5, fmts={"price": "naira"}, widths=None)
 sqlblock(s, "3.2.6", "WHERE - Electronics priced above ₦500,000",
@@ -137,13 +137,13 @@ sqlblock(s, "3.2 (hospital)", "Same skills on lifecare_hospital.db - ALOS and re
 # ======================================================================================
 s = b.sheet("3.3 ODBC Connections", "3.3  Connecting Excel to Databases with ODBC",
             "Driver, DSN vs DSN-less, a parameterised query into Excel, refresh and troubleshooting", "3.3.1 - 3.3.9")
-s.band("3.3.2-4", "Connect Excel to supermart_online.db")
+s.band("3.3.2-4", "Connect Excel to SuperMart_Online.db")
 s.grid([["1", "Install the SQLite3 ODBC driver (64-bit if your Office is 64-bit - File > Account > About Excel)"],
         ["2", "Data > Get Data > From Other Sources > From ODBC"],
         ["3", "DSN-less: choose (None) and paste the connection string below; or pick a DSN you created in 'ODBC Data Sources (64-bit)'"],
         ["4", "Advanced options > SQL statement: paste a query from sheet 3.2 - only the result comes into Excel"],
         ["5", "Load To... > Table, or Only Create Connection + Add to the Data Model (3.5)"]], header=["Step", "Action"], merge_last=True)
-s.code("Driver={SQLite3 ODBC Driver};Database=C:\\ETEH\\01_Section_Examples\\Week3_Data_Files\\supermart_online.db;")
+s.code("Driver={SQLite3 ODBC Driver};Database=C:\\ETEH\\01_Section_Examples\\Week3_Data_Files\\SuperMart_Online.db;")
 s.band("3.3.6", "Whole table versus SQL - how many rows travel to Excel?")
 s.calc([("Import whole transactions table", len(tx), len(tx), "int", "Every row, then filter in Excel"),
         ("Import the 2025 zone scorecard query (3.2.17)", "=ROWS(tSqlZone25)", len(q("SELECT DISTINCT zone FROM customers")), "int", "The database does the work"),
@@ -157,7 +157,7 @@ s.calc([("SQL that will be sent", f'="SELECT seller_id, SUM(total_price) AS reve
          "Never concatenate free text typed by users into SQL in production (SQL injection) - use proper parameters.")])
 s.code('''// Power Query version with a parameter query named pYear
 let
-    Source = Odbc.Query("driver={SQLite3 ODBC Driver};database=" & pFolderPath & "supermart_online.db",
+    Source = Odbc.Query("driver={SQLite3 ODBC Driver};database=" & pFolderPath & "SuperMart_Online.db",
               "SELECT seller_id, SUM(total_price) AS revenue FROM transactions " &
               "WHERE strftime('%Y', order_date) = '" & Text.From(pYear) & "' GROUP BY seller_id")
 in
@@ -177,7 +177,7 @@ s = b.sheet("3.4 Joins Merge Append", "3.4  Merging and Appending (Power Query j
             "All six join kinds with real row counts, fuzzy matching, the Cartesian trap, append and cardinality", "3.4.1 - 3.4.16")
 s.band("3.4.2-7", "Six join kinds: transactions (11,000 orders) × deliveries (10,430 shipments)")
 s.scenario("570 orders were cancelled before shipping, so they have no delivery. How many rows each join returns depends entirely on the join kind - "
-           "that is the whole lesson. Counts below come from running the SQL on supermart_online.db.")
+           "that is the whole lesson. Counts below come from running the SQL on SuperMart_Online.db.")
 joins = [
     ("Inner", "Only orders that have a delivery", "SELECT COUNT(*) FROM transactions t JOIN deliveries d ON d.delivery_id = t.delivery_id", "JoinKind.Inner"),
     ("Left outer", "All orders; delivery columns blank for the 570", "SELECT COUNT(*) FROM transactions t LEFT JOIN deliveries d ON d.delivery_id = t.delivery_id", "JoinKind.LeftOuter"),
@@ -571,7 +571,7 @@ s.calc([("Admissions - source CSV", len(lc), len(lc), "int", "Lifecare_Admission
 
 # ---------------------------------------------------------------------- data sheets
 b.data_sheet("D_Transactions", tx, "tTransactions", fmts={"order_date": "date", "unit_price": "naira", "total_price": "naira", "commission_amount": "naira2"},
-             title="SuperMart Online - transactions (fact, 11,000 orders)", note="Source: supermart_online.db / SuperMart_Online_transactions.csv")
+             title="SuperMart Online - transactions (fact, 11,000 orders)", note="Source: SuperMart_Online.db / SuperMart_Online_Transactions.csv")
 b.data_sheet("D_Deliveries", dv, "tDeliveries", fmts={"shipped_date": "date", "delivered_date": "date"}, title="SuperMart Online - deliveries (10,430)")
 b.data_sheet("D_Customers", cu, "tCustomers", fmts={"date_of_birth": "date", "created_at": "date", "total_spent": "naira"}, title="SuperMart Online - customers (2,500)")
 b.data_sheet("D_Products", pr, "tProducts", fmts={"price": "naira", "discount_price": "naira", "created_at": "date"}, title="SuperMart Online - products (800)")
@@ -582,12 +582,12 @@ b.data_sheet("D_Dash_2025", dash, "tDash", fmts={"Order_Date": "date", "Sales": 
 
 b.cover("Week 3 Section Examples - Databases, SQL, Data Model, DAX and Dashboards",
         ["One worksheet per module (3.1 - 3.10); DAX is split into foundations (3.6A) and time intelligence/KPIs (3.6B) like the slides.",
-         "SQL results were produced by running the exact SQL shown against Week3_Data_Files/supermart_online.db and lifecare_hospital.db. "
+         "SQL results were produced by running the exact SQL shown against Week3_Data_Files/SuperMart_Online.db and lifecare_hospital.db. "
          "All queries are collected in ETEH_Week3_SQL_Examples.sql.",
          "D_ sheets hold the SuperMart Online tables as Excel Tables - add them to the Data Model to build the star schema and test the DAX answers.",
          "3.8 is a working dashboard: change the yellow Zone cell and every KPI and chart updates."],
         [(k, DATASETS_TEXT[k]) for k in ["SuperMart Online", "SuperMart Stores", "Lifecare", "Crestview"]])
 b.close()
 SQL_OUT.write_text("-- ETEH Week 3 - SQL examples (SQLite). Run against the database named above each query.\n"
-                   "-- Files: Week3_Data_Files/supermart_online.db, Week3_Data_Files/lifecare_hospital.db\n\n" + "\n".join(SQL_LOG), encoding="utf-8")
+                   "-- Files: Week3_Data_Files/SuperMart_Online.db, Week3_Data_Files/lifecare_hospital.db\n\n" + "\n".join(SQL_LOG), encoding="utf-8")
 print("Week 3 ->", OUT, "|", SQL_OUT.name, len(SQL_LOG), "queries")

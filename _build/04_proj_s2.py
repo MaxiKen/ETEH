@@ -9,8 +9,8 @@ from common import SPR
 from proj_common import SKEY, brief_pdf
 from wk_common import DATASETS_TEXT, L, hotel
 
-NAME = "Project2_AtlanticPearl_Hotel"
-FOLDER = SPR / "Week_5_Capstone" / NAME
+NAME = "Project_2_AtlanticPearl_Hotel"
+FOLDER = SPR / "Week_5" / NAME
 (FOLDER / "Data").mkdir(parents=True, exist_ok=True)
 ROOMS = 320
 
@@ -69,7 +69,7 @@ DEP = 0.30
 def build(key):
     A = Asg("P2", "Student Project 2 - Atlantic Pearl Hotel: Cancellations, Revenue and a Deposit Policy", key,
             "Student Project 2 · cleaning · KPIs · diagnosis · what-if · Atlantic Pearl Hotel, Lekki",
-            path=(SKEY / f"{NAME}_KEY.xlsx") if key else (FOLDER / f"{NAME}_Workbook.xlsx"), label="Student Project 2",
+            path=(SKEY / f"ETEH_Project{NAME[8]}_Answer_Key.xlsx") if key else (FOLDER / f"ETEH_Project{NAME[8]}_Workbook.xlsx"), label="Student Project 2",
             submission="Submit this workbook, your cleaning/analysis workbook (with the Power Query), a dashboard and a 1-page recommendation memo. Names: Surname_Firstname_P2_*.")
     s = A.task("M1 Clean the Export", "Milestone 1 - Clean the property-management-system export", "2.5-2.9",
                "Data/AtlanticPearl_PMS_Export_RAW.csv is the bookings export as the front office sent it. Clean it with Power Query (recommended) and record each fix. "
@@ -157,7 +157,7 @@ def build(key):
 def main():
     for k in (False, True):
         print("P2", "KEY" if k else "student", "->", build(k))
-    brief_pdf(FOLDER / "Project2_Brief.pdf", "Student Project 2 - Atlantic Pearl Hotel: Cancellations, Revenue and a Deposit Policy",
+    brief_pdf(FOLDER / "ETEH_Project2_Brief.pdf", "Student Project 2 - Atlantic Pearl Hotel: Cancellations, Revenue and a Deposit Policy",
               "Power Query cleaning · KPIs (occupancy, ADR, RevPAR) · confounders · what-if · executive memo", "Student Project 2 brief", [
                   ("h", "1. The client and the question"),
                   ("p", f"Atlantic Pearl is a {ROOMS}-room business hotel on Lekki, Lagos. About a third of all bookings are cancelled. The General Manager asks: "
@@ -177,7 +177,7 @@ def main():
                   ("note", "Definitions: ADR = room revenue ÷ room-nights for stayed, paid stays. Occupancy = stayed room-nights ÷ (320 × days). "
                            "RevPAR = stayed room revenue ÷ available room-nights."),
                   ("h", "4. Deliverables and assessment"),
-                  ("b", ["Project2_AtlanticPearl_Hotel_Workbook.xlsx with every yellow cell answered", "Your cleaning + analysis workbook (Power Query steps visible)",
+                  ("b", ["ETEH_Project2_Workbook.xlsx with every yellow cell answered", "Your cleaning + analysis workbook (Power Query steps visible)",
                          "Dashboard sheet", "One-page memo to the General Manager"]),
                   ("p", "Pass 50%, distinction 70%. Numbers must reconcile from cleaning through to the memo."),
               ])

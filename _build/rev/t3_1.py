@@ -1,8 +1,8 @@
 from revlib import T
 
 ON, LC = "SuperMart Online", "Lifecare Hospital"
-TRY = "ETEH_Week3_Section_Examples.xlsx  ›  sheet '3.1 Database Basics'  ·  supermart_online.db"
-DB = "supermart_online.db (Week3_Data_Files)"
+TRY = "ETEH_Week3_Section_Examples.xlsx  ›  sheet '3.1 Database Basics'  ·  SuperMart_Online.db"
+DB = "SuperMart_Online.db (Week3_Data_Files)"
 
 
 def D(tag, **k):

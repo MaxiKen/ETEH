@@ -1,5 +1,5 @@
 """Instructor Capstone 3 - Mercyland Hospital FY2023 board pack: capacity, length of stay, readmission safety, payer mix.
-SQL extraction (mercyland_hospital.db) -> reconciled Excel model -> statistical safety flags -> board pack. No patient identifiers leave SQL."""
+SQL extraction (Mercyland_Hospital.db) -> reconciled Excel model -> statistical safety flags -> board pack. No patient identifiers leave SQL."""
 from __future__ import annotations
 
 import sqlite3
@@ -11,14 +11,14 @@ from common import IPR, W3D
 from proj_common import brief_pdf, kpi_cards
 from xlhelp import Book
 
-OUT = IPR / "Week_5_Capstone" / "Capstone3_Mercyland_Hospital"
+OUT = IPR / "Week_5" / "Capstone_3_Mercyland_Hospital"
 (OUT / "Data").mkdir(parents=True, exist_ok=True)
 import shutil  # noqa: E402
-shutil.copy2(W3D / "mercyland_hospital.db", OUT / "Data" / "mercyland_hospital.db")
-XLSX = OUT / "Capstone3_Mercyland_SOLUTION.xlsx"
-PDF = OUT / "Capstone3_Instructor_Brief.pdf"
-SQLF = OUT / "Capstone3_Extraction_Queries.sql"
-DB = W3D / "mercyland_hospital.db"
+shutil.copy2(W3D / "Mercyland_Hospital.db", OUT / "Data" / "Mercyland_Hospital.db")
+XLSX = OUT / "ETEH_Capstone3_Solution.xlsx"
+PDF = OUT / "ETEH_Capstone3_Instructor_Brief.pdf"
+SQLF = OUT / "ETEH_Capstone3_Extraction_Queries.sql"
+DB = W3D / "Mercyland_Hospital.db"
 YEAR = 2023
 BEDS_TARGET = 0.85
 
@@ -80,7 +80,7 @@ cen.insert(1, "year", cen.census_date.dt.year.astype(int))
 cen.insert(2, "month", cen.census_date.dt.month.map(lambda m: MONTHS[m - 1]))
 assert len(adm) == int(ctl.loc[str(YEAR), "admissions"])
 
-SQLF.write_text("-- Mercyland Hospital - Capstone 3 extraction queries (SQLite; run against Data/mercyland_hospital.db in this folder)\n"
+SQLF.write_text("-- Mercyland Hospital - Capstone 3 extraction queries (SQLite; run against Data/Mercyland_Hospital.db in this folder)\n"
                 "-- Week 3 SQL only. Every query below was executed during the build; row counts are recorded on sheet 2 of the solution workbook.\n"
                 "-- After loading, Power Query adds month and year (Add Column > Date) and age_band (Conditional Column).\n\n"
                 + "\n\n".join(Q.values()) + "\n", encoding="utf-8")
@@ -129,7 +129,7 @@ def build():
     b = Book(str(XLSX), "Capstone 3 - Mercyland Hospital (SOLUTION)", f"Instructor Capstone 3 · Mercyland Hospital · FY{YEAR} board pack")
     F = b.F
     s1 = b.sheet("1 Brief & Plan", "Capstone 3 - Brief, data protection and delivery plan", "", "P.1, P.5.1")
-    s2 = b.sheet("2 SQL & Reconcile", "Extraction with SQL, then reconciliation to the database control totals", "Queries: Capstone3_Extraction_Queries.sql", "Vol 3, P.5.2-3")
+    s2 = b.sheet("2 SQL & Reconcile", "Extraction with SQL, then reconciliation to the database control totals", "Queries: ETEH_Capstone3_Extraction_Queries.sql", "Vol 3, P.5.2-3")
     s3 = b.sheet("3 Dashboard", f"Board dashboard - FY{YEAR}", "", "P.5.8")
     s4 = b.sheet("4 Capacity", "Bed occupancy - how full is the hospital, and how many beds would 85% need?", "", "P.5.4")
     s5 = b.sheet("5 Length of Stay", "Length of stay by ward, admission type and band", "", "P.5.5")
@@ -321,9 +321,9 @@ def build():
             ["Board pack", "20", "One page, recommendations with owners, confidentiality"]], header=["Criterion", "Marks", "Full marks when…"], merge_last=True)
 
     b.cover(f"Capstone 3 - Mercyland Hospital FY{YEAR} board pack (SOLUTION)",
-            ["Instructor solution workbook. Data arrives through five SQL queries (Capstone3_Extraction_Queries.sql) and is reconciled to database control totals.",
+            ["Instructor solution workbook. Data arrives through five SQL queries (ETEH_Capstone3_Extraction_Queries.sql) and is reconciled to database control totals.",
              "No patient names or IDs are present - only admission IDs and aggregate counts."],
-            [("Mercyland Hospital", "mercyland_hospital.db (built from 'healthcare_dataset.csv') - admissions, wards, doctors, patients, bed census")])
+            [("Mercyland Hospital", "Mercyland_Hospital.db (built from 'healthcare_dataset.csv') - admissions, wards, doctors, patients, bed census")])
     b.close()
 
 
@@ -333,7 +333,7 @@ def brief():
                   ("h", "1. Purpose"),
                   ("p", "Shows the full SQL-to-Excel pipeline on sensitive health data: extract only what is needed, reconcile, analyse with statistical care, report to a board."),
                   ("h", "2. Data"),
-                  ("p", "Data/mercyland_hospital.db and Capstone3_Extraction_Queries.sql (five Week 3 queries, all tested). Month, year and age band are added in Power Query."),
+                  ("p", "Data/Mercyland_Hospital.db and ETEH_Capstone3_Extraction_Queries.sql (five Week 3 queries, all tested). Month, year and age band are added in Power Query."),
                   ("h", "3. Answer key"),
                   ("t", [["Measure", f"FY{YEAR}"], ["Admissions", f"{len(adm):,}"], ["Occupancy (bed-days)", f"{occ:.1%}"], ["Days > 95% / > 100%", f"{d95} / {d100}"],
                          ["Extra beds for 85%", f"{int(np.ceil(beds_needed))}"], ["Average LOS", f"{alos:.2f} days"], ["Readmission", f"{rr:.2%}"],
@@ -342,7 +342,7 @@ def brief():
                   ("h", "4. Teaching points"),
                   ("b", ["SELECT only non-identifying columns; count, don't name.", "Occupancy = Σ patients ÷ Σ beds.",
                          "Rates need intervals: n ≈ 1,800 gives about ±1.5 points.", "Flags start a clinical conversation; they are not verdicts."]),
-                  ("note", "Solution: Capstone3_Mercyland_SOLUTION.xlsx in this folder."),
+                  ("note", "Solution: ETEH_Capstone3_Solution.xlsx in this folder."),
               ])
 
 

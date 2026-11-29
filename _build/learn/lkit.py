@@ -426,7 +426,7 @@ class LSheet:
     def link_files(self, files, folder=None):
         """Copy external files next to the workbook in Ex<code>_Files and list them in the gold box.
         files: list of source paths (a folder is copied whole). Returns the folder name."""
-        folder = folder or f"Ex{self.code}_Files"
+        folder = folder or f"Module_{self.code}_Files"
         names = ", ".join(Path(f).name + (" (a folder of files)" if Path(f).is_dir() else "") for f in files)
         if self.b.files_home is None:
             self.b.copy_jobs.append((folder, [Path(f) for f in files]))

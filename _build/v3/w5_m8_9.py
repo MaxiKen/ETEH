@@ -119,7 +119,7 @@ M_P9 = dict(
           grid=dict(label="Formats and how to practise", widths=[1.6, 2.0, 2.3], size=12.5, rows=[
               ["Format", "Tests", "Practise with"], ["Take-home case", "End-to-end analysis", "The three capstones"],
               ["Live Excel test", "Cleaning, PivotTables, speed", "Weekly assignments; the P.9 sheet"],
-              ["SQL screen", "Filters, joins, windows", "supermart_online.db"], ["Behavioural", "Judgement, teamwork", "STAR stories"]])),
+              ["SQL screen", "Filters, joins, windows", "SuperMart_Online.db"], ["Behavioural", "Judgement, teamwork", "STAR stories"]])),
 
         T("P.9.2", "The Live Excel Test",
           defn="A live Excel test usually means: clean a file, build a PivotTable, answer a few questions and explain one number.",
@@ -134,7 +134,7 @@ M_P9 = dict(
           defn="SQL screens rise in difficulty: filter and aggregate, then a JOIN (state the cardinality first), then a window "
                "function.",
           code=SQL_MED.split("\n"), code_label="MEDIUM: A MANY-TO-ONE JOIN", code_size=11,
-          grid=dict(label="Results on supermart_online.db", widths=[1.5, 0.8, 1.2], size=11.5, rows=[
+          grid=dict(label="Results on SuperMart_Online.db", widths=[1.5, 0.8, 1.2], size=11.5, rows=[
               ["Brand", "Orders", "Net revenue"]] + [[r.brand_name, I(r.orders), Nm(r.net_revenue)] for r in MED.itertuples()]),
           order=["code", "grid"], split=0.6,
           more=[dict(title="Easy: Filter and Aggregate", pill="EASY",
@@ -180,8 +180,8 @@ M_P9 = dict(
                "PostgreSQL.",
           grid=dict(label="Practice databases in the pack", widths=[2.0, 1.4, 2.4], size=12.5, rows=[
               ["Database", "Tables", "Rows to practise on"],
-              ["supermart_online.db", I(len(SMO_TABLES)), f"{I(TX_N)} transactions"],
-              ["mercyland_hospital.db", I(len(MH_TABLES)), f"{I(EP_ALL)} admissions; {I(CEN_DAYS)} census days"]]),
+              ["SuperMart_Online.db", I(len(SMO_TABLES)), f"{I(TX_N)} transactions"],
+              ["Mercyland_Hospital.db", I(len(MH_TABLES)), f"{I(EP_ALL)} admissions; {I(CEN_DAYS)} census days"]]),
           code=SQL_EASY.split("\n"), code_label="START HERE, THEN ADD A JOIN AND A WINDOW", code_size=11.5,
           order=["grid", "code"], stack=True),
 

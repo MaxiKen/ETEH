@@ -1,5 +1,5 @@
 """Capstone edition-3 slide copy: Module P.3, Capstone 1 (SuperMart retail margin review). Figures from w5_fx, i.e. from
-the reference analysis behind Capstone1_SuperMart_Stores_SOLUTION.xlsx."""
+the reference analysis behind ETEH_Capstone1_Solution.xlsx."""
 from slidekit import GREEN, NAVY, ORANGE, RED
 from v3kit import T
 from w5_fx import (ALL_HI, ALL_LO, ATTACH, BASK, BD25, BLANK, CAP, CAP_M, CLEAN, CTRL, CUST25, DEEP, DEPTH24, DEPTH25, DIRTY,

@@ -3,7 +3,7 @@
     01_Section_Examples/Week_N/        the week's workbook (+ one Ex<module>_Files folder per exercise that links files)
     02_Assignments/Week_N/             the week's assignment (+ Assignment_Files folder when it links files)
     03_Instructor_Projects/Week_N/     answer keys for that week (assignment key; capstones and project keys in Week 5)
-    04_Student_Projects/Week_5_Capstone/ProjectN_.../   the four portfolio projects (done after Week 4)
+    04_Student_Projects/Week_5/ProjectN_.../   the four portfolio projects (done after Week 4)
 """
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from common import PACK  # noqa: E402
 
-WEEK_DIR = {1: "Week_1", 2: "Week_2", 3: "Week_3", 4: "Week_4", 5: "Week_5_Capstone"}
+WEEK_DIR = {1: "Week_1", 2: "Week_2", 3: "Week_3", 4: "Week_4", 5: "Week_5"}
 SEC = PACK / "01_Section_Examples"
 ASG = PACK / "02_Assignments"
 IPR = PACK / "03_Instructor_Projects"

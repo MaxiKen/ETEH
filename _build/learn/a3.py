@@ -1,7 +1,7 @@
 """Week 3 assignment (Edition 3.1): Mercyland Hospital database. Week 1-3 skills only.
 
     Task 1  database design: keys, relationships, why relational (3.1)
-    Task 2  SQL on mercyland_hospital.db in DB Browser for SQLite (3.2)
+    Task 2  SQL on Mercyland_Hospital.db in DB Browser for SQLite (3.2)
     Task 3  merge and the Data Model (3.4 - 3.5)
     Task 4  PivotTable KPIs on the Data Model, each checked with a Week 2 formula (3.6A - 3.6B, no DAX)
     Task 5  charts and dashboard design (3.7 - 3.9)
@@ -14,7 +14,7 @@ import pandas as pd
 
 from common import W3D
 
-DB = "mercyland_hospital.db"
+DB = "Mercyland_Hospital.db"
 
 
 def build(b):
@@ -44,9 +44,9 @@ def build(b):
                   "Average, Sum, Distinct Count, % of Row Total and Running Total In.")
     t5 = b.module("T5", "T5 Dashboard", "Charts and dashboard design", "Modules 3.7 - 3.9: choosing charts, dashboard "
                   "layout, KPI cards, slicers and the QA checklist.")
-    f = t1.link_files([W3D / "mercyland_hospital_schema.sql", W3D / DB], folder="Assignment_Files")
-    t2.link_files([W3D / "mercyland_hospital_schema.sql", W3D / DB], folder="Assignment_Files")
-    r_a = b.data("Adm23", adm, "One Mercyland admission in 2023 (from the admissions table of mercyland_hospital.db)",
+    f = t1.link_files([W3D / "Mercyland_Hospital_Schema.sql", W3D / DB], folder="Assignment_Files")
+    t2.link_files([W3D / "Mercyland_Hospital_Schema.sql", W3D / DB], folder="Assignment_Files")
+    r_a = b.data("Adm23", adm, "One Mercyland admission in 2023 (from the admissions table of Mercyland_Hospital.db)",
                  fmts={"admit_date": "date", "bill_amount_ngn": "naira2"}, used_in="T3, T4")
     r_w = b.data("Wards", wards, "One ward with its open beds", used_in="T3, T4")
     r_d = b.data("Doctors", docs, "One consultant", used_in="T3")
@@ -60,7 +60,7 @@ def build(b):
                        "patients, which wards and departments are busiest, how long patients stay and how many come back "
                        "within 30 days.")
     m.part("Read the schema")
-    m.do(f"Open {f} › mercyland_hospital_schema.sql in Notepad. What is the primary key of the admissions table?",
+    m.do(f"Open {f} › Mercyland_Hospital_Schema.sql in Notepad. What is the primary key of the admissions table?",
          "episode_id", "episode_id TEXT PRIMARY KEY.")
     m.mc("In admissions, ward_code REFERENCES wards(ward_code). What is ward_code in admissions?",
          ["A primary key", "A foreign key", "A view", "A data type"], "B", "It points at the wards table.")

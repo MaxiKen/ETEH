@@ -59,8 +59,8 @@ def m29(b, D):
     S, A = D.S, D.A
     m = ModuleSheet(b, "2.9 M Language", "2.9  The M Language", "Tutor walk-through after Module 2.9: reading and writing the M "
                     "behind every Power Query step, on Mercyland, Kingsway and SuperMart", "2.9.1 - 2.9.11")
-    m.dataset([("Mercyland_Episodes_2023_DIRTY.csv", "Folder Ex2.9_Files", f"{LQ['dedup'] + 63:,} raw rows. The main M example (M_MERCYLAND below)."),
-               ("Kingsway_Student_Results.csv", "Folder Ex2.9_Files", f"{CVF['n']:,} students. Used for if … then … else (2.9.3, 2.9.11)."),
+    m.dataset([("Mercyland_Episodes_2023_DIRTY.csv", "Folder Module_2.9_Files", f"{LQ['dedup'] + 63:,} raw rows. The main M example (M_MERCYLAND below)."),
+               ("Kingsway_Student_Results.csv", "Folder Module_2.9_Files", f"{CVF['n']:,} students. Used for if … then … else (2.9.3, 2.9.11)."),
                ("tSales25", "Sheet Data_Sales25 (starts in A1)", "Excel twins of M functions, and the store-by-month Group By (2.9.10)."),
                ("tDirty25", "Sheet Data_Dirty25 (starts in A1)", "Excel's view of nulls and text (2.9.4).")])
     m.note("M runs in the Power Query Editor, not in cells. Where a topic asks for a Power Query result, build the query on the file named "
@@ -157,7 +157,7 @@ def m29(b, D):
 
     t = head(m, "2.9.11")
     grid(m, t)
-    code(m, M_KINGSWAY, "M_KINGSWAY: bands and the mentor flag (change the path in Source to your own Ex2.9_Files folder)")
+    code(m, M_KINGSWAY, "M_KINGSWAY: bands and the mentor flag (change the path in Source to your own Module_2.9_Files folder)")
     m.turn()
     _lit(m, "Filter Needs_Mentor to true. How many students?", CVF["mentor"])
     m.ex_open("Write the M condition for 'needs a mentor' in your own words and in M.",
@@ -392,7 +392,7 @@ def m211(b, D):
     m._SM = SM
     m.dataset([("tSM", "Sheet Data_SM (starts in A1)", "Source of Live Pivots 1 and 5, and of every twin table here."),
                ("tAdm23", "Sheet Data_Adm23 (starts in A1)", "Mercyland 2023 admissions, for the bar chart in 2.11.11."),
-               ("Kingsway_Student_Results.csv", "Folder Ex2.11_Files", "Grades for the pie chart in 2.11.11.")])
+               ("Kingsway_Student_Results.csv", "Folder Module_2.11_Files", "Grades for the pie chart in 2.11.11.")])
     sw = SMF["sw_year"]
 
     t = head(m, "2.11.1")

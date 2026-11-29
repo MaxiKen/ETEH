@@ -11,9 +11,9 @@ MODULES = {
              "then tidy, reconcile to the ledger and refresh with evidence.",
         topics=[
             dict(tag="2.4.1", title="Beginner: inspect the store directory web page",
-                 key="Open SuperMart_Store_Directory.html in a browser first: it holds two tables (the 12-store directory and opening hours) "
+                 key="Open SuperMart_Stores_Directory.html in a browser first: it holds two tables (the 12-store directory and opening hours) "
                      "and a footnote on floor area. Then use Data > From Web with the file path and pick the 'stores' table in the Navigator.",
-                 src=("DATA FILE", "Week2_Data_Files/SuperMart_Store_Directory.html  (12 stores × 8 columns)"),
+                 src=("DATA FILE", "Week2_Data_Files/SuperMart_Stores_Directory.html  (12 stores × 8 columns)"),
                  before="a web page whose tables, units and footnotes have not been read.",
                  after="the analyst knows the grain (one row per store), the fields and the floor-area caveat.",
                  best="Record the file, the table chosen, the date and the owner (Head Office) before shaping; "
@@ -110,9 +110,9 @@ MODULES = {
                  after="one exception table lists every rule with its count.",
                  best="Check that consultant_id is unique first, then use LEFT JOIN to discover unmatched rows.",
                  watch="Using INNER JOIN for checks: unmatched rows vanish and the report looks perfect.",
-                 example="On mercyland_hospital.db the report returns 0 for all four rules and 0 orphan admissions. Run the same SQL "
+                 example="On Mercyland_Hospital.db the report returns 0 for all four rules and 0 orphan admissions. Run the same SQL "
                          "on stg_admissions_2023 to watch the dirty extract fail.",
-                 table=[["Rule (mercyland_hospital.db)", "Rows"], ["Orphan admissions (no doctor)", "0"], ["Discharge before admission", "0"],
+                 table=[["Rule (Mercyland_Hospital.db)", "Rows"], ["Orphan admissions (no doctor)", "0"], ["Discharge before admission", "0"],
                         ["Bill below zero", "0"], ["Stay over 30 days", "0"], ["Room outside ward range", "0"]]),
             dict(tag="3.10.4", title="Intermediate: DAX measures and filter context",
                  key="Define explicit measures: Admissions = COUNTROWS(Admissions); ALOS = AVERAGE(Admissions[los_days]); "
@@ -425,14 +425,14 @@ CAPSTONE = {
          "Table 14": [["Verification", "Control Source", "Result"], ["Cohort count", "Published cohort file", "6,607 exact"],
                       ["At-risk count", "Rule in input cells", "901 exact"]]},
     # ---------------------------------------------------------------- P.5 Mercyland
-    67: {"TextBox 5": "A complete healthcare build from mercyland_hospital.db: SQL extraction, occupancy, length of stay, readmission "
+    67: {"TextBox 5": "A complete healthcare build from Mercyland_Hospital.db: SQL extraction, occupancy, length of stay, readmission "
                       "safety with confidence intervals, payer mix and a board pack."},
     68: {"TextBox 9": "The board asks how full the hospital is, which patients stay longest, whether any department's readmission rate "
                       "is genuinely worse and whether the payer mix carries risk. Success: bed-day occupancy, intervals, no patient "
                       "identifiers.",
          "Table 14": [["Brief Element", "Content", "Constraint"], ["Question", "FY2023 capacity and safety", "Operational focus"],
                       ["Data scope", "Non-identifying columns only", "No PHI in outputs"]]},
-    69: {"TextBox 9": "One SQLite database, mercyland_hospital.db: admissions (54,860 rows, 2019–2024), patients (48,803), doctors (28), "
+    69: {"TextBox 9": "One SQLite database, Mercyland_Hospital.db: admissions (54,860 rows, 2019–2024), patients (48,803), doctors (28), "
                       "wards (4 × 130 beds) and bed_census (1,797 days). Five SQL queries extract only what the pack needs.",
          "TextBox 13": "The inventory notes 10,918 FY2023 admissions, 520 staffed beds and 365 census days, with the database owned "
                        "by the Data Office and the census by the Nursing Directorate.",
@@ -495,11 +495,11 @@ V1_FIXES = {
     "currency_unscaled": [85, 86],
     "slides": {
         29: {"Table 14": [["Source Category", "Bootcamp Example", "Strengths & Watch-outs"],
-                          ["Internal Operational (POS / EMR / SIS)", "SuperMart_Stores_Sales_2022_2025.csv , Mercyland_Episodes_2023_pipe.txt",
+                          ["Internal Operational (POS / EMR / SIS)", "SuperMart_Stores_Sales_2022_2025.csv , Mercyland_Episodes_2023_Pipe_Delimited.txt",
                            "Complete transaction coverage; may contain system codes & nulls."],
                           ["Primary Survey / Field Log", "Kingsway_Digital_Habits_Survey.csv (self-rated scores)",
                            "Captures 'why' sentiment; watch out for small sample response bias."],
-                          ["Database / System Extract", "mercyland_hospital.db , supermart_online.db (SQLite)",
+                          ["Database / System Extract", "Mercyland_Hospital.db , SuperMart_Online.db (SQLite)",
                            "Keyed, joinable tables; check row counts and keys before analysis."]]},
         31: {"Title 1": "Connecting to Files, Folders and Databases",
              "TextBox 9": "Rather than copying and pasting exports every Monday morning, Excel's Data > Get Data (Power Query, mastered "

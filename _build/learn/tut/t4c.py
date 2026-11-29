@@ -325,7 +325,7 @@ def m414(b, D):
                     "Tutor walk-through after Module 4.14: sales per m² benchmark, PDF bulletin check, definitions, intervals and the memo",
                     "4.14.1 - 4.14.5")
     m.dataset([("tDash25 / tStoreBench", "Sheets Data_Dash25, Data_StoreBench (A1)", "FY2025 sales and floor areas."),
-               ("tBulletin", "On this sheet", "SuperMart_Monthly_Sales_Bulletin_2025.pdf (folder Ex4.14_Files, next to this workbook), typed in, against the ledger."),
+               ("tBulletin", "On this sheet", "SuperMart_Monthly_Sales_Bulletin_2025.pdf (folder Module_4.14_Files, next to this workbook), typed in, against the ledger."),
                ("tLOS, tMonthly, tOrders", "Data_ sheets (A1)", "Readmission intervals and the definitions check."),
                ("tSPM, tCI", "On this sheet", "Benchmark and interval tables: every cell is a formula.")])
     st = D.STO.set_index("Store_Name").join(D.D25.groupby("Store_Name").Sales.sum())
@@ -371,7 +371,7 @@ def m414(b, D):
          f(bul.mdiff.abs().max()), "dec1", "Rounding each month adds up.")],
        [("n", "What is the PDF's FY figure for Lagos - Ikeja (₦m)?", '=XLOOKUP("Lagos - Ikeja",tBulletin[Store_Name],tBulletin[Bulletin_FY_m])', f(bul.fy["Lagos - Ikeja"]),
          "dec1", "Ikeja in the PDF")],
-       do=[("Open Ex4.14_Files › SuperMart_Monthly_Sales_Bulletin_2025.pdf (next to this workbook). Data › Get Data › From File › From PDF, load the store table.",
+       do=[("Open Module_4.14_Files › SuperMart_Monthly_Sales_Bulletin_2025.pdf (next to this workbook). Data › Get Data › From File › From PDF, load the store table.",
             "Twelve store rows with monthly figures and an FY column, matching tBulletin.")], extra=bulletin)
 
     O = D.O

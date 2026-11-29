@@ -5,9 +5,9 @@ small excerpts of these tables and runs the SQL it shows against the real SQLite
 (02_sec_w3.py) writes the same tables, so a table name seen on a slide is the table the tutor opens in the workbook.
 
 Sources (all inside the pack):
-  Week3_Data_Files/supermart_online.db   SuperMart Online marketplace: transactions, deliveries, customers, products,
+  Week3_Data_Files/SuperMart_Online.db   SuperMart Online marketplace: transactions, deliveries, customers, products,
                                           sellers, nigeria_states, view v_order_lines
-  Week3_Data_Files/mercyland_hospital.db  Mercyland Hospital: admissions, patients, doctors, wards, bed_census
+  Week3_Data_Files/Mercyland_Hospital.db  Mercyland Hospital: admissions, patients, doctors, wards, bed_census
   _stage pickles from 01_build_datasets.py: SuperMart Stores POS lines (sm_sales), stores, Kingsway students (cv_perf),
                                           Mercyland_Episodes_2023_DIRTY.csv (dirty_lc)
 """
@@ -25,8 +25,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 from common import W3D  # noqa: E402
 from wk_common import L, lc_adm, sm_sales  # noqa: E402
 
-DBS = {"smo": W3D / "supermart_online.db", "lc": W3D / "mercyland_hospital.db"}
-DBNAME = {"smo": "supermart_online.db", "lc": "mercyland_hospital.db"}
+DBS = {"smo": W3D / "SuperMart_Online.db", "lc": W3D / "Mercyland_Hospital.db"}
+DBNAME = {"smo": "SuperMart_Online.db", "lc": "Mercyland_Hospital.db"}
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 NET = ("Delivered", "Completed")          # Net Revenue = order lines that were delivered or completed (not cancelled/returned)
 SQL_LOG: list[str] = []                   # every query shown on a slide or in the workbook, written to ETEH_Week3_SQL_Examples.sql

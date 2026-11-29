@@ -425,7 +425,7 @@ def m26(b, D):
     m = ModuleSheet(b, "2.6 PQ Transforms", "2.6  Cleaning and Transforming in Power Query",
                     "Tutor walk-through after Module 2.6: the same clean-up as 2.5, recorded as Power Query steps, plus columns, grouping, "
                     "pivoting and refresh", "2.6.1 - 2.6.20")
-    m.dataset([("SuperMart_Sales_2025_DIRTY.csv", "Folder Ex2.6_Files", "The file you clean in the Power Query Editor (query qSales_Raw "
+    m.dataset([("SuperMart_Sales_2025_DIRTY.csv", "Folder Module_2.6_Files", "The file you clean in the Power Query Editor (query qSales_Raw "
                                                                             "from 2.2.7, or a new one)."),
                ("tDirty25", "Sheet Data_Dirty25 (starts in A1)", "The same file as Excel opens it: the answer key counts on it."),
                ("tSales25", "Sheet Data_Sales25 (starts in A1)", "What the finished query must produce: 3,312 rows matching the control totals.")])

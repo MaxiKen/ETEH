@@ -2,7 +2,7 @@
 
 Progression rule for Week 3 (Weeks 1-2 are assumed)
     3.1        database words: tables, keys, why relational, views, star schema (no SQL yet)
-    3.2        a little SQL in DB Browser: simple single queries, each answer checked by running it on supermart_online.db
+    3.2        a little SQL in DB Browser: simple single queries, each answer checked by running it on SuperMart_Online.db
     3.3        bringing the data into Excel (ODBC or CSV)
     3.4        Power Query merge (join types) and append on the SuperMart Online CSV files
     3.5        the Data Model and relationships
@@ -24,7 +24,7 @@ NET = '{"Delivered","Completed"}'
 
 
 def build(b):
-    db = W3D / "supermart_online.db"
+    db = W3D / "SuperMart_Online.db"
     con = sqlite3.connect(db)
 
     def v(sql):
@@ -77,7 +77,7 @@ def build(b):
                "Power Query, hospital KPIs in a PivotTable and reconciling a governed dashboard.")
 
     # ------------------------------------------------------------------ data sheets
-    r_tx = b.data("Transactions", tx, "One SuperMart Online order line (transactions table of supermart_online.db)",
+    r_tx = b.data("Transactions", tx, "One SuperMart Online order line (transactions table of SuperMart_Online.db)",
                   fmts={"order_date": "date", "unit_price": "naira", "total_price": "naira", "commission_amount": "naira",
                         "commission_percentage": "dec1"}, used_in="3.5, 3.6A, 3.6B")
     r_pr = b.data("Products", prod, "One product listed on SuperMart Online", fmts={"price": "naira", "discount_price": "naira"},
@@ -90,10 +90,10 @@ def build(b):
     sql_src = (W3D / "ETEH_Week3_SQL_Examples.sql").read_text(encoding="utf-8")
     sql_fixed = STAGE / "learn_files" / "ETEH_Week3_SQL_Examples.sql"
     sql_fixed.parent.mkdir(parents=True, exist_ok=True)
-    sql_fixed.write_text(sql_src.replace("(folder Week3_Data_Files)", "(both databases are in this Ex3.2_Files folder)"), encoding="utf-8")
-    f31 = m31.link_files([W3D / "supermart_online_01_schema.sql"])
-    f32 = m32.link_files([db, W3D / "mercyland_hospital.db", sql_fixed])
-    f34 = m34.link_files([CORE / f"SuperMart_Online_{t}.csv" for t in ("transactions", "products", "customers", "deliveries")]
+    sql_fixed.write_text(sql_src.replace("(folder Week3_Data_Files)", "(both databases are in this Module_3.2_Files folder)"), encoding="utf-8")
+    f31 = m31.link_files([W3D / "SuperMart_Online_Schema.sql"])
+    f32 = m32.link_files([db, W3D / "Mercyland_Hospital.db", sql_fixed])
+    f34 = m34.link_files([CORE / f"SuperMart_Online_{t.title()}.csv" for t in ("transactions", "products", "customers", "deliveries")]
                          + [W2D / "SuperMart_Monthly_Sales_2025", W2D / "SuperMart_Sales_2025_DIRTY.csv"])
     f310 = m310.link_files([W2D / "Mercyland_Episodes_2023_DIRTY.csv"])
     # ------------------------------------------------------------------ tutor data sheets, tutor sections, then students
@@ -132,7 +132,7 @@ def build(b):
           "SQL cannot read repeated text", "Order lines cannot hold text"], "B",
          "Store each fact once; order lines only keep customer_id and look the details up.")
     m.mc("What is a view?", ["A saved query that looks like a table", "A copy of the database file",
-                             "A type of chart", "A backup"], "A", "supermart_online.db has a view called v_order_lines.")
+                             "A type of chart", "A backup"], "A", "SuperMart_Online.db has a view called v_order_lines.")
     m.mc("Which data type should a column of prices such as 2499.50 have in the database?", ["TEXT", "REAL (a decimal number)",
                                                                                           "DATE", "INTEGER"], "B",
          "Numbers with decimals are stored as REAL so they can be added up.")
@@ -145,7 +145,7 @@ def build(b):
     m.yn("Can one Excel worksheet hold 5,000,000 order lines?", "No",
          "A worksheet stops at 1,048,576 rows; a database has no such limit, and Excel reaches it through a connection.")
     m.part("Part B · Read the schema file")
-    m.do(f"Open {f31} › supermart_online_01_schema.sql in Notepad. Which column is the PRIMARY KEY of the sellers table?",
+    m.do(f"Open {f31} › SuperMart_Online_Schema.sql in Notepad. Which column is the PRIMARY KEY of the sellers table?",
          "seller_id", "seller_id TEXT PRIMARY KEY.")
     m.num("In the same file, how many tables are created (count the CREATE TABLE statements)?", None, 6,
           "nigeria_states, customers, sellers, products, deliveries and transactions.", do=True)
@@ -161,7 +161,7 @@ def build(b):
             m.num(text + "\n" + q, None, val, (how + "  " if how else "") + "Query: " + q, fmt=fmt, do=True)
 
     m.example("running a query",
-              [f"Open DB Browser for SQLite › Open Database › {f32} › supermart_online.db.",
+              [f"Open DB Browser for SQLite › Open Database › {f32} › SuperMart_Online.db.",
                "Click the Execute SQL tab, type the query, then press Ctrl+Enter (or the ▶ button).",
                "Read the result in the grid below. Each question below gives the query to run (or to finish)."])
     m.part("Part A · SQL ideas")
@@ -235,13 +235,13 @@ def build(b):
     m.num("You append a table of 155 rows to a table of 107 rows (same columns). How many rows does the result have?",
           "=155+107", 262, "Append stacks the rows: 155 + 107 = 262.")
     m.part("Part B · Try it in Power Query")
-    m.num(f"Load {f34} › SuperMart_Online_transactions.csv and SuperMart_Online_products.csv. Merge transactions with "
+    m.num(f"Load {f34} › SuperMart_Online_Transactions.csv and SuperMart_Online_Products.csv. Merge transactions with "
           "products on product_id (Left Outer). How many rows does the result have?", None, len(tx),
           "Each product_id appears once in products, so the row count stays 11,000.", do=True)
-    m.num("Merge transactions with SuperMart_Online_deliveries.csv on delivery_id using Left Anti. How many transactions "
+    m.num("Merge transactions with SuperMart_Online_Deliveries.csv on delivery_id using Left Anti. How many transactions "
           "have no delivery?", None, int(v("SELECT COUNT(*) FROM transactions WHERE delivery_id IS NULL")),
           "The cancelled lines have no delivery_id.", do=True)
-    m.num("Merge SuperMart_Online_customers.csv with transactions on customer_id using Left Anti. How many customers have "
+    m.num("Merge SuperMart_Online_Customers.csv with transactions on customer_id using Left Anti. How many customers have "
           "never ordered?", None, int(v("SELECT COUNT(*) FROM customers WHERE customer_id NOT IN "
                                         "(SELECT customer_id FROM transactions)")),
           "Left Anti on customers keeps the customers with no matching transaction.", do=True)

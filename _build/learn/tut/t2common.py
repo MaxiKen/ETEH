@@ -104,7 +104,7 @@ def code(m, text, label=None):
 
 # ---------------------------------------------------------------- M scripts used on several sheets
 M_DIRTY = '''let
-    Source     = Csv.Document(File.Contents("C:\\ETEH\\ETEH_Bootcamp_Pack\\01_Section_Examples\\Week_2\\Ex2.6_Files\\SuperMart_Sales_2025_DIRTY.csv"),
+    Source     = Csv.Document(File.Contents("C:\\ETEH\\ETEH_Bootcamp_Pack\\01_Section_Examples\\Week_2\\Module_2.6_Files\\SuperMart_Sales_2025_DIRTY.csv"),
                      [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
     Promoted   = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
     NoColumn1  = Table.RemoveColumns(Promoted, {"Column1"}),
@@ -134,7 +134,7 @@ in
     NoNA'''
 
 M_MERCYLAND = '''let
-    Source    = Csv.Document(File.Contents("C:\\ETEH\\ETEH_Bootcamp_Pack\\01_Section_Examples\\Week_2\\Ex2.9_Files\\Mercyland_Episodes_2023_DIRTY.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+    Source    = Csv.Document(File.Contents("C:\\ETEH\\ETEH_Bootcamp_Pack\\01_Section_Examples\\Week_2\\Module_2.9_Files\\Mercyland_Episodes_2023_DIRTY.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
     Promoted  = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
     Dedup     = Table.Distinct(Promoted),
     Names     = Table.TransformColumns(Dedup, {{"Patient_Name", each Text.Proper(Text.Trim(_)), type text}}),
@@ -156,7 +156,7 @@ in
     Clean'''
 
 M_KINGSWAY = '''let
-    Source  = Csv.Document(File.Contents("C:\\ETEH\\ETEH_Bootcamp_Pack\\01_Section_Examples\\Week_2\\Ex2.9_Files\\Kingsway_Student_Results.csv"), [Delimiter = ",", Encoding = 65001]),
+    Source  = Csv.Document(File.Contents("C:\\ETEH\\ETEH_Bootcamp_Pack\\01_Section_Examples\\Week_2\\Module_2.9_Files\\Kingsway_Student_Results.csv"), [Delimiter = ",", Encoding = 65001]),
     Promote = Table.PromoteHeaders(Source),
     Typed   = Table.TransformColumnTypes(Promote, {{"Lecture_Attendance_Pct", type number}, {"Final_Score", Int64.Type}, {"Study_Hours_Wk", Int64.Type}}),
     Band    = Table.AddColumn(Typed, "Attendance_Band2", each

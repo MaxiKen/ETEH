@@ -339,7 +339,7 @@ M13 = dict(
               ["Workbook", "From File › From Workbook", "A store's monthly sales workbook"],
               ["Text / CSV", "From File › From Text/CSV", "SuperMart sales export (.csv)"],
               ["Folder", "From File › From Folder", "12 monthly files combined into one table"],
-              ["Database", "From Database (or ODBC)", "supermart_online.db, used in Week 3"],
+              ["Database", "From Database (or ODBC)", "SuperMart_Online.db, used in Week 3"],
               ["Web", "From Other Sources › From Web", "A table on a statistics web page"]]),
           watch="Power Query, which builds these connections, is covered fully in Week 2. Here you only need to know the routes."),
 

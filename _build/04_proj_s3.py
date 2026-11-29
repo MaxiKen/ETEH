@@ -9,8 +9,8 @@ from common import SPR
 from proj_common import SKEY, brief_pdf
 from wk_common import DATASETS_TEXT, L
 
-NAME = "Project3_Mercyland_Diabetes_Screening"
-FOLDER = SPR / "Week_5_Capstone" / NAME
+NAME = "Project_3_Mercyland_Diabetes_Screening"
+FOLDER = SPR / "Week_5" / NAME
 (FOLDER / "Data").mkdir(parents=True, exist_ok=True)
 raw = L("dirty_diab").copy()
 raw.to_csv(FOLDER / "Data" / "Mercyland_Screening_Clinic_Extract_RAW.csv", index=False)
@@ -56,7 +56,7 @@ g200 = c[c.Glucose_mg_dL >= 200].Dx.mean()
 def build(key):
     A = Asg("P3", "Student Project 3 - Mercyland Diabetes Screening Clinic", key,
             "Student Project 3 · cleaning · prevalence · screening-rule evaluation · protected health information",
-            path=(SKEY / f"{NAME}_KEY.xlsx") if key else (FOLDER / f"{NAME}_Workbook.xlsx"), label="Student Project 3",
+            path=(SKEY / f"ETEH_Project{NAME[8]}_Answer_Key.xlsx") if key else (FOLDER / f"ETEH_Project{NAME[8]}_Workbook.xlsx"), label="Student Project 3",
             submission="Submit this workbook, your analysis workbook, a dashboard and a 1-page clinical brief. Names: Surname_Firstname_P3_*.")
     s = A.task("M1 Clean", "Milestone 1 - Clean the clinic extract", "2.5-2.9",
                "Data/Mercyland_Screening_Clinic_Extract_RAW.csv is a 12,000-patient sample from the screening clinic, exported with defects. Clean it and log each fix.")
@@ -137,7 +137,7 @@ def build(key):
 def main():
     for k in (False, True):
         print("P3", "KEY" if k else "student", "->", build(k))
-    brief_pdf(FOLDER / "Project3_Brief.pdf", "Student Project 3 - Mercyland Diabetes Screening Clinic",
+    brief_pdf(FOLDER / "ETEH_Project3_Brief.pdf", "Student Project 3 - Mercyland Diabetes Screening Clinic",
               "Cleaning · prevalence analysis · evaluating a screening rule · protected health information", "Student Project 3 brief", [
                   ("h", "1. The client and the question"),
                   ("p", "Mercyland Specialist Hospital runs a walk-in diabetes screening clinic. The Head of the clinic asks: <b>Which patients are most at risk, does our proposed "

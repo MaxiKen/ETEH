@@ -1,5 +1,5 @@
 """Capstone edition-3 slide copy: Module P.5, Capstone 3 (Mercyland Hospital operations). Figures from w5_fx, i.e. from
-the reference analysis behind Capstone3_Mercyland_SOLUTION.xlsx (SQL extraction from mercyland_hospital.db)."""
+the reference analysis behind ETEH_Capstone3_Solution.xlsx (SQL extraction from Mercyland_Hospital.db)."""
 from slidekit import GREEN, NAVY, ORANGE, RED
 from v3kit import T
 from w5_fx import (ABOVE, ADM, ALOS, BEDS, BEDS_NEED, BELOW, BILL, BD_LONG, C3, CEN_DAYS, CTL, D95, D100, DEPT_CI, EP_ALL, ESC, ESC_LOS, FREQ,
@@ -27,7 +27,7 @@ DASH = dict(kind="dashboard", full=True, h=4.95, banner=f"Mercyland FY{YEAR}: ca
 
 M_P5 = dict(
     id="P.5", title="Capstone 3: Mercyland Hospital Operations",
-    subtitle="A complete healthcare build from mercyland_hospital.db: SQL extraction, occupancy, length of stay, readmission "
+    subtitle="A complete healthcare build from Mercyland_Hospital.db: SQL extraction, occupancy, length of stay, readmission "
              "safety, one escalation rule, a board dashboard and a board pack, with no patient identifiers.",
     objectives=["Frame the board's questions under data-protection rules.", "Extract with SQL and reconcile to control totals.",
                 "Measure occupancy with bed-days and analyse length of stay.",
@@ -44,7 +44,7 @@ M_P5 = dict(
               ["Sign-off", "The clinical lead validates readmission findings before the board sees them"]])),
 
         T("P.5.2", "Mercyland Data Inventory",
-          defn=f"The source is mercyland_hospital.db: {len(MH_TABLES)} tables ({', '.join(MH_TABLES)}).",
+          defn=f"The source is Mercyland_Hospital.db: {len(MH_TABLES)} tables ({', '.join(MH_TABLES)}).",
           grid=dict(label="Tables and grain", widths=[1.4, 1.0, 3.2], size=12, rows=[
               ["Table", "Rows", "Grain"], ["admissions", I(EP_ALL), "One inpatient episode, 2019-2024"],
               ["wards", I(len(WARDS_CSV)), f"One ward; {' + '.join(map(str, WARDS_CSV.Open_Beds))} = {WARDS_CSV.Open_Beds.sum()} beds"],
@@ -59,7 +59,7 @@ M_P5 = dict(
                 "       AVG(los_days)        AS alos", "FROM admissions", "WHERE admit_date LIKE '2023%';", "",
                 "SELECT readmitted_30d, COUNT(*) AS admissions", "FROM admissions", "WHERE admit_date LIKE '2023%'",
                 "GROUP BY readmitted_30d;"],
-          code_label="Q1 AND Q2  FY2023 CONTROL TOTALS (Capstone3_Extraction_Queries.sql)", code_size=11,
+          code_label="Q1 AND Q2  FY2023 CONTROL TOTALS (ETEH_Capstone3_Extraction_Queries.sql)", code_size=11,
           grid=dict(label=f"FY{YEAR} reconciliation", widths=[1.5, 1.5, 0.8], size=12, rows=[
               ["Control", "Database (Q1, Q2)", "Excel"], ["Admissions", I(_ctl.admissions), I(len(ADM))],
               ["Billing", Nb(_ctl.billing_ngn), Nb(BILL)], ["Readmissions", I(_ctl.readmissions), I((ADM.readmitted_30d == "Yes").sum())],

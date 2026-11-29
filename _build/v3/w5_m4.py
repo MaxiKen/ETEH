@@ -1,5 +1,5 @@
 """Capstone edition-3 slide copy: Module P.4, Capstone 2 (Kingsway University progression). Figures from w5_fx, i.e. from
-the reference analysis behind Capstone2_Kingsway_SOLUTION.xlsx."""
+the reference analysis behind ETEH_Capstone2_Solution.xlsx."""
 from slidekit import GREEN, NAVY, ORANGE, RED
 from v3kit import T
 from w5_fx import (AT, BAND_N, BAND_RATE, BETA, CORR, CV, DLOG2, FAC, FAC_N, LIFT, LVL, MECH, N_DEPT2, N_FAC2, NCV, NLOWATT,

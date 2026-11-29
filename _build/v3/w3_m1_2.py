@@ -1,5 +1,5 @@
 """Week 3 edition-3 slide copy: Modules 3.1 (database fundamentals) and 3.2 (SQL and SQLite).
-Every figure comes from running the SQL shown on supermart_online.db / mercyland_hospital.db (w3_fx.SQL, w3_fx.sandbox)."""
+Every figure comes from running the SQL shown on SuperMart_Online.db / Mercyland_Hospital.db (w3_fx.SQL, w3_fx.sandbox)."""
 import w3_data as D
 from v3kit import T
 from w3_fx import CU, DV, GROSS, I, N, N_LINES, NO_DELIV, PR, SE, SQL, TX, q, rows, sandbox, v
@@ -51,7 +51,7 @@ M31 = dict(
     objectives=["Explain what a database is and how it differs from a spreadsheet.",
                 "Identify primary keys, foreign keys and what one row of a table means.",
                 "Explain why relational (linked) tables beat one big sheet, especially as data grows.",
-                "Read the table map of supermart_online.db: tables, keys and links.",
+                "Read the table map of SuperMart_Online.db: tables, keys and links.",
                 "Describe data types and views, and tell a recording design from a star."],
     topics=[
         T("3.1.1", "What Is a Database?",
@@ -60,7 +60,7 @@ M31 = dict(
           simple="A spreadsheet accepts anything you type. A database checks every entry against its rules: types, unique "
                  "IDs and valid links between tables, and refuses bad data.",
           like="A spreadsheet is a notebook you can write anywhere in; a database is a bank ledger where every entry must follow the rules.",
-          grid=dict(label="supermart_online.db at a glance", widths=[1.6, 1.4, 2.6], rows=[
+          grid=dict(label="SuperMart_Online.db at a glance", widths=[1.6, 1.4, 2.6], rows=[
               ["Object", "Count", "Examples"],
               ["Tables", I(OBJ["table"]), "transactions, customers, products, sellers, deliveries, nigeria_states"],
               ["Views", I(OBJ["view"]), "v_order_lines"],
@@ -144,7 +144,7 @@ FROM transactions;""", extra=[["Insert a repeat of " + FIRST_TRX, PK_ERR.replace
           defn="A database diagram (the schema) shows each table, what one row means, its primary key and the foreign keys "
                "that point to other tables.",
           simple="transactions sits in the middle: every order line points to one customer, one product, one seller and one delivery.",
-          grid=dict(label="supermart_online.db: tables and links", widths=[1.3, 1.4, 1.3, 2.3, 0.8], size=11, rows=[
+          grid=dict(label="SuperMart_Online.db: tables and links", widths=[1.3, 1.4, 1.3, 2.3, 0.8], size=11, rows=[
               ["Table", "One row is", "Primary key", "Points to (foreign keys)", "Rows"],
               ["transactions", "one order line", "transaction_id", "customers, products, sellers, deliveries", I(len(TX))],
               ["customers", "one customer", "customer_id", "nigeria_states (state)", I(len(CU))],
@@ -185,7 +185,7 @@ ORDER BY lines DESC;""", widths=[1.4, 0.9], split=0.55),
           simple="The recording design suits taking orders; a star suits analysis and PivotTables, because every "
                  "description is one step from the facts.",
           like="The recording design is a filing cabinet of many folders; a star is hub-and-spoke buses, one ride from the centre.",
-          grid=dict(label="supermart_online.db two ways", widths=[1.7, 2.3, 1.6], rows=[
+          grid=dict(label="SuperMart_Online.db two ways", widths=[1.7, 2.3, 1.6], rows=[
               ["Shape", "Tables", "Best for"],
               ["Recording design (as stored)", f"{I(OBJ['table'])} tables; zone is 2 steps from an order", "Recording orders"],
               ["Star (for analysis)", "1 fact + customers, products, sellers, deliveries, DimDate", "PivotTables"]]),
@@ -235,10 +235,10 @@ FROM transactions;""", fmt={"gross_value": "n"}, widths=[1, 1.4], split=0.55),
           simple="Nothing to install or log in to: copy the file and you have copied the database. It supports nearly all the "
                  "SQL an analyst needs.",
           like="Like a USB stick with a whole filing cabinet inside.",
-          grid=dict(label="The Week 3 databases (01_Section_Examples › Week_3 › Ex3.2_Files)", widths=[1.8, 0.8, 2], rows=[
+          grid=dict(label="The Week 3 databases (01_Section_Examples › Week_3 › Module_3.2_Files)", widths=[1.8, 0.8, 2], rows=[
               ["File", "Size", "Largest table"],
-              ["supermart_online.db", f"{SIZES['smo']:.1f} MB", f"transactions: {I(len(TX))} rows"],
-              ["mercyland_hospital.db", f"{SIZES['lc']:.1f} MB", f"admissions: {I(LC_ADM)} rows"]]),
+              ["SuperMart_Online.db", f"{SIZES['smo']:.1f} MB", f"transactions: {I(len(TX))} rows"],
+              ["Mercyland_Hospital.db", f"{SIZES['lc']:.1f} MB", f"admissions: {I(LC_ADM)} rows"]]),
           watch="SQLite has no user logins or permissions: anyone with the file can read all of it."),
 
         T("3.2.3", "Tools for Running SQLite Queries",
@@ -250,7 +250,7 @@ FROM transactions;""", fmt={"gross_value": "n"}, widths=[1, 1.4], split=0.55),
               ["DB Browser for SQLite", "Visual, beginner-friendly", "Learning, exploring"],
               ["sqlite3 command line", "Fast, scriptable", "Repeat jobs"],
               ["Excel via ODBC", "Results land in Excel", "Reports (3.3)"]]),
-          steps=["DB Browser › Open Database (read only) › supermart_online.db", "Execute SQL tab › type the query",
+          steps=["DB Browser › Open Database (read only) › SuperMart_Online.db", "Execute SQL tab › type the query",
                  "Press Ctrl+Enter (or F5) to run", "Read the result grid and the row count below it"],
           order=["steps", "grid"], split=0.48,
           watch="In the Browse Data tab, edits are saved when you click Write Changes; open the file read-only to explore."),
@@ -260,7 +260,7 @@ FROM transactions;""", fmt={"gross_value": "n"}, widths=[1, 1.4], split=0.55),
                "columns and data types.",
           simple="Expand a table to read its columns. The CREATE statement beside it shows the primary key, the links and the "
                  "rules, so you understand the design before you write any SQL.",
-          steps=["Open Database Read Only › supermart_online.db", "Database Structure tab › expand Tables",
+          steps=["Open Database Read Only › SuperMart_Online.db", "Database Structure tab › expand Tables",
                  "Expand transactions: read each column and type", "Browse Data tab › Table: customers to see rows"],
           grid=dict(label="What you see for transactions", widths=[1.5, 0.9, 1.9], size=11.5, rows=[
               ["Column", "Type", "Meaning"],

@@ -12,12 +12,12 @@ from proj_common import brief_pdf, kpi_cards
 from wk_common import L, sm_sales
 from xlhelp import Book
 
-OUT = IPR / "Week_5_Capstone" / "Capstone1_SuperMart_Stores"
+OUT = IPR / "Week_5" / "Capstone_1_SuperMart_Stores"
 (OUT / "Data").mkdir(parents=True, exist_ok=True)
 for _f in (CORE / "SuperMart_Stores_Sales_2022_2025.csv", CORE / "SuperMart_Stores_Directory.csv", W2D / "SuperMart_Sales_2025_DIRTY.csv"):
     shutil.copy2(_f, OUT / "Data" / _f.name)
-XLSX = OUT / "Capstone1_SuperMart_Stores_SOLUTION.xlsx"
-PDF = OUT / "Capstone1_Instructor_Brief.pdf"
+XLSX = OUT / "ETEH_Capstone1_Solution.xlsx"
+PDF = OUT / "ETEH_Capstone1_Instructor_Brief.pdf"
 
 # ------------------------------------------------------------------ data & reference answers (pandas)
 sm = sm_sales()
@@ -368,7 +368,7 @@ def brief():
                   ("h", "6. Common student mistakes"),
                   ("b", ["Averaging line margins instead of Σprofit ÷ Σsales.", "Removing duplicates before standardising text (misses the near-duplicates).",
                          "Summing the ×100 keying outliers - sales look 30% too high.", "Presenting the what-if as one certain number."]),
-                  ("note", "The solution workbook is Capstone1_SuperMart_Stores_SOLUTION.xlsx in this folder. Sheet 7 holds the memo, ten defence questions and a marking guide."),
+                  ("note", "The solution workbook is ETEH_Capstone1_Solution.xlsx in this folder. Sheet 7 holds the memo, ten defence questions and a marking guide."),
               ])
 
 

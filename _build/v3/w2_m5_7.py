@@ -487,7 +487,7 @@ M26 = dict(
 
         T("2.6.18", "Reordering and Renaming Columns",
           simple="Drag headers to reorder; double-click a header to rename. Clear names make every later step readable.",
-          grid=dict(label="Transactions sheet of SuperMart_Online_RAW_Export.xlsx", widths=[1.6, 1.6, 2], size=12, rows=[
+          grid=dict(label="Transactions sheet of SuperMart_Online_Export_RAW.xlsx", widths=[1.6, 1.6, 2], size=12, rows=[
               ["Raw name", "Renamed", "Why"], ["transaction_id", "Transaction_ID", "Consistent style"],
               ["customer_id", "Customer_ID", "Matches the Customers sheet"], ["total_price", "Total_Price_NGN", "Shows the currency"]]),
           watch="Later steps refer to columns by name. Rename early, before steps that use the column."),

@@ -1,7 +1,7 @@
 from revlib import T
 
 ON = "SuperMart Online"
-TRY = "ETEH_Week3_Section_Examples.xlsx  ›  sheet '3.4 Joins Merge Append'  ·  supermart_online.db"
+TRY = "ETEH_Week3_Section_Examples.xlsx  ›  sheet '3.4 Joins Merge Append'  ·  SuperMart_Online.db"
 
 
 def O(tag, **k):
@@ -196,8 +196,8 @@ TOPICS = [
       who="SuperMart Retail",
       case="The analyst appends the January and February 2025 sales files from SuperMart_Monthly_Sales_2025.",
       steps=["Load 2025-01 (155 rows) and 2025-02 (107 rows).", "Append Queries as New.", "Count the rows."],
-      table=[["Table", "Rows", "Columns"], ["2025-01_SuperMart_Sales.csv", "155", "Same names"],
-             ["2025-02_SuperMart_Sales.csv", "107", "Same names"], ["Appended", "262", "No new columns"]],
+      table=[["Table", "Rows", "Columns"], ["SuperMart_Sales_2025_01.csv", "155", "Same names"],
+             ["SuperMart_Sales_2025_02.csv", "107", "Same names"], ["Appended", "262", "No new columns"]],
       so="155 + 107 = 262 and no extra columns appeared, so the append is correct.",
       split=4.20),
 

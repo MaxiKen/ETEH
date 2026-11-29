@@ -564,7 +564,7 @@ def m310(b, D):
                     "Tutor walk-through after Module 3.10: profile the raw 2023 Mercyland extract, stage it, report exceptions, measure and reconcile",
                     "3.10.1 - 3.10.5")
     m.dataset([("tMsDirty", "Sheet Data_LcDirty (A1)", "Mercyland_Episodes_2023_DIRTY.csv as received: 12,772 rows, every column text."),
-               ("tAdm23", "Sheet Data_Adm23 (A1)", "Production: the 2023 admissions in mercyland_hospital.db.")])
+               ("tAdm23", "Sheet Data_Adm23 (A1)", "Production: the 2023 admissions in Mercyland_Hospital.db.")])
     wl = R.Ward[R.Ward != ""].str.lower().nunique()
     tp(m, "3.10.1",
        [("Rows", "=ROWS(tMsDirty)", len(R), "int", ""),

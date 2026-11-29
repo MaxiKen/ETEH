@@ -30,11 +30,11 @@ def m31(b, D):
     TX, P, C, SE, DV, ST, L = D.TX, D.P, D.C, D.SE, D.DV, D.ST, D.L
     m = ModuleSheet(b, "3.1 Database Basics", "3.1  Database Fundamentals",
                     "Tutor walk-through after Module 3.1: tables, keys, why relational, the SuperMart table map, types, views and "
-                    "the star schema, on supermart_online.db", "3.1.1 - 3.1.11")
+                    "the star schema, on SuperMart_Online.db", "3.1.1 - 3.1.11")
     m.dataset([TX_DS, ("tProducts / tCustomers / tSellers", "Sheets Data_Products, Data_Customers, Data_Sellers (A1)",
                        "The dimension tables: 800 products, 2,500 customers, 200 sellers."),
                ("tDeliveries / tStates", "Sheets Data_Deliveries, Data_States (A1)", "10,430 deliveries; 32 states with their zone."),
-               ("supermart_online.db", "Folder Ex3.2_Files", "The database itself: open it in DB Browser for SQLite.")])
+               ("SuperMart_Online.db", "Folder Module_3.2_Files", "The database itself: open it in DB Browser for SQLite.")])
     sizes = {"tTransactions": 11000, "tCustomers": len(C), "tProducts": len(P), "tSellers": len(SE), "tDeliveries": len(DV), "tStates": len(ST)}
     tp(m, "3.1.1",
        [("Order lines", "=ROWS(tTransactions)", len(TX), "int", "One row per order line."),
@@ -45,7 +45,7 @@ def m31(b, D):
        [("n", "How many deliveries does the database hold?", "=ROWS(tDeliveries)", len(DV), "int", "Deliveries"),
         ("n", "How many sellers?", "=ROWS(tSellers)", len(SE), "int", "Sellers")],
        steps=["Install DB Browser for SQLite (sqlitebrowser.org) and open it.",
-              "Open Database Read Only › Ex3.2_Files › supermart_online.db.",
+              "Open Database Read Only › Module_3.2_Files › SuperMart_Online.db.",
               "Database Structure tab: read the 6 tables and the view.",
               "Browse Data tab: pick a table and scroll its rows."])
     tp(m, "3.1.2",
@@ -160,7 +160,7 @@ def m32(b, D):
                     "Tutor walk-through after Module 3.2: run each query in DB Browser for SQLite, then check it against the worksheet twin",
                     "3.2.1 - 3.2.15")
     m.dataset([TX_DS, LI_DS, ("tProducts / tCustomers / tDeliveries", "Data_ sheets (A1)", "Used in the WHERE, JOIN and DISTINCT examples."),
-               ("ETEH_Week3_SQL_Examples.sql", "Folder Ex3.2_Files", "Every query on the slides; open it in DB Browser's Execute SQL tab.")])
+               ("ETEH_Week3_SQL_Examples.sql", "Folder Module_3.2_Files", "Every query on the slides; open it in DB Browser's Execute SQL tab.")])
     gross = f(TX.total_price.sum())
     tp(m, "3.2.1",
        [("order_lines (COUNT(*))", "=ROWS(tTransactions)", len(TX), "int", ""),
@@ -172,25 +172,25 @@ def m32(b, D):
        steps=["DB Browser › Execute SQL tab.", "Type the query; press F5 (or Ctrl+Enter) to run it.", "Read the result grid; compare with the twin below."],
        code=True)
     tp(m, "3.2.2",
-       [("Tables in supermart_online.db (rows)", "=ROWS(tTransactions)+ROWS(tCustomers)+ROWS(tProducts)+ROWS(tSellers)+ROWS(tDeliveries)+ROWS(tStates)",
+       [("Tables in SuperMart_Online.db (rows)", "=ROWS(tTransactions)+ROWS(tCustomers)+ROWS(tProducts)+ROWS(tSellers)+ROWS(tDeliveries)+ROWS(tStates)",
          len(TX) + len(C) + len(P) + len(D.SE) + len(DV) + len(D.ST), "int", "One file, no server."),
-        ("Mercyland 2023 admissions", "=ROWS(tAdm23)", len(D.A), "int", "mercyland_hospital.db, filtered to 2023.")],
+        ("Mercyland 2023 admissions", "=ROWS(tAdm23)", len(D.A), "int", "Mercyland_Hospital.db, filtered to 2023.")],
        [("t", "Does SQLite need a database server running? (Yes / No)", "No", None, None, ("n",))],
-       steps=["Find Ex3.2_Files › supermart_online.db and mercyland_hospital.db.", "Each is one ordinary file: copy, email or back it up like a workbook.",
+       steps=["Find Module_3.2_Files › SuperMart_Online.db and Mercyland_Hospital.db.", "Each is one ordinary file: copy, email or back it up like a workbook.",
               "Open either in DB Browser; nothing to install on a server."])
     tp(m, "3.2.3",
        [("Rows any tool returns for SELECT COUNT(*) FROM transactions", "=ROWS(tTransactions)", len(TX), "int",
          "DB Browser, sqlite3 and Excel (ODBC) read the same file.")],
        [("n", "Run SELECT COUNT(*) FROM customers; in your tool. What do you get?", "=ROWS(tCustomers)", len(C), "int", "Customers")],
-       steps=["DB Browser: point and click, best for learning.", "sqlite3 command line: sqlite3 supermart_online.db, then type SQL.",
+       steps=["DB Browser: point and click, best for learning.", "sqlite3 command line: sqlite3 SuperMart_Online.db, then type SQL.",
               "Excel: Data › Get Data › From Other Sources › From ODBC (3.3)."],
-       do=[("Open supermart_online.db in DB Browser and run SELECT COUNT(*) FROM customers;", "2,500")])
+       do=[("Open SuperMart_Online.db in DB Browser and run SELECT COUNT(*) FROM customers;", "2,500")])
     dk(m, "3.2.4",
        [("Columns of transactions (Excel twin)", "=COLUMNS(tTransactions)", 15, "int", "DB Browser lists the same 15 columns."),
         ("Tables in the file", "=6", 6, "int", "transactions, customers, products, sellers, deliveries, nigeria_states.")],
        [("t", "What type does the Database Structure tab show for total_price?", "REAL"),
         ("t", "Which column is the primary key of customers?", "customer_id")],
-       do=[("Open Database Read Only › supermart_online.db › Database Structure tab › expand Tables.", "6 tables and 1 view."),
+       do=[("Open Database Read Only › SuperMart_Online.db › Database Structure tab › expand Tables.", "6 tables and 1 view."),
            ("Expand transactions and read the columns.", "transaction_id … order_date, each with its type.")])
     dk(m, "3.2.5",
        [("customers › state: Lagos (Excel twin)", '=COUNTIF(tCustomers[state],"Lagos")', int((C.state == "Lagos").sum()), "int", ""),
@@ -326,7 +326,7 @@ def m33(b, D):
        [("n", "Load the products table through ODBC. How many rows arrive?", "=ROWS(tProducts)", len(D.P), "int", "Products rows")],
        steps=["Data › Get Data › From Other Sources › From ODBC.", "Choose (None) for DSN, open Advanced options, paste the connection string.",
               "Navigator: tick transactions › Transform Data; set order_date to Date › Close & Load."],
-       do=[("Connect to supermart_online.db and load transactions as a table.", "A green table of 11,000 rows; Queries & Connections lists the query.")])
+       do=[("Connect to SuperMart_Online.db and load transactions as a table.", "A green table of 11,000 rows; Queries & Connections lists the query.")])
     tp(m, "3.3.4",
        [("Credentials stored in this workbook", "=0", 0, "int", "SQLite files have no password; server databases use Windows or database sign-in.")],
        [("t", "Where does Power Query keep the credentials you type? (in the workbook / on your PC)", "on your PC", None, None,
@@ -364,7 +364,7 @@ def m33(b, D):
         ("Columns", "=COLUMNS(tTransactions)", 15, "int", "Column names come from the first line.")],
        [("t", "A CSV export is a snapshot. To get new orders into it you must … (refresh / export again)", "export again",
          None, ("export it again", "re-export"))],
-       do=[("DB Browser › File › Export › Table(s) as CSV file › transactions › Save.", "SuperMart_Online_transactions.csv is written."),
+       do=[("DB Browser › File › Export › Table(s) as CSV file › transactions › Save.", "SuperMart_Online_Transactions.csv is written."),
            ("Excel › Data › From Text/CSV › the file › Transform Data › Close & Load.", "A table of 11,000 rows.")])
     stt = TX.groupby("order_status").total_price.agg(["size", "sum"])
     dk(m, "3.3.9",
@@ -389,7 +389,7 @@ def m34(b, D):
                     "Cartesian trap, appending files and cleaning join keys", "3.4.1 - 3.4.10")
     m.dataset([TX_DS, ("tDeliveries", "Sheet Data_Deliveries (A1)", "10,430 deliveries: the right-hand table in the join examples."),
                ("tMonthFiles / tZoneRaw", "On this sheet (3.4.8, 3.4.10)", "Small tables made for the exercises."),
-               ("Ex3.4_Files", "Folder Ex3.4_Files", "The 4 SuperMart Online CSVs, the SuperMart_Monthly_Sales_2025 folder (12 CSVs) and "
+               ("Module_3.4_Files", "Folder Module_3.4_Files", "The 4 SuperMart Online CSVs, the SuperMart_Monthly_Sales_2025 folder (12 CSVs) and "
                                                   "SuperMart_Sales_2025_DIRTY.csv for appending and key cleaning.")])
     has_del = TX.delivery_id.notna()
     tp(m, "3.4.1",

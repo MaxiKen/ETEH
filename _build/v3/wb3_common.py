@@ -75,7 +75,7 @@ def _w(df, widths):
 def data_sheets(b, D):
     out = {}
     specs = [
-        ("Data_Transactions", "tTransactions", D.TX, "tTransactions: the transactions table of supermart_online.db, one row per order line (A1)",
+        ("Data_Transactions", "tTransactions", D.TX, "tTransactions: the transactions table of SuperMart_Online.db, one row per order line (A1)",
          f"{len(D.TX):,} rows · order_date converted to a date in Power Query · used in 3.1 - 3.6",
          {"order_date": "date", "unit_price": N, "total_price": N, "commission_amount": N, "quantity": "int"},
          {"transaction_id": 13, "order_id": 19, "customer_id": 11, "product_id": 11, "seller_id": 10, "delivery_id": 11,

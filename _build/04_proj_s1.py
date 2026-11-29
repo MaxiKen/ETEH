@@ -10,15 +10,15 @@ from common import SPR, W3D
 from proj_common import SKEY, brief_pdf
 from wk_common import DATASETS_TEXT
 
-NAME = "Project1_SuperMart_Online_SQL"
-FOLDER = SPR / "Week_5_Capstone" / NAME
+NAME = "Project_1_SuperMart_Online_SQL"
+FOLDER = SPR / "Week_5" / NAME
 (FOLDER / "Data").mkdir(parents=True, exist_ok=True)
 import shutil  # noqa: E402
 from common import CORE  # noqa: E402
-shutil.copy2(W3D / "supermart_online.db", FOLDER / "Data" / "supermart_online.db")
+shutil.copy2(W3D / "SuperMart_Online.db", FOLDER / "Data" / "SuperMart_Online.db")
 for _t in ("transactions", "customers", "products", "sellers", "deliveries"):
-    shutil.copy2(CORE / f"SuperMart_Online_{_t}.csv", FOLDER / "Data" / f"SuperMart_Online_{_t}.csv")
-con = sqlite3.connect(W3D / "supermart_online.db")
+    shutil.copy2(CORE / f"SuperMart_Online_{_t.title()}.csv", FOLDER / "Data" / f"SuperMart_Online_{_t.title()}.csv")
+con = sqlite3.connect(W3D / "SuperMart_Online.db")
 
 
 def one(sql):
@@ -70,21 +70,21 @@ net25 = frame(f"SELECT t.*, c.zone FROM transactions t JOIN customers c USING(cu
 aov = net25.total_price.mean()
 act = net25.customer_id.nunique()
 
-(FOLDER / "Project1_SQL_Template.sql").write_text("\n".join(
+(FOLDER / "ETEH_Project1_SQL_Template.sql").write_text("\n".join(
     ["-- ETEH Student Project 1 - SuperMart Online. One query per question; keep the question comment above it.", ""] +
     [f"-- A{i}. {t}\n\n" for i, (t, _) in enumerate(AUDIT, 1)] + [f"-- Q{i}. {t}\n\n" for i, (t, _, _) in enumerate(QS, 1)]), encoding="utf-8")
-(SKEY / "Project1_SuperMart_Online_SQL_KEY.sql").write_text("\n".join(
+(SKEY / "ETEH_Project1_Answer_Key.sql").write_text("\n".join(
     ["-- ETEH Student Project 1 - ANSWER KEY", ""] + [f"-- A{i}. {t}  -> {a}\n{s}\n" for i, ((t, s), a) in enumerate(zip(AUDIT, AUD_A), 1)] +
     [f"-- Q{i}. {t}  -> {a}\n{s}\n" for i, ((t, s, _), a) in enumerate(zip(QS, QS_A), 1)]), encoding="utf-8")
 
 
 def build(key):
     A = Asg("P1", "Student Project 1 - SuperMart Online Marketplace Performance Review", key,
-            "Student Project 1 · SQL, data model and dashboard · supermart_online.db", path=(SKEY / f"{NAME}_KEY.xlsx") if key else (FOLDER / f"{NAME}_Workbook.xlsx"),
+            "Student Project 1 · SQL, data model and dashboard · SuperMart_Online.db", path=(SKEY / f"ETEH_Project{NAME[8]}_Answer_Key.xlsx") if key else (FOLDER / f"ETEH_Project{NAME[8]}_Workbook.xlsx"),
             label="Student Project 1", submission="Submit this workbook (answers), your .sql file, your dashboard workbook, a 1-page memo (PDF) and a 5-slide deck. "
                                                   "File names: Surname_Firstname_P1_*.")
     s = A.task("M1 Data Audit", "Milestone 1 - Audit the database before trusting it", "Weeks 1-3 (3.1-3.4)",
-               "Open Data › supermart_online.db (the Data folder inside this project folder) in DB Browser for SQLite. Answer with SQL (write the queries in Project1_SQL_Template.sql).")
+               "Open Data › SuperMart_Online.db (the Data folder inside this project folder) in DB Browser for SQLite. Answer with SQL (write the queries in ETEH_Project1_SQL_Template.sql).")
     for i, ((t, _), a) in enumerate(zip(AUDIT, AUD_A), 1):
         k = "gen" if isinstance(a, str) else "int"
         gd = {6: "All 570 are Cancelled orders - a NULL delivery is expected, not an error.", 7: "0 confirms the rule."}.get(i, "")
@@ -147,8 +147,8 @@ def build(key):
                      "You will audit the database, answer business questions in SQL, build an Excel Data Model with PivotTables, and present a dashboard, memo and deck.",
                      "Duration: assigned at the end of Week 3, due at the end of Week 4 (about 12-15 hours)."],
                     [("SuperMart Online", DATASETS_TEXT["SuperMart Online"])],
-                    files="Data folder (inside this project folder) › supermart_online.db and SuperMart_Online_*.csv (5 files). "
-                          "SQL template: Project1_SQL_Template.sql (next to this workbook).",
+                    files="Data folder (inside this project folder) › SuperMart_Online.db and SuperMart_Online_*.csv (5 files). "
+                          "SQL template: ETEH_Project1_SQL_Template.sql (next to this workbook).",
                     rubric=[["SQL", "Correct result 2, correct SQL 2 (any equivalent query)."],
                             ["Reconciliation", "M3 PivotTable values must reconcile to M2 SQL results; unexplained differences lose the marks."],
                             ["Communication", "Findings must quote numbers from your own work."]])
@@ -157,14 +157,14 @@ def build(key):
 def main():
     for k in (False, True):
         print("P1", "KEY" if k else "student", "->", build(k))
-    brief_pdf(FOLDER / "Project1_Brief.pdf", "Student Project 1 - SuperMart Online Marketplace Performance Review",
+    brief_pdf(FOLDER / "ETEH_Project1_Brief.pdf", "Student Project 1 - SuperMart Online Marketplace Performance Review",
               "SQL · Power Query merges · Data Model & PivotTables · dashboard · executive memo", "Student Project 1 brief", [
                   ("h", "1. The client and the question"),
                   ("p", "SuperMart Online is SuperMart's marketplace: 200 independent sellers list 800 products and ship to 2,500 registered customers across Nigeria. "
                         "The Head of Marketplace has asked ETEH for an independent review of 2025: <b>How did the marketplace perform, where does net revenue come from, "
                         "and what should we change in 2026?</b>"),
                   ("h", "2. The data"),
-                  ("p", "Everything is in the <b>Data</b> folder inside this project folder: supermart_online.db (open it in DB Browser for SQLite) "
+                  ("p", "Everything is in the <b>Data</b> folder inside this project folder: SuperMart_Online.db (open it in DB Browser for SQLite) "
                         "and the same five tables as CSV files, SuperMart_Online_&lt;table&gt;.csv, for Power Query."),
                   ("t", [["Table", "Rows", "Grain / key", "Joins to"],
                          ["transactions", f"{AUD_A[4]:,}", "one order line · transaction_id", "customers, products, sellers (customer_id, product_id, seller_id); deliveries (delivery_id)"],
@@ -181,7 +181,7 @@ def main():
                          ["M3 Excel model", "Power Query load, star schema, DimDate, 4 PivotTable values reconciled to SQL", "20"],
                          ["M4 Dashboard & story", "One-page dashboard, one-page memo, 5-slide deck", "25"]], [40, 115, 25]),
                   ("h", "4. Deliverables"),
-                  ("b", ["Project1_SuperMart_Online_SQL_Workbook.xlsx - answers in the yellow cells", "Your .sql file (one query per question)",
+                  ("b", ["ETEH_Project1_Workbook.xlsx - answers in the yellow cells", "Your .sql file (one query per question)",
                          "Dashboard workbook (Data Model + dashboard sheet)", "Memo (1 page, PDF) and deck (5 slides, PPTX/PDF)"]),
                   ("h", "5. How you will be assessed"),
                   ("p", "Accuracy (results reconcile across SQL, Data Model and dashboard), method (correct joins and filters, documented queries), and communication "

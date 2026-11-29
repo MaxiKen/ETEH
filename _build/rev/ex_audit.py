@@ -4,7 +4,7 @@ warnings.filterwarnings("ignore")
 P = "/home/user/ETEH/ETEH_Bootcamp_Pack/01_Section_Examples/"
 out = []
 for wk in sys.argv[1:]:
-    p = P + ("ETEH_Capstone_Section_Examples.xlsx" if wk == "C" else f"ETEH_Week{wk}_Section_Examples.xlsx")
+    p = P + ("ETEH_Week5_Section_Examples.xlsx" if wk == "C" else f"ETEH_Week{wk}_Section_Examples.xlsx")
     wb = openpyxl.load_workbook(p)
     for ws in wb.worksheets:
         if ws.title.startswith(("Data_", "D_", "00_")): continue

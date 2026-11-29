@@ -1,6 +1,6 @@
 from revlib import T
 
-TRY = "ETEH_Capstone_Section_Examples.xlsx  ›  sheet 'P.9 Interviews & Roadmap'"
+TRY = "ETEH_Week5_Section_Examples.xlsx  ›  sheet 'P.9 Interviews & Roadmap'"
 
 
 def O(tag, **k):
@@ -21,7 +21,7 @@ TOPICS = [
       steps=["Match each format to practice material.", "Time yourself.", "Review your mistakes."],
       table=[["Format", "Tests", "Practise with"], ["Take-home case", "End-to-end analysis", "The three capstones"],
              ["Live Excel test", "Cleaning, PivotTables, speed", "Weekly assignments; P.9 sheet"],
-             ["SQL screen", "Filters, joins, windows", "supermart_online.db queries"],
+             ["SQL screen", "Filters, joins, windows", "SuperMart_Online.db queries"],
              ["Behavioural", "Judgement, errors, conflict", "Your defence and STAR stories"]],
       so="Everything in this bootcamp doubles as interview practice.",
       split=4.20),
@@ -48,7 +48,7 @@ TOPICS = [
       how=["Easy: WHERE + GROUP BY.", "Medium: JOIN, saying 'many transactions to one product'.", "Hard: RANK() OVER (PARTITION BY …)."],
       tip="Before writing a join, say which key links the tables and how many rows match.",
       trap="Joining on the wrong key and not noticing the total jumped.",
-      case="Three questions on supermart_online.db.",
+      case="Three questions on SuperMart_Online.db.",
       steps=["Revenue by payment method (delivered).", "Top brand by net revenue.", "Top seller per zone."],
       table=[["Level", "Question", "Top answer"], ["Easy", "Delivered revenue by payment method", "Paystack: 2,325 orders, ₦301.0m"],
              ["Medium", "Top brand (many-to-one JOIN)", "HomeStyle: 423 orders, ₦214.6m"],
@@ -114,7 +114,7 @@ TOPICS = [
       trap="Only practising on tiny, tidy tutorial tables.",
       case="Practice databases already in the pack.",
       steps=["Rewrite P.9 queries with CTEs.", "Add an index; compare speed.", "Move one database to PostgreSQL."],
-      table=[["Database", "Rows to practise on"], ["supermart_online.db", "11,000 transactions, 5 tables"],
+      table=[["Database", "Rows to practise on"], ["SuperMart_Online.db", "11,000 transactions, 5 tables"],
              ["lifecare_hospital.db", "54,860 admissions, 5 tables"], ["Time", "About 4–6 weeks"]],
       so="The real practice material is already on your laptop.",
       who="Roadmap · next tools",

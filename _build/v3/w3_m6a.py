@@ -13,7 +13,7 @@ ELEC_Z = LN[LN.category == "Electronics"].groupby("customer_zone").total_price.s
 SHARE = CAT / NETREV
 HEADS = LN.groupby("category").customer_id.nunique().sum()
 AOV_CAT = NT.groupby("category").total_price.mean()
-EX36 = "Week_3 › Ex3.4_Files"
+EX36 = "Week_3 › Module_3.4_Files"
 
 
 def band(x):

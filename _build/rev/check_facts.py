@@ -46,7 +46,7 @@ W5 = [
     f"{F['BEDS']} beds", f"Occupancy {c23.Inpatients.sum() / c23.Open_Beds.sum():.1%} (target 85%); "
     f"{int((c23.Occupancy_Pct > 0.95).sum())} days above 95%",
 ]
-CHECKS = {"ETEH_Vol1_Week1_Foundations_Slides.pptx": W1, "ETEH_Vol5_Capstone_Career_Slides.pptx": W5}
+CHECKS = {"ETEH_Week1_Slides_Foundations.pptx": W1, "ETEH_Week5_Slides_Capstone_Career.pptx": W5}
 
 
 def main():

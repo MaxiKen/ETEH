@@ -12,10 +12,10 @@ from proj_common import brief_pdf, kpi_cards
 from wk_common import L
 from xlhelp import Book, Sheet
 
-OUT = IPR / "Week_5_Capstone" / "Capstone2_Kingsway_University"
+OUT = IPR / "Week_5" / "Capstone_2_Kingsway_University"
 (OUT / "Data").mkdir(parents=True, exist_ok=True)
-XLSX = OUT / "Capstone2_Kingsway_SOLUTION.xlsx"
-PDF = OUT / "Capstone2_Instructor_Brief.pdf"
+XLSX = OUT / "ETEH_Capstone2_Solution.xlsx"
+PDF = OUT / "ETEH_Capstone2_Instructor_Brief.pdf"
 
 cv = L("cv_perf").copy()
 raw = L("dirty_cv").copy()
@@ -329,7 +329,7 @@ def brief(sens):
                   ("b", [f"Compare gradients, not just groups: faculty moves the rate {FAC.iloc[0] - FAC.iloc[-1]:.0%} points, attendance {band_rate['<70%'] - band_rate['90-100%']:.0%}.", "VLOOKUP is case-insensitive - upper-case variants match the master list.",
                          "VALUE(\"84%\") = 0.84: strip the sign first.", "SLOPE(known_y, known_x) takes y first: swapping them gives a different number.",
                          "Make thresholds inputs: policy changes become a recalculation, not a rebuild."]),
-                  ("note", "Solution: Capstone2_Kingsway_SOLUTION.xlsx. The at-risk list contains student IDs - treat the workbook as restricted."),
+                  ("note", "Solution: ETEH_Capstone2_Solution.xlsx. The at-risk list contains student IDs - treat the workbook as restricted."),
               ])
 
 

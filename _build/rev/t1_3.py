@@ -45,7 +45,7 @@ TOPICS = [
              "Write one watch-out for each."],
       table=[["Source type", "Pack example", "Watch out for"],
              ["System export", "SuperMart sales CSV", "Text numbers, codes"],
-             ["Database", "supermart_online.db", "Must join tables"],
+             ["Database", "SuperMart_Online.db", "Must join tables"],
              ["Survey", "Digital Wellbeing (705)", "Self-reported answers"],
              ["Report / PDF", "Monthly Sales Bulletin", "Hard to copy cleanly"]],
       split=4.90,

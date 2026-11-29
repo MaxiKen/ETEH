@@ -15,9 +15,9 @@ from pathlib import Path
 from pptx import Presentation
 
 WEEK = int(sys.argv[1]) if len(sys.argv) > 1 else 1
-DECKS = {1: "ETEH_Vol1_Week1_Foundations_Slides.pptx", 2: "ETEH_Vol2_Week2_PowerQuery_Pivots_Slides.pptx",
-         3: "ETEH_Vol3_Week3_Databases_PowerQuery_Dashboards_Slides.pptx", 4: "ETEH_Vol4_Week4_Stats_Forecast_AI_Slides.pptx",
-         5: "ETEH_Vol5_Capstone_Career_Slides.pptx"}
+DECKS = {1: "ETEH_Week1_Slides_Foundations.pptx", 2: "ETEH_Week2_Slides_PowerQuery_PivotTables.pptx",
+         3: "ETEH_Week3_Slides_Databases_Dashboards.pptx", 4: "ETEH_Week4_Slides_Statistics_Forecasting_AI.pptx",
+         5: "ETEH_Week5_Slides_Capstone_Career.pptx"}
 DECK = Path(__file__).resolve().parents[2] / "ETEH_Bootcamp_Pack" / DECKS[WEEK]
 GLYPHS = set("α≥≤≈≠✔√▲▼")
 BANNED = ["74 duplicate", "Tobacco", "Ward 3", "Triage Band", "41 million", "Weighted CGPA", "mean CGPA",

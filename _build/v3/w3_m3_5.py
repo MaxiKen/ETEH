@@ -1,6 +1,6 @@
 """Week 3 edition-3 slide copy: Modules 3.3 (ODBC), 3.4 (merge and append in Power Query) and 3.5 (Data Model and star schema).
 3.4 is taught with Power Query buttons only; its row counts are computed behind the scenes on the same SuperMart Online
-tables (the learner reproduces them with Merge Queries on Ex3.4_Files). Append counts come from the Week 2 monthly files."""
+tables (the learner reproduces them with Merge Queries on Module_3.4_Files). Append counts come from the Week 2 monthly files."""
 import glob
 
 import pandas as pd
@@ -40,7 +40,7 @@ M33 = dict(
               ["Layer", "Role", "In our example"],
               ["Application", "Asks for data", "Excel / Power Query"],
               ["ODBC driver", "Translates", "SQLite3 ODBC Driver"],
-              ["Database", "Stores and answers", "supermart_online.db"]]),
+              ["Database", "Stores and answers", "SuperMart_Online.db"]]),
           watch="A connection does not copy data for good: every refresh reads the database again."),
 
         T("3.3.2", "ODBC Drivers",
@@ -119,7 +119,7 @@ M33 = dict(
           simple="Use this when the ODBC driver cannot be installed, for example on a Mac or a locked work laptop. The CSV is a "
                  "snapshot: it does not refresh.",
           steps=["DB Browser › File › Export › Table(s) as CSV file", "Pick transactions; keep column names in the first line",
-                 "Save SuperMart_Online_transactions.csv", "Excel › Data › From Text/CSV › Transform Data › Close & Load"],
+                 "Save SuperMart_Online_Transactions.csv", "Excel › Data › From Text/CSV › Transform Data › Close & Load"],
           grid=dict(label="ODBC connection versus CSV export", widths=[1.1, 1.7, 1.5], size=11.5, rows=[
               ["", "ODBC connection", "CSV export"],
               ["Setup", "Driver + connection", "None"],
@@ -167,7 +167,7 @@ Z_FAIL2 = int((~ZRAW.str.strip().isin(Z4)).sum())
 ANTI = q("SELECT order_status, payment_status, COUNT(*) AS n, SUM(total_price) AS v FROM transactions "
          "WHERE delivery_id IS NULL GROUP BY 1, 2 ORDER BY n DESC")
 NO_ORDER = v("SELECT COUNT(*) FROM customers WHERE customer_id NOT IN (SELECT customer_id FROM transactions)")
-EX34 = "Week_3 › Ex3.4_Files"
+EX34 = "Week_3 › Module_3.4_Files"
 
 
 def M(text, size=12, note=""):
@@ -196,7 +196,7 @@ M34 = dict(
               ["Job", "Button", "Result"],
               ["transactions + deliveries", "Merge Queries on delivery_id", f"{I(LEFT)} rows, more columns"],
               [f"Jan ({MROWS[0]}) + Feb ({MROWS[1]}) files", "Append Queries", f"{MROWS[0] + MROWS[1]} rows, same columns"]]),
-          steps=[f"Data › Get Data › From File › From Text/CSV: open {EX34} › SuperMart_Online_transactions.csv",
+          steps=[f"Data › Get Data › From File › From Text/CSV: open {EX34} › SuperMart_Online_Transactions.csv",
                  "Click the arrow on Load › Load To… › Only Create Connection",
                  "Repeat for customers, products and deliveries",
                  "Data › Queries & Connections now lists four queries, ready to merge"],
@@ -302,10 +302,10 @@ M34 = dict(
         T("3.4.8", "Appending Two Tables",
           defn="Append Queries stacks two tables, matching columns by name, not by position.",
           simple="A column named differently in one table becomes a separate, half-empty column.",
-          grid=dict(label="Week_2 › Ex2.3_Files › SuperMart_Monthly_Sales_2025", widths=[2.4, 0.8, 1.4], rows=[
+          grid=dict(label="Week_2 › Module_2.3_Files › SuperMart_Monthly_Sales_2025", widths=[2.4, 0.8, 1.4], rows=[
               ["Table", "Rows", "Columns"],
-              ["2025-01_SuperMart_Sales.csv", I(MROWS[0]), "21, same names"],
-              ["2025-02_SuperMart_Sales.csv", I(MROWS[1]), "21, same names"],
+              ["SuperMart_Sales_2025_01.csv", I(MROWS[0]), "21, same names"],
+              ["SuperMart_Sales_2025_02.csv", I(MROWS[1]), "21, same names"],
               ["Appended", I(MROWS[0] + MROWS[1]), "21, no new columns"]]),
           steps=["Load both monthly files as connections",
                  "Home › Append Queries › Append Queries as New",

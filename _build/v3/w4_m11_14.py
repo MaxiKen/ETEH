@@ -13,7 +13,7 @@ from w4_fx import CV, D25, HOT, I, LOS, N, Nm, P, SAL, STO
 
 from common import CORE, W2D, W3D  # noqa: E402  (source data lives in _build/_stage/source)
 
-DB = W3D / "supermart_online.db"
+DB = W3D / "SuperMart_Online.db"
 
 # ---------------------------------------------------------------- SuperMart Online (Week 3 database)
 AI_SQL = ("SELECT c.zone, SUM(t.total_price) AS revenue\nFROM transactions t\nJOIN customers c ON c.customer_id = t.customer_id\n"
@@ -152,7 +152,7 @@ M411 = dict(
         T("4.11.3", "Schema Prompts",
           defn="A schema prompt gives the AI the table and column names, types, keys and business rules, but no data rows.",
           simple="The AI writes correct column names without seeing any personal data.",
-          grid=dict(label="Schema for supermart_online.db (Week 3)", widths=[1.3, 0.9, 1.3], rows=[
+          grid=dict(label="Schema for SuperMart_Online.db (Week 3)", widths=[1.3, 0.9, 1.3], rows=[
               ["Table", "Columns", "Rows (not pasted)"]] + [
               [t, str(len(SCHEMA[t])), I(NROWS[t])] for t in ["transactions", "customers", "deliveries", "products", "sellers"]]),
           watch="Add the business rules too: 'net revenue = Delivered + Completed orders only'."),

@@ -9,8 +9,8 @@ from common import SPR
 from proj_common import SKEY, brief_pdf
 from wk_common import DATASETS_TEXT, L
 
-NAME = "Project4_Talent_Salary_Benchmark"
-FOLDER = SPR / "Week_5_Capstone" / NAME
+NAME = "Project_4_Talent_Salary_Benchmark"
+FOLDER = SPR / "Week_5" / NAME
 (FOLDER / "Data").mkdir(parents=True, exist_ok=True)
 raw = L("sal_dirty").copy()
 raw.to_csv(FOLDER / "Data" / "ETEH_Salary_Survey_Form_Export_RAW.csv", index=False)
@@ -50,7 +50,7 @@ OFFER = 9_000_000
 def build(key):
     A = Asg("P4", "Student Project 4 - ETEH Talent Salary Survey: Benchmarks, Pay Equity and Bands", key,
             "Student Project 4 · cleaning · benchmarking · pay-gap analysis · simple regression · salary bands",
-            path=(SKEY / f"{NAME}_KEY.xlsx") if key else (FOLDER / f"{NAME}_Workbook.xlsx"), label="Student Project 4",
+            path=(SKEY / f"ETEH_Project{NAME[8]}_Answer_Key.xlsx") if key else (FOLDER / f"ETEH_Project{NAME[8]}_Workbook.xlsx"), label="Student Project 4",
             submission="Submit this workbook, your analysis workbook, a dashboard and a 1-page pay-equity note. Names: Surname_Firstname_P4_*.")
     sh = A.task("M1 Clean & Standardise", "Milestone 1 - From form export to analysable survey", "1.9, 2.5-2.9",
                 "Data/ETEH_Salary_Survey_Form_Export_RAW.csv is the raw web-form export (respondents could submit many times). Clean it, then standardise job titles "
@@ -130,7 +130,7 @@ def build(key):
 def main():
     for k in (False, True):
         print("P4", "KEY" if k else "student", "->", build(k))
-    brief_pdf(FOLDER / "Project4_Brief.pdf", "Student Project 4 - ETEH Talent Salary Survey: Benchmarks, Pay Equity and Bands",
+    brief_pdf(FOLDER / "ETEH_Project4_Brief.pdf", "Student Project 4 - ETEH Talent Salary Survey: Benchmarks, Pay Equity and Bands",
               "Cleaning and standardising · medians and percentiles · pay-gap analysis · regression · salary bands", "Student Project 4 brief", [
                   ("h", "1. The client and the question"),
                   ("p", "ETEH Talent Partners advises Nigerian employers on pay. It ran an online salary survey and needs three things: <b>market benchmarks by job family and "

@@ -37,7 +37,7 @@ class Asg:
     def __init__(self, week, title: str, key: bool, subtitle: str, path=None, label=None, submission=None):
         self.key = key
         self.week = week
-        fn = f"ETEH_Week{week}_Assignment" + ("_ANSWER_KEY" if key else "") + ".xlsx"
+        fn = f"ETEH_Week{week}_Assignment" + ("_Answer_Key" if key else "") + ".xlsx"
         self.path = path or ((KEYDIR if key else ASG) / fn)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         label = (label or f"Week {week} Assignment") + ("  ·  ANSWER KEY (instructor only)" if key else "")

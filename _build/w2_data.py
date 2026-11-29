@@ -50,7 +50,7 @@ def stores():
 
 @lru_cache(None)
 def adm23():
-    a = pd.read_csv(W2 / "Mercyland_Episodes_2023_pipe.txt", sep="|", parse_dates=["Admit_Date", "Discharge_Date"])
+    a = pd.read_csv(W2 / "Mercyland_Episodes_2023_Pipe_Delimited.txt", sep="|", parse_dates=["Admit_Date", "Discharge_Date"])
     return a
 
 
@@ -94,13 +94,13 @@ def table(name: str) -> pd.DataFrame:
 def _files():
     rows = [
         ("SuperMart_Sales_2025_DIRTY.csv", "CSV (comma)", "UTF-8 with BOM", len(dirty_raw()), "Raw FY2025 sales export with deliberate defects"),
-        ("Mercyland_Episodes_2023_pipe.txt", "TXT (pipe |)", "UTF-8", len(adm23()), "Clean 2023 hospital admissions"),
+        ("Mercyland_Episodes_2023_Pipe_Delimited.txt", "TXT (pipe |)", "UTF-8", len(adm23()), "Clean 2023 hospital admissions"),
         ("Mercyland_Episodes_2023_DIRTY.csv", "CSV (comma)", "UTF-8", len(lc_dirty_raw()), "Raw 2023 admissions from the old EMR"),
-        ("SuperMart_Store_Targets_EU_semicolon.csv", "CSV (semicolon)", "Windows-1252", 12, "Store targets in European number format"),
+        ("SuperMart_Store_Targets_EU_Semicolon.csv", "CSV (semicolon)", "Windows-1252", 12, "Store targets in European number format"),
         ("SuperMart_Monthly_Sales_2025 (folder)", "12 CSV files", "UTF-8", sum(r for _, r, _ in _month_counts()), "One file per month of FY2025"),
-        ("SuperMart_Online_RAW_Export.xlsx", "Workbook (5 sheets)", "n/a", 11000, "Online orders, sellers, products, deliveries, customers"),
+        ("SuperMart_Online_Export_RAW.xlsx", "Workbook (5 sheets)", "n/a", 11000, "Online orders, sellers, products, deliveries, customers"),
         ("SuperMart_Online_Sellers.json", "JSON", "UTF-8", 200, "Seller directory from an API"),
-        ("SuperMart_Store_Directory.html", "Web page (HTML)", "UTF-8", 12, "Store directory published on the intranet"),
+        ("SuperMart_Stores_Directory.html", "Web page (HTML)", "UTF-8", 12, "Store directory published on the intranet"),
         ("SuperMart_Monthly_Sales_Bulletin_2025.pdf", "PDF (1 table)", "n/a", 13, "Store x month sales in ₦ millions"),
         ("SuperMart_Deliveries_2025_DIRTY.csv", "CSV (comma)", "UTF-8 (no BOM)", len(deliv_raw()), "Supplier deliveries Jan-Mar 2025, three exports pasted together"),
     ]

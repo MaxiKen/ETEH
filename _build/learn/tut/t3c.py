@@ -506,9 +506,9 @@ def m39(b, D):
 def m310(b, D):
     R, A = D.LD, D.A
     m = ModuleSheet(b, "3.10 Files to Dashboards")
-    m.dataset([("tMsDirty", "Sheet Data_LcDirty (A1)", "Mercyland_Episodes_2023_DIRTY.csv (folder Ex3.10_Files) as received: 12,772 rows, "
+    m.dataset([("tMsDirty", "Sheet Data_LcDirty (A1)", "Mercyland_Episodes_2023_DIRTY.csv (folder Module_3.10_Files) as received: 12,772 rows, "
                                                        "every column text."),
-               ("tAdm23", "Sheet Data_Adm23 (A1)", "Production: the 2023 admissions in mercyland_hospital.db.")])
+               ("tAdm23", "Sheet Data_Adm23 (A1)", "Production: the 2023 admissions in Mercyland_Hospital.db.")])
     wl = R.Ward[R.Ward != ""].str.lower().nunique()
     tp(m, "3.10.1",
        [("Rows", "=ROWS(tMsDirty)", len(R), "int", ""),

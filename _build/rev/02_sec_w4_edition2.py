@@ -927,8 +927,8 @@ s.band("4.11.2", "Prompt structure for analytical tasks")
 s.grid([["Role", "You are an Excel analyst helping a Nigerian retail chain."], ["Context", "Table tSal has columns Seniority, Gender, Annual_Salary_NGN (one row per respondent)."],
         ["Task", "Write ONE formula returning the average salary of female Senior respondents."], ["Format", "Return only the formula, then one sentence explaining it."],
         ["Constraints", "Excel 365; structured references; no helper columns."]], header=["Part", "Example"], merge_last=True)
-s.band("4.11.3", "Schema prompt for supermart_online.db (generated from the real database - no data rows, so no personal data)")
-with sqlite3.connect(W3D / "supermart_online.db") as con:
+s.band("4.11.3", "Schema prompt for SuperMart_Online.db (generated from the real database - no data rows, so no personal data)")
+with sqlite3.connect(W3D / "SuperMart_Online.db") as con:
     schema_lines = []
     for (tname,) in con.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"):
         cols_ = [f"{r_[1]} {r_[2]}" for r_ in con.execute(f"PRAGMA table_info({tname})")]
@@ -945,7 +945,7 @@ ai_sql = ("SELECT c.zone, SUM(t.total_price) AS revenue, COUNT(d.delivery_id) AS
           "JOIN deliveries d ON d.customer_id = t.customer_id      -- joins on CUSTOMER, not on the delivery key\nGROUP BY c.zone ORDER BY revenue DESC")
 ok_sql = ("SELECT c.zone, SUM(t.total_price) AS revenue, COUNT(t.delivery_id) AS deliveries\nFROM transactions t\nJOIN customers c ON c.customer_id = t.customer_id\n"
           "GROUP BY c.zone ORDER BY revenue DESC")
-with sqlite3.connect(W3D / "supermart_online.db") as con:
+with sqlite3.connect(W3D / "SuperMart_Online.db") as con:
     bad = pd.read_sql_query(ai_sql, con)
     good = pd.read_sql_query(ok_sql, con)
 cmpd = good.merge(bad, on="zone", suffixes=("_correct", "_AI"))

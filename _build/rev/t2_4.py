@@ -1,6 +1,6 @@
 from revlib import T
 
-HTML = "SuperMart_Store_Directory.html"
+HTML = "SuperMart_Stores_Directory.html"
 PDF = "SuperMart_Monthly_Sales_Bulletin_2025.pdf"
 
 TOPICS = [

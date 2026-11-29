@@ -30,11 +30,11 @@ def m31(b, D):
     TX, P, C, SE, DV, ST, L = D.TX, D.P, D.C, D.SE, D.DV, D.ST, D.L
     m = ModuleSheet(b, "3.1 Database Fundamentals", "3.1  Database Fundamentals",
                     "Tutor walk-through after Module 3.1: tables, keys, normalisation, types, indexes, views, ACID, star schema, "
-                    "OLTP and OLAP, on supermart_online.db", "3.1.1 - 3.1.15")
+                    "OLTP and OLAP, on SuperMart_Online.db", "3.1.1 - 3.1.15")
     m.dataset([TX_DS, ("tProducts / tCustomers / tSellers", "Sheets Data_Products, Data_Customers, Data_Sellers (A1)",
                        "The dimension tables: 800 products, 2,500 customers, 200 sellers."),
                ("tDeliveries / tStates", "Sheets Data_Deliveries, Data_States (A1)", "10,430 deliveries; 32 states with their zone."),
-               ("supermart_online.db", "01_Section_Examples › Week3_Data_Files", "The database itself: open it in DB Browser for SQLite.")])
+               ("SuperMart_Online.db", "01_Section_Examples › Week3_Data_Files", "The database itself: open it in DB Browser for SQLite.")])
     sizes = {"tTransactions": 11000, "tCustomers": len(C), "tProducts": len(P), "tSellers": len(SE), "tDeliveries": len(DV), "tStates": len(ST)}
     tp(m, "3.1.1",
        [("Order lines", "=ROWS(tTransactions)", len(TX), "int", "One row per order line."),
@@ -45,7 +45,7 @@ def m31(b, D):
        [("n", "How many deliveries does the database hold?", "=ROWS(tDeliveries)", len(DV), "int", "Deliveries"),
         ("n", "How many sellers?", "=ROWS(tSellers)", len(SE), "int", "Sellers")],
        steps=["Install DB Browser for SQLite (sqlitebrowser.org) and open it.",
-              "Open Database › Week3_Data_Files › supermart_online.db (Read Only is safest).",
+              "Open Database › Week3_Data_Files › SuperMart_Online.db (Read Only is safest).",
               "Database Structure tab: read the 6 tables, the view and the indexes.",
               "Browse Data tab: pick a table and scroll its rows."])
     tp(m, "3.1.2",
@@ -147,8 +147,8 @@ def m31(b, D):
     tp(m, "3.1.11",
        [("SuperMart order lines (main)", "=ROWS(tTransactions)", len(TX), "int", "main.transactions"),
         ("Mercyland admissions 2023 (lh)", "=ROWS(tAdm23)", len(D.A), "int", "lh.admissions after ATTACH, filtered to 2023.")],
-       [("t", "After ATTACH DATABASE 'mercyland_hospital.db' AS lh, how do you name its admissions table in a query?", "lh.admissions", None, None, ())],
-       steps=["Open supermart_online.db, then run: ATTACH DATABASE 'mercyland_hospital.db' AS lh;",
+       [("t", "After ATTACH DATABASE 'Mercyland_Hospital.db' AS lh, how do you name its admissions table in a query?", "lh.admissions", None, None, ())],
+       steps=["Open SuperMart_Online.db, then run: ATTACH DATABASE 'Mercyland_Hospital.db' AS lh;",
               "Query main.transactions and lh.admissions in the same session.",
               "The prefix (main., lh.) is the namespace: it removes any doubt about which file a table is in."])
     tp(m, "3.1.12",
@@ -157,7 +157,7 @@ def m31(b, D):
        [("n", "On a copy, BEGIN; insert two lines; ROLLBACK. How many rows does transactions hold afterwards?", "=ROWS(tTransactions)",
          len(TX), "int", "Rows after ROLLBACK"),
         ("t", "Which ACID property means 'all or nothing'?", "Atomicity", None, None, ("atomic",))],
-       steps=["Copy supermart_online.db to a scratch folder and open the copy (not read-only).",
+       steps=["Copy SuperMart_Online.db to a scratch folder and open the copy (not read-only).",
               "Run BEGIN; INSERT … ; SELECT COUNT(*) FROM transactions; (11,001 inside the transaction).",
               "Run ROLLBACK; and count again: 11,000."])
     tp(m, "3.1.13",
@@ -216,19 +216,19 @@ def m32(b, D):
        steps=["Core SQL (SELECT, WHERE, GROUP BY, JOIN) is the same in every dialect.", "Row limits and date functions differ: LIMIT/TOP, strftime/YEAR.",
               "Write the core first; look up the dialect's function when you move databases."])
     tp(m, "3.2.3",
-       [("Tables in supermart_online.db (rows)", "=ROWS(tTransactions)+ROWS(tCustomers)+ROWS(tProducts)+ROWS(tSellers)+ROWS(tDeliveries)+ROWS(tStates)",
+       [("Tables in SuperMart_Online.db (rows)", "=ROWS(tTransactions)+ROWS(tCustomers)+ROWS(tProducts)+ROWS(tSellers)+ROWS(tDeliveries)+ROWS(tStates)",
          len(TX) + len(C) + len(P) + len(D.SE) + len(DV) + len(D.ST), "int", "One file, no server."),
-        ("Mercyland 2023 admissions", "=ROWS(tAdm23)", len(D.A), "int", "mercyland_hospital.db, filtered to 2023.")],
+        ("Mercyland 2023 admissions", "=ROWS(tAdm23)", len(D.A), "int", "Mercyland_Hospital.db, filtered to 2023.")],
        [("t", "Does SQLite need a database server running? (Yes / No)", "No", None, None, ("n",))],
-       steps=["Find Week3_Data_Files › supermart_online.db and mercyland_hospital.db.", "Each is one ordinary file: copy, email or back it up like a workbook.",
+       steps=["Find Week3_Data_Files › SuperMart_Online.db and Mercyland_Hospital.db.", "Each is one ordinary file: copy, email or back it up like a workbook.",
               "Open either in DB Browser; nothing to install on a server."])
     tp(m, "3.2.4",
        [("Rows any tool returns for SELECT COUNT(*) FROM transactions", "=ROWS(tTransactions)", len(TX), "int",
          "DB Browser, sqlite3 and Excel (ODBC) read the same file.")],
        [("n", "Run SELECT COUNT(*) FROM customers; in your tool. What do you get?", "=ROWS(tCustomers)", len(C), "int", "Customers")],
-       steps=["DB Browser: point and click, best for learning.", "sqlite3 command line: sqlite3 supermart_online.db, then type SQL.",
+       steps=["DB Browser: point and click, best for learning.", "sqlite3 command line: sqlite3 SuperMart_Online.db, then type SQL.",
               "Excel: Data › Get Data › From Other Sources › From ODBC (3.3)."],
-       do=[("Open supermart_online.db in DB Browser and run SELECT COUNT(*) FROM customers;", "2,500")])
+       do=[("Open SuperMart_Online.db in DB Browser and run SELECT COUNT(*) FROM customers;", "2,500")])
     p4 = P.head(4)
     tp(m, "3.2.5",
        [("First product_id", "=INDEX(tProducts[product_id],1)", p4.product_id.iloc[0], "gen", "LIMIT 4 returns the first four rows."),
@@ -401,7 +401,7 @@ def m33(b, D):
        [("n", "Load the products table through ODBC. How many rows arrive?", "=ROWS(tProducts)", len(D.P), "int", "Products rows")],
        steps=["Data › Get Data › From Other Sources › From ODBC.", "Choose (None) for DSN, open Advanced options, paste the connection string.",
               "Navigator: tick transactions › Transform Data; set order_date to Date › Close & Load."],
-       do=[("Connect to supermart_online.db and load transactions as a table.", "A green table of 11,000 rows; Queries & Connections lists the query.")])
+       do=[("Connect to SuperMart_Online.db and load transactions as a table.", "A green table of 11,000 rows; Queries & Connections lists the query.")])
     tp(m, "3.3.5",
        [("Credentials stored in this workbook", "=0", 0, "int", "SQLite files have no password; server databases use Windows or database sign-in.")],
        [("t", "Where does Power Query keep the credentials you type? (in the workbook / on your PC)", "on your PC", None, None,

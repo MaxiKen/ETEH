@@ -246,7 +246,7 @@ def roadmap_slide(deck):
 def how_slide(deck):
     s, cv, top = frame(deck, HOW(), U().upper(), f"{U()} overview", "how")
     y = top
-    wk = "Week_5_Capstone" if CFG.week == 5 else f"Week_{CFG.week}"
+    wk = "Week_5" if CFG.week == 5 else f"Week_{CFG.week}"
     msg = (f"After each module, open that module's sheet in **01_Section_Examples › {wk} › {WORKBOOK}**. Each sheet "
            f"asks only about what you have learned so far. The gold box names the data (File › Sheet › Table, or the "
            f"Ex_Files folder next to the workbook); column F checks your answer at once; the Solutions sheet explains every answer.")
