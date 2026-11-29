@@ -61,6 +61,7 @@ week = int(sys.argv[1])
 # functions taught in earlier weeks (Week 1 · Module 1.7)
 PRIOR = {2: {"SUM", "AVERAGE", "COUNT", "COUNTA", "MAX", "MIN", "COUNTIF"},
          3: set(['ABS', 'AND', 'AVERAGE', 'AVERAGEIFS', 'CHAR', 'CLEAN', 'COLUMNS', 'CONCAT', 'COUNT', 'COUNTA', 'COUNTBLANK', 'COUNTIF', 'COUNTIFS', 'DATE', 'DATEDIF', 'DATEVALUE', 'DAY', 'EOMONTH', 'FIND', 'IF', 'IFERROR', 'INDEX', 'ISNUMBER', 'ISTEXT', 'LARGE', 'LEFT', 'LEN', 'LOWER', 'MATCH', 'MAX', 'MAXIFS', 'MEDIAN', 'MID', 'MIN', 'MINIFS', 'MODE.SNGL', 'MONTH', 'NETWORKDAYS', 'NOT', 'OR', 'PROPER', 'REPLACE', 'RIGHT', 'ROUND', 'ROUNDDOWN', 'ROUNDUP', 'ROW', 'ROWS', 'SEARCH', 'SMALL', 'SUBSTITUTE', 'SUBTOTAL', 'SUM', 'SUMIF', 'SUMIFS', 'TEXT', 'TEXTJOIN', 'TRIM', 'UPPER', 'VALUE', 'VLOOKUP', 'WORKDAY', 'YEAR'])}   # Week 3: everything Weeks 1-2 taught (Excel 2019 functions only)
+PRIOR[4] = PRIOR[3] | {"SUMPRODUCT"}   # Week 4: Weeks 1-3 (Week 3 added SUMPRODUCT)
 taught.update(PRIOR.get(week, set()))
 import importlib  # noqa: E402
 from contextlib import redirect_stdout  # noqa: E402

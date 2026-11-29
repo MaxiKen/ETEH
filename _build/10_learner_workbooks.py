@@ -17,7 +17,7 @@ sys.path[:0] = [HERE, os.path.join(HERE, "v3"), os.path.join(HERE, "learn")]
 import lkit  # noqa: E402
 import paths  # noqa: E402
 
-V4 = {1: "v4w1", 2: "v4w2", 3: "v4w3"}   # Edition 4 content files (the others still use the Edition 3.5 builders)
+V4 = {1: "v4w1", 2: "v4w2", 3: "v4w3", 4: "v4w4"}   # Edition 4 content files (the others still use the Edition 3.5 builders)
 
 WEEKS = {
     1: ("Week 1 · Data Analytics Foundations & Core Microsoft Excel", "w1"),
