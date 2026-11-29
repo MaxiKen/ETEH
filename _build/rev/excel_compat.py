@@ -18,8 +18,10 @@ REPAIR-level problems (exit code 1):
   * text longer than 32,767 characters; hyperlink targets longer than 255 characters
   * references to sheets that do not exist (Excel treats them as external links)
   * generated PivotTable, slicer, timeline or external-link parts
+  * formulas whose cached value is an untyped empty <v></v>
 WARNING-level (reported, exit code unchanged):
   * functions that Excel 2019 does not have (shown as #NAME? there)
+  * dynamic-array formulas / xl/metadata.xml (Excel 365 only)
 """
 from __future__ import annotations
 
@@ -77,6 +79,8 @@ def scan(path):
     for n in names:
         if n.startswith(("xl/pivotTables/", "xl/pivotCache/", "xl/slicers/", "xl/timelines/", "xl/externalLinks/")):
             errs.append(f"part {n}: generated PivotTable / slicer / external-link XML is not allowed (Excel may repair it)")
+    if "xl/metadata.xml" in names:
+        warns.append("xl/metadata.xml: dynamic-array metadata (written for Excel 365 functions)")
     wb = ET.fromstring(z.read("xl/workbook.xml"))
     rels = {r.get("Id"): r.get("Target") for r in ET.fromstring(z.read("xl/_rels/workbook.xml.rels"))}
     sheets = []
@@ -188,6 +192,10 @@ def scan(path):
                 r, c = int(m.group(2)), col2n(m.group(1))
                 f = cel.find("m:f", NS)
                 v = cel.find("m:v", NS)
+                if f is not None and v is not None and not (v.text or "") and cel.get("t") is None:
+                    errs.append(f"{sname}!{ref}: formula with an untyped empty cached value <v></v>")
+                if cel.get("cm") is not None:
+                    warns.append(f"{sname}!{ref}: dynamic-array formula (Excel 2019 shows it as a legacy array formula)")
                 if (r, c) in header_cells:
                     nm, cn = header_cells[(r, c)]
                     seen_hdr.add((r, c))
