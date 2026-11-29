@@ -53,6 +53,7 @@ def pack_path(p) -> str:
 
 class Kit:
     def __init__(self, b: lkit.LBook):
+        b.v4 = True
         self.b = b
         self.ds: dict[str, dict] = {}          # table / file key -> where it is
         self.mods: list[Mod] = []

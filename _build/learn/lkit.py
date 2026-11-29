@@ -380,7 +380,12 @@ def _cl(b, key):
 
 def default_intro(b):
     lines = []
-    if b.layout == "tutor":
+    if getattr(b, "v4", False):
+        lines.append("Every module sheet has three parts. TUTOR SECTION (top): one block per mini-section of the slides, "
+                     "with notes, small tables and step-by-step worked examples. STUDENT SECTION (below): questions for each "
+                     "block, in the same order; a formula question always repeats a worked example from the block with the "
+                     "same number. SOLUTIONS (bottom of the sheet): every answer with a short explanation.")
+    elif b.layout == "tutor":
         lines.append("Every module sheet has two parts. TUTOR SECTION (top): notes, small tables and step-by-step worked "
                      "examples for every mini-section of the module; your tutor teaches the slides with it. STUDENT SECTION "
                      "(below): questions, then practice tables you solve in class by following the tutor's examples.")
@@ -394,7 +399,9 @@ def default_intro(b):
              f"Column {_cl(b, 'chk')} tells you straight away: ✓ Correct or ✗ Try again.",
              ]
     if b.with_solutions:
-        lines.append("Stuck? The Solutions sheet (last tab) has every answer and a short explanation of how to get it.")
+        lines.append("Stuck? Each module sheet ends with its own SOLUTIONS block, and the Solutions sheet (last tab) "
+                     "collects every answer in the workbook." if getattr(b, "v4", False) else
+                     "Stuck? The Solutions sheet (last tab) has every answer and a short explanation of how to get it.")
     return lines
 
 

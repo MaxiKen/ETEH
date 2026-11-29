@@ -1,0 +1,58 @@
+"""Edition 4 progression audit: a student formula may only use functions already shown in a tutor worked example
+at or before its own block, and question text may not name a function before it is taught.
+
+    python3 _build/rev/v4_progression.py 1
+"""
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(HERE), str(HERE / "v3"), str(HERE / "learn")]
+import v4kit  # noqa: E402
+
+FN = re.compile(r"\b([A-Z][A-Z0-9.]{1,})\s*\(")
+seen_tutor = []          # (order, tag, set(functions))
+order = {"n": 0}
+cur = {"tag": None}
+taught = set()
+problems = []
+ALLOW = {"SUMM"}   # deliberate misspelling in the formula-errors block
+
+orig_sec, orig_worked, orig_add = v4kit.Mod.sec, v4kit.Mod.worked, v4kit.Mod._add
+
+
+def sec(self, tag, title, note=None):
+    cur["tag"] = tag
+    return orig_sec(self, tag, title, note)
+
+
+def worked(self, rows, *a, **kw):
+    for r in rows:
+        f = r[1]
+        if isinstance(f, str) and f.startswith("="):
+            taught.update(FN.findall(f))
+    return orig_worked(self, rows, *a, **kw)
+
+
+def add(self, item):
+    text = " ".join(str(item.get(x, "")) for x in ("q", "formula"))
+    for fn in set(FN.findall(text)):
+        if re.fullmatch(r"[A-Z]{1,3}\d+", fn) or fn in ALLOW:
+            continue
+        if fn not in taught:
+            problems.append((cur["tag"], fn, text[:110]))
+    return orig_add(self, item)
+
+
+v4kit.Mod.sec, v4kit.Mod.worked, v4kit.Mod._add = sec, worked, add
+week = int(sys.argv[1])
+import importlib  # noqa: E402
+from contextlib import redirect_stdout  # noqa: E402
+import io  # noqa: E402
+with redirect_stdout(io.StringIO()):
+    importlib.import_module("10_learner_workbooks").build_week(week)
+for p in problems:
+    print("UNTAUGHT", *p, sep="  |  ")
+print(f"Week {week}: {len(problems)} untaught function uses; functions taught in worked examples: {sorted(taught)}")
+sys.exit(1 if problems else 0)
