@@ -625,7 +625,12 @@ def m49(m, k):
            float(H[H.Returning_Guest == "Yes"].Is_Cancelled.mean()), "pct"),
           ("the cancellation rate of first-time guests", "=AVERAGEIFS(tHotel[Is_Cancelled],tHotel[Returning_Guest],\"No\")",
            float(H[H.Returning_Guest == "No"].Is_Cancelled.mean()), "pct"),
-          ("the longest lead time in the data, in days", "=MAX(tHotel[Days_Ahead])", int(H.Days_Ahead.max()), "int")]
+          ("the longest lead time in the data, in days", "=MAX(tHotel[Days_Ahead])", int(H.Days_Ahead.max()), "int"),
+          ("the cancellation rate of 2023 check-ins (is it changing?)", "=AVERAGEIFS(tHotel[Is_Cancelled],tHotel[Check_In_Year],2023)",
+           float(H[H.Check_In_Year == 2023].Is_Cancelled.mean()), "pct"),
+          ("the cancellation rate of 2024 check-ins", "=AVERAGEIFS(tHotel[Is_Cancelled],tHotel[Check_In_Year],2024)",
+           float(H[H.Check_In_Year == 2024].Is_Cancelled.mean()), "pct"),
+          ("the median lead time in days", "=MEDIAN(tHotel[Days_Ahead])", float(H.Days_Ahead.median()), "dec2")]
     run(m, "Prepare evidence for the questions you expect", [
         "List the questions the board will ask: where is the data from, is it causal, what else matters, what we do not know.",
         "Prepare a number for each: row counts by year, and CORREL of each other column with Is_Cancelled.",
