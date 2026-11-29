@@ -195,6 +195,10 @@ def setup(k, b):
            fmts={"Census_Date": "date", "Occupancy_Pct": "pct"}, used_in="3.6B, 3.9")
     k.data("CV", o(CV), "Kingsway University Student Results 2024/25", "One Kingsway University student, 2024/25",
            fmts={"Level": "gen"}, widths={"Faculty": 16, "Department": 22}, used_in="3.6B - 3.9")
+    k.data("MsDirty", o(D.LD), "Mercyland Admissions 2023 extract, as received (DIRTY, every column text)",
+           "One row of Mercyland_Episodes_2023_DIRTY.csv exactly as received from the old EMR (staging: nothing cleaned)",
+           widths={"Patient_Name": 22, "Consultant_Name": 24, "Ward": 16, "HMO": 24, "Diagnosis_Group": 18, "Bill_Amount_NGN": 14},
+           used_in="3.10")
 
     def F(key, src, dataset, code, hint=None, name=None):
         return k.file(key, src, dataset, code, hint=hint, name=name)
