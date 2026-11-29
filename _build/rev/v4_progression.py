@@ -31,7 +31,7 @@ NOFORMULA = {"1.1", "1.2", "1.3", "1.4", "1.5", "1.6"}    # Week 1: formulas sta
 
 
 def early(self):
-    return (getattr(self, "tag", "") or "x.x").rsplit(".", 1)[0] in NOFORMULA
+    return week == 1 and (getattr(self, "tag", "") or "x.x").rsplit(".", 1)[0] in NOFORMULA
 
 
 def worked(self, rows, *a, **kw):
@@ -58,6 +58,9 @@ def add(self, item):
 
 v4kit.Mod.sec, v4kit.Mod.worked, v4kit.Mod._add = sec, worked, add
 week = int(sys.argv[1])
+# functions taught in earlier weeks (Week 1 · Module 1.7)
+PRIOR = {2: {"SUM", "AVERAGE", "COUNT", "COUNTA", "MAX", "MIN", "COUNTIF"}}
+taught.update(PRIOR.get(week, set()))
 import importlib  # noqa: E402
 from contextlib import redirect_stdout  # noqa: E402
 import io  # noqa: E402

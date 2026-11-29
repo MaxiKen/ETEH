@@ -40,6 +40,16 @@ from xlhelp import LAST_COL
 
 PACK_NAME = "ETEH_Bootcamp_Pack"
 
+# Functions Excel 2019 does not have. A worked example may SHOW them (formula as text, result typed), but no live formula
+# in an Edition 4 workbook may use them: Excel 2019 would show #NAME? and xlsxwriter would add dynamic-array metadata.
+import re as _re
+NEW365 = _re.compile(r"\b(XLOOKUP|XMATCH|FILTER|UNIQUE|SORT|SORTBY|TEXTBEFORE|TEXTAFTER|TEXTSPLIT|SEQUENCE|LET|LAMBDA|VSTACK|"
+                     r"HSTACK|TOCOL|TOROW|TAKE|DROP|CHOOSECOLS|CHOOSEROWS|RANDARRAY)\s*\(")
+
+
+def is365(fx) -> bool:
+    return isinstance(fx, str) and fx.startswith("=") and bool(NEW365.search(fx))
+
 
 def _py(v):
     return v.item() if hasattr(v, "item") else v
@@ -342,11 +352,13 @@ class Mod:
             note = row[4] if len(row) > 4 else ""
             ws.merge_range(self.r, 1, self.r, 4, lab, X["cellb"])
             shown = fx if isinstance(fx, str) and fx.startswith(("=", "(")) else "(typed, no formula)"
+            if is365(fx):
+                note = (note + "  " if note else "") + "[Excel 365 / 2021 only: the result is typed here so the file opens in Excel 2019.]"
             ws.merge_range(self.r, 5, self.r, 7, shown, X["code"])
             rf = self.k.b.nf(kind, bold=True, border=1, border_color="#2E7D32", bg_color=GREEN, text_wrap=True)
             ws.merge_range(self.r, 8, self.r, 9, "", rf)
             v = _py(val)
-            if isinstance(fx, str) and fx.startswith("="):
+            if isinstance(fx, str) and fx.startswith("=") and not is365(fx):
                 ws.write_formula(self.r, 8, fx, rf, v)
             elif isinstance(v, str):
                 ws.write_string(self.r, 8, v, rf)
@@ -361,6 +373,15 @@ class Mod:
 
     def chart(self, *a, **kw):
         return self.s.chart(*a, **kw)
+
+    def code(self, text, label=None):
+        """Code (M, SQL, a raw text line) in a grey box: always literal text, never a live formula."""
+        if label:
+            self.label(label)
+        lines = sum(max(1, math.ceil(len(x) / 150)) for x in text.split("\n"))
+        self.ws.merge_range(self.r, 1, self.r, LAST_COL, text, self.X["code"])
+        self.ws.set_row(self.r, min(409, 13 * lines + 6))
+        self.r += 1
 
     def gap(self, n=1):
         self.r += n
@@ -393,6 +414,7 @@ class Mod:
 
     def num(self, q, value, why, fmt="int", formula=None, data=None, hint=None, extra=None, tol=None):
         """A number answer. formula = the live formula shown on the Solutions sheet (None = a typed / read value)."""
+        assert not is365(formula), f"Excel-2019-unsafe Solutions formula: {formula}"
         self._add(dict(kind="num", q=q, value=_py(value), why=why, fmt=fmt, formula=formula, data=data, hint=hint,
                        extra=extra, tol=tol))
 
