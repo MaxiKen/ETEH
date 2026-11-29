@@ -2,7 +2,7 @@
 
     Task 1  import and profile the raw CSV with Power Query (2.1 - 2.4)
     Task 2  clean: TRIM / PROPER, a mapping table, duplicates, text numbers (2.5 - 2.7, 2.9)
-    Task 3  functions on the cleaned table: SUMIFS / COUNTIFS / AVERAGEIFS, IF, XLOOKUP, TEXT (2.8A - 2.8B)
+    Task 3  functions on the cleaned table: SUMIFS / COUNTIFS / AVERAGEIFS, IF, INDEX / MATCH, TEXT (2.8A - 2.8B)
     Task 4  PivotTables (2.10 - 2.11)
 Task 1 and Task 2 use the raw file in Assignment_Files; Tasks 3 and 4 use tAdm (the cleaned result) so a mistake in
 cleaning does not spoil the later tasks.
@@ -39,7 +39,7 @@ def build(b):
     t2 = b.module("T2", "T2 Clean", "Clean the export", "Modules 2.5 - 2.7 and 2.9: TRIM, PROPER, Replace Values, "
                   "mapping tables, Remove Duplicates, changing types and reading the M code.")
     t3 = b.module("T3", "T3 Functions", "Answer questions with functions", "Modules 2.8A - 2.8B: SUMIFS, COUNTIFS, "
-                  "AVERAGEIFS, ROUND, IF, IFERROR, TEXT, XLOOKUP.")
+                  "AVERAGEIFS, ROUND, IF, IFERROR, TEXT, INDEX / MATCH.")
     t4 = b.module("T4", "T4 PivotTables", "Summarise with PivotTables", "Modules 2.10 - 2.11: PivotTables, grouping "
                   "dates, Show Values As, sorting, slicers.")
     f = t1.link_files([src], folder="Assignment_Files")
@@ -85,7 +85,7 @@ def build(b):
     m.num("After =PROPER(TRIM(Ward)) how many different ward spellings are left? (they are listed in tWardMap)", None,
           len(wmap), "Case and spaces are fixed, but short names and a typo remain.")
     m.short("In tWardMap, which standard name does the spelling 'Mahogony Ward' map to?", "Mahogany Ward",
-            "A typo: map it with the table, then use XLOOKUP or a Power Query merge.")
+            "A typo: map it with the table, then use VLOOKUP or a Power Query merge.")
     m.num("After mapping, how many wards does the hospital have?", None, int(wmap.Ward.nunique()), "Four wards.")
     m.part("Part B · Duplicates, types and M")
     m.num("In Power Query on the raw data, Home › Remove Rows › Remove Duplicates (all columns). How many rows remain?", None,
@@ -124,8 +124,8 @@ def build(b):
           f'=COUNTIFS({A}[LOS_Days],">=14")', int((adm.LOS_Days >= 14).sum()), "Count the Long rows (or COUNTIFS >= 14).")
     m.num("How many LOS_Days values are negative (discharge before admission: a data error to report)?",
           f'=COUNTIFS({A}[LOS_Days],"<0")', int((adm.LOS_Days < 0).sum()), "COUNTIFS < 0.")
-    m.short("Use XLOOKUP to find the Ward of Episode_No 100.", str(adm.loc[adm.Episode_No == 100, "Ward"].iloc[0]),
-            "=XLOOKUP(100,tAdm[Episode_No],tAdm[Ward])")
+    m.short("Use INDEX and MATCH to find the Ward of Episode_No 100.", str(adm.loc[adm.Episode_No == 100, "Ward"].iloc[0]),
+            "=INDEX(tAdm[Ward],MATCH(100,tAdm[Episode_No],0))")
     m.short("What does =TEXT(DATE(2023,3,15),\"mmm\") return?", "Mar", "TEXT with \"mmm\" gives the short month name.")
 
     # ================================================================== T4

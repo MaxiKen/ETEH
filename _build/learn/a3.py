@@ -135,8 +135,9 @@ def build(b):
           f'=ROUND(SUMIFS({A}[bill_amount_ngn],{A}[department],"Cardiology"),0)',
           round(float(adm.loc[adm.department == "Cardiology", "bill_amount_ngn"].sum())), "SUMIFS by department.",
           fmt="naira")
-    m.num("Values: Distinct Count of patient_no. How many different patients?", f"=COUNTA(UNIQUE({A}[patient_no]))",
-          int(adm.patient_no.nunique()), "Excel check: =COUNTA(UNIQUE(...)).", dynamic=True)
+    m.num("Values: Distinct Count of patient_no. How many different patients?", None,
+          int(adm.patient_no.nunique()), "Value Field Settings › Distinct Count (Data Model PivotTables only); "
+          "SQL check: SELECT COUNT(DISTINCT patient_no) FROM admissions WHERE admit_date LIKE '2023%';")
     q1 = int((adm.admit_date < "2023-04-01").sum())
     m.num("Rows: tDate23 Month; Count of episode_id shown as Running Total In Month. Value at March 2023?",
           f'=COUNTIFS({A}[admit_date],"<"&DATE(2023,4,1))', q1, "January to March added together.")
