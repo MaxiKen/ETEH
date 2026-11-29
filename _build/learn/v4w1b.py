@@ -301,8 +301,10 @@ def m15(m, k):
     m.num("Count the sheet tabs of this workbook before you add any. How many module sheets start with '1.'? (1.1 to 1.9)", 9,
           "Nine module sheets: 1.1 to 1.9.")
     m.pick("Which key inserts a new sheet?", ["Shift+F11", "F12", "Ctrl+S", "Ctrl+Home"], "Shift+F11", "Shift+F11 = new sheet.")
+    m.do([("Same steps as the worked example: copy Data_Stores25 and rename the copy Practice_Stores.",
+           "A green tab Practice_Stores with the 12 stores. You will use it in Module 1.6.")], data="tStores25")
     m.do([("Make a practice copy of Data_DirtySales (right-click › Move or Copy › Create a copy). Rename it Practice_Dirty.",
-           "A new tab Practice_Dirty with the same 3,387 rows. You will use it in Module 1.6.")], data="tDirtySales")
+           "A new tab Practice_Dirty with the same 3,387 rows. You will use it in Modules 1.6 and 1.9.")], data="tDirtySales")
 
     m.sec("1.5.17", "Customising the Excel Interface")
     m.say("A few settings make Excel faster and safer. Most of them live in File › Options.")

@@ -29,7 +29,7 @@ def m17(m, k):
     ik, lk = I["Lagos - Ikeja"], I["Lagos - Lekki"]
     m.say(f"In this range, Lagos - Ikeja's Sales is in cell {c(ik, 'Sales')} and its Profit is in {c(ik, 'Profit')}. "
           f"Cost = Sales − Profit.")
-    m.steps([f"Click an empty cell, for example {t.colletter('Target')}{t.last_row + 3}.",
+    m.steps([f"Click an empty cell to the right of the range, for example K{t.first_row}.",
              f"Type ={base.Sales[ik]}-{base.Profit[ik]} and press Enter. It works, but if the sales figure is corrected the "
              f"answer stays wrong: the number is typed inside the formula.",
              f"Now type ={c(ik, 'Sales')}-{c(ik, 'Profit')} and press Enter. Same answer, but it uses the CELLS, so it "
@@ -62,7 +62,7 @@ def m17(m, k):
     m.worked([("Total sales of the 12 stores", f"=SUM({t.rng('Sales')})", base.Sales.sum(), "naira", "SUM adds a range"),
               ("Biggest sales", f"=MAX({t.rng('Sales')})", base.Sales.max(), "naira", "MAX finds the largest value")],
              label="Worked example: two functions on the Sales column of the range")
-    m.mc("In =SUM(E2:E13), what is E2:E13?", ["The function name", "The argument (a range of cells)", "An error", "A sheet"],
+    m.mc(f"In =SUM({t.rng('Sales')}), what is {t.rng('Sales')}?", ["The function name", "The argument (a range of cells)", "An error", "A sheet"],
          "B", "The range inside the brackets is the argument.")
     m.num(f"Same steps on the Profit column: type =SUM({t.rng('Profit')}). What is the total profit?", base.Profit.sum(),
           "SUM of the Profit range.", fmt="naira", formula=f"=SUM({t.rng('Profit')})", data="rStores17")
@@ -83,7 +83,7 @@ def m17(m, k):
              label="Worked example: a formula that contains two functions")
     m.pick(f"={c(ik, 'Sales')}-{c(ik, 'Profit')}: does it use a function?", ["Yes", "No"], "No",
            "It is a formula with no function name in it.")
-    m.pick("=MAX(E2:E13): which part is the function?", ["=", "MAX", "E2:E13", "( )"], "MAX", "MAX is the function name.")
+    m.pick(f"=MAX({t.rng('Sales')}): which part is the function?", ["The = sign", "MAX", t.rng("Sales"), "The brackets"], "MAX", "MAX is the function name.")
     m.num(f"Same steps for the average order value of the chain: type =SUM({t.rng('Sales')})/SUM({t.rng('Orders')}).",
           base.Sales.sum() / base.Orders.sum(), "Total sales ÷ total orders.", fmt="naira",
           formula=f"=SUM({t.rng('Sales')})/SUM({t.rng('Orders')})", data="rStores17")
@@ -96,7 +96,7 @@ def m17(m, k):
            spans=[2, 1, 2, 1, 2, 1, 1, 2], label="Anatomy of =SUM(E2:E13)/12")
     m.points(["Without =, Excel stores the text 'SUM(E2:E13)', not a result.", "Brackets come in pairs.",
               "Commas separate arguments (some computers use semicolons).", "Press Enter to finish; F2 to edit."], label="Rules")
-    m.mc("You type SUM(E2:E13) without the =. What does Excel show?", ["The total", "The text SUM(E2:E13)", "An error",
+    m.mc(f"You type SUM({t.rng('Sales')}) without the =. What does Excel show?", ["The total", f"The text SUM({t.rng('Sales')})", "An error",
                                                                      "Zero"], "B", "Without =, it is just text.")
     m.pick("Which key finishes a formula?", ["Enter", "Esc", "F12", "Ctrl+N"], "Enter", "Enter accepts it.")
     m.tf("Brackets in a formula must come in pairs.", True, "Every ( needs a ).")
@@ -129,7 +129,7 @@ def m17(m, k):
             ["Other sheet", "'Data_Stores25'!E2", "A cell on another worksheet"]], spans=[2, 4, 6])
     types = ["Relative", "Absolute", "Mixed", "Range", "Other sheet"]
     m.pick("What type of reference is $B$1?", types, "Absolute", "Both parts have $.")
-    m.pick("What type of reference is E2:E13?", types, "Range", "A block from E2 to E13.")
+    m.pick(f"What type of reference is {t.rng('Sales')}?", types, "Range", "A block of cells.")
     m.pick("What type of reference is E$2?", types, "Mixed", "Only the row is fixed.")
     m.num(f"Other-sheet reference: type ='Data_Stores25'!E2 in the answer cell. What number appears?", st.Sales[0],
           "It brings Lagos - Ikeja's sales from Data_Stores25.", fmt="naira", formula="=Data_Stores25!E2", data="tStores25")
@@ -156,7 +156,7 @@ def m17(m, k):
         i = I[nme]
         m.num(f"Same steps for {nme}: type ={c(i, 'Sales')}*{vat}. What is the VAT?", base.Sales[i] * 0.075,
               f"Sales cell × the locked rate {vat}.", fmt="naira", formula=f"={c(i, 'Sales')}*{vat}", data="rStores17",
-              extra=f"The VAT rate is in cell {vat} (tutor block 1.7.7).")
+              extra=f"The VAT rate is in cell {vat_rel} (tutor block 1.7.7).")
     m.pick("Which key adds the $ signs to a reference?", ["F2", "F4", "F12", "Ctrl+1"], "F4", "F4 cycles the $ signs.")
     m.mc("Why do we lock the VAT rate cell with $?", ["To colour it", "So it does not move when the formula is copied",
                                                       "To hide it", "To make it bold"], "B", "Absolute references stay fixed.")
@@ -278,8 +278,10 @@ def m17(m, k):
     m.num(f"After filling, what Cost does Owerri - New Owerri show in {cc}{t.first_row + ow}?",
           base.Sales[ow] - base.Profit[ow], f"={c(ow, 'Sales')}-{c(ow, 'Profit')}", fmt="naira",
           formula=f"={c(ow, 'Sales')}-{c(ow, 'Profit')}", data="rStores17")
-    m.short(f"Click {cc}{t.first_row + 3}. What formula does the Formula Bar show? Type it exactly, with =.",
-            f"={c(3, 'Sales')}-{c(3, 'Profit')}", "The references moved down to that row.", data="rStores17")
+    m.mc(f"Click {cc}{t.first_row + 3}. Which formula does the Formula Bar show?",
+         [f"={c(0, 'Sales')}-{c(0, 'Profit')}", f"={c(3, 'Sales')}-{c(3, 'Profit')}", f"={c(3, 'Sales')}-{c(0, 'Profit')}",
+          f"={c(0, 'Sales')}-{c(3, 'Profit')}"], "B", "Both references moved down to that row (relative references).",
+         data="rStores17")
 
     m.sec("1.7.14", "Practical Multi-Sector Calculations")
     m.say("The same few patterns (a total, an average, a rate) answer questions in every sector. Here we use the big "
@@ -572,7 +574,7 @@ def m19(m, k):
     m.pick("Which layout is tidy?", ["Wide: one column per quarter", "Long: a Quarter column and a Sales column"],
            "Long: a Quarter column and a Sales column", "Long = one variable per column.")
     m.yn("On Data_DirtySales, look at the Discount column. Do you see both 0.2 and 20% styles?", "Yes",
-         "e.g. row 12 shows 0% next to 0.0 elsewhere: two forms of one variable.", data="tDirtySales")
+         "For example cell H12 holds the text 0% while most cells hold numbers such as 0.2: two forms of one variable.", data="tDirtySales")
 
     m.sec("1.9.4", "Law 3: Atomic Values (One Value per Cell)")
     m.say("Each cell holds a single value that cannot sensibly be split further. Combined values are hard to filter, sort "

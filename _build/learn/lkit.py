@@ -87,7 +87,7 @@ class Ref:
         if self.sheet:
             parts.append(f"Sheet: {self.sheet}")
         if self.table:
-            parts.append(f"Table: {self.table}")
+            parts.append(f"Range: {self.table[6:]} (plain range)" if self.table.startswith("range ") else f"Table: {self.table}")
         s = "  ›  ".join(parts)
         return s + (f"   ({self.note})" if self.note else "")
 
