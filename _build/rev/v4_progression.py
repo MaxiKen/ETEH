@@ -27,9 +27,18 @@ def sec(self, tag, title, note=None):
     return orig_sec(self, tag, title, note)
 
 
+NOFORMULA = {"1.1", "1.2", "1.3", "1.4", "1.5", "1.6"}    # Week 1: formulas start in Module 1.7
+
+
+def early(self):
+    return (getattr(self, "tag", "") or "x.x").rsplit(".", 1)[0] in NOFORMULA
+
+
 def worked(self, rows, *a, **kw):
     for r in rows:
         f = r[1]
+        if early(self) and isinstance(f, str) and f.startswith("="):
+            problems.append((cur["tag"], "FORMULA-BEFORE-1.7", f[:110]))
         if isinstance(f, str) and f.startswith("="):
             taught.update(FN.findall(f))
     return orig_worked(self, rows, *a, **kw)
@@ -37,6 +46,8 @@ def worked(self, rows, *a, **kw):
 
 def add(self, item):
     text = " ".join(str(item.get(x, "")) for x in ("q", "formula"))
+    if early(self) and (item.get("formula") or re.search(r"(^|\s)=[A-Z(]", str(item.get("q", "")))):
+        problems.append((cur["tag"], "FORMULA-BEFORE-1.7", text[:110]))
     for fn in set(FN.findall(text)):
         if re.fullmatch(r"[A-Z]{1,3}\d+", fn) or fn in ALLOW:
             continue

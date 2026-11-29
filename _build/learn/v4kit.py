@@ -56,6 +56,7 @@ class Kit:
         b.v4 = True
         self.b = b
         self.ds: dict[str, dict] = {}          # table / file key -> where it is
+        self.extras: dict = {}                 # mini-section tag -> fn(m, k): extra tutor practice + questions
         self.mods: list[Mod] = []
         self.book_path = pack_path(b.path)
         self.xb = b.xb
@@ -155,6 +156,7 @@ class Mod:
         self.groups: list[dict] = []      # one per mini-section: tag, title, row, items
         self.used: list[str] = []         # dataset keys used on this sheet (for the gold box)
         self.tag = self.title = ""
+        self.tables: dict = {}            # name -> T, for tables / ranges written on this sheet
 
     # ------------------------------------------------------------------ helpers
     @property
@@ -281,10 +283,11 @@ class Mod:
         top = xl_rowcol_to_cell(t.r0, t.c0)
         self.k.ds[name] = dict(kind="table", table=name, sheet=self.ls.name, cell=top, dataset=dataset,
                                book=self.k.b.filename, path=self.k.book_path, rows=len(df),
-                               hint=hint or f"It is in the TUTOR SECTION of this sheet, under block {self.tag}: scroll up to "
+                               hint=hint or f"It is on this sheet in tutor block {self.tag}: scroll up to "
                                             f"cell {top}, or type {top} in the Name Box and press Enter.")
         self._use(name)
-        return T(t, self)
+        self.tables[name] = T(t, self)
+        return self.tables[name]
 
     def range(self, df, name, dataset, fmts=None, label=None, hint=None, note=None):
         """A plain block of cells (NOT an Excel table): used before tables are taught (Module 1.8).
@@ -314,15 +317,17 @@ class Mod:
         self.r = r0 + len(df) + 2
         self.k.ds[name] = dict(kind="range", table=None, sheet=self.ls.name, cell=top, rng=f"{top}:{bot}", dataset=dataset,
                                book=self.k.b.filename, path=self.k.book_path, rows=len(df),
-                               hint=hint or f"It is in the TUTOR SECTION of this sheet, block {self.tag}: type {top} in the "
+                               hint=hint or f"It is on this sheet in tutor block {self.tag}: type {top} in the "
                                             f"Name Box and press Enter.")
         self._use(name)
         from xlhelp import TRef
-        return T(TRef(name, self.ls.name, r0, c0, list(df.columns), len(df)), self)
+        t = T(TRef(name, self.ls.name, r0, c0, list(df.columns), len(df)), self)
+        self.tables[name] = t
+        return t
 
     def worked(self, rows, label="Worked example (the green cells are live formulas: click one to see it in the "
                                  "Formula Bar)"):
-        """rows: (what we work out, formula or typed value, cached value, number format kind[, note]).
+        """rows: (what we work out, formula / '(how it is read, e.g. status bar Sum)' / typed value, cached value, kind[, note]).
         Layout: label B:E, formula text F:H, result I:J, note K:M."""
         self.label(label)
         ws, X = self.ws, self.X
@@ -336,8 +341,8 @@ class Mod:
             lab, fx, val, kind = row[:4]
             note = row[4] if len(row) > 4 else ""
             ws.merge_range(self.r, 1, self.r, 4, lab, X["cellb"])
-            ws.merge_range(self.r, 5, self.r, 7, fx if isinstance(fx, str) and fx.startswith("=") else "(typed, no formula)",
-                           X["code"])
+            shown = fx if isinstance(fx, str) and fx.startswith(("=", "(")) else "(typed, no formula)"
+            ws.merge_range(self.r, 5, self.r, 7, shown, X["code"])
             rf = self.k.b.nf(kind, bold=True, border=1, border_color="#2E7D32", bg_color=GREEN, text_wrap=True)
             ws.merge_range(self.r, 8, self.r, 9, "", rf)
             v = _py(val)
@@ -423,6 +428,11 @@ class Mod:
         if g.get("done"):
             return
         g["done"] = True
+        fn = self.k.extras.get(g["tag"])
+        if fn:
+            keep, self.tag = self.tag, g["tag"]
+            fn(self, self.k)
+            self.tag = keep              # more practice for this block: tutor content now, questions added to g
         if not g["items"]:
             return
         ls, ws, X = self.ls, self.ws, self.X
