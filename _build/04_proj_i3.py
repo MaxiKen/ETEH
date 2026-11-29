@@ -236,8 +236,21 @@ def build():
     s.table(wd, "tLOSWard", widths={"ward": 16},
             calc={"Admissions": ("=COUNTIFS(tAdm[ward],[@ward])", "int", [int((adm.ward == w).sum()) for w in WARDS]),
                   "Mean_LOS": ("=AVERAGEIFS(tAdm[los_days],tAdm[ward],[@ward])", "dec2", [adm[adm.ward == w].los_days.mean() for w in WARDS]),
-                  "P90_LOS": ("=PERCENTILE.INC(FILTER(tAdm[los_days],tAdm[ward]=[@ward]),0.9)", "dec1", [adm[adm.ward == w].los_days.quantile(.9) for w in WARDS]),
                   "Bed_days": ("=SUMIFS(tAdm[los_days],tAdm[ward],[@ward])", "int", [int(adm[adm.ward == w].los_days.sum()) for w in WARDS])})
+    s.para("P90 length of stay by ward (Excel 2019): an array formula. Type it, then press Ctrl+Shift+Enter so Excel shows { } around it. "
+           "IF keeps only that ward's stays; PERCENTILE.INC takes the 90th percentile of them.", "note")
+    for j, h_ in enumerate(["ward", "P90_LOS", "Formula (Ctrl+Shift+Enter)"]):
+        s.ws.write(s.r, 1 + j, h_, F["hdr"])
+    s.r += 1
+    for w in WARDS:
+        r = s.r
+        f90 = f"=PERCENTILE.INC(IF(tAdm[ward]=B{r + 1},tAdm[los_days]),0.9)"
+        s.ws.write_string(r, 1, w, F["cell"])
+        s.ws.write_array_formula(r, 2, r, 2, "{" + f90 + "}", b.nf("dec1", style="result"), float(adm[adm.ward == w].los_days.quantile(.9)))
+        s.ws.merge_range(r, 3, r, 8, "", F["ftext"])
+        s.ws.write_string(r, 3, "{" + f90 + "}", F["ftext"])  # write_string: a "{=" string would become an array formula
+        s.r += 1
+    s.r += 1
     s.band("5.2", "By admission type")
     s.table(pd.DataFrame({"admission_route": TYPES}), "tLOSType", widths={"admission_route": 16},
             calc={"Admissions": ("=COUNTIFS(tAdm[admission_route],[@admission_route])", "int", [int((adm.admission_route == t).sum()) for t in TYPES]),

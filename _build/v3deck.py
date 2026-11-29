@@ -248,8 +248,10 @@ def how_slide(deck):
     y = top
     wk = "Week_5" if CFG.week == 5 else f"Week_{CFG.week}"
     msg = (f"After each module, open that module's sheet in **01_Section_Examples › {wk} › {WORKBOOK}**. Each sheet "
-           f"asks only about what you have learned so far. The gold box names the data (File › Sheet › Table, or the "
-           f"Ex_Files folder next to the workbook); column F checks your answer at once; the Solutions sheet explains every answer.")
+           f"follows the slides: a TUTOR block for every mini-section (same number as the slide, worked step by step on real data), "
+           f"then a YOUR TURN block of questions on the same steps. The gold box names the data (File › Sheet › Table, or the "
+           f"Module_N.n_Files folder next to the workbook). Type in the gold cell (column I); column J checks it at once; "
+           f"answers are only on the Solutions sheet.")
     h = V.card_h(V.W, msg, 15)
     V.card(cv, V.X0, y, V.W, h, ORANGE, f"PRACTICAL WORK: THE {U().upper()} EXAMPLES WORKBOOK", msg, 15)
     y += h + 0.22

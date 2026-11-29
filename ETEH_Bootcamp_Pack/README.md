@@ -4,6 +4,84 @@ Eaglet2EagleHub Ltd · Instructor: Abdulrahaman Kehinde
 
 > **New to the pack? Read `HOW_TO_USE_THIS_PACK.md` first.** It explains which file to open and when.
 
+## Edition 4: tutor practical + YOUR TURN for every mini-section, Excel 2019 everywhere, one naming standard
+
+### What changed
+- **Section Examples workbooks rebuilt (Weeks 1-5).** On every module sheet, each slide mini-section now has:
+  1. a **TUTOR block** with the same tag and title as the slide: notes, the slide's table, and one or more **PRACTICAL**
+     boxes with numbered steps the tutor does live, plus a **worked example** table on real data (what we work out, the
+     formula typed, the live result, what it tells us). Concepts are demonstrated too, not just described;
+  2. straight after it, a **YOUR TURN block**: many questions that repeat the practical with one thing changed
+     ("Same steps: … for 2024 / for the South-West zone / for Obeche ward …"). Answer in column I; column J checks it.
+- **Answers appear only on the Solutions sheet.** Module sheets show ✓ / ✗ and nothing else.
+- **Excel 2019 compatibility.** Every workbook opens in Excel 2019 on Windows with no repair or "can't load some content"
+  message. No dynamic-array formulas or metadata are written anywhere. Where a slide teaches a Microsoft 365 function
+  (XLOOKUP, FILTER, UNIQUE, SORT), the workbook shows the Excel 2019 method and types the 365 result as a value.
+- **Capstone solutions redone without 365 functions:**
+  - Capstone 1 and 2 distinct counts: `=ROUND(SUMPRODUCT(1/COUNTIF(range,range)),0)` instead of `COUNTA(UNIQUE(…))`.
+  - Capstone 2 adviser list (3.4): `SMALL` + `MATCH` + `INDEX` on a new `tStudents[Risk_Key]` column instead of
+    `SORT(FILTER(…))` / `SORTBY`. Same 1,591 students in the same order (lowest exam score first).
+  - Capstone 3 P90 length of stay by ward: a legacy array formula `{=PERCENTILE.INC(IF(tAdm[ward]=B…,tAdm[los_days]),0.9)}`
+    instead of `FILTER`. Same values: Iroko 9, Obeche 7, Mahogany 14, Baobab 11 days.
+- **v4 naming standard.**
+  - Slides: `ETEH_Week<N>_Slides_<Topic>.pptx`. The decks were rebuilt; only the file names quoted inside them changed.
+  - Folders: `Week_1` … `Week_5` in each of the four top folders.
+  - Workbooks: `ETEH_Week<N>_Section_Examples.xlsx`, `ETEH_Week<N>_Assignment.xlsx` and `ETEH_Week<N>_Assignment_Answer_Key.xlsx`.
+  - Attached files: `Module_<M.m>_Files/`, next to the workbook.
+  - Capstones: `Capstone_<n>_<Org>/ETEH_Capstone<n>_Solution.xlsx` and `ETEH_Capstone<n>_Instructor_Brief.pdf`.
+  - Projects: `Project_<n>_<Org>_<Subject>/ETEH_Project<n>_Brief.pdf` and `ETEH_Project<n>_Workbook.xlsx`.
+  - Data files: `<Org>_<Subject>[_<Period>][_<STATE>]`, for example `SuperMart_Sales_2025_DIRTY.csv`.
+
+### Depth of the Section Examples workbooks
+| Week | Module sheets | Mini-sections | Questions | Questions per mini-section | Fewest in one mini-section | Worked examples | Practical steps | Tables | Charts |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 9 | 111 | 1,019 | 9.2 | 4 | 148 | 384 | 126 | 0 |
+| 2 | 12 | 175 | 2,134 | 12.2 | 9 | 747 | 1,210 | 68 | 4 |
+| 3 | 11 | 124 | 1,177 | 9.5 | 8 | 348 | 697 | 132 | 10 |
+| 4 | 15 | 118 | 1,052 | 8.9 | 7 | 236 | 496 | 137 | 7 |
+| 5 | 9 | 78 | 697 | 8.9 | 8 | 156 | 324 | 86 | 5 |
+| **Total** | **56** | **606** | **6,079** | | | **1,635** | **3,111** | **549** | **26** |
+
+**Week 5 (P.1-P.9)** works the three capstones live on 11 data tabs (`tSM`, `tStores`, `tBasket`, `tSKU`, `tReturns`,
+`tStudents`, `tRegistry`, `tAtRiskTop20`, `tAdmissions`, `tCensus`, `tOnline`):
+- SuperMart: defect counts in the dirty file, ₦733.2m FY2025 sales, 12.74% margin, margin bands, the store ranking, the
+  Furniture discount-cap what-if (about ₦17.7m-₦18.0m) and rate −1.19 / mix +0.51 points.
+- Kingsway: the registry clean-up, 72.8% progression, triggers 868 / 324 / 399, attendance bands, CORREL/SLOPE/RSQ.
+- Mercyland: 12,626 admissions, 86.9% occupancy by bed-days, ALOS 5.0, 8.7% readmission, monthly occupancy, small-cell
+  suppression and SQL cross-checks.
+- P.6 to P.9: reconciliation and QA tests, the executive defence, a portfolio built from live numbers and interview
+  questions.
+
+### Checks
+- `excel_compat.py`: 0 repair problems and 0 Excel-2019 warnings in all 26 workbooks (Section Examples, assignments,
+  answer keys, capstone solutions, project workbooks and keys, attached workbooks).
+- `check_xml.py`: OK on every rebuilt workbook.
+- `verify_xlsx.py` (every formula recalculated and compared with its cached value):
+  - Week 5 Section Examples: 1,511 match. 1 flag is a checker bug (it reads `.` in the wildcard `????.??.??` as "any
+    character"); Excel's answer, 116, was confirmed by counting the cells. 30 SUMPRODUCT answers were recalculated
+    independently in pandas: all match.
+  - Capstone 1: 224 match, 0 mismatches. Capstone 2: 84,877 match, 0 mismatches.
+  - Capstone 3: 209 match. The 4 P90 cells are flagged because the checker counts FALSE as 0 inside the array; Excel
+    ignores FALSE, and the cached values equal the pandas 90th percentile per ward.
+- `selftest.py` on Week 5: right answers give ✓ everywhere the checker can calculate; wrong answers are never marked ✓.
+- `v4_progression.py`: no question uses a function before it has been taught. `v4_dupchk.py`: no question gives away a
+  worked example, and no formula repeats within a week.
+- `lint_v3.py`: 0 issues on all five decks.
+
+### Folder layout
+```
+ETEH_Bootcamp_Pack/
+  ETEH_Week1_Slides_Foundations.pptx … ETEH_Week5_Slides_Capstone_Career.pptx
+  README.md, HOW_TO_USE_THIS_PACK.md
+  01_Section_Examples/Week_1 … Week_5/ETEH_WeekN_Section_Examples.xlsx (+ Module_M.m_Files/)
+  02_Assignments/Week_1 … Week_4/ETEH_WeekN_Assignment.xlsx (+ Assignment_Files/ in Weeks 2-3)
+  03_Instructor_Projects/Week_1 … Week_4/ETEH_WeekN_Assignment_Answer_Key.xlsx
+  03_Instructor_Projects/Week_5/Capstone_1_SuperMart_Stores, Capstone_2_Kingsway_University,
+                                Capstone_3_Mercyland_Hospital, Project_Answer_Keys
+  04_Student_Projects/Week_5/Project_1_SuperMart_Online_SQL, Project_2_AtlanticPearl_Hotel,
+                             Project_3_Mercyland_Diabetes_Screening, Project_4_Talent_Salary_Benchmark
+```
+
 ## Edition 3.5: Section Examples rebuilt with a tutor section and a student section on every module sheet
 
 Every module sheet in the five Section Examples workbooks now has **two sections**, as the earlier editions did:
@@ -615,10 +693,14 @@ Every topic in all five volumes (663 topics) now has two slides.
 - Week 1 dollar amounts were converted to naira. `$` signs inside cell references such as `$B$2` were kept.
 
 ## Folders
-See **Folder layout** under Edition 3.1 at the top. The source CSVs, databases and practice files are generated into
+See **Folder layout** under Edition 4 at the top. The source CSVs, databases and practice files are generated into
 `_build/_stage/source/` by `_build/01_build_datasets.py`; learners get exactly the files each exercise needs, copied into
 that exercise's own folder.
 
 All files are generated by the scripts in `_build/` at the repository root.
 - `05_update_slides.py` rebuilds the edition 1 decks from the original volumes.
 - `06_revise_slides.py` builds the edition 2 decks from the topic copy in `_build/rev/`.
+- `07_v3_week1_deck.py` … `07_v3_capstone_deck.py` build the current decks (v4 file names).
+- `10_learner_workbooks.py <week>` builds the edition 4 Section Examples workbooks (`learn/v4w<N>*.py`).
+- `11_learner_assignments.py` builds the assignments and answer keys; `04_proj_i1.py`-`04_proj_i3.py` the capstone
+  solutions; `04_proj_s1.py`-`04_proj_s4.py` the student projects and keys.

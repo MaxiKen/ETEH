@@ -141,8 +141,12 @@ def build():
     risk_c = (f'=IF(OR([@Final_Score]<{SC},[@Lecture_Attendance_Pct]<{ATc}),"Yes","No")', None, np.where(risk, "Yes", "No").tolist())
     trig_c = (f'=IF([@At_Risk]="No","",IF(AND([@Final_Score]<{SC},[@Lecture_Attendance_Pct]<{ATc}),"Score and attendance",IF([@Final_Score]<{SC},"Low score","Low attendance")))',
               None, trig.tolist())
-    tS = dsheet("D_Students", D, "tStudents", f"Clean cohort ({len(D):,} students) - At_Risk and Trigger recalculate from the thresholds on sheet 3",
-                calc={"At_Risk": risk_c, "Trigger": trig_c}, fmts={"Level": "gen"}, widths={"Matric_No": 19, "Department": 22, "Trigger": 20})
+    # Risk_Key: at-risk students only, exam score plus a tiny row-based tie-break (keeps the original order on ties).
+    # SMALL + MATCH on this key builds the sorted adviser list on sheet 3 without FILTER/SORT (Excel 2019).
+    rkey = [float(D.Final_Score.iloc[i]) + (6 + i) / 100000 if risk.values[i] else "" for i in range(len(D))]
+    key_c = ('=IF([@At_Risk]="Yes",[@Final_Score]+ROW()/100000,"")', "gen", rkey)
+    tS = dsheet("D_Students", D, "tStudents", f"Clean cohort ({len(D):,} students) - At_Risk, Trigger and Risk_Key recalculate from the thresholds on sheet 3",
+                calc={"At_Risk": risk_c, "Trigger": trig_c, "Risk_Key": key_c}, fmts={"Level": "gen"}, widths={"Matric_No": 19, "Department": 22, "Trigger": 20})
 
     # ---- 1 Brief
     s = s1
@@ -177,7 +181,7 @@ def build():
             ("Gender not Male/Female after cleaning", '=COUNTIFS(tRaw[Gender_Clean],"<>Male",tRaw[Gender_Clean],"<>Female")', 0, "int", ""),
             ("Attendance outside 0-100", '=COUNTIFS(tRaw[Attendance_Clean],">100")+COUNTIFS(tRaw[Attendance_Clean],"<0")', 0, "int", ""),
             ("Exam scores capped at 100", '=COUNTIFS(tRaw[Final_Score],">100")', N_OVER, "int", f"{N_OVER} keying errors above 100 - query, then cap"),
-            ("Distinct students (Remove Duplicates on ID_Clean)", "=COUNTA(UNIQUE(tRaw[ID_Clean]))", len(cv), "int", f"{len(raw) - len(cv)} double registrations removed"),
+            ("Distinct students (Remove Duplicates on ID_Clean)", "=ROUND(SUMPRODUCT(1/COUNTIF(tRaw[ID_Clean],tRaw[ID_Clean])),0)", len(cv), "int", f"{len(raw) - len(cv)} double registrations removed"),
             ("Clean cohort rows", "=ROWS(tStudents)", len(cv), "int", "Must equal the line above"),
             ("Difference", f"=ROWS(tStudents)-{len(cv)}", 0, "int", "Registry headcount = 5,840")])
     s.insight(f"Every cleaned value in tStudents matches the formula pipeline (verified in the build): {n_exact} exact duplicate rows after trimming, cohort {len(cv):,}.")
@@ -206,20 +210,29 @@ def build():
     s.warn(f"Be honest about the mechanics: {mech} of the {rescued} rescued students already pass the exam bar and progress simply because attendance is part of the rule. "
            f"Only {rescued - mech} depend on the predicted exam gain. Association, not proven cause - evaluate with a comparison group.")
     s.band("3.4", "At-risk list for advisers - live (restricted distribution)")
-    s.para("Two live formulas (Week 2 FILTER, SORT, SORTBY): B = SORT(FILTER(tStudents[[Matric_No]:[Lecture_Attendance_Pct]],tStudents[At_Risk]=\"Yes\"),6,1); "
-           "I = the Trigger column sorted the same way. Both resize when thresholds change.", "note")
-    hdr = ["Matric_No", "Faculty", "Department", "Level", "Gender", "Final_Score", "Lecture_Attendance_Pct", "Trigger"]
+    s.para("Excel 2019 method (no FILTER/SORT needed): tStudents[Risk_Key] = exam score + a tiny row tie-break for at-risk students, blank for the rest. "
+           "Column C finds the k-th lowest key: =IF(B<row> > COUNTIF(tStudents[At_Risk],\"Yes\"),\"\",MATCH(SMALL(tStudents[Risk_Key],B<row>),tStudents[Risk_Key],0)). "
+           "Columns D-K read that student with INDEX. Sorted by Final_Score, lowest first. If the thresholds put more students at risk, copy the last row down.", "note")
+    hdr = ["#", "Row in tStudents", "Matric_No", "Faculty", "Department", "Level", "Gender", "Final_Score", "Lecture_Attendance_Pct", "Trigger"]
     for j, h_ in enumerate(hdr):
         s.ws.write(s.r, 1 + j, h_, F["hdr"])
     s.r += 1
-    vals = lst.astype(object).values.tolist()
-    s.spill(s.r, 1, '=SORT(FILTER(tStudents[[Matric_No]:[Lecture_Attendance_Pct]],tStudents[At_Risk]="Yes"),6,1)',
-            [v[:7] for v in vals])
-    s.spill(s.r, 8, '=SORTBY(FILTER(tStudents[Trigger],tStudents[At_Risk]="Yes"),'
-                    'FILTER(tStudents[Final_Score],tStudents[At_Risk]="Yes"),1)', [v[7:] for v in vals])
-    s.ws.set_column(1, 1, 19)
+    pos = {m: i + 1 for i, m in enumerate(D.Matric_No)}
+    fmt_r = b.nf("gen", style="result")
+    for k, rec in enumerate(lst.astype(object).values.tolist(), start=1):
+        r = s.r
+        s.ws.write_number(r, 1, k, F["cell"])
+        s.ws.write_formula(r, 2, f'=IF(B{r + 1}>COUNTIF(tStudents[At_Risk],"Yes"),"",MATCH(SMALL(tStudents[Risk_Key],B{r + 1}),tStudents[Risk_Key],0))',
+                           fmt_r, pos[rec[0]])
+        for j, col in enumerate(hdr[2:]):
+            v = rec[j]
+            v = v.item() if hasattr(v, "item") else v
+            s.ws.write_formula(r, 3 + j, f'=IF($C{r + 1}="","",INDEX(tStudents[{col}],$C{r + 1}))', fmt_r, v)
+        s.r += 1
+    s.ws.set_column(1, 1, 10)
     s.ws.set_column(3, 3, 22)
-    s.r += len(lst) + 1
+    s.ws.set_column(5, 5, 22)
+    s.r += 1
 
     # ---- 4 Dashboard
     s = s3
