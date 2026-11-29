@@ -402,7 +402,7 @@ def x121(m, k):
     m.worked([("Total sales FY2025", SB, st.Sales.sum(), "naira", "Sum"), ("Average per store", SB, st.Sales.mean(), "naira", "Average"),
               ("Biggest store", SB, st.Sales.max(), "naira", "Maximum"), ("Smallest store", SB, st.Sales.min(), "naira", "Minimum")],
              label=f"Worked example: four descriptive numbers for {DS}!{srng('Sales')}")
-    for stat, col, fmt in [("Sum", "Orders", "int"), ("Average", "Profit", "naira"), ("Maximum", "Target", "naira"),
+    for stat, col, fmt in [("Average", "Target", "naira"), ("Average", "Profit", "naira"), ("Maximum", "Target", "naira"),
                            ("Minimum", "Orders", "int"), ("Minimum", "Profit", "naira")]:
         sb_q(m, stat, DS, srng(col), st[col], col, fmt, data="tStores25")
     _types_pick(m, [(f"'Total sales in 2025 were {nm(st.Sales.sum())}'", "Descriptive"), ("'12 stores, 1,687 orders'", "Descriptive")])

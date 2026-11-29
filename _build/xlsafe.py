@@ -37,3 +37,29 @@ if not getattr(_fmt.Format, "_eteh_safe", False):
 
     _fmt.Format.set_num_format = set_num_format
     _fmt.Format._eteh_safe = True
+
+
+# 2. Row heights: Excel's maximum is 409 points; a taller row makes Excel 2019 "repair" the file.
+# 3. Formulas cached as "" are written as t="str" with an empty value (what Excel itself saves), never an untyped <v></v>.
+import xlsxwriter.worksheet as _ws
+
+MAX_ROW_HEIGHT = 409
+
+if not getattr(_ws.Worksheet, "_eteh_safe", False):
+    _orig_set_row = _ws.Worksheet.set_row
+
+    def set_row(self, row, height=None, cell_format=None, options=None):
+        if height is not None and height > MAX_ROW_HEIGHT:
+            height = MAX_ROW_HEIGHT
+        return _orig_set_row(self, row, height, cell_format, options)
+
+    _orig_formula_el = _ws.Worksheet._xml_formula_element
+
+    def _xml_formula_element(self, formula, result, attributes):
+        if result == "" and not any(a[0] == "t" for a in attributes):
+            attributes = list(attributes) + [("t", "str")]
+        return _orig_formula_el(self, formula, result, attributes)
+
+    _ws.Worksheet.set_row = set_row
+    _ws.Worksheet._xml_formula_element = _xml_formula_element
+    _ws.Worksheet._eteh_safe = True

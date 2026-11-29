@@ -157,6 +157,20 @@ class LBook:
         return self._nf[key]
 
     # ------------------------------------------------------------------ sheets
+    def _compact_refs(self, refs):
+        """Start_Here map: one line per file › sheet, tables listed once (keeps the row short; Excel rows max 409 pt)."""
+        groups = {}
+        for x in refs:
+            if getattr(x, "table", None):
+                groups.setdefault((x.file, x.sheet), []).append(x.table)
+            else:
+                groups.setdefault((x.file, x.sheet), [])
+        out = []
+        for (f, sh), tabs in groups.items():
+            where = sh if f == self.filename else f"{f} › {sh}" if sh else f
+            out.append(f"{where}: {', '.join(dict.fromkeys(tabs))}" if tabs else where)
+        return "\n".join(out)
+
     def module(self, code, sheet, title, learned, refs=(), files_folder=None):
         s = LSheet(self, code, sheet, title, learned, refs, files_folder)
         self.modules.append(s)
@@ -341,14 +355,14 @@ class LBook:
             r += 1
         r += 1
         ws.merge_range(r, 1, r, 5, "Sheets in teaching order (click a name to open it)", F["h2"]); r += 1
-        for j, h in enumerate(["Sheet", "Task" if self.title_suffix.startswith("Assignment") else "Module", "Data this sheet uses (File › Sheet › Table)", "Questions",
+        for j, h in enumerate(["Sheet", "Task" if self.title_suffix.startswith("Assignment") else "Module", "Data this sheet uses (Sheet: tables)", "Questions",
                                "Question types"]):
             ws.write(r, 1 + j, h, F["hdr"])
         r += 1
         for m in self.modules:
             ws.write_url(r, 1, f"internal:'{m.name}'!A1", F["linkb"], m.name)
             ws.write(r, 2, f"{m.code}  {m.title}", F["cell"])
-            data = "\n".join(x.text() for x in m.refs) if m.refs else ("" if m.files_folder else "No data: answer from the slides")
+            data = self._compact_refs(m.refs) if m.refs else ("" if m.files_folder else "No data: answer from the slides")
             if m.files_folder:
                 data = (data + "\n" if data else "") + "Files: " + m.files_folder.split(",")[0].replace("Folder ", "")
             ws.write(r, 3, data, F["cell"])

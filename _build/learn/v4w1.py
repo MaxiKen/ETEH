@@ -19,11 +19,13 @@ import v4w1a as A
 import v4w1b as B
 import v4w1c as C
 import v4w1x_a as XA
+import v4w1x_b as XB
 
 
 def build(b):
     k = Kit(b)
     k.extras.update(XA.EXTRAS)
+    k.extras.update(XB.EXTRAS)
     mods = [
         ("1.1", "1.1 Intro to Analytics", "Introduction to Data Analytics",
          "Data, information, data analytics, why we analyse data, the analyst's role, asking the right question, general "
