@@ -56,7 +56,7 @@ def build(b):
     xb = b.xb
     for part in (t2a, t2b, t2c, t2d):
         part.build(xb, D)
-    tsm = SimpleNamespace(sheet="Data_SM", r0=0, c0=0, n=len(D.SM), cols=list(D.SM.columns))
+    tsm = SimpleNamespace(sheet="Data_SM", name="tSM", r0=0, c0=0, n=len(D.SM), cols=list(D.SM.columns))
     t2d.after_data(xb, D, tsm)
     want = [f"{m}.{k}" for m, c in EXPECT.items() for k in range(1, c + 1)]
     missing = [t for t in want if t not in w1x.COVERED]

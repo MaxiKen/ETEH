@@ -603,8 +603,9 @@ def pivot(self, tref: "TRef", rows, values, columns=None, filters=None, height=N
     def fname(v):
         fn = {"sum": "Sum", "count": "Count", "average": "Average", "max": "Max", "min": "Min"}.get(v.get("function", "sum"), "Sum")
         return v.get("name") or f"{fn} of {v['field']}"
-    steps = [f"Go to sheet {tref.sheet} and click any cell inside table {tref.name}.",
-             "Insert › PivotTable › From Table/Range. Check that Table/Range says " + tref.name + ". Choose New Worksheet › OK."]
+    tname = getattr(tref, "name", None) or "the data table"
+    steps = [f"Go to sheet {tref.sheet} and click any cell inside table {tname}.",
+             "Insert › PivotTable › From Table/Range. Check that Table/Range says " + tname + ". Choose New Worksheet › OK."]
     if filters:
         steps.append("Drag " + ", ".join(filters) + " to the FILTERS box.")
     steps.append("Drag " + " then ".join(rows) + " to the ROWS box.")
