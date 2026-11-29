@@ -346,5 +346,53 @@ def setup(k, b):
           widths={"customer_id": 12, "Net_Revenue": 14, "Cum_Revenue": 15}, used_in="4.2")
     k.file("f414_bul", W2D / "SuperMart_Monthly_Sales_Bulletin_2025.pdf", "SuperMart Monthly Sales Bulletin 2025 (PDF)", "4.14",
            hint="Open it in any PDF reader (Edge, Chrome or Adobe Reader).")
-    import t4c
-    t4c.audit_sheet(b.xb, D)
+    audit_sheet(b.xb)
+
+
+AUD = "'4.10 Audit Case'"
+ZONES = ["South-West", "South-South", "North-Central", "South-East"]
+
+
+def audit_sheet(b):
+    """The colleague's sheet, cell for cell as the slides quote it (zone sales C9:C12, the bad total C13, three planted
+    errors in D11, D12 and C13). No fixes are printed here: the answers live on the Solutions sheet only."""
+    zn = D25.groupby("Zone").Sales.sum().reindex(ZONES)
+    sub = zn.iloc[:3].sum()
+    ws = b.wb.add_worksheet("4.10 Audit Case")
+    b.toc.append(("4.10 Audit Case", "A colleague's FY2025 zone shares with three planted errors: trace and fix them (4.10.1 - 4.10.4)",
+                  "4.10.1 - 4.10.4"))
+    F = b.F
+    ws.hide_gridlines(2)
+    ws.set_column(0, 0, 2)
+    ws.set_column(1, 2, 16)
+    ws.set_column(3, 5, 15)
+    ws.set_column(6, 6, 70)
+    ws.write(0, 1, "4.10 Audit Case: FY2025 sales share by zone (as submitted by a colleague)", F["title"] if "title" in F else F["hdr"])
+    notes = ["This sheet looks finished, but every submitted share is wrong. Use Trace Precedents, Show Formulas (Ctrl+`) and "
+             "Evaluate Formula to find why.",
+             "One error is in the Total (C13). One is a typed number in the share column. One is a formula that lost its $ when copied.",
+             "Fix them in place: column F turns to OK on every row when the submitted shares match the correct ones.",
+             "Correct shares (column E) are computed independently from tDash25. Work on a copy if you want to keep the broken version."]
+    for i, t in enumerate(notes):
+        ws.merge_range(1 + i, 1, 1 + i, 6, t, F["note"])
+    for j, h in enumerate(["Zone", "Sales", "Submitted share", "Correct share", "Check"]):
+        ws.write(7, 1 + j, h, F["hdr"])
+    nf, pf = b.nf(N), b.nf("pct")
+    subm = [zn.iloc[0] / sub, zn.iloc[1] / sub, 0.15, 1.0]
+    for i, z in enumerate(ZONES):
+        r, x = 8 + i, 9 + i
+        ws.write(r, 1, z, F["cell"])
+        ws.write_formula(r, 2, f"=SUMIF(tDash25[Zone],B{x},tDash25[Sales])", nf, float(zn[z]))
+        if i < 2:
+            ws.write_formula(r, 3, f"=C{x}/$C$13", pf, float(subm[i]))
+        elif i == 2:
+            ws.write_number(r, 3, 0.15, pf)
+        else:
+            ws.write_formula(r, 3, "=C12/C12", pf, 1.0)
+        ws.write_formula(r, 4, f"=C{x}/SUM($C$9:$C$12)", pf, float(zn[z] / zn.sum()))
+        ws.write_formula(r, 5, f'=IF(ABS(D{x}-E{x})<0.0005,"OK","ERROR")', F["cell"], "ERROR")
+    ws.write(12, 1, "Total", F["hdr"])
+    ws.write_formula(12, 2, "=SUM(C9:C11)", nf, float(sub))
+    ws.write_formula(12, 3, "=SUM(D9:D12)", pf, float(sum(subm)))
+    ws.write_formula(12, 4, "=SUM(E9:E12)", pf, 1.0)
+    return zn, sub
