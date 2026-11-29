@@ -67,6 +67,9 @@ class Kit:
         self.b = b
         self.ds: dict[str, dict] = {}          # table / file key -> where it is
         self.extras: dict = {}                 # mini-section tag -> fn(m, k): extra tutor practice + questions
+        self.fxseen: set = set()               # every worked / question formula so far (extras skip repeats)
+        self.fxbase: set = set()               # the same, outside the extras (saved so extras also avoid later ones)
+        self._inx = False
         self.mods: list[Mod] = []
         self.book_path = pack_path(b.path)
         self.xb = b.xb
@@ -339,6 +342,11 @@ class Mod:
                                  "Formula Bar)"):
         """rows: (what we work out, formula / '(how it is read, e.g. status bar Sum)' / typed value, cached value, kind[, note]).
         Layout: label B:E, formula text F:H, result I:J, note K:M."""
+        for r_ in rows:
+            if isinstance(r_[1], str) and r_[1].startswith("="):
+                self.k.fxseen.add(r_[1].replace("$", ""))
+                if not self.k._inx:
+                    self.k.fxbase.add(r_[1].replace("$", ""))
         self.label(label)
         ws, X = self.ws, self.X
         ws.merge_range(self.r, 1, self.r, 4, "What we work out", X["hdr"])
@@ -392,6 +400,10 @@ class Mod:
             raise RuntimeError(f"{self.ls.name}: a question before the first sec()")
         if item.get("data"):
             self._use(item["data"])
+        if item.get("formula"):
+            self.k.fxseen.add(str(item["formula"]).replace("$", ""))
+            if not self.k._inx:
+                self.k.fxbase.add(str(item["formula"]).replace("$", ""))
         self.groups[-1]["items"].append(item)
 
     def mc(self, q, options, ans, why, data=None, hint=None, extra=None):
@@ -453,7 +465,9 @@ class Mod:
         fn = self.k.extras.get(g["tag"])
         if fn:
             keep, self.tag = self.tag, g["tag"]
+            self.k._inx = True
             fn(self, self.k)
+            self.k._inx = False
             self.tag = keep              # more practice for this block: tutor content now, questions added to g
         if not g["items"]:
             return

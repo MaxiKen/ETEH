@@ -37,6 +37,7 @@ N = "naira"
 NETS = ("Delivered", "Completed")
 TB = {"tTransactions": TX, "tLines": L, "tProducts": P, "tCustomers": CU, "tSellers": SE, "tDeliveries": DV,
       "tStates": STS, "tDimDate": DD, "tDash": DS, "tDashStores": DSS, "tAdm23": A, "tCensus": CEN, "tCV": CV}
+TB["tMsDirty"] = D.LD
 SEEN: set = set()
 
 

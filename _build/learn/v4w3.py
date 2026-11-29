@@ -64,6 +64,12 @@ def build(b):
             continue                       # module not written yet (work in progress)
         todo.append((k.module(code, sheet, title, learned), f))
     K.setup(k, b)
+    import v4w3x
+    k.extras.update(v4w3x.EXTRAS)
+    import v4xkit
+    v4xkit.reserve(k, 3)
     for m, f in todo:
         f(m, k)
+    if v4xkit.save(k, 3):
+        print("WARNING: Week 3 base formulas changed - build Week 3 once more so the extras avoid them")
     k.done()
