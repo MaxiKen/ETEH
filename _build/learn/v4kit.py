@@ -141,6 +141,8 @@ def _formats(k):
         "see": f({**base, "italic": True, "text_wrap": True, "font_color": "#555555", "border": 1, "border_color": "#D5DEE6"}),
         "in": f({**base, "bg_color": "#FFFFFF", "border": 2, "border_color": GOLD, "text_wrap": True}),
         "qno": k.b.F["qno"],
+        "turn": f({**base, "bold": True, "font_color": NAVY, "bg_color": GOLD, "align": "center", "valign": "vcenter",
+                   "border": 1}),
     }
 
 
@@ -182,13 +184,16 @@ class Mod:
         if self.s is None:
             ls = self.ls
             ls.has_tutor = True
-            ls.banner("TUTOR SECTION  ·  teach each mini-section of the slides with these notes, examples and steps",
-                      "Work down the sheet with the class, one mini-section at a time, straight after the matching slide. "
-                      "Each block has the same number and title as the slide. Read the note aloud, show the example, then do "
-                      "the steps together in Excel. The students' questions for each block are in the STUDENT SECTION below, "
-                      "under the same number.", TEAL)
+            ls.banner("HOW THIS SHEET WORKS  ·  every mini-section = TUTOR block, then YOUR TURN",
+                      "Work down the sheet one mini-section at a time, straight after the matching slide. TUTOR (blue band): "
+                      "the tutor reads the note, shows the example table and does the numbered steps with the class in Excel. "
+                      "YOUR TURN (gold band, right under it): students answer the questions for that mini-section in the white "
+                      "cells; the Check column says ✓ Correct or ✗ Try again at once. A formula question always repeats the "
+                      "worked example just above it with one thing changed. All answers and explanations are on the Solutions "
+                      "sheet (last tab), not on this sheet.", TEAL)
             self.s = TSheet(self.k.xb, ls)
         if self.groups:
+            self._flush(self.groups[-1])
             self.r += 1
         self.tag, self.title = tag, title
         self.s.band(tag, title)
@@ -413,30 +418,31 @@ class Mod:
         h = 13.5 * (_lines(body, L["qchars"]) + (_lines(ref, int(L["qchars"] * 1.15)) if ref else 0)) + 6
         self.ws.set_row(r, h)
 
-    def render(self):
+    def _flush(self, g):
+        """Write the YOUR TURN block of mini-section g right under its tutor block."""
+        if g.get("done"):
+            return
+        g["done"] = True
+        if not g["items"]:
+            return
         ls, ws, X = self.ls, self.ws, self.X
+        ls.r = self.r + 1
+        ws.write(ls.r, 1, "YOUR TURN", X["turn"])
+        ws.merge_range(ls.r, 2, ls.r, ls.L["last"], f"{g['tag']}  {g['title']}   ·   answer in the white cells; the Check column "
+                                                   f"marks you at once (answers: Solutions sheet)", X["sub"])
+        ws.set_row(ls.r, 20)
+        ls.r += 1
+        ls._qhdr = False
+        for it in g["items"]:
+            self._emit(it, g["tag"])
+        self.r = ls.r + 1
+
+    def render(self):
+        ls = self.ls
         if self.s is None:
             raise RuntimeError(f"{ls.name}: no tutor section")
+        self._flush(self.groups[-1])
         ls.r = self.r + 1
-        ls.student("Answer the questions for each mini-section after your tutor has taught that block. Every question only "
-                   "uses what has been taught so far. Type in the white cell with the gold border; the Check column says "
-                   "✓ Correct or ✗ Try again at once. A formula question always repeats a worked example from the TUTOR "
-                   "SECTION with the same number: open that block, follow the same steps, change only what the question "
-                   "says. The SOLUTIONS block at the end of this sheet explains every answer.")
-        first_sol = len(ls.b.sol_rows)
-        for g in self.groups:
-            if not g["items"]:
-                continue
-            ws.write_url(ls.r, 1, f"internal:'{ls.name}'!B{g['row'] + 1}", X["sublink"], g["tag"])
-            ws.merge_range(ls.r, 2, ls.r, ls.L["last"], f"{g['title']}   (tutor block {g['tag']} above: click the number "
-                                                        f"to jump to it)", X["sub"])
-            ws.set_row(ls.r, 18)
-            ls.r += 1
-            ls._qhdr = False
-            for it in g["items"]:
-                self._emit(it, g["tag"])
-            ls.r += 1
-        self._solutions(first_sol)
         ls.set_refs([self._ref(k) for k in self.used if self.k.ds[k]["kind"] in ("table", "range")])
         files = [self.k.ds[k] for k in self.used if self.k.ds[k]["kind"] == "file"]
         if files:
@@ -506,42 +512,6 @@ class Mod:
             ls.b.sol_rows[-1]["tag"] = tag
             ls.r += 1
         ls._qhdr = False
-
-    def _solutions(self, first):
-        ls, ws, X = self.ls, self.ws, self.X
-        rows = [r for r in ls.b.sol_rows[first:] if r["sheet"] == ls.name]
-        if not rows:
-            return
-        ls.r += 1
-        ls.banner("SOLUTIONS  ·  try every question first, then check here",
-                  "Every answer for this sheet, in question order, with a short explanation. Number answers are live formulas "
-                  "or the value you read from the data; a ✓ in the Check column above means you already have it right.",
-                  "#2E7D32")
-        ws.write(ls.r, 1, "Q", X["hdr"])
-        ws.write(ls.r, 2, "Block", X["hdr"])
-        ws.merge_range(ls.r, 3, ls.r, 6, "Answer", X["hdr"])
-        ws.merge_range(ls.r, 7, ls.r, ls.L["last"], "How to get it", X["hdr"])
-        ls.r += 1
-        for row in rows:
-            ws.write(ls.r, 1, row["qid"], X["qno"])
-            ws.write(ls.r, 2, row.get("tag", ""), X["cell"])
-            how = row["how"] or ""
-            if row["kind"] == "num":
-                fmt = self.k.b.nf(row["fmt"], bold=True, border=1, border_color="#2E7D32", bg_color=GREEN)
-                ws.merge_range(ls.r, 3, ls.r, 6, "", fmt)
-                if row["formula"]:
-                    ws.write_formula(ls.r, 3, row["formula"], fmt, row["value"])
-                    if "formula" not in how.lower() or "=" not in how:
-                        how = (how + "  " if how else "") + f"Formula: {row['formula'].replace(chr(39) + ls.name + chr(39) + '!', '')}"
-                else:
-                    ws.write(ls.r, 3, row["value"], fmt)
-                ans_text = ""
-            else:
-                ans_text = str(row["answer"])
-                ws.merge_range(ls.r, 3, ls.r, 6, ans_text, X["ans"])
-            ws.merge_range(ls.r, 7, ls.r, ls.L["last"], how, X["how"])
-            ws.set_row(ls.r, 14 * max(_lines(ans_text, 50), _lines(how, 75), 1) + 4)
-            ls.r += 1
 
 
 class T:

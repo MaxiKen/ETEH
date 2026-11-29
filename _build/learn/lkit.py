@@ -28,6 +28,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import xlsxwriter
+import xlsafe  # noqa: F401,E402  (Excel-safe number formats)
 from xlsxwriter.utility import xl_rowcol_to_cell
 
 NAVY, TEAL, GOLD, PALE, GREEN, GREY = "#0B2545", "#13807A", "#E0A526", "#EEF4F8", "#E8F5E9", "#F2F2F2"
@@ -268,7 +269,11 @@ class LBook:
                        "formulas on the workbook's own tables, so you can click them and see exactly how they were worked out.",
                        F["note"])
         ws.set_row(2, 28)
+        v4 = getattr(self, "v4", False)
         hdr = ["Sheet", "Q", "Question", "Answer", "How to get it"]
+        if v4:
+            hdr = ["Block", "Q", "Question", "Answer", "How to get it", "Accepted (Check column)"]
+            ws.set_column("G:G", 22)
         order = {m.name: i for i, m in enumerate(self.modules)}
         self.sol_rows.sort(key=lambda x: (order.get(x["sheet"], 999), int(x["qid"][1:])))     # practice rows are added at close
         r = 4
@@ -276,14 +281,18 @@ class LBook:
         for row in self.sol_rows:
             if row["sheet"] != last_sheet:
                 r += 1 if last_sheet else 0
-                ws.merge_range(r, 1, r, 5, f"{row['code']}  {row['title']}", F["h2"])
+                ws.merge_range(r, 1, r, 6 if v4 else 5, f"{row['code']}  {row['title']}", F["h2"])
                 ws.set_row(r, 18)
                 r += 1
                 for j, h in enumerate(hdr):
                     ws.write(r, 1 + j, h, F["hdr"])
                 r += 1
                 last_sheet = row["sheet"]
-            ws.write_url(r, 1, f"internal:'{row['sheet']}'!{row['cell']}", F["linkb"], row["code"])
+            ws.write_url(r, 1, f"internal:'{row['sheet']}'!{row['cell']}", F["linkb"],
+                         (row.get("tag") or row["code"]) if v4 else row["code"])
+            if v4 and row.get("accept"):
+                ws.write_string(r, 6, "|" + "|".join(a.strip().lower() for a in row["accept"]) + "|", F["cell"])
+                row["acc_cell"] = xl_rowcol_to_cell(r, 6, row_abs=True, col_abs=True)
             ws.write(r, 2, row["qid"], F["qno"])
             ws.write(r, 3, row["qtext"], F["cell"])
             if row["formula"]:
@@ -306,6 +315,8 @@ class LBook:
         for row in self.sol_rows:
             if row["kind"] == "num":
                 row["sheet_obj"].write_num_check(row)
+            elif row.get("acc_cell"):
+                row["sheet_obj"].write_lit_check(row)
 
     def _start(self):
         ws = self.start
@@ -569,7 +580,7 @@ class LSheet:
         self.b.sol_rows.append(dict(sheet=self.name, code=self.code, title=self.title, qid=f"Q{self.n}", qtext=qtext,
                                     answer=answer, how=how, formula=formula, value=value, fmt=fmt, kind=kind, row=r,
                                     cell=xl_rowcol_to_cell(r, self.acol), check=xl_rowcol_to_cell(r, self.L["chk"][0]),
-                                    tol=tol, sheet_obj=self, dynamic=dynamic))
+                                    tol=tol, sheet_obj=self, dynamic=dynamic, accept=self.__dict__.pop("_accept", None)))
 
     def _in(self, r, fmt=None):
         """The learner's answer cell (merged across the answer columns when the layout has more than one)."""
@@ -581,6 +592,11 @@ class LSheet:
 
     def _lit_check(self, r, accepted):
         if not self.b.with_solutions:
+            return
+        if getattr(self.b, "v4", False):
+            # Edition 4: no answer may be visible on the module sheet. The accepted answers live on the Solutions sheet
+            # and the Check formula looks them up there (written by write_lit_check once that sheet exists).
+            self._accept = [str(a) for a in accepted]
             return
         inp = xl_rowcol_to_cell(r, self.acol)
         conds = ",".join(f'LOWER(TRIM({inp}))="{_q(str(a).lower())}"' for a in accepted)
@@ -652,6 +668,12 @@ class LSheet:
             tol = {"pct": 0.0006, "pct0": 0.006, "pct2": 0.00006, "dec1": 0.051, "dec2": 0.0051, "dec3": 0.00051}.get(fmt, 0.5)
         self.kinds[-1] = kind
         self._sol("num", r, text, value, how, formula=formula, value=value, fmt=fmt, tol=tol, dynamic=dynamic)
+
+    def write_lit_check(self, row):
+        r, inp = row["row"], xl_rowcol_to_cell(row["row"], self.acol)
+        key = f"Solutions!{row['acc_cell']}"
+        fx = f'=IF({inp}="","",IF(ISNUMBER(FIND("|"&LOWER(TRIM({inp}))&"|",{key})),"✓ Correct","✗ Try again"))'
+        self.ws.write_formula(r, self.L["chk"][0], fx, self.b.F["chk"], "")
 
     def write_num_check(self, row):
         r, inp = row["row"], xl_rowcol_to_cell(row["row"], self.acol)

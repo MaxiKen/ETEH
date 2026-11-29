@@ -18,6 +18,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 import xlsxwriter
+import xlsafe  # noqa: F401,E402  (Excel-safe number formats)
 from xlsxwriter.utility import xl_col_to_name, xl_rowcol_to_cell
 from xlsxwriter.worksheet import Worksheet as _WS
 _TF = _WS._prepare_table_formula
@@ -234,7 +235,10 @@ class Sheet:
         ws.hide_gridlines(2)
         ws.set_column(0, 0, 2)
         ws.set_column(1, LAST_COL, 13.5)
-        ws.write_url(0, 1, "internal:'00_Cover'!A1", self.F["link"], "◄ Cover")
+        if book.shared:
+            ws.write_url(0, 1, "internal:'Start_Here'!A1", self.F["link"], "◄ Start_Here")
+        else:
+            ws.write_url(0, 1, "internal:'00_Cover'!A1", self.F["link"], "◄ Cover")
         ws.write(0, 3, book.title, self.F["subtitle"])
         ws.set_row(1, 26)
         ws.write(1, 1, title, self.F["title"])
@@ -589,17 +593,35 @@ def _sheet_methods():
     pass
 
 
-def pivot(self, tref: "TRef", rows, values, columns=None, filters=None, height=None, style="PivotStyleMedium2",
-          layout="tabular", c0=1):
-    """Insert a real PivotTable (Excel builds it on open) sourced from a TRef."""
-    src = [tref.sheet, tref.r0, tref.c0, tref.r0 + tref.n, tref.c0 + len(tref.cols) - 1]
-    opts = {"source": src, "rows": rows, "values": values, "style": style, "layout": layout}
-    if columns:
-        opts["columns"] = columns
+def pivot(self, tref: "TRef", rows, values, columns=None, filters=None, height=None, style=None, layout=None, c0=1):
+    """Step-by-step instructions to BUILD a PivotTable from a TRef.
+
+    Edition 4: no PivotTable XML is written any more. xlsxwriter's experimental pivot support writes a cache with no
+    records that Excel must rebuild on open, and Excel 2019 can report the file as needing repair. Students build the
+    pivot themselves, which is the skill being taught.
+    """
+    def fname(v):
+        fn = {"sum": "Sum", "count": "Count", "average": "Average", "max": "Max", "min": "Min"}.get(v.get("function", "sum"), "Sum")
+        return v.get("name") or f"{fn} of {v['field']}"
+    steps = [f"Go to sheet {tref.sheet} and click any cell inside table {tref.name}.",
+             "Insert › PivotTable › From Table/Range. Check that Table/Range says " + tref.name + ". Choose New Worksheet › OK."]
     if filters:
-        opts["filters"] = filters
-    self.ws.add_pivot_table(self.r, c0, opts)
-    self.r += height or 14
+        steps.append("Drag " + ", ".join(filters) + " to the FILTERS box.")
+    steps.append("Drag " + " then ".join(rows) + " to the ROWS box.")
+    if columns:
+        steps.append("Drag " + ", ".join(columns) + " to the COLUMNS box.")
+    for v in values:
+        fn = v.get("function", "sum")
+        steps.append(f"Drag {v['field']} to the VALUES box" + ("" if fn == "sum" else
+                     f", then click it › Value Field Settings › {fn.title()}") + f": it shows {fname(v)}.")
+    steps.append("Right-click a number › Number Format › Number, 0 decimals, use 1000 separator › OK.")
+    width = WIDTH_CHARS * (LAST_COL - c0) / LAST_COL
+    for i, st in enumerate(steps, 1):
+        self.ws.write_number(self.r, c0, i, self.F["text"])
+        self.mtext(self.r, c0 + 1, LAST_COL, st, self.F["text"])
+        self.ws.set_row(self.r, 15 * max(1, -(-len(st) // int(width))) + 3)
+        self.r += 1
+    self.r += 1
     return self
 
 

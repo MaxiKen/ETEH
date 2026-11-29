@@ -2,7 +2,7 @@
 
 2.9  M runs inside Power Query, not in cells. Each topic shows the M, an Excel twin where one exists (live formula), and asks
      for the result you get in the Power Query Editor. Those results come from w2_fx (computed from the practice files).
-2.10 Real PivotTables on tSM are on sheet '2.10 Live Pivots' (Excel builds them when the file opens). Every pivot number used
+2.10 Step-by-step instructions for five PivotTables on tSM are on sheet '2.10 Live Pivots'. Every pivot number used
      in a topic also has a formula twin (SUMIFS / COUNTIFS on tSM), so the learner can check the pivot against it.
 2.11 Charts drawn from the formula-twin tables, so they display in any viewer, plus 'do it' tasks to insert real PivotCharts.
 """
@@ -184,7 +184,7 @@ def m210(b, D):
                     "format PivotTables on tSM, and check every number against a formula twin", "2.10.1 - 2.10.18")
     m._SM = SM
     m.dataset([("tSM", "Sheet Data_SM (starts in A1)", f"{len(SM):,} clean SuperMart lines 2022-2025: the source of every pivot."),
-               ("Live pivots", "Sheet 2.10 Live Pivots", "Five real PivotTables on tSM. If one looks empty, press Data › Refresh All."),
+               ("Live pivots", "Sheet 2.10 Live Pivots", "Five PivotTables to build yourself, with step-by-step instructions."),
                ("tSales25, tStores", "Data_Sales25, Data_Stores", "FY2025 lines and the 12 stores, for formula twins.")])
     ys = lambda z, y: int(SM[(SM.Zone == z) & (SM.Year == y)].Sales.sum())  # noqa: E731
 
@@ -358,8 +358,8 @@ def m210(b, D):
 
 
 def live_sheet(b):
-    s = b.sheet("2.10 Live Pivots", "2.10  Live PivotTables on tSM", "Excel builds these when the file opens. If one looks empty, press "
-                "Data › Refresh All. Each one has a formula twin on sheet 2.10 PivotTables.", "2.10, 2.11")
+    s = b.sheet("2.10 Live Pivots", "2.10  Build these PivotTables on tSM", "Follow the steps to build each PivotTable yourself "
+                "on a new sheet. Each one has a formula twin on sheet 2.10 PivotTables, so you can check your numbers.", "2.10, 2.11")
     LIVE["sheet"] = s
 
 
