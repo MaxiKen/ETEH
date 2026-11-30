@@ -41,6 +41,7 @@ TEAL, NAVY, GOLD = "#0E6E6E", "#1F3A5F", "#C9A227"
 YELLOW, GREY, NOTE = "#FFF2A8", "#ECECEC", "#EEF6F6"
 ABOUT, LINK = "#F5F5F5", "#FFF6DC"
 WHY, MISTAKE, TIP, LGOLD = "#E8F0FA", "#FCE8E6", "#E9F5E1", "#FBF1D3"
+PRAC, LPRAC = "#2E6B3A", "#F1F8EE"
 FMTS = {"int": "#,##0", "dec1": "#,##0.0", "dec2": "#,##0.00", "dec3": "0.000", "dec4": "0.0000", "pct": "0.0%",
         "pct0": "0%", "naira": "₦#,##0", "naira2": "₦#,##0.00", "date": "yyyy-mm-dd", "time": "hh:mm", "gen": "General",
         "text": "@", "dt": "yyyy-mm-dd hh:mm", "mon": "mmm yyyy"}
@@ -198,25 +199,26 @@ class _Render:
         ws.set_column("D:D", 12)
         ws.write("B2", f"{self.title}", self.f(bold=True, font_size=20, font_color=NAVY))
         ws.write("B3", "Tutor practicals: one small example per slide topic", self.f(italic=True, font_size=12, font_color=TEAL))
+        data = f"Week{self.week}_Data"
         how = [
-            ("How a topic works", "Every topic follows the same path: CONCEPT (the term and what it means), THE DATA (what the table is "
-                                  "and why it is there, only where a table is needed), Do this (one or two things to try), then "
-                                  "CONCLUSION (what the result tells us, linked back to the concept)."),
+            ("Who it is for", "You, the tutor. This is your demo script, not a learner handout: one example per slide topic, in "
+                              "slide order. Read the CONCEPT, show the example, say the CONCLUSION."),
+            ("How a topic reads", "CONCEPT first. Then only what that topic needs: a PRACTICAL with a real file, THE DATA (a table "
+                                  "on the sheet), Do this (formulas to type live), DO / YOU SHOULD SEE (mouse steps), a CONCLUSION "
+                                  "or IN PRACTICE line, and sometimes a WHY IT MATTERS, COMMON MISTAKE or TIP. Talk-only topics "
+                                  "are short on purpose."),
+            ("PRACTICAL (green)", f"A real file from the {data} folder next to this workbook. The routine: insert a new sheet, "
+                                  "import the file onto it and show it, delete that sheet, then explain from the week sheet. "
+                                  "Copy the whole 00_Tutor_Practicals folder to the laptop so the files sit beside the workbook."),
             ("Yellow cell", "TYPE HERE: type the formula live in front of the class."),
             ("Grey cell", "ANSWER: what the yellow cell should show. If you get the same, it worked."),
-            ("+ button (left edge)", "Opens the hidden row under a task: the finished formula, already working, and its text. "
-                                     "Use it if you are short of time or want to check your typing."),
-            ("DO / YOU SHOULD SEE", "Steps done with the mouse (sort, filter, Power Query, PivotTables, charts). The grey text says what "
-                                    "appears. Some steps also have a hidden finished result under the + button."),
-            ("Talk-only topics", "Topics that are discussion only have the concept and an IN PRACTICE line, with no table."),
-            ("Pictures", "Diagrams explain the idea at a glance: flows, before/after pictures, menu click paths, join "
-                         "diagrams, formula anatomy and small charts drawn from the topic's own data."),
-            ("WHY IT MATTERS", "Where the idea is used in real work, and what goes wrong without it."),
-            ("COMMON MISTAKE", "The slip most beginners make, so the tutor can warn about it before it happens."),
-            ("TIP", "A shortcut or habit that makes the task faster or safer (only where there is one)."),
-            ("KEY POINTS", "At the end of every sheet: a short recap of the module to read out before moving on."),
-            ("Raw vs summary", "Where a topic is about summarising, the long raw table (data) sits beside its summary (information)."),
-            ("Excel version", "Built for Excel 2021."),
+            ("+ button (left edge)", "Opens the hidden row under a formula: the finished version, already working. Use it if "
+                                     "time is short."),
+            ("DO / YOU SHOULD SEE", "Mouse steps (sort, filter, Power Query, PivotTables, charts) and what appears."),
+            ("Pictures", "Diagrams that explain an idea at a glance: flows, before/after, click paths, joins, formula "
+                         "anatomy and small charts drawn from the topic's own data."),
+            ("KEY POINTS", "At the end of every sheet: a short recap to read out before moving on."),
+            ("Excel version", "Built for Excel 2021 for Windows (Power Query From PDF and From Folder need the Windows desktop app)."),
         ]
         r = 5
         for k, v in how:
@@ -243,6 +245,20 @@ class _Render:
             r += 1
         ws.write(r, 2, "Total topics", self.f(bold=True, border=1))
         ws.write_number(r, 3, tot, self.f(bold=True, border=1, align="center"))
+        pracs = [(t["code"], t["practical"]) for m in self.modules for t in m["topics"] if t.get("practical")]
+        if pracs:
+            files = {}
+            for code, p in pracs:
+                for f in (p["file"] if isinstance(p["file"], (list, tuple)) else [p["file"]]):
+                    files.setdefault(f, []).append(code) if code not in files.get(f, []) else None
+            r += 2
+            ws.write(r, 1, "Topic(s)", self.f(bold=True, font_color="white", bg_color=PRAC, border=1))
+            ws.merge_range(r, 2, r, 3, f"File in {data}", self.f(bold=True, font_color="white", bg_color=PRAC, border=1))
+            r += 1
+            for f, codes in files.items():
+                ws.write(r, 1, ", ".join(codes), self.f(border=1, text_wrap=True))
+                ws.merge_range(r, 2, r, 3, f, self.f(border=1))
+                r += 1
         ws.activate()
 
     def module_sheet(self, m, ws):
@@ -299,6 +315,7 @@ class _Render:
             ws.set_row(r, 15 * self.rows_for(t["note"], 150) + 2)
             r += 1
         r = self.pictures(ws, r, t.get("pic"))
+        r = self.practical(ws, m, t, r)
         if t.get("about"):
             r = self.labelled(ws, r, "THE DATA", None, self.fill(t["about"], t), ABOUT)
         # ---- data blocks: side by side by default; a block with below=True starts a new band underneath
@@ -378,6 +395,37 @@ class _Render:
             if t.get(key):
                 r = self.labelled(ws, r, lab, None, self.fill(t[key], t), bg)
         return r
+
+    def practical(self, ws, m, t, r):
+        """PRACTICAL block: a real file from the week's data folder, imported live on a scratch sheet.
+        practical=dict(file="orders.csv" or [..], steps=[(do, see), ...], sheet=True, query=True, close=None)
+        sheet=True wraps the steps in 'insert a new sheet' ... 'delete it'; query=True also deletes the query."""
+        p = t.get("practical")
+        if not p:
+            return r
+        files = p["file"] if isinstance(p["file"], (list, tuple)) else [p["file"]]
+        folder = f"Week{self.week}_Data"
+        names = [f if f.startswith("Week") else f"{folder}\\{f}" for f in files]
+        head = f"PRACTICAL   ·   {'Files' if len(names) > 1 else 'File'}: " + "   ·   ".join(names)
+        ws.merge_range(r, 1, r, LAST, head, self.f(bold=True, font_color="white", bg_color=PRAC, valign="vcenter"))
+        ws.set_row(r, 18)
+        r += 1
+        steps = list(p["steps"])
+        if p.get("sheet", True):
+            steps.insert(0, (f"Right-click the '{m['sheet']}' tab > Insert > Worksheet > OK (or Shift+F11)",
+                             "A blank sheet appears among the week's sheets. Import onto it, never onto the week sheet"))
+            close = p.get("close") or ("Delete the sheet: right-click its tab > Delete"
+                                       + (". Then Data > Queries & Connections > right-click the query > Delete" if p.get("query", True) else ""))
+            back = ("Explain the idea from the rows below on this sheet" if (t.get("data") or t.get("result") or t.get("tasks"))
+                    else "Back on this sheet, finish with the line below")
+            steps.append((close, "The workbook is back as it was. " + back))
+        for i, (do, see) in enumerate(steps, 1):
+            n = max(self.rows_for(do, 46), self.rows_for(see, 115))
+            ws.merge_range(r, 1, r, 4, f"{i}.  {do}", self.f(text_wrap=True, bg_color=LPRAC, valign="top"))
+            ws.merge_range(r, 5, r, LAST, see, self.f(text_wrap=True, italic=True, bg_color=GREY, font_color="#333333", valign="top"))
+            ws.set_row(r, 15 * n + 2)
+            r += 1
+        return r + 1
 
     def pictures(self, ws, r, specs):
         """Insert teaching diagrams (pics.py specs) one under another; each reserves enough default-height rows."""

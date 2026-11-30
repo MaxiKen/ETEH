@@ -41,6 +41,8 @@ if __name__ == "__main__":
     bad = 0
     for w in weeks:
         mod = importlib.import_module(f"w{w}")
+        os.makedirs(os.path.join(OUT, f"Week{w}_Data"), exist_ok=True)
+        importlib.import_module(f"p{w}").write(os.path.join(OUT, f"Week{w}_Data"))
         path = os.path.join(OUT, f"ETEH_Week{w}_Practicals.xlsx")
         _, fails = build_book(path, w, f"ETEH Excel Data Analytics Bootcamp · {TITLES[w]}", mod.MODULES, ALLOW.get(w, ()))
         bad += len(fails)

@@ -1,0 +1,12 @@
+OrderID,OrderDate,Store,Category,Qty,Sales
+SM-1029,2025-03-01,Ogui,Electronics,2,275500
+SM-1030,2025-03-02,Garki,Fashion,2,30000
+SM-1031,2025-03-04,Wuse,Fashion,3,96000
+SM-1032,2025-03-08,Bodija,Groceries,1,9800
+SM-1033,2025-03-14,Trans-Amadi,Electronics,2,37000
+SM-1034,2025-03-16,Garki,Groceries,8,132000
+SM-1035,2025-03-17,Sabon Gari,Groceries,1,16500
+SM-1036,2025-03-18,Ogui,Groceries,1,9800
+SM-1037,2025-03-20,Ikeja,Electronics,2,290000
+SM-1038,2025-03-23,Trans-Amadi,Groceries,6,58800
+SM-1039,2025-03-26,Sabon Gari,Home,3,360000

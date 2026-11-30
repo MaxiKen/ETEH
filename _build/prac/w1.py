@@ -670,3 +670,11 @@ apply_text(MODULES, t1)
 import x1  # noqa: E402
 
 apply_text(MODULES, x1, prefix="X")
+
+import p1  # noqa: E402
+
+apply_text(MODULES, p1.P1)
+
+import keep  # noqa: E402
+
+keep.apply(MODULES, keep.KEEP1)

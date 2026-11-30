@@ -330,7 +330,7 @@ T15 = {
     "1.5.2": dict(
         concept=("Excel version", "Excel 2016, 2019, 2021 and Microsoft 365 differ in which functions they have. This "
                  "course uses Excel 2021 (it has XLOOKUP, FILTER, UNIQUE and SORT)."),
-        link="If a learner's file shows #NAME? on XLOOKUP, their Excel is older than 2021; this check explains it in "
+        link="If a file shows #NAME? on XLOOKUP on someone's laptop, that Excel is older than 2021; this check explains it in "
              "seconds."),
     "1.5.3": dict(
         concept=("Platform", "where Excel runs: Windows desktop (every feature), Mac (no Power Pivot) or the web (lighter, "
@@ -354,7 +354,7 @@ T15 = {
     "1.5.7": dict(
         concept=("Window anatomy", "the parts of the screen: title bar, ribbon, Name Box, formula bar, grid, sheet tabs, "
                  "status bar."),
-        link="Naming the parts lets the class follow instructions like 'look at the formula bar' without confusion."),
+        link="Once the parts have names, instructions like 'look at the formula bar' are easy to follow."),
     "1.5.8": dict(
         concept=("Ribbon", "the command area at the top. Tabs (Home, Insert, Data) hold groups; groups hold commands."),
         link="Knowing that sorting lives on Data > Sort & Filter means you can find any command by thinking 'which tab, "
