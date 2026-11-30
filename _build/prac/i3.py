@@ -582,11 +582,212 @@ def _c8(t, comb, neg):
 I["3.2.8"] = [LV("AND, OR, NOT: watch which boxes light up", _g328, [
     ("Read the grid", f"AND NOT lights one box: big orders that were not returned, {_c8(200000, 'and', 1)} rows (DB Browser agrees)"),
     ("Change @F2 to OR", f"Three boxes light up: {_c8(200000, 'or', 1)} rows. OR is generous: either test is enough"),
-    ("Change @F3 to No (and @F2 back to AND)", f"Big orders that WERE returned: {_c8(200000, 'and', 0)} row(s). NOT flips condition B"),
+    ("Change @F3 to No (and @F2 back to AND)", f"Big orders that WERE returned: {_c8(200000, 'and', 0)} row" + ("s" if _c8(200000, 'and', 0) != 1 else "") + ". NOT flips condition B"),
     ("Set AND, NOT = Yes, then change @F1 to 400000", f"{_c8(400000, 'and', 1)} rows: a stricter A shrinks the green box"),
     ("Ask: 'Which word makes results smaller, AND or OR?'", "AND (both must pass) shrinks; OR (either passes) grows"),
 ], reset="Reset: 200000 in @F1; AND in @F2; Yes in @F3", dv=[("@F2", ["AND", "OR"]), ("@F3", ["Yes", "No"])],
     cf=[(c.replace("@", "@"), f"={_inc(a, b)}", "good") for (a, b), c in _cells8.items()])]
+
+
+# ---------------------------------------------------------------- 3.2.9 ORDER BY lab
+_sf9 = ["sales", "order_date", "qty", "store_id"]
+_K9 = _OK("@$F$1", _sf9)
+_dir9 = 'IF(@$F$2="ASC",1,-1)'
+
+
+def _sort9(f, asc):
+    d = _od.sort_values(f, ascending=asc, kind="stable")
+    return list(zip(d.order_id, d[f]))
+
+
+_s9 = _sort9("sales", False)
+_g329 = [[SP("ORDER BY"), None, None, None, IN("sales", span=2)],
+         [SP("Direction"), None, None, None, IN("DESC")],
+         [SP("The SQL"), None, None, None, OUT('="SELECT order_id, "&@F1&" FROM orders ORDER BY "&@F1&" "&@F2&";"', span=8, ans="SELECT order_id, sales FROM orders ORDER BY sales DESC;")],
+         [None],
+         [H("#"), H("order_id", span=2), None, H("Sorted value", span=2)]]
+for k in range(1, 6):
+    _g329.append([C(k), OUT(f"=INDEX(SORTBY(tOrders[order_id],{_K9},{_dir9}),{k})", span=2, dyn=True, ans=_s9[k - 1][0]), None,
+                  OUT(f"=INDEX(SORT({_K9},,{_dir9}),{k})", "#,##0", span=2, dyn=True, ans=int(_s9[k - 1][1]))])
+_a9s, _d9, _q9 = _sort9("sales", True), _sort9("order_date", False), _sort9("qty", False)
+I["3.2.9"] = [LV("ORDER BY lab: pick a column and a direction", _g329, [
+    ("Read the top five", f"DESC: {_s9[0][0]} ₦{int(_s9[0][1]):,} first, as in DB Browser"),
+    ("Change @F2 to ASC", f"Smallest first: {_a9s[0][0]} ₦{int(_a9s[0][1]):,}"),
+    ("Change @F1 to order_date and @F2 to DESC", f"Newest first: {_d9[0][0]} on {_d9[0][1]}. ISO text dates sort correctly (3.1.9)"),
+    ("Change @F1 to qty", f"{_q9[0][0]} ({_q9[0][1]}) then a run of {_q9[1][1]}s: ties. Excel keeps table order; SQLite may return ties in any order"),
+    ("Ask: 'How do you make ties predictable?'", "Add a second column: ORDER BY qty DESC, sales DESC"),
+], reset="Reset: sales in @F1; DESC in @F2", dv=[("@F1", _sf9), ("@F2", ["ASC", "DESC"])])]
+
+# ---------------------------------------------------------------- 3.2.10 LIMIT, with and without ORDER BY
+_top = _od.sort_values("sales", ascending=False, kind="stable").reset_index(drop=True)
+_g3210 = [[SP("LIMIT"), None, None, None, IN(5, "int")],
+          [SP("ORDER BY sales DESC included?"), None, None, None, IN("Yes")],
+          [SP("The SQL"), None, None, None, OUT('="SELECT order_id, sales FROM orders"&IF(@F2="Yes"," ORDER BY sales DESC","")&" LIMIT "&@F1&";"', span=8,
+                                                ans="SELECT order_id, sales FROM orders ORDER BY sales DESC LIMIT 5;")],
+          [None],
+          [H("#"), H("order_id", span=2), None, H("sales", span=2), None, H("Returned by LIMIT?", span=2)]]
+_a10 = len(_g3210) + 1
+for k in range(1, 11):
+    r = len(_g3210) + 1
+    _g3210.append([C(k), OUT(f'=IF(@$F$2="Yes",INDEX(SORTBY(tOrders[order_id],tOrders[sales],-1),{k}),INDEX(tOrders[order_id],{k}))', span=2, dyn=True, ans=_top.order_id[k - 1]), None,
+                   OUT(f'=IF(@$F$2="Yes",INDEX(SORT(tOrders[sales],,-1),{k}),INDEX(tOrders[sales],{k}))', "#,##0", span=2, dyn=True, ans=int(_top.sales[k - 1])), None,
+                   OUT(f'=IF(@B{r}<=@$F$1,"✔ returned","cut")', span=2, ans="✔ returned" if k <= 5 else "cut")])
+_b10 = len(_g3210)
+_t5, _f5 = int(_top.sales[:5].sum()), int(_od.sales[:5].sum())
+_g3210 += [[None],
+           [SP("Sales of the rows returned"), None, None, None, OUT(f'=SUMIF(@G{_a10}:@G{_b10},"✔*",@E{_a10}:@E{_b10})', "#,##0", span=2, ans=_t5)],
+           [SP("The real top N would be"), None, None, None, OUT("=SUMPRODUCT(LARGE(tOrders[sales],SEQUENCE(@F1)))", "#,##0", span=2, dyn=True, ans=_t5)],
+           [SP("Check"), None, None, None, OUT(f'=IF(@F{_b10 + 2}=@F{_b10 + 3},"✔ a real top "&@F1,"✘ not the top "&@F1&": just the first rows stored")', wrap=False, ans="✔ a real top 5")]]
+I["3.2.10"] = [LV("LIMIT keeps the first n rows: but first by what?", _g3210, [
+    ("Read the list", f"ORDER BY then LIMIT 5: the five biggest orders, ₦{_t5:,}"),
+    ("Change @F2 to No", f"SM-1001 to SM-1005: just the first five rows stored, ₦{_f5:,}. ✘ not a top 5"),
+    ("Set @F2 back to Yes. Change @F1 to 1", f"The single biggest order: {_top.order_id[0]}"),
+    ("Change @F1 to 10", f"Ten rows. Look at #5 and #6: {_top.order_id[4]} and {_top.order_id[5]} tie at ₦{int(_top.sales[4]):,}, so LIMIT 5 keeps only one. A second sort column decides which"),
+    ("Ask: 'What does ORDER BY order_date DESC LIMIT 1 give?'", f"The newest order: {_od.sort_values('order_date').order_id.iloc[-1]}"),
+], reset="Reset: 5 in @F1; Yes in @F2", dv=[("@F1", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": 10}), ("@F2", ["Yes", "No"])],
+    cf=[(f"@G{_a10}:@G{_b10}", f'=LEFT(@G{_a10},1)="✔"', "good")] + _CHK(f"@F{_b10 + 4}"))]
+
+# ---------------------------------------------------------------- 3.2.11 GROUP BY machine
+_gf = ["store_id", "customer_id", "product_id", "returned"]
+_ag = ["COUNT", "SUM", "AVG", "MAX"]
+_G = _OK("@$F$1", _gf)
+_agx = f'CHOOSE(MATCH(@F2,{_arr(_ag)},0),"COUNT(*)","SUM(sales)","AVG(sales)","MAX(sales)")'
+
+
+def _grp(f, a):
+    g = _od.groupby(f).sales
+    return {"COUNT": g.size(), "SUM": g.sum(), "AVG": g.mean(), "MAX": g.max()}[a].sort_index()
+
+
+_g11 = _grp("store_id", "COUNT")
+_g3211 = [[SP("GROUP BY"), None, None, None, IN("store_id", span=2)],
+          [SP("Summary"), None, None, None, IN("COUNT")],
+          [SP("HAVING summary > (blank = none)"), None, None, None, IN(None, "#,##0", span=2)],
+          [SP("The SQL"), None, None, None, OUT(f'="SELECT "&@F1&", "&{_agx}&" FROM orders GROUP BY "&@F1&IF(@F3="",""," HAVING "&{_agx}&" > "&@F3)&";"', span=8,
+                                                ans="SELECT store_id, COUNT(*) FROM orders GROUP BY store_id;")],
+          [None],
+          [H("Group", span=2), None, H("Summary", span=2), None, H("Kept by HAVING?", span=2)]]
+_a11 = len(_g3211) + 1
+for k in range(1, 10):
+    r = len(_g3211) + 1
+    lab = _g11.index[k - 1] if k <= len(_g11) else ""
+    _g3211.append([OUT(f'=IFERROR(INDEX(SORT(UNIQUE({_G})),{k}),"")', span=2, dyn=True, ans=lab), None,
+                   OUT(f'=IF(@B{r}="","",CHOOSE(MATCH(@$F$2,{_arr(_ag)},0),COUNTIF({_G},@B{r}),SUMIF({_G},@B{r},tOrders[sales]),AVERAGEIF({_G},@B{r},tOrders[sales]),'
+                       f'MAXIFS(tOrders[sales],{_G},@B{r})))', "#,##0", span=2, ans=int(_g11[lab]) if lab else ""), None,
+                   OUT(f'=IF(@B{r}="","",IF(@$F$3="","✔",IF(@D{r}>@$F$3,"✔","✘ filtered out")))', span=2, ans="✔" if lab else "")])
+_b11 = len(_g3211)
+_g3211 += [[None], [SP("Rows in → groups out → kept"), None, None, None,
+                    OUT(f'=ROWS(tOrders[order_id])&" → "&COUNTIF(@B{_a11}:@B{_b11},"?*")&" → "&COUNTIF(@F{_a11}:@F{_b11},"✔")', span=4, ans=f"30 → {len(_g11)} → {len(_g11)}")]]
+_gs, _gc, _gr, _ga = _grp("store_id", "SUM"), _grp("customer_id", "COUNT"), _grp("returned", "SUM"), _grp("customer_id", "AVG")
+I["3.2.11"] = [LV("GROUP BY machine: one row per group", _g3211, [
+    ("Read the groups", f"30 rows in, {len(_g11)} groups out: {_g11.idxmax()} has the most orders ({int(_g11.max())})"),
+    ("Change @F2 to SUM", f"{_gs.idxmax()} ₦{int(_gs.max()):,}: the same numbers as DB Browser"),
+    ("Set @F2 to COUNT and type 3 in @F3", f"HAVING keeps the {int((_g11 > 3).sum())} stores with more than 3 orders. WHERE filters rows; HAVING filters groups"),
+    ("Clear @F3. Change @F1 to customer_id", f"{len(_gc)} groups (customers who ordered): {_gc.idxmax()} has {int(_gc.max())}"),
+    ("Change @F2 to AVG", f"{_ga.idxmax()} has the highest average order (₦{int(_ga.max()):,}): few orders, one huge"),
+    ("Change @F1 to returned, @F2 to SUM", f"Yes: ₦{int(_gr['Yes']):,} of sales came back as returns"),
+], reset="Reset: store_id in @F1; COUNT in @F2; clear @F3", dv=[("@F1", _gf), ("@F2", _ag)],
+    cf=[(f"@F{_a11}:@F{_b11}", f'=LEFT(@F{_a11},1)="✘"', "bad")])]
+
+# ---------------------------------------------------------------- 3.2.12 JOIN: how many rows come back?
+_last = _od.iloc[-1]
+_g3212 = [[SP("Join type"), None, None, None, IN("INNER", span=2)],
+          [SP("ON clause written?"), None, None, None, IN("Yes")],
+          [SP(f"Break one key: {_last.order_id}'s customer_id becomes C099?"), None, None, None, IN("No")],
+          [SP("The SQL"), None, None, None, OUT('="SELECT o.order_id, c.name FROM orders o "&IF(@F1="LEFT","LEFT JOIN","JOIN")&" customers c"&IF(@F2="Yes"," ON c.customer_id = o.customer_id","")&";"',
+                                                span=8, ans="SELECT o.order_id, c.name FROM orders o JOIN customers c ON c.customer_id = o.customer_id;")],
+          [None],
+          [SP("Rows in orders"), None, None, None, OUT("=ROWS(tOrders[order_id])", "int", ans=len(_od))],
+          [SP("Rows in customers"), None, None, None, OUT("=ROWS(tCustomers[customer_id])", "int", ans=len(_cu))],
+          [SP("Rows the JOIN returns"), None, None, None,
+           OUT('=IF(@F2="No",@F6*@F7,IF(@F1="LEFT",@F6,SUMPRODUCT(--(COUNTIF(tCustomers[customer_id],tOrders[customer_id])>0))-IF(@F3="Yes",1,0)))', "#,##0", ans=len(_od))],
+          [SP(f"Name shown for {_last.order_id}"), None, None, None,
+           OUT(f'=IF(@F2="No","(paired with every customer)",IF(@F3="Yes",IF(@F1="LEFT","(blank: NULL)","(row dropped)"),{_CF(_x(_last.customer_id), "name")}))', span=4,
+               ans=_cust(_last.customer_id)["name"])],
+          [SP("Verdict"), None, None, None, CHK('=IF(@F2="No","✘ every order paired with every customer: "&TEXT(@F8,"#,##0")&" rows",IF(@F8=@F6,"✔ one row per order","✘ "&(@F6-@F8)&" order(s) lost"))')]]
+I["3.2.12"] = [LV("JOIN counter: one row per order, or not?", _g3212, [
+    ("Read the counts", f"INNER JOIN with ON: {len(_od)} rows, one per order. {_last.order_id} shows {_cust(_last.customer_id)['name']}"),
+    ("Change @F3 to Yes", f"{len(_od) - 1} rows: an INNER JOIN silently drops the order whose customer does not exist"),
+    ("Change @F1 to LEFT", f"Back to {len(_od)}: LEFT JOIN keeps every order and shows a blank (NULL) name where there is no match"),
+    ("Set @F3 to No. Change @F2 to No", f"{len(_od) * len(_cu):,} rows: without ON, every order meets every customer (the Cartesian trap of 3.4.7)"),
+    ("Set @F2 back to Yes; run the SQL from @F4 in DB Browser", f"{len(_od)} rows, as the counter says"),
+], reset="Reset: INNER in @F1; Yes in @F2; No in @F3", dv=[("@F1", ["INNER", "LEFT"]), ("@F2", ["Yes", "No"]), ("@F3", ["Yes", "No"])], cf=_CHK("@F10"))]
+
+# ---------------------------------------------------------------- 3.2.13 DISTINCT counter
+_df = ["customer_id", "store_id", "product_id", "returned", "qty"]
+_K1, _K2 = _OK("@$F$1", _df), _OK("@$F$2", _df)
+_g3213 = [[SP("SELECT DISTINCT"), None, None, None, IN("customer_id", span=2)],
+          [SP("…and also (a second column)"), None, None, None, IN("(none)", span=2)],
+          [SP("The SQL"), None, None, None, OUT('="SELECT DISTINCT "&@F1&IF(@F2="(none)","",", "&@F2)&" FROM orders;"', span=8, ans="SELECT DISTINCT customer_id FROM orders;")],
+          [None],
+          [SP("Rows without DISTINCT"), None, None, None, OUT("=ROWS(tOrders[order_id])", "int", ans=len(_od))],
+          [SP("Rows with DISTINCT"), None, None, None, OUT(f'=IF(@F2="(none)",SUMPRODUCT(1/COUNTIF({_K1},{_K1})),SUMPRODUCT(1/COUNTIFS({_K1},{_K1},{_K2},{_K2})))', "int",
+                                                         ans=_od.customer_id.nunique())],
+          [SP("What comes back"), None, None, None, OUT(f'=IF(@F2="(none)",TEXTJOIN(", ",TRUE,SORT(UNIQUE({_K1}))),TEXTJOIN(", ",TRUE,SORT(UNIQUE({_K1}&"+"&{_K2}))))',
+                                                        span=8, wrap=True, dyn=True, ans=", ".join(_srt(_od.customer_id)))]]
+_pairs = _od.groupby(["customer_id", "returned"]).ngroups
+I["3.2.13"] = [LV("DISTINCT counter: one copy of each row", _g3213, [
+    ("Read the counts", f"{len(_od)} orders, {_od.customer_id.nunique()} different customers: C005, C008 and C012 never ordered (3.1.4)"),
+    ("Change @F2 to returned", f"{_pairs} rows: DISTINCT works on the whole row, so C001+No and C001+Yes are both kept"),
+    ("Set @F2 to (none). Change @F1 to store_id, then returned", f"{_od.store_id.nunique()}, then {_od.returned.nunique()}: the list of different values"),
+    ("Change @F1 to product_id", f"{_od.product_id.nunique()} of the {len(_P)} products have been sold: a quick way to find what never sells"),
+    ("Ask: 'DISTINCT or GROUP BY?'", "DISTINCT only lists; GROUP BY lists and lets you COUNT or SUM each value (3.2.11)"),
+], reset="Reset: customer_id in @F1; (none) in @F2", dv=[("@F1", _df), ("@F2", ["(none)"] + _df)], heights={7: 32})]
+
+# ---------------------------------------------------------------- 3.2.14 put the clauses in order
+_ql = [r[0] for r in B("3.2.14").itertuples(index=False)]
+_show14 = [3, 0, 5, 1, 4, 2]
+_g3214 = [[H("Line (scrambled)", span=5), None, None, None, None, H("Order"), H("Check")]]
+for i, j in enumerate(_show14, 2):
+    _g3214.append([C(_ql[j], span=5), None, None, None, None, IN(None, "int"), CHK(f'=IF(@G{i}="","",IF(@G{i}={j + 1},"✔","✘"))')])
+_n14 = len(_show14) + 1
+_ok14 = f'COUNTIF(@$H$2:@$H${_n14},"✔")={len(_show14)}'
+_res14 = _R("\n".join(_ql))
+_g3214 += [[None], [SP("Lines in the right place"), None, None, None, OUT(f'=COUNTIF(@H2:@H{_n14},"✔")&" / {len(_show14)}"', ans=f"0 / {len(_show14)}")],
+           [None], [H("city", span=2), None, H("orders", span=2), None, H("net_sales", span=2)]]
+for row in _res14[1:]:
+    r = len(_g3214) + 1
+    _g3214.append([OUT(f'=IF({_ok14},{_x(row[0])},"?")', span=2, ans="?"), None,
+                   OUT(f'=IF(@B{r}="?","?",SUMPRODUCT(COUNTIFS(tCustomers[customer_id],tOrders[customer_id],tCustomers[city],@B{r})*(tOrders[returned]="No")))', "int", span=2, ans="?"), None,
+                   OUT(f'=IF(@B{r}="?","?",SUMPRODUCT(COUNTIFS(tCustomers[customer_id],tOrders[customer_id],tCustomers[city],@B{r})*(tOrders[returned]="No")*tOrders[sales]))', "#,##0",
+                       span=2, ans="?")])
+I["3.2.14"] = [LV("Put the six lines in order: the result appears when the query would run", _g3214, [
+    ("Read the scrambled lines. The class numbers them; type 1 to 6 in column G", "A ✔ or ✘ per line"),
+    ("Fix any ✘ until 6 / 6", f"The result appears: {_res14[1][0]} {_res14[1][1]} orders, ₦{_res14[1][2]:,}, then {_res14[2][0]}: as in DB Browser"),
+    ("Ask: 'Why must WHERE come before GROUP BY?'", "WHERE throws rows away before they are grouped. To filter groups afterwards you need HAVING"),
+    ("Ask: 'Which line would you change to see returns only?'", "WHERE o.returned = 'Yes'. One clause per line makes that easy to find"),
+], reset=f"Reset: select @G2:@G{_n14} and press Delete", dv=[(f"@G2:@G{_n14}", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": 6})],
+    cf=_CHK(f"@H2:@H{_n14}"))]
+
+# ---------------------------------------------------------------- 3.2.15 finish in Excel: share, cumulative, chart
+_st15 = B("3.2.15")
+_tot15 = int(_st15.total.sum())
+_g3215 = [[SP("Highlight the stores that make up"), None, None, None, IN(0.8, "pct0")],
+          [None],
+          [H("store", span=2), None, H("total", span=2), None, H("Share"), H("Cumulative"), H("In the group?")]]
+_a15 = len(_g3215) + 1
+_cum = 0
+_grp15 = []
+for k, (s, v) in enumerate(zip(_st15.store, _st15.total), 1):
+    r = len(_g3215) + 1
+    _grp15.append(_cum < 0.8)
+    _cum += v / _tot15
+    _g3215.append([OUT(f"={{store@{k}}}", span=2, ans=s), None, OUT(f"={{total@{k}}}", "#,##0", span=2, ans=int(v)), None,
+                   OUT(f"=@D{r}/SUM(@$D${_a15}:@$D${_a15 + len(_st15) - 1})", "pct", ans=v / _tot15),
+                   OUT(f"=SUM(@$D${_a15}:@D{r})/SUM(@$D${_a15}:@$D${_a15 + len(_st15) - 1})", "pct", ans=_cum),
+                   OUT(f'=IF(@G{r}-@F{r}<@$F$1,"✔","")', ans="✔" if _grp15[-1] else "")])
+_b15 = len(_g3215)
+_n80 = sum(_grp15)
+_g3215 += [[None], [SP("Stores needed"), None, None, None, OUT(f'=COUNTIF(@H{_a15}:@H{_b15},"✔")&" of {len(_st15)}"', ans=f"{_n80} of {len(_st15)}")]]
+_c50 = sum(1 for i in range(len(_st15)) if _st15.total[:i].sum() / _tot15 < 0.5)
+I["3.2.15"] = [LV("SQL did the grouping; Excel does the rest", _g3215, [
+    ("Read the table and the chart", f"{_st15.store[0]} alone is {_st15.total[0] / _tot15:.0%} of sales; {_n80} stores make up 80%"),
+    ("Change @F1 to 50%", f"{_c50} stores: half the sales come from very few places"),
+    ("Change {total@1} (the pasted Bodija total) to 1000000", "Share, cumulative, the group and the chart all recalculate: pasted numbers are ordinary cells now"),
+    ("Ask: 'What did SQL do and what did Excel do?'", "SQL filtered, joined and grouped 30 raw rows. Excel added shares, a running total and a chart"),
+], reset=f"Reset: 80% in @F1; {int(_st15.total[0])} back in {{total@1}}", dv=[("@F1", {"validate": "decimal", "criteria": "between", "minimum": 0.05, "maximum": 1})],
+    cf=[(f"@B{_a15}:@H{_b15}", f'=@$H{_a15}="✔"', "pick")],
+    chart=dict(type="bar", cats=f"@B{_a15}:@B{_b15}", vals=[f"@D{_a15}:@D{_b15}"], title="Sales by store (pasted from the SQL result)", labels=True, y_fmt="#,##0", height=260))]
 
 
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
