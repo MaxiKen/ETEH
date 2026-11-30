@@ -2243,4 +2243,339 @@ I["3.7.12"] = [LV("Line chart with a target line", _g3712, [
                y_fmt="#,##0", legend=True, height=250))]
 
 
+# ============================================================================================================== 3.7 part 2
+import numpy as _np7
+
+# ---------------------------------------------------------------- 3.7.13 area: monthly or cumulative?
+_ma = B("3.7.13")
+_g3713 = [[SP("Show"), None, None, None, IN("Monthly", span=2)],
+          [None],
+          [H("Month", span=2), None, H("Sales", span=2), None, H("Plotted", span=2)]]
+_a713 = len(_g3713) + 1
+for k in range(1, 7):
+    r = len(_g3713) + 1
+    _g3713.append([C(_ma.Month.iloc[k - 1], span=2), None, OUT(f"={{Sales@{k}}}", "#,##0", span=2, ans=int(_ma.Sales.iloc[k - 1])), None,
+                   OUT(f'=IF(@$F$1="Monthly",@D{r},SUM(@D${_a713}:@D{r}))', "#,##0", span=2, ans=int(_ma.Sales.iloc[k - 1]))])
+_b713 = len(_g3713)
+I["3.7.13"] = [LV("Area chart: monthly ups and downs, or the volume building up?", _g3713, [
+    ("Read the area", "Monthly: the filled shape rises and falls with each month"),
+    ("Change @F1 to Cumulative", f"The area only grows, to ₦{int(_ma.Sales.sum()):,} in Jun: the filled area now shows volume building up"),
+    ("Ask: 'Which version suits an area chart better?'", "Cumulative: the fill reads as 'how much so far'. For monthly ups and downs a line is cleaner"),
+], reset="Reset: Monthly in @F1", dv=[("@F1", ["Monthly", "Cumulative"])],
+    chart=dict(type="area", cats=f"@B{_a713}:@B{_b713}", vals=[f"@F{_a713}:@F{_b713}"], title_ref="@F1", y_fmt="#,##0", height=250))]
+
+# ---------------------------------------------------------------- 3.7.14 pie: small slices into Other
+_zp = B("3.7.14")
+_zpt = _zp.Sales.sum()
+_g3714 = [[SP("Group zones below this share into Other"), None, None, None, IN(0, "pct")],
+          [None],
+          [H("Slice", span=4), None, None, None, H("Sales", span=2), None, H("Share", span=2)]]
+_a714 = len(_g3714) + 1
+for k in range(1, 6):
+    r = len(_g3714) + 1
+    _g3714.append([C(_zp.Zone.iloc[k - 1], span=4), None, None, None,
+                   OUT(f"=IF({{Sales@{k}}}/SUM({{Sales:}})<@$F$1,0,{{Sales@{k}}})", "#,##0", span=2, ans=int(_zp.Sales.iloc[k - 1])), None,
+                   OUT(f"=@F{r}/SUM({{Sales:}})", "pct1", span=2, ans=float(_zp.Sales.iloc[k - 1] / _zpt))])
+_b714 = len(_g3714)
+_g3714 += [[C("Other", span=4), None, None, None, OUT(f"=SUM({{Sales:}})-SUM(@F{_a714}:@F{_b714})", "#,##0", span=2, ans=0), None,
+            OUT(f"=@F{_b714 + 1}/SUM({{Sales:}})", "pct1", span=2, ans=0.0)],
+           [None],
+           [SP("Slices showing"), None, None, None, OUT(f'=COUNTIF(@F{_a714}:@F{_b714 + 1},">0")', "int", ans=5)],
+           [SP("Readable?"), None, None, None, CHK(f'=IF(@F{_b714 + 3}<=5,"✔ 5 slices or fewer","✘ too many slices: use a bar chart")')]]
+_sm = _zp[_zp.Sales / _zpt < 0.12]
+I["3.7.14"] = [LV("Pie chart: fold the small slices into Other", _g3714, [
+    ("Read the pie", f"5 zones; South-West is {_zp.Sales.iloc[0] / _zpt:.1%}"),
+    ("Type 12% in @F1", f"{', '.join(_sm.Zone)} fold into Other ({_sm.Sales.sum() / _zpt:.1%}): fewer, bigger slices"),
+    ("Type 0% in @F1", "Back to 5 slices: still ✔ readable"),
+    ("Ask: 'Two zones are 12.7% and 10.1%. Can you tell which slice is bigger?'", "Barely: angles are hard to compare. If the exact order matters, use a bar chart"),
+], reset="Reset: 0% in @F1", cf=_CHK(f"@F{_b714 + 4}"),
+    chart=dict(type="pie", cats=f"@B{_a714}:@B{_b714 + 1}", vals=[f"@F{_a714}:@F{_b714 + 1}"], title="Share of 2025 sales by zone", labels="pct", height=260))]
+
+# ---------------------------------------------------------------- 3.7.15 doughnut: the centre label
+_dfm = [("₦ millions", '"₦"0.0,,"m"'), ("Full ₦", '"₦"#,##0'), ("Orders count", None)]
+_g3715 = [[SP("Centre label shows"), None, None, None, IN("₦ millions", span=2)],
+          [SP("Zone to call out"), None, None, None, IN("South-West", span=2)],
+          [None],
+          [SP("Centre label"), None, None, None,
+           OUT(f'=IF(@F1="Orders count",COUNTIFS(tSalesDM[date],">="&DATE(2025,1,1))&" orders",TEXT(SUM({{Sales:}}),IF(@F1="Full ₦",{_x(_dfm[1][1])},{_x(_dfm[0][1])})))', span=4,
+               ans=f"₦{_zpt / 1e6:.1f}m")],
+          [SP("Call-out"), None, None, None, OUT('=@F2&" "&TEXT(INDEX({Sales:},MATCH(@F2,{Zone:},0))/SUM({Sales:}),"0%")', span=4, ans=f"South-West {_zp.Sales.iloc[0] / _zpt:.0%}")],
+          [None],
+          [H("Zone", span=4), None, None, None, H("Sales", span=2)]]
+_a715 = len(_g3715) + 1
+for k in range(1, 6):
+    _g3715.append([C(_zp.Zone.iloc[k - 1], span=4), None, None, None, OUT(f"={{Sales@{k}}}", "#,##0", span=2, ans=int(_zp.Sales.iloc[k - 1]))])
+_b715 = len(_g3715)
+I["3.7.15"] = [LV("Doughnut: put the total in the hole", _g3715, [
+    ("Read @F4 and @F5", f"₦{_zpt / 1e6:.1f}m in the centre, South-West {_zp.Sales.iloc[0] / _zpt:.0%} as the call-out. The chart title follows @F4"),
+    ("Change @F1 to Full ₦", f"₦{int(_zpt):,}: too long for the hole. Short labels fit"),
+    ("Change @F1 to Orders count", "80 orders: the centre can carry a different number from the ring"),
+    ("Change @F2 to North-West", f"North-West {_zp.set_index('Zone').loc['North-West', 'Sales'] / _zpt:.0%}: point the reader at one slice"),
+], reset="Reset: ₦ millions in @F1; South-West in @F2", dv=[("@F1", [d[0] for d in _dfm]), ("@F2", list(_zp.Zone))],
+    chart=dict(type="doughnut", cats=f"@B{_a715}:@B{_b715}", vals=[f"@F{_a715}:@F{_b715}"], title_ref="@F4", labels="pct", height=260))]
+
+# ---------------------------------------------------------------- 3.7.16 scatter: drop one point, watch r
+_cp = B("3.7.16")
+_cps = ["(none)"] + list(_cp.Campaign)
+_w = '({Campaign:}<>@$F$1)'
+_g3716 = [[SP("Leave out campaign"), None, None, None, IN("(none)", span=3)],
+          [None],
+          [SP("Points used"), None, None, None, OUT(f"=SUMPRODUCT(--{_w})", "int", ans=8)],
+          [SP("Correlation r"), None, None, None,
+           OUT(f"=(@F3*SUMPRODUCT({_w}*{{Spend:}}*{{Sales:}})-SUMPRODUCT({_w}*{{Spend:}})*SUMPRODUCT({_w}*{{Sales:}}))/SQRT((@F3*SUMPRODUCT({_w}*{{Spend:}}^2)-SUMPRODUCT({_w}*{{Spend:}})^2)"
+               f"*(@F3*SUMPRODUCT({_w}*{{Sales:}}^2)-SUMPRODUCT({_w}*{{Sales:}})^2))", "dec2", ans=float(_np7.corrcoef(_cp.Spend, _cp.Sales)[0, 1]))],
+          [SP("Check (all 8, CORREL)"), None, None, None, OUT("=CORREL({Spend:},{Sales:})", "dec2", ans=float(_np7.corrcoef(_cp.Spend, _cp.Sales)[0, 1]))],
+          [SP("Strength"), None, None, None, OUT('=IF(ABS(@F4)>=0.7,"strong",IF(ABS(@F4)>=0.4,"moderate","weak"))&IF(@F4>0," positive"," negative")', span=3, ans="strong positive")],
+          [SP("Sales per ₦1 of spend (that campaign)"), None, None, None,
+           OUT('=IF(@F1="(none)","",INDEX({Sales:},MATCH(@F1,{Campaign:},0))/INDEX({Spend:},MATCH(@F1,{Campaign:},0)))', "dec2", ans="")]]
+_rr = {n: _np7.corrcoef(_cp.Spend[_cp.Campaign != n], _cp.Sales[_cp.Campaign != n])[0, 1] for n in _cp.Campaign}
+_hiR, _loR = max(_rr, key=_rr.get), min(_rr, key=_rr.get)
+_ci = _cp.set_index("Campaign")
+I["3.7.16"] = [LV("Scatter: leave one point out and watch r", _g3716, [
+    ("Read r with all 8", f"{_np7.corrcoef(_cp.Spend, _cp.Sales)[0, 1]:.2f}: strong positive, the same as CORREL"),
+    (f"Change @F1 to {_loR}", f"r falls to {_rr[_loR]:.2f}: one big-spend point was carrying much of the pattern"),
+    (f"Change @F1 to {_hiR}", f"r rises to {_rr[_hiR]:.2f}: it sat below the trend. Its sales per ₦1 is {_ci.loc[_hiR, 'Sales'] / _ci.loc[_hiR, 'Spend']:.2f}"),
+    ("Ask: 'With 8 points, how much should we trust r?'", "Carefully: one campaign moves it a lot. Look at the scatter, not only the number, and remember correlation is not causation"),
+], reset="Reset: (none) in @F1", dv=[("@F1", _cps)],
+    chart=dict(type="scatter", cats="{Spend:}", vals=["{Sales:}"], title="Spend vs sales, 8 campaigns", trend=True, x_title="Spend (₦)", y_title="Sales (₦)", y_fmt="#,##0", height=260))]
+
+# ---------------------------------------------------------------- 3.7.17 combo: why a secondary axis?
+_cm = B("3.7.17")
+_g3717 = [[SP("Month"), None, None, None, IN("Mar", span=2)],
+          [SP("Left axis maximum (₦)"), None, None, None, IN(5000000, "#,##0", span=2)],
+          [SP("Right axis maximum (margin)"), None, None, None, IN(0.2, "pct")],
+          [None],
+          [SP("Sales / margin that month"), None, None, None, OUT("=INDEX({Sales:},MATCH(@F1,{Month:},0))", "#,##0", span=2, ans=int(_cm.set_index("Month").loc["Mar", "Sales"])), None,
+           OUT("=INDEX({Margin:},MATCH(@F1,{Month:},0))", "pct1", span=2, ans=float(_cm.set_index("Month").loc["Mar", "Margin"]))],
+          [SP("Margin line height, one shared axis"), None, None, None, OUT("=@H5/@F2", "0.0000000%", span=2, ans=float(_cm.set_index("Month").loc["Mar", "Margin"] / 5e6))],
+          [SP("Margin line height, secondary axis"), None, None, None, OUT("=@H5/@F3", "pct", span=2, ans=float(_cm.set_index("Month").loc["Mar", "Margin"] / 0.2))],
+          [SP("Verdict"), None, None, None, CHK('=IF(@F6<0.01,"✘ on one axis the margin line is flat on the floor: use the secondary axis","✔ visible")', ans="✘ on one axis the margin line is flat on the floor: use the secondary axis")],
+          [None],
+          [H("Month", span=2), None, H("Sales", span=2), None, H("Margin", span=2)]]
+_a717 = len(_g3717) + 1
+for k in range(1, 7):
+    _g3717.append([C(_cm.Month.iloc[k - 1], span=2), None, OUT(f"={{Sales@{k}}}", "#,##0", span=2, ans=int(_cm.Sales.iloc[k - 1])), None,
+                   OUT(f"={{Margin@{k}}}", "pct1", span=2, ans=float(_cm.Margin.iloc[k - 1]))])
+_b717 = len(_g3717)
+_mmax = _cm.iloc[int(_cm.Margin.idxmax())]
+_smin = _cm.iloc[int(_cm.Sales.idxmin())]
+assert _smin.Month == _mmax.Month
+I["3.7.17"] = [LV("Combo chart: why the margin needs its own axis", _g3717, [
+    ("Read @F6 and @F7 for Mar", f"Shared axis: {_mmax.Margin / 5e6:.7%} of the height, invisible. Secondary axis: {_mmax.Margin / 0.2:.0%}"),
+    ("Ask: 'Which month has the best margin, and which the lowest sales?'", f"{_mmax.Month} for both ({_mmax.Margin:.1%}, ₦{int(_smin.Sales):,}): the combo shows the trade-off at a glance"),
+    ("Change @F1 to Apr", f"Margin {_cm.set_index('Month').loc['Apr', 'Margin']:.1%}: the lowest month"),
+    ("Type 0.5 in @F3", "The line squashes to the bottom half: set the right axis to fit the data, and label both axes"),
+], reset="Reset: Mar in @F1; 5,000,000 in @F2; 20% in @F3", dv=[("@F1", list(_cm.Month))], cf=_CHK("@F8"),
+    chart=dict(type="column", cats=f"@B{_a717}:@B{_b717}", vals=[f"@D{_a717}:@D{_b717}"], names=["Sales"], title="Sales (columns) and margin (line, right axis)",
+               combo=dict(vals=f"@F{_a717}:@F{_b717}", name="Margin", y2=True, axis="Margin"), y_fmt="#,##0", height=260))]
+
+# ---------------------------------------------------------------- 3.7.18 waterfall: the stacked-column method, live
+_wf = B("3.7.18")
+_amt = list(_wf.Amount)
+_g3718 = [[SP("Staff"), None, None, None, IN(int(-_amt[2]), "#,##0", span=2)],
+          [SP("Rent"), None, None, None, IN(int(-_amt[3]), "#,##0", span=2)],
+          [SP("Logistics"), None, None, None, IN(int(-_amt[4]), "#,##0", span=2)],
+          [None],
+          [H("Step", span=3), None, None, H("Amount", span=2), None, H("Base (hidden)", span=2), None, H("Down", span=2), None, H("Total", span=2)]]
+_a718 = len(_g3718) + 1
+_steps = list(_wf.Step)
+_rev, _cogs = int(_amt[0]), int(_amt[1])
+run = _rev
+for i, st in enumerate(_steps):
+    r = len(_g3718) + 1
+    if i == 0:
+        am = f"={{Amount@1}}"; base = "=0"; down = "=0"; tot = f"=@E{r}"
+        va = (_rev, 0, 0, _rev)
+    elif i == len(_steps) - 1:
+        am = f"=SUM(@E{_a718}:@E{r - 1})"; base = "=0"; down = "=0"; tot = f"=MAX(0,@E{r})"
+        p = _rev + _cogs + sum(_amt[2:5])
+        va = (int(p), 0, 0, int(max(0, p)))
+    else:
+        am = f"={{Amount@2}}" if i == 1 else f"=-@F{i - 1}"
+        base = f"=SUM(@E{_a718}:@E{r})"; down = f"=-@E{r}"; tot = "=0"
+        run += _amt[i]
+        va = (int(_amt[i]), int(run), int(-_amt[i]), 0)
+    _g3718.append([C(st, span=3), None, None, OUT(am, "#,##0", span=2, ans=va[0]), None, OUT(base, "#,##0", span=2, ans=va[1]), None,
+                   OUT(down, "#,##0", span=2, ans=va[2]), None, OUT(tot, "#,##0", span=2, ans=va[3])])
+_b718 = len(_g3718)
+_g3718 += [[None], [SP("Profit margin"), None, None, None, OUT(f"=@E{_b718}/@E{_a718}", "pct1", ans=float(_amt[-1] / _rev))],
+           [SP("Still profitable?"), None, None, None, CHK(f'=IF(@E{_b718}>0,"✔ profit ₦"&TEXT(@E{_b718},"#,##0"),"✘ a loss of ₦"&TEXT(-@E{_b718},"#,##0"))', ans=f"✔ profit ₦{int(_amt[-1]):,}")]]
+_be = _rev + _cogs - int(-_amt[3]) - int(-_amt[4])
+I["3.7.18"] = [LV("Waterfall: revenue down to profit (the stacked-column method)", _g3718, [
+    ("Read the chart", f"Revenue ₦{_rev:,} steps down to profit ₦{int(_amt[-1]):,} ({_amt[-1] / _rev:.1%}). The base series is white, so the red steps float"),
+    ("Type 1200000 in @F1 (staff costs rise)", f"Profit falls to ₦{int(_amt[-1] - (1200000 + _amt[2])):,}: every cost bar is a lever"),
+    (f"Ask: 'How high can staff costs go before we make a loss?' Type {_be:,} in @F1", "Profit ₦0: the break-even point"),
+    ("Ask: 'Why not use Insert > Waterfall?'", "Use it in Excel 2016 or later (the PRACTICAL above). This stacked method works in any version, and shows how the chart is built"),
+], reset=f"Reset: {int(-_amt[2]):,} in @F1; {int(-_amt[3]):,} in @F2; {int(-_amt[4]):,} in @F3", cf=_CHK(f"@F{_b718 + 3}"),
+    chart=dict(type="column", subtype="stacked", cats=f"@B{_a718}:@B{_b718}", vals=[f"@G{_a718}:@G{_b718}", f"@I{_a718}:@I{_b718}", f"@K{_a718}:@K{_b718}"],
+               names=["Base", "Down", "Total"], colors=["#FFFFFF", "#C0392B", "#2E8B8B"], title="Revenue to profit, Jan-Jun 2025", y_fmt="#,##0", legend=True, height=270))]
+
+# ---------------------------------------------------------------- 3.7.19 funnel: find the leak, fix it
+_fu = B("3.7.19")
+_g3719 = [[SP("Improve view → cart by (points)"), None, None, None, IN(0, "pct")],
+          [None],
+          [H("Stage", span=4), None, None, None, H("Visitors", span=2), None, H("Step rate", span=2), None, H("Lost here", span=2)]]
+_a719 = len(_g3719) + 1
+_vis = list(_fu.Visitors)
+for k in range(1, len(_fu) + 1):
+    r = len(_g3719) + 1
+    if k == 1:
+        f = "={Visitors@1}"; rate = '=""'; lost = '=""'
+        av = (_vis[0], "", "")
+    elif k == 3:
+        f = f"=ROUND(@F{r - 1}*({{Visitors@3}}/{{Visitors@2}}+@$F$1),0)"; rate = f"=@F{r}/@F{r - 1}"; lost = f"=@F{r - 1}-@F{r}"
+        av = (_vis[2], _vis[2] / _vis[1], _vis[1] - _vis[2])
+    elif k in (4, 5):
+        f = f"=ROUND(@F{r - 1}*{{Visitors@{k}}}/{{Visitors@{k - 1}}},0)"; rate = f"=@F{r}/@F{r - 1}"; lost = f"=@F{r - 1}-@F{r}"
+        av = (_vis[k - 1], _vis[k - 1] / _vis[k - 2], _vis[k - 2] - _vis[k - 1])
+    else:
+        f = f"={{Visitors@{k}}}"; rate = f"=@F{r}/@F{r - 1}"; lost = f"=@F{r - 1}-@F{r}"
+        av = (_vis[k - 1], _vis[k - 1] / _vis[k - 2], _vis[k - 2] - _vis[k - 1])
+    _g3719.append([C(_fu.Stage.iloc[k - 1], span=4), None, None, None, OUT(f, "#,##0", span=2, ans=int(av[0])), None,
+                   OUT(rate, "pct", span=2, ans=(float(av[1]) if av[1] != "" else "")), None, OUT(lost, "#,##0", span=2, ans=(int(av[2]) if av[2] != "" else ""))])
+_b719 = len(_g3719)
+_rates = [_vis[i] / _vis[i - 1] for i in range(1, 5)]
+_wk = int(_np7.argmin(_rates)) + 1
+_g3719 += [[None],
+           [SP("Weakest step"), None, None, None, OUT(f'=INDEX(@B{_a719}:@B{_b719},MATCH(MIN(@H{_a719 + 1}:@H{_b719}),@H{_a719}:@H{_b719},0))', span=4, ans=_fu.Stage.iloc[_wk])],
+           [SP("Paid customers"), None, None, None, OUT(f"=@F{_b719}", "#,##0", span=2, ans=_vis[4]), None, OUT(f'="+"&TEXT(@F{_b719}-{{Visitors@5}},"#,##0")&" vs today"', span=3, ans="+0 vs today")]]
+_s3 = int(_vis[1] * (_vis[2] / _vis[1] + 0.10) + 0.5)
+_s4 = int(_s3 * _vis[3] / _vis[2] + 0.5)
+_p10 = int(_s4 * _vis[4] / _vis[3] + 0.5)
+assert _wk == 2
+I["3.7.19"] = [LV("Funnel: find the leak, then fix it", _g3719, [
+    ("Read the step rates", f"The weakest step is '{_fu.Stage.iloc[_wk]}': only {_rates[1]:.0%} of product viewers add to cart"),
+    ("Ask: 'Where would you spend effort first?'", f"On the weakest step: {_vis[1] - _vis[2]:,} people looked at a product and left"),
+    ("Type 10% in @F1", f"Paid rises to {_p10:,} (+{_p10 - _vis[4]:,}) without one extra visitor: the later rates carry the gain down"),
+    ("Ask: 'Why a funnel, not a pie?'", "The stages are steps in order, each a subset of the one before: a funnel shows the drop at every step"),
+], reset="Reset: 0% in @F1", chart=dict(type="bar", cats=f"@B{_a719}:@B{_b719}", vals=[f"@F{_a719}:@F{_b719}"], title="SuperMart Online funnel, March 2025", labels=True, y_fmt="#,##0", height=250))]
+
+# ---------------------------------------------------------------- 3.7.20 treemap thinking: stores inside a zone
+_tm = B("3.7.20")
+_tmz = _tm.groupby("Zone").Sales.sum()
+_g3720 = [[SP("Zone"), None, None, None, IN("South-West", span=2)],
+          [None],
+          [H("Store", span=3), None, None, H("Zone", span=2), None, H("Share of zone", span=2), None, H("Box size (share of all)", span=4)]]
+_a720 = len(_g3720) + 1
+for k in range(1, len(_tm) + 1):
+    r = len(_g3720) + 1
+    z, v = _tm.Zone.iloc[k - 1], _tm.Sales.iloc[k - 1]
+    _g3720.append([C(_tm.Store.iloc[k - 1], span=3), None, None, OUT(f"={{Zone@{k}}}", span=2, ans=z), None,
+                   OUT(f'=IF(@E{r}=@$F$1,{{Sales@{k}}}/SUMIFS({{Sales:}},{{Zone:}},@$F$1),"")', "pct", span=2, ans=(float(v / _tmz[z]) if z == "South-West" else "")), None,
+                   BAR(f'=REPT(IF(@E{r}=@$F$1,"█","░"),ROUND(40*{{Sales@{k}}}/SUM({{Sales:}}),0))', span=4, ans=("█" if z == "South-West" else "░") * int(40 * v / _tm.Sales.sum() + 0.5))])
+_b720 = len(_g3720)
+_g3720 += [[None], [SP("Zone total / share of all"), None, None, None, OUT("=SUMIFS({Sales:},{Zone:},@F1)", "#,##0", span=2, ans=int(_tmz["South-West"])), None,
+                    OUT("=@F{0}/SUM({{Sales:}})".format(_b720 + 2), "pct", span=2, ans=float(_tmz["South-West"] / _tm.Sales.sum()))]]
+_sw3 = _tm[_tm.Zone == "South-West"]
+I["3.7.20"] = [LV("Treemap thinking: the size of the group and what is inside", _g3720, [
+    ("Read South-West", f"Its {len(_sw3)} stores make {_tmz['South-West'] / _tm.Sales.sum():.0%} of all sales; Lekki alone is {_sw3.Sales.max() / _tmz['South-West']:.0%} of the zone"),
+    ("Change @F1 to North-Central", f"Wuse is {_tm.set_index('Store').loc['Wuse', 'Sales'] / _tmz['North-Central']:.0%} of its zone, but the whole zone is only {_tmz['North-Central'] / _tm.Sales.sum():.0%} of sales"),
+    ("Change @F1 to North-West", "One store = 100% of its zone: a treemap box with nothing inside"),
+    ("Ask: 'When is a treemap a bad idea?'", "When boxes are close in size: areas are hard to compare. Use it for the big picture, then a bar chart for detail"),
+], reset="Reset: South-West in @F1", dv=[("@F1", sorted(_tm.Zone.unique()))])]
+
+# ---------------------------------------------------------------- 3.7.21 histogram: live bins
+_sc = B("3.7.21")
+_g3721 = [[SP("Underflow bin (≤)"), None, None, None, IN(50, "int")],
+          [SP("Bin width"), None, None, None, IN(10, "int")],
+          [None],
+          [H("Bin", span=3), None, None, H("Students", span=2), None, H("", span=6)]]
+_a721 = len(_g3721) + 1
+_edges = lambda U, W, j: (U + W * (j - 1), U + W * j)
+for j in range(0, 6):
+    r = len(_g3721) + 1
+    if j == 0:
+        lab = '="≤"&@$F$1'; cnt = '=COUNTIF({Total:},"<="&@$F$1)'
+        la, cv = "≤50", int((_sc.Total <= 50).sum())
+    else:
+        lab = f'="("&(@$F$1+@$F$2*{j - 1})&", "&(@$F$1+@$F$2*{j})&"]"'
+        cnt = f'=COUNTIFS({{Total:}},">"&(@$F$1+@$F$2*{j - 1}),{{Total:}},"<="&(@$F$1+@$F$2*{j}))'
+        a, b = _edges(50, 10, j)
+        la, cv = f"({a}, {b}]", int(((_sc.Total > a) & (_sc.Total <= b)).sum())
+    _g3721.append([OUT(lab, span=3, ans=la), None, None, OUT(cnt, "int", span=2, ans=cv), None, BAR(f'=REPT("█",@E{r})', span=6, ans="█" * cv)])
+_b721 = len(_g3721)
+_g3721 += [[None],
+           [SP("Students counted"), None, None, None, OUT(f"=SUM(@E{_a721}:@E{_b721})", "int", ans=len(_sc))],
+           [SP("All 50 in a bin?"), None, None, None, CHK(f'=IF(@F{_b721 + 2}=COUNT({{Total:}}),"✔ yes","✘ "&(COUNT({{Total:}})-@F{_b721 + 2})&" scores fall above the last bin: widen the bins")')],
+           [SP("Tallest bin"), None, None, None, OUT(f'=INDEX(@B{_a721}:@B{_b721},MATCH(MAX(@E{_a721}:@E{_b721}),@E{_a721}:@E{_b721},0))&" ("&MAX(@E{_a721}:@E{_b721})&")"', span=3, ans="(50, 60] (17)")]]
+_c5 = lambda U, W: [int((_sc.Total <= U).sum())] + [int(((_sc.Total > U + W * (j - 1)) & (_sc.Total <= U + W * j)).sum()) for j in range(1, 6)]
+_w5 = _c5(50, 5)
+_lab5 = ["≤50"] + [f"({50 + 5 * (j - 1)}, {50 + 5 * j}]" for j in range(1, 6)]
+I["3.7.21"] = [LV("Histogram: change the bins, change the story", _g3721, [
+    ("Read the bins", "≤50, then bands of 10: the tallest is (50, 60] with 17, as in the PRACTICAL above. The chart redraws"),
+    ("Change @F2 to 5", f"Narrower bins: the tallest is {_lab5[int(_np7.argmax(_w5))]} ({max(_w5)}), but ✘ {len(_sc) - sum(_w5)} scores fall above the last bin"),
+    ("Change @F2 to 20", "Only 3 useful bars: too wide, the shape disappears"),
+    ("Ask: 'Which bin width tells the truth?'", "None is 'the' truth: pick one that shows the shape without noise (10 for exam marks), and say what it is"),
+], reset="Reset: 50 in @F1; 10 in @F2", cf=_CHK(f"@F{_b721 + 3}"),
+    chart=dict(type="column", cats=f"@B{_a721}:@B{_b721}", vals=[f"@E{_a721}:@E{_b721}"], title="Students per bin", labels=True, height=250))]
+
+# ---------------------------------------------------------------- 3.7.22 box and whisker: five numbers, live
+_bx = B("3.7.22")
+_mk = '(((@$F$1="All")+({Ward:}=@$F$1))>0)'
+_q = lambda d: list(_np7.percentile(d, [0, 25, 50, 75, 100]))
+_qa = _q(_bx.LOS)
+_fa = _qa[3] + 1.5 * (_qa[3] - _qa[1])
+_g3722 = [[SP("Ward"), None, None, None, IN("All", span=2)],
+          [None],
+          [SP("Patients"), None, None, None, OUT(f"=SUMPRODUCT(--{_mk})", "int", ans=len(_bx))],
+          [SP("Min"), None, None, None, OUT(f"=MIN(IF({_mk},{{LOS:}}))", "dec1", ans=_qa[0], dyn=True)],
+          [SP("Q1"), None, None, None, OUT(f"=QUARTILE.INC(IF({_mk},{{LOS:}}),1)", "dec1", ans=_qa[1], dyn=True)],
+          [SP("Median"), None, None, None, OUT(f"=MEDIAN(IF({_mk},{{LOS:}}))", "dec1", ans=_qa[2], dyn=True)],
+          [SP("Q3"), None, None, None, OUT(f"=QUARTILE.INC(IF({_mk},{{LOS:}}),3)", "dec1", ans=_qa[3], dyn=True)],
+          [SP("Max"), None, None, None, OUT(f"=MAX(IF({_mk},{{LOS:}}))", "dec1", ans=_qa[4], dyn=True)],
+          [SP("Outlier fence (Q3 + 1.5 × IQR)"), None, None, None, OUT("=@F7+1.5*(@F7-@F5)", "dec1", ans=_fa)],
+          [SP("Outliers (dots above the whisker)"), None, None, None, OUT(f"=SUMPRODUCT({_mk}*({{LOS:}}>@F9))", "int", ans=int((_bx.LOS > _fa).sum()))],
+          [SP("Top of the whisker"), None, None, None, OUT(f"=MAX(IF({_mk}*({{LOS:}}<=@F9),{{LOS:}}))", "dec1", ans=float(_bx.LOS[_bx.LOS <= _fa].max()), dyn=True)],
+          [None],
+          [SP("The box, 1 character = 1 day"), None, None, None,
+           OUT('=REPT(" ",ROUND(@F4,0))&"├"&REPT("─",ROUND(@F5-@F4,0))&"["&REPT("▒",ROUND(@F6-@F5,0))&"|"&REPT("▒",ROUND(@F7-@F6,0))&"]"&REPT("─",ROUND(@F11-@F7,0))&"┤"&REPT(" ",ROUND(@F8-@F11,0))&IF(@F10>0,"•","")', span=8,
+               ans=" " * round(_qa[0]) + "├" + "─" * round(_qa[1] - _qa[0]) + "[" + "▒" * round(_qa[2] - _qa[1]) + "|" + "▒" * round(_qa[3] - _qa[2]) + "]" + "─" * round(float(_bx.LOS[_bx.LOS <= _fa].max()) - _qa[3]) + "┤"
+               + " " * round(_qa[4] - float(_bx.LOS[_bx.LOS <= _fa].max())) + ("•" if (_bx.LOS > _fa).sum() else ""))]]
+_mh = _q(_bx.LOS[_bx.Ward == "Mahogany"])
+_ir = _q(_bx.LOS[_bx.Ward == "Iroko"])
+I["3.7.22"] = [LV("Box and whisker: five numbers and the outliers", _g3722, [
+    ("Read All wards", f"Median {_qa[2]:.0f} days, box {_qa[1]:.0f}-{_qa[3]:.0f}; {int((_bx.LOS > _fa).sum())} stays above the {_fa:.1f}-day fence show as dots"),
+    ("Change @F1 to Mahogany", f"Median {_mh[2]:.0f}, box {_mh[1]:.1f}-{_mh[3]:.1f}: a much wider box, and no outliers, because long stays are normal there"),
+    ("Change @F1 to Iroko", f"A tight box ({_ir[1]:.1f}-{_ir[3]:.1f}): stays are predictable"),
+    (f"Ask: 'Why are the {int((_bx.LOS > _fa).sum())} dots in All not dots in Mahogany?'", "An outlier is unusual for its group: a 16-day stay is odd hospital-wide but typical for Mahogany"),
+    ("Note", "These use QUARTILE.INC (as in the tasks above). Excel's chart defaults to Exclusive median, so its box can differ slightly: Format Data Series > Inclusive median matches these"),
+], reset="Reset: All in @F1", dv=[("@F1", ["All"] + sorted(_bx.Ward.unique()))])]
+
+# ---------------------------------------------------------------- 3.7.23 sparklines: own scale or shared?
+_sp = B("3.7.23")
+_mons = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
+_gmax = int(_sp[_mons].values.max())
+_bars8 = "▁▂▃▄▅▆▇█"
+_g3723 = [[SP("Scale"), None, None, None, IN("Each store's own", span=3)],
+          [None],
+          [H("Store", span=3), None, None, H("Jan → Jun", span=3), None, None, H("Best month", span=2), None, H("Jun vs Jan", span=2)]]
+_a723 = len(_g3723) + 1
+_gm = "MAX(" + ",".join(f"MAX({{{m}:}})" for m in _mons) + ")"
+
+
+def _spk(row, scale):
+    return "".join(_bars8[int(7 * v / scale + 0.5)] if scale else _bars8[0] for v in row)
+
+
+for k in range(1, len(_sp) + 1):
+    r = len(_g3723) + 1
+    row = [int(_sp[m].iloc[k - 1]) for m in _mons]
+    rng = f"{{Jan@{k}}}:{{Jun@{k}}}"
+    sc = f'IF(@$F$1="Same for all",{_gm},MAX({rng}))'
+    f = "=" + "&".join(f'MID("{_bars8}",1+ROUND(7*{{{m}@{k}}}/{sc},0),1)' for m in _mons)
+    _g3723.append([C(_sp.Store.iloc[k - 1], span=3), None, None, OUT(f, span=3, ans=_spk(row, max(row))), None, None,
+                   OUT(f'=INDEX({_arr(_mons)},MATCH(MAX({rng}),{rng},0))', span=2, ans=_mons[row.index(max(row))]), None,
+                   CHK(f'=IF({{Jun@{k}}}>{{Jan@{k}}},"✔ up","✘ down")', ans="✔ up" if row[5] > row[0] else "✘ down")])
+_b723 = len(_g3723)
+_up = int((_sp.Jun > _sp.Jan).sum())
+_flat = [st for st, mx in zip(_sp.Store, _sp[_mons].max(axis=1)) if mx < 0.25 * _gmax]
+_g3723 += [[None], [SP("Stores ending June above January"), None, None, None, OUT(f'=COUNTIF(@J{_a723}:@J{_b723},"✔*")&" of {len(_sp)}"', ans=f"{_up} of {len(_sp)}")]]
+I["3.7.23"] = [LV("Sparklines: each store's own scale, or one shared scale?", _g3723, [
+    ("Read the text sparklines", f"Every store reaches a full bar: on its own scale, each row's best month looks equally big"),
+    ("Change @F1 to Same for all", f"Small stores flatten ({', '.join(_flat)}): now the heights compare across rows"),
+    ("Read @F" + str(_b723 + 2), f"{_up} of {len(_sp)}: the same answer as the PRACTICAL above"),
+    ("Ask: 'Which setting do Excel sparklines use by default?'", "Each its own (Automatic for each sparkline). Use Sparkline > Axis > Same for all when rows should be compared"),
+], reset="Reset: Each store's own in @F1", dv=[("@F1", ["Each store's own", "Same for all"])], cf=_CHK(f"@J{_a723}:@J{_b723}"))]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
