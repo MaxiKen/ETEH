@@ -356,4 +356,237 @@ I["3.1.11"] = [LV("Fact, dimension, recording or star? Sort them", _g3111, [
 ], reset=f"Reset: select @F2:@F{_n11} and press Delete", dv=[(f"@F2:@F{_n11}", _kinds)], cf=_CHK(f"@H2:@H{_n11}"))]
 
 
+# ============================================================================================================== 3.2
+_R = _w3a.run
+_n1 = lambda q: _R(q)[1][0]
+_ocols = list(_od.columns)
+_OK = lambda cell, cols=None: f"CHOOSE(MATCH({cell},{_arr(cols or _ocols)},0)," + ",".join(f"tOrders[{c}]" for c in (cols or _ocols)) + ")"
+
+# ---------------------------------------------------------------- 3.2.1 which clause answers which question?
+_cl = ["SELECT", "FROM", "WHERE", "GROUP BY", "ORDER BY", "LIMIT"]
+_rows321 = [("Which columns do you want?", "SELECT", "The list after SELECT"),
+            ("Which table holds them?", "FROM", "The table after FROM"),
+            ("Which rows should stay?", "WHERE", "A test every row must pass"),
+            ("One row per what?", "GROUP BY", "Collapse rows into groups"),
+            ("In what order?", "ORDER BY", "ASC or DESC"),
+            ("How many rows at most?", "LIMIT", "Keep the first n")]
+_g321, _n321 = quiz(_rows321, head=("The question", "Clause", "Check", "What it does"))
+_s1 = _n321 + 4
+_g321 += [[None], [SP("Show me (columns)"), None, None, None, IN("order_id, sales", span=4)],
+          [SP("from (table)"), None, None, None, IN("orders", span=2)],
+          [SP("only rows where (blank = all)"), None, None, None, IN("store_id = 'ST01'", span=4)],
+          [SP("The SQL"), None, None, None, OUT(f'="SELECT "&@F{_s1}&" FROM "&@F{_s1 + 1}&IF(@F{_s1 + 2}="",""," WHERE "&@F{_s1 + 2})&";"', span=8,
+                                                ans="SELECT order_id, sales FROM orders WHERE store_id = 'ST01';")]]
+I["3.2.1"] = [LV("SQL is a question: match each clause to its job, then write one", _g321, [
+    ("Read each question. The class names the clause; pick it in column F", "A tick or the right clause, and what it does"),
+    (f"Read @F{_s1 + 3}", f"A full SQL question, built from plain words: {_n1(chr(10).join(['SELECT COUNT(*) FROM orders', 'WHERE store_id = ' + chr(39) + 'ST01' + chr(39)]))} rows in DB Browser (3.2.7)"),
+    (f"Clear @F{_s1 + 2}", f"The WHERE part disappears: every row comes back ({len(_od)})"),
+    (f"Change @F{_s1 + 1} to customers and @F{_s1} to name, city", "SELECT name, city FROM customers; the same pattern for any table"),
+], reset=f"Reset: select @F2:@F{_n321} and press Delete; order_id, sales in @F{_s1}; orders in @F{_s1 + 1}; store_id = 'ST01' in @F{_s1 + 2}",
+    dv=[(f"@F2:@F{_n321}", _cl), (f"@F{_s1 + 1}", ["orders", "customers", "products", "stores"])], cf=_CHK(f"@H2:@H{_n321}"))]
+
+# ---------------------------------------------------------------- 3.2.2 one file holds the whole database: read the script
+_scr = [r[0] for r in B("3.2.2").itertuples(index=False)]
+_S2 = "$B${1:1}:$B${1:n}"
+_crt = lambda t: next(x for x in _scr if x.startswith(f"CREATE TABLE {t} "))
+_pk = lambda s: s[s.find("(") + 1:s.find(" ", s.find("("))]
+_g322 = [[SP("Table"), None, None, None, IN("orders", span=2)],
+         [SP("Its CREATE TABLE line"), None, None, None, OUT(f'=INDEX({_S2},MATCH("CREATE TABLE "&@F1&" *",{_S2},0))', span=8, wrap=True, ans=_crt("orders"))],
+         [SP("Primary key"), None, None, None, OUT('=MID(@F2,FIND("(",@F2)+1,FIND(" ",@F2,FIND("(",@F2))-FIND("(",@F2)-1)', span=2, ans=_pk(_crt("orders")))],
+         [SP("Columns"), None, None, None, OUT('=LEN(@F2)-LEN(SUBSTITUTE(@F2,",",""))+1', "int", ans=_crt("orders").count(",") + 1)],
+         [SP("Foreign keys (REFERENCES)"), None, None, None, OUT('=(LEN(@F2)-LEN(SUBSTITUTE(@F2,"REFERENCES","")))/10', "int", ans=_crt("orders").count("REFERENCES"))],
+         [SP("INSERT lines = rows the table will hold"), None, None, None, OUT(f'=COUNTIF({_S2},"INSERT INTO "&@F1&" *")', "int", ans=len(_od))],
+         [None],
+         [SP("Whole script: lines"), None, None, None, OUT(f"=ROWS({_S2})", "int", ans=len(_scr))],
+         [SP("…CREATE TABLE lines"), None, None, None, OUT(f'=COUNTIF({_S2},"CREATE TABLE*")', "int", ans=sum(x.startswith("CREATE TABLE") for x in _scr))],
+         [SP("…INSERT lines"), None, None, None, OUT(f'=COUNTIF({_S2},"INSERT*")', "int", ans=sum(x.startswith("INSERT") for x in _scr))]]
+_cnt = lambda t: sum(x.startswith(f"INSERT INTO {t} ") for x in _scr)
+I["3.2.2"] = [LV("Script reader: what will this one file contain?", _g322, [
+    ("Read the orders rows", f"Primary key order_id, {_crt('orders').count(',') + 1} columns, {_crt('orders').count('REFERENCES')} foreign keys, {_cnt('orders')} rows"),
+    ("Change @F1 to customers", f"Key customer_id, no foreign keys, {_cnt('customers')} rows: a lookup table"),
+    ("Change @F1 to stores, then products", f"{_cnt('stores')} and {_cnt('products')} rows. All four tables come from {len(_scr)} lines"),
+    ("Ask: 'Where is the database server?'", "There is none: SQLite keeps the whole database in one .db file. Copy the file and you have copied the database"),
+    ("As in the PRACTICAL above: New Database > shop_test.db > Execute SQL > paste this script > Run", "The same four tables appear; then delete shop_test.db"),
+], reset="Reset: orders in @F1", dv=[("@F1", ["customers", "products", "stores", "orders"])], heights={2: 48})]
+
+# ---------------------------------------------------------------- 3.2.3 which tool?
+_tools = ["DB Browser", "sqlite3 command line", "Excel via ODBC"]
+_rows323 = [("Look at the tables and try a query, clicking", "DB Browser", "Point and click, with a results grid"),
+            ("Run the same checks every night on a server with no screen", "sqlite3 command line", "sqlite3 shop.db < checks.sql runs unattended"),
+            ("Refresh a sales report in Excel every morning", "Excel via ODBC", "Data > Refresh All re-runs the query (3.3)"),
+            ("Import a CSV into a new table with a wizard", "DB Browser", "File > Import > Table from CSV file"),
+            ("Build a PivotTable straight from the database", "Excel via ODBC", "The query result lands in Excel"),
+            ("Type .tables to list the tables", "sqlite3 command line", "Dot-commands belong to the command-line tool")]
+_g323, _n323 = quiz(_rows323, head=("The job", "Tool", "Check", "Why"))
+I["3.2.3"] = [LV("Pick the tool for the job", _g323, [
+    ("Read each job. The class picks the tool in column F", "A tick or the right tool, and why"),
+    ("Ask: 'Do the three tools see different data?'", "No: they all open the same shop.db file. Only the way you work changes"),
+    ("Open DB Browser and point at Execute SQL", "This is where the rest of 3.2 happens"),
+], reset=f"Reset: select @F2:@F{_n323} and press Delete", dv=[(f"@F2:@F{_n323}", _tools)], cf=_CHK(f"@H2:@H{_n323}"))]
+
+# ---------------------------------------------------------------- 3.2.4 read the schema
+_rows324 = [("Type of qty in orders", "INTEGER", "Whole numbers"),
+            ("Primary key of stores", "store_id", "store_id TEXT PRIMARY KEY"),
+            ("Table that orders.product_id points to", "products", "REFERENCES products(product_id)"),
+            ("Type of order_date", "TEXT", "ISO text, as in 3.1.9"),
+            ("Number of columns in orders", "8", "order_id … returned"),
+            ("The orders column that points to customers", "customer_id", "REFERENCES customers(customer_id)")]
+_g324, _n324 = quiz(_rows324, head=("Find in Database Structure", "Class answer (type it)", "Check", "Where it shows"))
+for i, (q, a, why) in enumerate(_rows324, 2):
+    _g324[i - 1][6] = CHK(f'=IF(@F{i}="","",IF(TRIM(@F{i}&"")="{a}","✔ right","✘ {a}"))')
+I["3.2.4"] = [LV("Read the schema: answer from the Database Structure tab", _g324, [
+    ("Open shop.db > Database Structure > expand each table", "Every column with its type; keys say PRIMARY KEY or REFERENCES"),
+    ("The class reads the answers off the screen; type them in column F", "A tick, or the right answer and where it shows"),
+    ("Ask: 'Why look here before writing a query?'", "Exact column names and types: a typo such as order_dte is an error, and a TEXT date needs quotes"),
+], reset=f"Reset: select @F2:@F{_n324} and press Delete", cf=_CHK(f"@H2:@H{_n324}"))]
+
+# ---------------------------------------------------------------- 3.2.5 profile a column before you query
+_K5 = _OK("@$F$1")
+_od2 = _od.copy()
+
+
+def _prof(c):
+    s = _od2[c]
+    num = pd.api.types.is_numeric_dtype(s)
+    return dict(n=len(s), d=s.nunique(), b=int((s.astype(str) == "").sum()), lo=(int(s.min()) if num else sorted(s)[0]),
+                hi=(int(s.max()) if num else sorted(s)[-1]), kind="numbers" if num else "text")
+
+
+_p = _prof("sales")
+_g325 = [[SP("Column of orders"), None, None, None, IN("sales", span=2)],
+         [None],
+         [SP("Rows"), None, None, None, OUT(f"=ROWS({_K5})", "int", ans=_p["n"])],
+         [SP("Different values"), None, None, None, OUT(f"=SUMPRODUCT(1/COUNTIF({_K5},{_K5}))", "int", ans=_p["d"])],
+         [SP("Blank cells"), None, None, None, OUT(f'=SUMPRODUCT(--({_K5}=""))', "int", ans=_p["b"])],
+         [SP("Numbers or text?"), None, None, None, OUT(f'=IF(COUNT({_K5})=ROWS({_K5}),"numbers","text")', span=2, ans=_p["kind"])],
+         [SP("Smallest (or first A to Z)"), None, None, None, OUT(f"=IF(COUNT({_K5})>0,MIN({_K5}),INDEX(SORT({_K5}),1))", "#,##0", span=2, dyn=True, ans=_p["lo"])],
+         [SP("Largest (or last A to Z)"), None, None, None, OUT(f"=IF(COUNT({_K5})>0,MAX({_K5}),INDEX(SORT({_K5},,-1),1))", "#,##0", span=2, dyn=True, ans=_p["hi"])]]
+_pd_, _pr, _pc_ = _prof("order_date"), _prof("returned"), _prof("customer_id")
+I["3.2.5"] = [LV("Look before you query: a 10-second profile of any column", _g325, [
+    ("Read the sales profile", f"{_p['d']} different values from ₦{_p['lo']:,} to ₦{_p['hi']:,}: one order is far bigger than the rest (SM-1016)"),
+    ("Change @F1 to order_date", f"Text, from {_pd_['lo']} to {_pd_['hi']}: dates are TEXT in SQLite, so they need quotes in WHERE"),
+    ("Change @F1 to returned", f"{_pr['d']} values ({', '.join(_srt(_od.returned))}): a Yes/No flag"),
+    ("Change @F1 to customer_id", f"{_pc_['d']} different customers among {len(_od)} orders; the customers table has {len(_cu)} (3.1.4)"),
+    ("Change @F1 to order_id", f"{_prof('order_id')['d']} different values in {len(_od)} rows: unique, so it is the key"),
+    ("In DB Browser: Browse Data > Table: orders", "The same rows; now every query result can be checked against what you saw"),
+], reset="Reset: sales in @F1", dv=[("@F1", _ocols)])]
+
+# ---------------------------------------------------------------- 3.2.6 SELECT: pick the columns
+_on = {"order_id", "order_date", "sales"}
+_g326 = [[H("Column", span=2), None, H("In SELECT?")]]
+for c in _ocols:
+    _g326.append([C(c, span=2), None, IN("Yes" if c in _on else "No")])
+_n6c = len(_ocols) + 1
+_tick6 = f"@D2:@D{_n6c}"
+
+
+def _row6(k):
+    parts = []
+    for i, c in enumerate(_ocols, 2):
+        v = f"INDEX(tOrders[{c}],{k})"
+        if c == "sales":
+            v = f'TEXT({v},"#,##0")'
+        parts.append(f'IF(@D{i}="Yes",{v},"")')
+    return f'=TEXTJOIN(" · ",TRUE,{",".join(parts)})'
+
+
+_sel = " · ".join(str(_od.iloc[0][c]) if c != "sales" else f"{int(_od.iloc[0][c]):,}" for c in _ocols if c in _on)
+_g326 += [[None],
+          [SP("The SQL"), None, None, None, OUT(f'=IF(COUNTIF({_tick6},"Yes")=0,"✘ pick at least one column",IF(COUNTIF({_tick6},"Yes")={len(_ocols)},"SELECT *",'
+                                               f'"SELECT "&TEXTJOIN(", ",TRUE,IF({_tick6}="Yes",@B2:@B{_n6c},"")))&" FROM orders;")', span=8, dyn=True,
+                                               ans="SELECT order_id, order_date, sales FROM orders;")],
+          [SP("Columns returned"), None, None, None, OUT(f'=COUNTIF({_tick6},"Yes")', "int", ans=len(_on))],
+          [SP("Cells returned (× 30 rows)"), None, None, None, OUT(f"=@F{_n6c + 3}*ROWS(tOrders[order_id])", "#,##0", ans=len(_on) * len(_od))],
+          [None], [H("Preview: the first three rows", span=12)]]
+for k in range(1, 4):
+    rr = _od.iloc[k - 1]
+    _g326.append([OUT(_row6(k), span=12, dyn=True, ans=" · ".join(str(rr[c]) if c != "sales" else f"{int(rr[c]):,}" for c in _ocols if c in _on))])
+I["3.2.6"] = [LV("Column picker: tick the columns, read the SELECT", _g326, [
+    ("Read the SQL and the preview", f"SELECT order_id, order_date, sales FROM orders; first row {_sel}"),
+    ("Set qty and returned to Yes", "They join the SELECT in table order, and the preview grows"),
+    ("Set every column to Yes", f"SELECT *: all {len(_ocols)} columns. Handy to explore, wasteful in reports"),
+    ("Set every column to No", "✘ pick at least one column: SELECT needs something to show"),
+    ("Paste the SQL from the step above into DB Browser > Execute SQL", "The same columns as the preview, 30 rows"),
+], reset=f"Reset: Yes for order_id, order_date and sales; No for the rest", dv=[(_tick6, ["Yes", "No"])],
+    cf=[(_tick6, '=@D2="Yes"', "good")])]
+
+# ---------------------------------------------------------------- 3.2.7 WHERE builder
+_wf = ["store_id", "customer_id", "product_id", "qty", "sales", "returned"]
+_ops = ["=", "<>", ">", ">=", "<", "<="]
+_opw = ["equals", "is not", "greater than", "at least", "less than", "at most"]
+_K7 = _OK("@$F$1", _wf)
+_cond7 = f"CHOOSE(MATCH(@$F$2,{_arr(_opw)},0),{_K7}=@$F$3,{_K7}<>@$F$3,{_K7}>@$F$3,{_K7}>=@$F$3,{_K7}<@$F$3,{_K7}<=@$F$3)"
+
+
+def _w7(f, op, v):
+    vv = f"'{v}'" if isinstance(v, str) else v
+    q = f"SELECT order_id, sales FROM orders WHERE {f} {op} {vv}"
+    r = _R(q)[1:]
+    return len(r), sum(x[1] for x in r), [x[0] for x in r]
+
+
+_e7 = _w7("store_id", "=", "ST01")
+_g327 = [[SP("Field"), None, None, None, IN("store_id", span=2)],
+         [SP("Test"), None, None, None, IN("equals", span=2)],
+         [SP("Value"), None, None, None, IN("ST01", span=2)],
+         [SP("The WHERE line"), None, None, None, OUT('="WHERE "&@F1&" "&CHOOSE(MATCH(@F2,' + _arr(_opw) + ',0),' + ",".join(_x(o) for o in _ops) + ')&" "&IF(ISNUMBER(@F3),@F3,"\'"&@F3&"\'")&";"', span=6, ans="WHERE store_id = 'ST01';")],
+         [None],
+         [SP("Rows that pass"), None, None, None, OUT(f"=SUMPRODUCT(--({_cond7}))", "int", ans=_e7[0])],
+         [SP("Their sales"), None, None, None, OUT(f"=SUMPRODUCT(({_cond7})*tOrders[sales])", "#,##0", span=2, ans=_e7[1])],
+         [SP("Which orders"), None, None, None, OUT(f'=TEXTJOIN(", ",TRUE,IF({_cond7},tOrders[order_id],""))', span=8, wrap=True, dyn=True, ans=", ".join(_e7[2]))]]
+_e7b, _e7c, _e7d = _w7("store_id", "=", "ST03"), _w7("sales", ">=", 400000), _w7("returned", "=", "Yes")
+I["3.2.7"] = [LV("WHERE builder: field, test, value", _g327, [
+    ("Read the result", f"{_e7[0]} rows: {', '.join(_e7[2])}, as in DB Browser above"),
+    ("Change @F3 to ST03", f"{_e7b[0]} rows, ₦{_e7b[1]:,}: Bodija is the busiest store"),
+    ("Change @F1 to sales, @F2 to at least, @F3 to 400000", f"{_e7c[0]} rows. The WHERE line has no quotes: numbers are written bare"),
+    ("Change @F1 to returned, @F2 to equals, @F3 to Yes", f"{_e7d[0]} returned orders: {', '.join(_e7d[2])}"),
+    ("Ask: 'Why 'ST01' in quotes but 400000 without?'", "Text goes in single quotes; numbers do not. WHERE store_id = ST01 without quotes is an error ('no such column')"),
+], reset="Reset: store_id in @F1; equals in @F2; ST01 in @F3", dv=[("@F1", _wf), ("@F2", _opw)], heights={8: 32})]
+
+# ---------------------------------------------------------------- 3.2.8 AND / OR / NOT: the 2 × 2 grid
+_qa = lambda a: f"(tOrders[sales]{'>=' if a else '<'}@$F$1)"
+_qb = lambda b: f'(tOrders[returned]{"=" if b else "<>"}"Yes")'
+
+
+def _inc(a, b):
+    bv = f'IF(@$F$3="Yes",{"FALSE" if b else "TRUE"},{"TRUE" if b else "FALSE"})'
+    return f'IF(@$F$2="AND",AND({"TRUE" if a else "FALSE"},{bv}),OR({"TRUE" if a else "FALSE"},{bv}))'
+
+
+_g328 = [[SP("Condition A: sales >="), None, None, None, IN(200000, "#,##0", span=2)],
+         [SP("Joined by"), None, None, None, IN("AND")],
+         [SP("NOT in front of condition B?"), None, None, None, IN("Yes")],
+         [SP("Condition B: returned = 'Yes'"), None, None, None, N("fixed")],
+         [SP("The WHERE line"), None, None, None, OUT('="WHERE sales >= "&@F1&" "&@F2&" "&IF(@F3="Yes","NOT ","")&"returned = \'Yes\';"', span=8,
+                                                       ans="WHERE sales >= 200000 AND NOT returned = 'Yes';")],
+         [None],
+         [H("Orders", span=2), None, H("returned = Yes", span=2), None, H("returned = No", span=2)]]
+_q0 = len(_g328) + 1
+_cells8 = {}
+for a, lab in ((1, "sales >= A"), (0, "sales < A")):
+    r = len(_g328) + 1
+    row = [C(lab, span=2), None]
+    for b, col in ((1, "D"), (0, "F")):
+        row += [OUT(f"=SUMPRODUCT({_qa(a)}*{_qb(b)})", "int", span=2, ans=_n1(f"select count(*) from orders where (sales>=200000)={a} and (returned='Yes')={b}")), None]
+        _cells8[(a, b)] = f"@{col}{r}"
+    _g328.append(row)
+_g328 += [[None], [SP("Rows returned (green cells)"), None, None, None,
+                   OUT("=" + "+".join(f"IF({_inc(a, b)},{c},0)" for (a, b), c in _cells8.items()), "int", ans=_n1("select count(*) from orders where sales>=200000 and not returned='Yes'"))]]
+
+
+def _c8(t, comb, neg):
+    b = "not returned='Yes'" if neg else "returned='Yes'"
+    return _n1(f"select count(*) from orders where sales>={t} {comb} {b}")
+
+
+I["3.2.8"] = [LV("AND, OR, NOT: watch which boxes light up", _g328, [
+    ("Read the grid", f"AND NOT lights one box: big orders that were not returned, {_c8(200000, 'and', 1)} rows (DB Browser agrees)"),
+    ("Change @F2 to OR", f"Three boxes light up: {_c8(200000, 'or', 1)} rows. OR is generous: either test is enough"),
+    ("Change @F3 to No (and @F2 back to AND)", f"Big orders that WERE returned: {_c8(200000, 'and', 0)} row(s). NOT flips condition B"),
+    ("Set AND, NOT = Yes, then change @F1 to 400000", f"{_c8(400000, 'and', 1)} rows: a stricter A shrinks the green box"),
+    ("Ask: 'Which word makes results smaller, AND or OR?'", "AND (both must pass) shrinks; OR (either passes) grows"),
+], reset="Reset: 200000 in @F1; AND in @F2; Yes in @F3", dv=[("@F2", ["AND", "OR"]), ("@F3", ["Yes", "No"])],
+    cf=[(c.replace("@", "@"), f"={_inc(a, b)}", "good") for (a, b), c in _cells8.items()])]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
