@@ -1727,4 +1727,259 @@ I["3.6.14"] = [LV("Group By: 144 rows in, one row per group out", _g3614, [
 ], reset="Reset: store in @F1; Sum in @F2", dv=[("@F1", _FLD), ("@F2", _ag14)], cf=_CHK(f"@F{_b614 + 4}"))]
 
 
+# ============================================================================================================== 3.6B
+_MON6 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
+_DM["m"] = pd.to_datetime(_DM.date).dt.month
+_mt = _DM.pivot_table(index="m", columns="y", values="sales", aggfunc="sum")
+_mc = _DM.pivot_table(index="m", columns="y", values="sales", aggfunc="count")
+_msum = lambda y, m, extra="": f'SUMIFS(tSalesDM[sales],tSalesDM[date],">="&DATE({y},{m},1),tSalesDM[date],"<"&DATE({y},{m}+1,1){extra})'
+_mcnt = lambda y, m: f'COUNTIFS(tSalesDM[date],">="&DATE({y},{m},1),tSalesDM[date],"<"&DATE({y},{m}+1,1))'
+
+# ---------------------------------------------------------------- 3.6.15 year × month, live
+_g3615 = [[SP("Values"), None, None, None, IN("Sales", span=2)],
+          [None],
+          [H("Month", span=2), None, H("2024", span=2), None, H("2025", span=2), None, H("Change", span=2)]]
+_a615 = len(_g3615) + 1
+for m in range(1, 7):
+    r = len(_g3615) + 1
+    _g3615.append([C(_MON6[m - 1], span=2), None,
+                   OUT(f'=IF(@$F$1="Sales",{_msum(2024, m)},{_mcnt(2024, m)})', "#,##0", span=2, ans=int(_mt.loc[m, 2024])), None,
+                   OUT(f'=IF(@$F$1="Sales",{_msum(2025, m)},{_mcnt(2025, m)})', "#,##0", span=2, ans=int(_mt.loc[m, 2025])), None,
+                   OUT(f"=@F{r}/@D{r}-1", "pct", span=2, ans=float(_mt.loc[m, 2025] / _mt.loc[m, 2024] - 1))])
+_b615 = len(_g3615)
+_g3615 += [[H("Total", span=2), None, OUT(f"=SUM(@D{_a615}:@D{_b615})", "#,##0", span=2, ans=int(_mt[2024].sum())), None,
+            OUT(f"=SUM(@F{_a615}:@F{_b615})", "#,##0", span=2, ans=int(_mt[2025].sum())), None, OUT(f"=@F{_b615 + 1}/@D{_b615 + 1}-1", "pct", span=2, ans=float(_mt[2025].sum() / _mt[2024].sum() - 1))]]
+_best = (_mt[2025] / _mt[2024] - 1)
+_cbest = (_mc[2025] / _mc[2024] - 1)
+I["3.6.15"] = [LV("Year × Month: two years side by side", _g3615, [
+    ("Read Jan", f"₦{int(_mt.loc[1, 2024]):,} (2024) vs ₦{int(_mt.loc[1, 2025]):,} (2025): the PRACTICAL above. The chart shows both years per month"),
+    ("Ask: 'Which month grew most?' Then read column H", f"{_MON6[_best.idxmax() - 1]}: {_best.max():+.0%}"),
+    ("Change @F1 to Orders", f"Counts instead of naira: {_MON6[_cbest.idxmax() - 1]} has the biggest jump in orders ({_cbest.max():+.0%})"),
+    ("Ask: 'Why Year in Columns and Month in Rows, not the other way?'", "Six months read down, two years compare across: the eye compares neighbours"),
+], reset="Reset: Sales in @F1", dv=[("@F1", ["Sales", "Orders"])], cf=[(f"@H{_a615}:@H{_b615 + 1}", f"=@H{_a615}<0", "bad")],
+    chart=dict(type="column", cats=f"@B{_a615}:@B{_b615}", vals=[f"@D{_a615}:@D{_b615}", f"@F{_a615}:@F{_b615}"], names=["2024", "2025"], title="2024 vs 2025 by month",
+               y_fmt="#,##0", legend=True, height=260))]
+
+# ---------------------------------------------------------------- 3.6.16 YTD: run it to any month
+_ytd = _mt.cumsum()
+_g3616 = [[SP("Year to date up to"), None, None, None, IN("Mar", span=2)],
+          [None],
+          [H("Month", span=2), None, H("2024 YTD", span=2), None, H("2025 YTD", span=2), None, H("In the YTD?", span=2)]]
+_a616 = len(_g3616) + 1
+for m in range(1, 7):
+    r = len(_g3616) + 1
+    _g3616.append([C(_MON6[m - 1], span=2), None,
+                   OUT(f'=SUMIFS(tSalesDM[sales],tSalesDM[date],">="&DATE(2024,1,1),tSalesDM[date],"<"&DATE(2024,{m}+1,1))', "#,##0", span=2, ans=int(_ytd.loc[m, 2024])), None,
+                   OUT(f'=SUMIFS(tSalesDM[sales],tSalesDM[date],">="&DATE(2025,1,1),tSalesDM[date],"<"&DATE(2025,{m}+1,1))', "#,##0", span=2, ans=int(_ytd.loc[m, 2025])), None,
+                   OUT(f'=IF({m}<=MATCH(@$F$1,{_arr(_MON6)},0),"✔","")', span=2, ans="✔" if m <= 3 else "")])
+_b616 = len(_g3616)
+_pick = f"MATCH(@F1,{_arr(_MON6)},0)"
+_g3616 += [[None],
+           [SP("YTD 2024 / 2025"), None, None, None, OUT(f"=INDEX(@D{_a616}:@D{_b616},{_pick})", "#,##0", span=2, ans=int(_ytd.loc[3, 2024])), None,
+            OUT(f"=INDEX(@F{_a616}:@F{_b616},{_pick})", "#,##0", span=2, ans=int(_ytd.loc[3, 2025]))],
+           [SP("YTD growth"), None, None, None, OUT(f"=@H{_b616 + 2}/@F{_b616 + 2}-1", "pct", ans=float(_ytd.loc[3, 2025] / _ytd.loc[3, 2024] - 1))]]
+_yg = _ytd[2025] / _ytd[2024] - 1
+I["3.6.16"] = [LV("Year to date: run the total to any month", _g3616, [
+    ("Read YTD at Mar", f"2025 ₦{int(_ytd.loc[3, 2025]):,} vs 2024 ₦{int(_ytd.loc[3, 2024]):,}: {_yg[3]:+.0%}"),
+    ("Change @F1 to Feb", f"2025 YTD ₦{int(_ytd.loc[2, 2025]):,}: the PRACTICAL's second number"),
+    ("Change @F1 to Jun", f"Half-year: {_yg[6]:+.0%}. Each month's YTD is all months up to it"),
+    ("Ask: 'Why does Running Total In restart in January 2025?'", "It runs along Month inside each Year column: one running total per year"),
+    ("Ask: 'Why compare YTD, not single months?'", f"Single months jump about (Mar 2025 alone is {_best[3]:+.0%}); YTD smooths the story"),
+], reset="Reset: Mar in @F1", dv=[("@F1", _MON6)], cf=[(f"@H{_a616}:@H{_b616}", f'=@H{_a616}="✔"', "good")],
+    chart=dict(type="line", cats=f"@B{_a616}:@B{_b616}", vals=[f"@D{_a616}:@D{_b616}", f"@F{_a616}:@F{_b616}"], names=["2024 YTD", "2025 YTD"], title="Running total by year",
+               y_fmt="#,##0", legend=True, height=260))]
+
+# ---------------------------------------------------------------- 3.6.17 % difference from: year or month?
+_g3617 = [[SP("% Difference From"), None, None, None, IN("(previous) year", span=3)],
+          [None],
+          [H("Month", span=2), None, H("2024", span=2), None, H("2025", span=2), None, H("% Difference", span=2), None, H("", span=3)]]
+_a617 = len(_g3617) + 1
+_bm = _DM[_DM.y == 2025].groupby("m").sales.sum()
+for m in range(1, 7):
+    r = len(_g3617) + 1
+    prev = "" if m == 1 else f"@F{r - 1}"
+    fm = f'=IF(@$F$1="(previous) year",@F{r}/@D{r}-1,' + ('"")' if m == 1 else f"@F{r}/{prev}-1)")
+    _g3617.append([C(_MON6[m - 1], span=2), None, OUT(f"={_msum(2024, m)}", "#,##0", span=2, ans=int(_mt.loc[m, 2024])), None,
+                   OUT(f"={_msum(2025, m)}", "#,##0", span=2, ans=int(_mt.loc[m, 2025])), None,
+                   OUT(fm, "pct", span=2, ans=float(_mt.loc[m, 2025] / _mt.loc[m, 2024] - 1)), None,
+                   BAR(f'=IF(@H{r}="","",IF(@H{r}<0,"▼ down","▲ up"))', span=3, ans="▲ up" if _mt.loc[m, 2025] >= _mt.loc[m, 2024] else "▼ down")])
+_b617 = len(_g3617)
+_g3617 += [[None], [SP("Half-year growth"), None, None, None, OUT(f"=SUM(@F{_a617}:@F{_b617})/SUM(@D{_a617}:@D{_b617})-1", "pct", ans=float(_mt[2025].sum() / _mt[2024].sum() - 1))]]
+_mm = (_bm / _bm.shift(1) - 1)
+I["3.6.17"] = [LV("% Difference From: last year, or last month?", _g3617, [
+    ("Read column H", f"Every 2025 month is up on 2024; Jan {_best[1]:+.0%}"),
+    ("Change @F1 to (previous) month", f"A different question: Feb 2025 vs Jan 2025 is {_mm[2]:+.0%}; Jan is blank (no earlier month in the year)"),
+    ("Ask: 'Feb is down on Jan. Is that bad news?'", f"Not necessarily: Feb 2024 also fell {(_mt.loc[2, 2024] / _mt.loc[1, 2024] - 1):+.0%} on Jan. Seasonal dips show up month-on-month; year-on-year removes them"),
+    ("Set @F1 back to (previous) year. Read @F" + str(_b617 + 2), f"{_mt[2025].sum() / _mt[2024].sum() - 1:+.0%} for the half-year: the headline growth number"),
+], reset="Reset: (previous) year in @F1", dv=[("@F1", ["(previous) year", "(previous) month"])],
+    cf=[(f"@H{_a617}:@H{_b617}", f'=AND(@H{_a617}<>"",@H{_a617}<0)', "bad"), (f"@H{_a617}:@H{_b617}", f'=AND(@H{_a617}<>"",@H{_a617}>=0)', "good")])]
+
+# ---------------------------------------------------------------- 3.6.18 column, row or grand total?
+_shows = ["% of Column Total", "% of Row Total", "% of Grand Total"]
+_zy = _DM.pivot_table(index="zone", columns="y", values="sales", aggfunc="sum")
+_g3618 = [[SP("Show Values As"), None, None, None, IN("% of Column Total", span=3)],
+          [None],
+          [H("Zone", span=4), None, None, None, H("2024", span=2), None, H("2025", span=2), None, H("₦ 2024", span=2), None, H("₦ 2025", span=1)]]
+_a618 = len(_g3618) + 1
+_zones6 = list(_zy.index)
+_n6 = len(_zones6)
+for z in _zones6:
+    r = len(_g3618) + 1
+    _g3618.append([C(z, span=4), None, None, None,
+                   OUT(f'=CHOOSE(MATCH(@$F$1,{_arr(_shows)},0),@J{r}/SUM(@J${_a618}:@J${_a618 + _n6 - 1}),@J{r}/(@J{r}+@L{r}),@J{r}/SUM(@J${_a618}:@L${_a618 + _n6 - 1}))', "pct1", span=2,
+                       ans=float(_zy.loc[z, 2024] / _zy[2024].sum())), None,
+                   OUT(f'=CHOOSE(MATCH(@$F$1,{_arr(_shows)},0),@L{r}/SUM(@L${_a618}:@L${_a618 + _n6 - 1}),@L{r}/(@J{r}+@L{r}),@L{r}/SUM(@J${_a618}:@L${_a618 + _n6 - 1}))', "pct1", span=2,
+                       ans=float(_zy.loc[z, 2025] / _zy[2025].sum())), None,
+                   OUT(f'=SUMIFS(tSalesDM[sales],tSalesDM[zone],@B{r},tSalesDM[date],"<"&DATE(2025,1,1))', "#,##0", span=2, ans=int(_zy.loc[z, 2024])), None,
+                   OUT(f'=SUMIFS(tSalesDM[sales],tSalesDM[zone],@B{r},tSalesDM[date],">="&DATE(2025,1,1))', "#,##0", ans=int(_zy.loc[z, 2025]))])
+_b618 = len(_g3618)
+_g3618 += [[H("Adds up to 100% along", span=4), None, None, None, OUT(f'=CHOOSE(MATCH(@F1,{_arr(_shows)},0),"each column","each row","the whole table")', span=4, ans="each column")]]
+_ss = _zy.loc["South-South"]
+I["3.6.18"] = [LV("% of Column, Row or Grand Total: three different questions", _g3618, [
+    ("Read South-South", f"{_ss[2024] / _zy[2024].sum():.1%} of 2024 but {_ss[2025] / _zy[2025].sum():.1%} of 2025: its share of each year fell"),
+    ("Change @F1 to % of Row Total", f"Each zone's own split between the years: South-South made {_ss[2024] / _ss.sum():.0%} of its two-year sales in 2024"),
+    ("Change @F1 to % of Grand Total", "Every cell as a share of both years together: the whole table adds to 100%"),
+    ("Ask: 'Which one answers: is South-West becoming more important?'", "% of Column Total: its share of each year, compared across years"),
+], reset="Reset: % of Column Total in @F1", dv=[("@F1", _shows)])]
+
+# ---------------------------------------------------------------- 3.6.19 name and format the value field
+_fmts19 = [("₦ #,##0", '"₦"#,##0'), ("#,##0", "#,##0"), ("₦ millions", '"₦"0.0,,"m"')]
+_g3619 = [[SP("Custom Name"), None, None, None, IN("Sales (₦)", span=3)],
+          [SP("Number Format"), None, None, None, IN("₦ #,##0", span=2)],
+          [SP("Formatted with"), None, None, None, IN("Value Field Settings", span=3)],
+          [None],
+          [SP("Name accepted?"), None, None, None,
+           CHK('=IF(TRIM(@F1)="","✘ a name is required",IF(@F1="sales","✘ PivotTable field name already exists: try Sales (₦), or add a space","✔ accepted"))')],
+          [SP("The header shows"), None, None, None, OUT('=IF(LEFT(@F5,1)="✔",@F1,"Sum of sales")', span=4, ans="Sales (₦)")],
+          [SP("Bodija (2025) shows"), None, None, None, OUT(f'=TEXT(SUMIFS(tSalesDM[sales],tSalesDM[store],"Bodija",tSalesDM[date],">="&DATE(2025,1,1)),'
+                                                            f'CHOOSE(MATCH(@F2,{_arr([f[0] for f in _fmts19])},0),{",".join(_x(f[1]) for f in _fmts19)}))', span=4,
+                                                            ans=f"₦{int(_y25.sales[_y25.store == 'Bodija'].sum()):,}")],
+          [SP("Still there after Refresh?"), None, None, None,
+           CHK('=IF(@F3="Value Field Settings","✔ yes: the format belongs to the field","✘ maybe not: cell formats can be lost when the layout changes")')]]
+_bd = int(_y25.sales[_y25.store == "Bodija"].sum())
+I["3.6.19"] = [LV("Name and format the value field", _g3619, [
+    ("Read the result", f"Header Sales (₦); Bodija ₦{_bd:,}"),
+    ("Change @F2 to ₦ millions", f"₦{_bd / 1e6:.1f}m: shorter numbers for a dashboard; the value itself is unchanged"),
+    ("Type sales in @F1", "✘ already exists: a value field cannot take the exact name of a source column"),
+    ("Change @F3 to Home > Number format", "✘ maybe not: format through Value Field Settings so it sticks"),
+], reset="Reset: Sales (₦) in @F1; ₦ #,##0 in @F2; Value Field Settings in @F3",
+    dv=[("@F2", [f[0] for f in _fmts19]), ("@F3", ["Value Field Settings", "Home > Number format"])], cf=_CHK("@F5") + _CHK("@F8"))]
+
+# ---------------------------------------------------------------- 3.6.20 a KPI card
+_kpis = ["Sales", "Orders", "Average order value", "Return rate"]
+_kf = lambda y: [f'SUMIFS(tSalesDM[sales],{_yc(y)})', f'COUNTIFS({_yc(y)})', f'SUMIFS(tSalesDM[sales],{_yc(y)})/COUNTIFS({_yc(y)})',
+                 f'COUNTIFS(tSalesDM[returned],"Yes",{_yc(y)})/COUNTIFS({_yc(y)})']
+_kv = lambda d: [d.sales.sum(), len(d), d.sales.sum() / len(d), (d.returned == "Yes").mean()]
+_v25, _v24 = _kv(_y25), _kv(_y24)
+_g3620 = [[SP("KPI"), None, None, None, IN("Sales", span=3)],
+          [SP("Target for 2025"), None, None, None, IN(18000000, "[<1]0.0%;#,##0", span=2)],
+          [None],
+          [SP("This year (2025)"), None, None, None, OUT(f"=CHOOSE(MATCH(@F1,{_arr(_kpis)},0),{','.join(_kf(chr(34) + '2025' + chr(34)))})", "[<1]0.0%;#,##0", span=2, ans=float(_v25[0]))],
+          [SP("Last year (2024)"), None, None, None, OUT(f"=CHOOSE(MATCH(@F1,{_arr(_kpis)},0),{','.join(_kf(chr(34) + '2024' + chr(34)))})", "[<1]0.0%;#,##0", span=2, ans=float(_v24[0]))],
+          [SP("Change on last year"), None, None, None, OUT("=@F4/@F5-1", "pct", ans=float(_v25[0] / _v24[0] - 1))],
+          [SP("Better is"), None, None, None, OUT('=IF(@F1="Return rate","lower","higher")', ans="higher")],
+          [SP("Against target"), None, None, None,
+           CHK('=IF(IF(@F7="lower",@F4<=@F2,@F4>=@F2),"✔ on target","✘ off target by "&TEXT(ABS(@F4-@F2),IF(@F1="Return rate","0.0%","#,##0")))')],
+          [SP("One-line KPI"), None, None, None,
+           OUT('=@F1&": "&TEXT(@F4,IF(@F1="Return rate","0.0%","#,##0"))&" ("&TEXT(@F6,"+0%;-0%")&" on 2024)"', span=8, ans=f"Sales: {int(_v25[0]):,} ({_v25[0] / _v24[0] - 1:+.0%} on 2024)")]]
+I["3.6.20"] = [LV("A KPI card: number, comparison, target", _g3620, [
+    ("Read the card", f"Sales ₦{int(_v25[0]):,}, {_v25[0] / _v24[0] - 1:+.0%} on 2024: ✔ on target"),
+    ("Change @F1 to Average order value and @F2 to 250000", f"₦{_v25[2]:,.0f} per order (+{_v25[2] / _v24[2] - 1:.0%}) but ✘ off target"),
+    ("Change @F1 to Return rate and type 8% in @F2", f"{_v25[3]:.1%} against {_v24[3]:.1%} last year: down, and lower is better, so ✔"),
+    ("Type 5% in @F2", "✘ off target: the same number judged against a tougher target"),
+    ("Ask: 'What makes a number a KPI?'", "A clear definition, a value, and a comparison (last year or target) that says good or bad"),
+], reset="Reset: Sales in @F1; 18,000,000 in @F2", dv=[("@F1", _kpis)], cf=_CHK("@F8"))]
+
+# ---------------------------------------------------------------- 3.6.21 hospital KPIs: one long stay
+_h = B("3.6.21")
+_wards = sorted(_h.Ward.unique())
+_g3621 = [[SP("Ward"), None, None, None, IN("All", span=2)],
+          [SP("Add one patient: length of stay"), None, None, None, IN(0, "int")],
+          [SP("Readmitted?"), None, None, None, IN("No")],
+          [None],
+          [SP("Discharges"), None, None, None, OUT('=IF(@F1="All",COUNTA({Ward:}),COUNTIF({Ward:},@F1))+IF(@F2>0,1,0)', "int", ans=len(_h))],
+          [SP("Bed-days"), None, None, None, OUT('=IF(@F1="All",SUM({LOS:}),SUMIFS({LOS:},{Ward:},@F1))+@F2', "int", ans=int(_h.LOS.sum()))],
+          [SP("ALOS (bed-days ÷ discharges)"), None, None, None, OUT("=@F6/@F5", "dec2", ans=float(_h.LOS.sum() / len(_h)))],
+          [SP("Readmission rate"), None, None, None,
+           OUT('=(IF(@F1="All",COUNTIF({Readmitted:},"Yes"),COUNTIFS({Ward:},@F1,{Readmitted:},"Yes"))+IF(AND(@F2>0,@F3="Yes"),1,0))/@F5', "pct1", ans=float((_h.Readmitted == "Yes").mean()))],
+          [SP("Median stay (all wards, no extra patient)"), None, None, None, OUT("=MEDIAN({LOS:})", "dec1", ans=float(_h.LOS.median()))]]
+_ob = _h[_h.Ward == "Obeche"]
+_al41 = (_h.LOS.sum() + 60) / (len(_h) + 1)
+I["3.6.21"] = [LV("Hospital KPIs: what one long stay does to ALOS", _g3621, [
+    ("Read All wards", f"{len(_h)} discharges, ALOS {_h.LOS.sum() / len(_h):.2f}, readmission {(_h.Readmitted == 'Yes').mean():.1%}"),
+    ("Change @F1 to Mahogany, then Obeche", f"ALOS {_h.LOS[_h.Ward == 'Mahogany'].mean():.2f}, then {_ob.LOS.mean():.2f}: the ward tells you where to look"),
+    ("Set @F1 to All. Type 60 in @F2", f"One 60-day stay lifts ALOS to {_al41:.2f}: averages are sensitive to outliers. The median ({_h.LOS.median():.0f}) barely moves"),
+    ("Change @F3 to Yes", f"Readmission rises to {((_h.Readmitted == 'Yes').sum() + 1) / (len(_h) + 1):.1%}: one patient moves a small-ward rate a lot"),
+], reset="Reset: All in @F1; 0 in @F2; No in @F3", dv=[("@F1", ["All"] + _wards), ("@F3", ["Yes", "No"])])]
+
+# ---------------------------------------------------------------- 3.6.22 university KPIs: move the pass mark
+_u = B("3.6.22")
+_facs = sorted(_u.Faculty.unique())
+_g3622 = [[SP("Pass mark"), None, None, None, IN(50, "int")],
+          [None],
+          [H("Faculty", span=4), None, None, None, H("Students"), H("Passed"), H("Pass rate", span=2), None, H("", span=5)]]
+_a622 = len(_g3622) + 1
+for f in _facs:
+    r = len(_g3622) + 1
+    d = _u[_u.Faculty == f]
+    _g3622.append([C(f, span=4), None, None, None, OUT(f"=COUNTIF({{Faculty:}},@B{r})", "int", ans=len(d)),
+                   OUT(f'=COUNTIFS({{Faculty:}},@B{r},{{Total:}},">="&@$F$1)', "int", ans=int((d.Total >= 50).sum())),
+                   OUT(f"=@G{r}/@F{r}", "pct", span=2, ans=float((d.Total >= 50).mean())), None,
+                   BAR(f'=REPT("█",ROUND(20*@H{r},0))', span=5, ans="█" * int(20 * (d.Total >= 50).mean() + 0.5))])
+_b622 = len(_g3622)
+_g3622 += [[H("All", span=4), None, None, None, OUT(f"=SUM(@F{_a622}:@F{_b622})", "int", ans=len(_u)), OUT(f"=SUM(@G{_a622}:@G{_b622})", "int", ans=int((_u.Total >= 50).sum())),
+            OUT(f"=@G{_b622 + 1}/@F{_b622 + 1}", "pct", span=2, ans=float((_u.Total >= 50).mean()))],
+           [None], [SP("Average score"), None, None, None, OUT("=AVERAGE({Total:})", "dec1", ans=float(_u.Total.mean()))]]
+_p45 = {f: (_u.Total[_u.Faculty == f] >= 45).mean() for f in _facs}
+_p60 = {f: (_u.Total[_u.Faculty == f] >= 60).mean() for f in _facs}
+I["3.6.22"] = [LV("University KPIs: move the pass mark", _g3622, [
+    ("Read the table at 50", f"Overall {(_u.Total >= 50).mean():.0%}; Law {(_u.Total[_u.Faculty == 'Law'] >= 50).mean():.0%} stands out"),
+    ("Change @F1 to 60", f"Overall {(_u.Total >= 60).mean():.0%}; Law {_p60['Law']:.0%}, Engineering {_p60['Engineering']:.0%}: a higher bar changes the ranking"),
+    ("Change @F1 to 45", f"Overall {(_u.Total >= 45).mean():.0%}: the KPI depends on the definition"),
+    ("Ask: 'The average does not move. Why?'", f"{_u.Total.mean():.1f} is the same scores; only the pass definition changed. Report the pass mark with the rate"),
+], reset="Reset: 50 in @F1", cf=[(f"@H{_a622}:@H{_b622}", f"=@H{_a622}<0.75", "bad")])]
+
+# ---------------------------------------------------------------- 3.6.23 why doesn't the PivotTable tie?
+_last3 = int(_DM.sales.tail(3).sum())
+_cd = sorted(_DM.date)[-4]
+assert sorted(_DM.date)[-3] > _cd
+_cut = f'tSalesDM[date],"<="&IF(@F1="No",DATE({_cd.year},{_cd.month},{_cd.day}),DATE(2099,12,31))'
+_g3623 = [[SP("Refreshed since the last 3 orders?"), None, None, None, IN("No")],
+          [SP("Filter left on"), None, None, None, IN("(none)", span=3)],
+          [None],
+          [SP("Source: SUM(tSalesDM[sales])"), None, None, None, OUT("=SUM(tSalesDM[sales])", "#,##0", span=2, ans=_TOT)],
+          [SP("PivotTable Grand Total"), None, None, None,
+           OUT(f'=CHOOSE(MATCH(@F2,{{"(none)","returned = No","year = 2025"}},0),SUMIFS(tSalesDM[sales],{_cut}),SUMIFS(tSalesDM[sales],tSalesDM[returned],"No",{_cut}),'
+               f'SUMIFS(tSalesDM[sales],tSalesDM[date],">="&DATE(2025,1,1),{_cut}))',
+               "#,##0", span=2, ans=_TOT - _last3)],
+          [SP("Difference"), None, None, None, OUT("=@F4-@F5", "#,##0", span=2, ans=_last3)],
+          [SP("Ties?"), None, None, None, CHK('=IF(@F6=0,"✔ Grand Total = source","✘ off by "&TEXT(@F6,"#,##0"))')],
+          [SP("Likely cause"), None, None, None,
+           OUT('=IF(@F6=0,"Nothing to fix",IF(AND(@F1="No",@F2="(none)"),"Not refreshed: right-click > Refresh",IF(@F1="No","Two causes: refresh AND check the filter","A filter is on: "&@F2)))', span=8,
+               ans="Not refreshed: right-click > Refresh")]]
+I["3.6.23"] = [LV("Why doesn't the PivotTable tie? Diagnose it", _g3623, [
+    ("Read the check", f"✘ off by ₦{_last3:,}: the PivotTable says ₦{_TOT - _last3:,}, the stale figure in the PRACTICAL above"),
+    ("Change @F1 to Yes", "✔ Grand Total = source: Refresh fixed it"),
+    ("Change @F2 to returned = No", f"✘ off by ₦{int(_DM.sales[_DM.returned == 'Yes'].sum()):,}: a filter left on hides the returns"),
+    ("Change @F2 to year = 2025", f"✘ off by ₦{int(_y24.sales.sum()):,}: all of 2024 is filtered out"),
+    ("Ask: 'Is a filtered total wrong?'", "Not if the title says so. The check is to explain every naira of difference"),
+], reset="Reset: No in @F1; (none) in @F2", dv=[("@F1", ["Yes", "No"]), ("@F2", ["(none)", "returned = No", "year = 2025"])], cf=_CHK("@F7"))]
+
+# ---------------------------------------------------------------- 3.6.24 where does it live?
+_places = ["Power Query > Add Column", "Power Query > Group By", "Value Field Settings > Summarise Values By", "Value Field Settings > Show Values As", "Formulas beside the PivotTable"]
+_rows3624 = [("Add a Year column to every row", _places[0], "A new column, rebuilt on refresh"),
+             ("Count each customer once", _places[2], "Distinct Count (Data Model PivotTable)"),
+             ("Year to date by month", _places[3], "Running Total In > Month"),
+             ("Load one row per store instead of 144 orders", _places[1], "Summarise before loading"),
+             ("Average order value per store", _places[4], "Sales ÷ Orders beside the PivotTable"),
+             ("Growth on last year", _places[3], "% Difference From > year (previous)"),
+             ("Flag returned orders as Not net", _places[0], "Conditional Column")]
+_g3624, _n3624 = quiz(_rows3624, head=("I need …", "Where?", "Check", "Path"))
+I["3.6.24"] = [LV("Where does it live? The quick reference as a quiz", _g3624, [
+    ("Read each need. The class picks the place in column F", "A tick or the right place, and the exact path"),
+    ("Ask: 'Two of the needs use Show Values As. Which ones?'", "Year to date and growth: Show Values As changes how a number is shown, not the data"),
+    ("Ask: 'Which places change the data that loads, and which only change the report?'", "Power Query changes the data; Value Field Settings and formulas only change the report"),
+], reset=f"Reset: select @F2:@F{_n3624} and press Delete", dv=[(f"@F2:@F{_n3624}", _places)], cf=_CHK(f"@H2:@H{_n3624}"))]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
