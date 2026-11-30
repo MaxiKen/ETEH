@@ -428,4 +428,253 @@ I["2.2.10"] = [LV("Where should the query land?", [
     cf=[("@F6:@F9", '=LEFT(@F6,1)="✔"', "good"), ("@F6:@F9", '=LEFT(@F6,1)="✘"', "bad")])]
 
 
+# ============================================================================================================== 2.3
+d = B("2.3.1")
+I["2.3.1"] = [LV("Table or fixed range: who sees the new patient?", [
+    [H("Source the query points at", span=4), None, None, None, H("Rows it brings on Refresh", span=2)],
+    [C("A fixed sheet range (typed when the query was made)", span=4), None, None, None, TY(len(d), "int", span=2)],
+    [C("The table tPatients", span=4), None, None, None, OUT("=ROWS(tPatients)", "int", span=2)],
+    [None],
+    [SP("Patients missed by the fixed range"), None, None, None, OUT("=@F3-@F2", "int"),
+     CHK('=IF(@F5=0,"✔ both agree","✘ "&@F5&" new patient(s) silently left out")')],
+], [
+    ("Read @F2:@F3", f"Both bring {len(d)} rows today"),
+    (f"Click the empty cell just below the last PatientID ({{PatientID@{len(d)}}}) and type MSH-2021, then Tab across: "
+     "2025-01-28, Iroko, 35, Malaria, 4, 150000", "The table stretches to take the new row (its banding continues)"),
+    ("Read @F3 and @F5", f"The table query now brings {len(d) + 1}; the fixed range still stops at {len(d)}: ✘ 1 new patient left out"),
+    ("Ask: 'Which one would you trust next month?'", "The table: that is why the Navigator's table icon beats the sheet icon"),
+    ("Do the PRACTICAL: patients.xlsx shows the sheet Admissions AND the table tPatients", "Pick the table"),
+], reset="Reset: select the new row of tPatients > right-click > Delete > Table Rows",
+    cf=[("@G5", '=LEFT(@G5,1)="✘"', "bad"), ("@G5", '=LEFT(@G5,1)="✔"', "good")])]
+
+d = B("2.3.2")
+_hd2 = d.iloc[0, 0].split(",")
+_ty2 = ["Text", "Date/Time", "Text", "Text", "Text", "Whole Number", "Whole Number", "Text"]
+_g232 = [[SP("Step 'Promoted Headers' on?"), None, None, None, IN("Yes")],
+         [SP("Rows in the preview"), None, None, None, OUT(f'=IF(@F1="Yes",{len(d) - 1},{len(d)})', "int")],
+         [None],
+         [L("Column name")] + [OUT(f'=IF(@$F$1="Yes","{h}","Column{j}")', wrap=True) for j, h in enumerate(_hd2, 1)],
+         [L("Detected type")] + [OUT(f'=IF(@$F$1="Yes","{t}","Text")', wrap=True) for t in _ty2],
+         [L("First row")] + [OUT(f'=IF(@$F$1="Yes","{v}","{h}")', wrap=True) for h, v in zip(_hd2, d.iloc[1, 0].split(","))]]
+_g232[3][0] = L("Name")
+I["2.3.2"] = [LV("What 'Promoted Headers' and 'Changed Type' do", _g232, [
+    ("Read the three rows", f"{len(_hd2)} named columns; DateTime is Date/Time, Amount and Fee Whole Number; {len(d) - 1} rows"),
+    ("Set @F1 to No (delete the Promoted Headers step)", "Column1…Column8, the header line becomes row 1, and every type falls back to Text: a number column with a word in it is text"),
+    ("Set @F1 back to Yes", "Headers return and Changed Type can detect real types again"),
+    ("Do the PRACTICAL: momo_week.csv > Transform Data and click each Applied Step", "Source, Promoted Headers, Changed Type: the same three states"),
+], reset="Reset: Yes in @F1", dv=[("@F1", ["Yes", "No"])],
+    cf=[("@C4:@J6", '=$F$1="No"', "pick")], heights={4: 30, 5: 30, 6: 30})]
+
+d = B("2.3.3")
+_c3 = "{abuja_weather.txt:}"
+_hd3 = d.iloc[0, 0].split("\t")
+_g233 = [[SP("Delimiter you pick"), None, None, None, IN("Comma", span=2)],
+         [SP("Character code"), None, None, None, OUT('=IF(@F1="Tab",9,IF(@F1="Comma",44,IF(@F1="Space",32,59)))', "int")],
+         [SP("Columns found"), None, None, None, OUT(f'=LEN(INDEX({_c3},1))-LEN(SUBSTITUTE(INDEX({_c3},1),CHAR(@F2),""))+1', "int")],
+         [None],
+         [H(h) for h in _hd3]]
+_r3 = len(_g233) + 1
+for i in range(2, len(d) + 1):
+    row = []
+    for j in range(1, len(_hd3) + 1):
+        f = _field(f"INDEX({_c3},{i})", j, "CHAR(@$F$2)")
+        row.append(OUT(f'=IF(@$F$3<{j},"",IFERROR(--{f},{f}))' if j > 2 else f'=IF(@$F$3<{j},"",{f})',
+                       "pct" if _hd3[j - 1] == "Humidity" else "gen"))
+    _g233.append(row)
+_r3e = len(_g233)
+_g233 += [[None], [SP("Wettest month"), None, None, None,
+                   OUT(f'=IF(@F3<3,"— not split yet",INDEX(@C{_r3}:@C{_r3e},MATCH(MAX(@D{_r3}:@D{_r3e}),@D{_r3}:@D{_r3e},0)))')]]
+_wet = d.iloc[1:, 0].str.split("\t", expand=True)
+_wet = _wet.iloc[_wet[2].astype(float).values.argmax(), 1]
+I["2.3.3"] = [LV("Pick the delimiter yourself", _g233, [
+    ("Read the grid with Comma picked", "One column only, and the wettest month cannot be found: the file has no commas"),
+    ("Change @F1 to Space, then Semicolon", "Still one column"),
+    ("Change @F1 to Tab", f"{len(_hd3)} columns, 12 months, numbers as numbers, Humidity as %. Wettest month: {_wet}"),
+    ("Do the PRACTICAL: From Text/CSV > abuja_weather.txt", "Delimiter: Tab (pick it in the drop-down if Excel guesses wrong)"),
+], reset="Reset: Comma in @F1", dv=[("@F1", ["Comma", "Semicolon", "Space", "Tab"])],
+    cf=[("@F3", f"=@F3<>{len(_hd3)}", "bad"), ("@F3", f"=@F3={len(_hd3)}", "good")])]
+
+ja, fe = B("2.3.4", 1), B("2.3.4", 2)
+_jh, _fh = "{1:OrderID}{1:h}:{1:Sales}{1:h}", "{2:OrderID}{2:h}:{2:Sales}{2:h}"
+I["2.3.4"] = [LV("Append check: do the headers match?", [
+    [H("", span=3), None, None, H("tJanA"), H("tFebA"), H("Append1")],
+    [C("Rows", span=3), None, None, OUT("=ROWS(tJanA)", "int"), OUT("=ROWS(tFebA)", "int"), OUT("=@E2+@F2", "int")],
+    [C("Columns", span=3), None, None, OUT("=COLUMNS(tJanA)", "int"), OUT("=COLUMNS(tFebA)", "int"),
+     OUT(f"=@E3+SUMPRODUCT(--(COUNTIF({_jh},{_fh})=0))", "int")],
+    [C("Total in the 'Sales' column", span=3), None, None, OUT("=SUM({1:Sales:})", "naira"), OUT("=SUM({2:Sales:})", "naira"),
+     OUT(f'=@E4+IF(COUNTIF({_fh},"Sales")>0,@F4,0)', "naira")],
+    [None],
+    [SP("Verdict", 3), None, None,
+     OUT(f'=IF(@G3=@E3,"✔ Clean append: same headers","✘ "&(@G3-@E3)&" extra column(s), February\'s sales sit in a new column with nulls for January")', span=4)],
+], [
+    ("Read the table", f"{len(ja)} + {len(fe)} = {len(ja) + len(fe)} rows, 6 columns, total ₦{ja.Sales.sum() + fe.Sales.sum():,}"),
+    ("Rename the header of tFebA's Sales column ({2:Sales}{2:h}) to Amount", "Append1 gets 7 columns and its Sales total drops to January only: ✘"),
+    ("Rename it back to Sales", "✔ Append matches columns by NAME, not by position"),
+    ("Do the PRACTICAL: orders_jan_feb.xlsx > both tables > Append Queries as New", f"Append1 with {len(ja) + len(fe)} rows"),
+], reset="Reset: the header {2:Sales}{2:h} must say Sales",
+    cf=[("@E6", '=LEFT(@E6,1)="✘"', "bad"), ("@E6", '=LEFT(@E6,1)="✔"', "good")])]
+
+import p2 as _p2  # noqa: E402
+_na = _p2._newag
+_files = []
+for k in (1, 2, 3):
+    nm = B("2.3.5", k).columns[0]
+    _files.append((nm, k))
+_g235 = [[H("File in the Agents folder", span=3), None, None, H("In folder?"), H("Rows"), H("Amount", span=2)]]
+for i, (nm, k) in enumerate(_files, 2):
+    rng = f"{{{k}:{nm}}}{{{k}:2}}:{{{k}:{nm}}}{{{k}:n}}"
+    _g235.append([C(nm, span=3), None, None, IN("Yes"), OUT(f'=IF(@E{i}="Yes",ROWS({rng}),0)', "int"),
+                  OUT(f'=IF(@E{i}="Yes",SUMPRODUCT(--TRIM(MID(SUBSTITUTE({rng},",",REPT(" ",300)),601,300))),0)', "naira", span=2)])
+_ia = len(_g235) + 1
+_g235.append([C("aba_rd.csv (waiting in Agents_new)", span=3), None, None, IN("No"),
+              OUT(f'=IF(@E{_ia}="Yes",{len(_na)},0)', "int"), OUT(f'=IF(@E{_ia}="Yes",{int(_na.Amount.sum())},0)', "naira", span=2)])
+_is = _ia + 1
+_g235.append([C("notes.txt (someone's stray file)", span=3), None, None, IN("No"), C("—"), C("—", span=2)])
+_g235 += [[None], [SP("Combined query", 3), None, None, OUT(f'=COUNTIF(@E2:@E{_ia},"Yes")&" files"'),
+                   OUT(f"=SUM(@F2:@F{_ia})", "int"), OUT("=" + "+".join(f"@G{i}" for i in range(2, _ia + 1)), "naira", span=2)],
+          [SP("Refresh result", 3), None, None,
+           OUT(f'=IF(@E{_is}="Yes","✘ Error: notes.txt has different columns. Filter Extension = .csv before Combine","✔ Combined")', span=4)]]
+_t3 = sum(len(B("2.3.5", k)) - 1 for k in (1, 2, 3))
+I["2.3.5"] = [LV("Folder combine: drop files in, refresh", _g235, [
+    ("Read the totals", f"3 files, {_t3} rows"),
+    (f"Set aba_rd.csv to Yes (copy it into the folder, Refresh All)", f"{_t3 + len(_na)} rows: a new agent arrives with no new steps"),
+    ("Set kubwa.csv to No (the file is deleted)", "Its rows vanish on the next Refresh"),
+    ("Set notes.txt to Yes", "✘: one odd file breaks the combine. Filter the Extension column to .csv in the query"),
+    ("Do the PRACTICAL: From Folder > Agents > Combine & Transform", "The same totals; then copy aba_rd.csv in and Refresh"),
+], reset=f"Reset: Yes, Yes, Yes, No, No in @E2:@E{_is}", dv=[(f"@E2:@E{_is}", ["Yes", "No"])],
+    cf=[(f"@E{_is + 3}", '=LEFT(@E' + str(_is + 3) + ',1)="✘"', "bad"), (f"@E{_is + 3}", '=LEFT(@E' + str(_is + 3) + ',1)="✔"', "good")])]
+
+_locs = ["C:\\ETEH\\Week2_Data\\momo_week.csv", "C:\\ETEH\\Week2_Data\\moved\\momo_week.csv", "D:\\Shared\\Finance\\momo_week.csv"]
+I["2.3.6"] = [LV("The file moved: what breaks and where to fix it", [
+    [SP("Where the file is now"), None, None, None, IN(_locs[0], span=4)],
+    [SP("Path saved in the query (Data Source Settings)"), None, None, None, IN(_locs[0], span=4)],
+    [SP("Queries that read this file"), None, None, None, IN(3, "int")],
+    [None],
+    [SP("Source step in M"), None, None, None, OUT('="Source = Csv.Document(File.Contents("""&@F2&"""))"', span=4)],
+    [SP("Refresh All"), None, None, None,
+     OUT('=IF(@F1=@F2,"✔ Loads","✘ DataSource.Error: Could not find file \'"&@F2&"\'")', span=4)],
+    [SP("Places to edit: path typed in each query"), None, None, None, OUT('=IF(@F1=@F2,0,@F3)', "int")],
+    [SP("Places to edit: Data Source Settings"), None, None, None, OUT('=IF(@F1=@F2,0,1)', "int")],
+], [
+    ("Read @F5:@F6", "The path is stored inside the query; it loads"),
+    ("Change @F1 to the moved folder (you moved the file)", "✘ DataSource.Error: the query still looks in the old place"),
+    ("Change @F2 to match @F1 (Data Source Settings > Change Source…)", "✔ Loads again. One change fixes every query that uses that file"),
+    ("Change @F3 to 12 and move the file again", "12 queries to fix by hand, or 1 change in Data Source Settings"),
+    ("Do the PRACTICAL: move momo_week.csv, Refresh, fix it", "The same error and the same fix, for real"),
+], reset=f"Reset: the first path in @F1 and @F2; 3 in @F3", dv=[("@F1:@F2", _locs)],
+    cf=[("@F6", '=LEFT(@F6,1)="✘"', "bad"), ("@F6", '=LEFT(@F6,1)="✔"', "good")])]
+
+d = B("2.3.7")
+_lj = row_of(d, (d.State == "Lagos") & (d.Month == "Jan"))
+I["2.3.7"] = [LV("Stale or fresh? Catch the report before it goes out", [
+    [SP("Source now: average price in tSrc"), None, None, None, OUT("=AVERAGE(tSrc[PricePerLitre])", "#,##0.0")],
+    [SP("Query output: average of the loaded copy"), None, None, None, IN(None, "#,##0.0")],
+    [None],
+    [SP("Report status"), None, None, None,
+     OUT('=IF(@F2="","",IF(ROUND(@F1-@F2,6)=0,"✔ Fresh: the output matches the source","✘ Stale: the source changed. Press Refresh All"))', span=4)],
+], [
+    ("Click in tSrc > Data > From Table/Range > Close & Load (a new sheet with a green copy)", "The loaded copy of the 12 prices"),
+    ("In @F2 type =AVERAGE( then select the PricePerLitre column of the green copy and press Enter", f"{d.PricePerLitre.mean():,.1f}: ✔ Fresh"),
+    (f"Back here, change {d.State[_lj - 1]} {d.Month[_lj - 1]} ({{PricePerLitre@{_lj}}}) from {d.PricePerLitre[_lj - 1]} to 1100",
+     "@F1 moves at once; @F2 does not: ✘ Stale. A query is a snapshot until it is refreshed"),
+    ("Data > Refresh All", "The green copy updates, @F2 catches up: ✔ Fresh"),
+    ("Ask: 'How do you make sure nobody forgets?'", "Query Properties > Refresh data when opening the file"),
+], reset=f"Reset: set {{PricePerLitre@{_lj}}} back to {d.PricePerLitre[_lj - 1]}; delete @F2 first, then delete the new sheet and its query",
+    cf=[("@F4", '=LEFT(@F4,1)="✘"', "bad"), ("@F4", '=LEFT(@F4,1)="✔"', "good")])]
+
+
+# ============================================================================================================== 2.4
+_st = _p2.STORES
+_g241 = [[H("Store"), H("City"), H("FloorSqm"), H("The HTML the web page holds (what From Web reads)", span=5)]]
+_g241.append([C(""), C(""), C(""), OUT('="<table>  <tr><th>Store</th><th>City</th><th>FloorSqm</th></tr>"', span=5, wrap=False)])
+for i, r in enumerate(_st.head(3).itertuples(), 3):
+    _g241.append([IN(r.Store), IN(r.City), IN(int(r.FloorSqm), "int"),
+                  OUT(f'=IF(@B{i}="","","  <tr><td>"&@B{i}&"</td><td>"&@C{i}&"</td><td>"&@D{i}&"</td></tr>")', span=5, wrap=False)])
+for i in (6, 7):
+    _g241.append([IN(None), IN(None), IN(None, "int"),
+                  OUT(f'=IF(@B{i}="","","  <tr><td>"&@B{i}&"</td><td>"&@C{i}&"</td><td>"&@D{i}&"</td></tr>")', span=5, wrap=False)])
+_g241.append([C(""), C(""), C(""), OUT('="</table>"', span=5, wrap=False)])
+_g241 += [[None], [SP("Navigator would show: Table 1 with", 3), None, None, OUT('=COUNTA(@B3:@B7)&" rows, 3 columns"', span=3)]]
+I["2.4.1"] = [LV("Type a row, watch the HTML grow", _g241, [
+    ("Read the right-hand side", "A web table is text: <tr> is a row, <td> is a cell. Power Query reads those tags into rows and columns"),
+    (f"Type a fourth store in @B6:@D6: {_st.Store[3]}, {_st.City[3]}, {int(_st.FloorSqm[3])}", "A new <tr> line, and the Navigator count goes to 4 rows"),
+    ("Open store_directory.html in a browser > right-click > View page source", "The same <table>, <tr>, <td> tags, written by a website"),
+    ("Do the PRACTICAL: From Web with the file path", f"Table 1 lists the {len(_st)} stores"),
+    ("Ask: 'What if the website owner adds a store tomorrow?'", "Refresh: the new <tr> becomes a new row"),
+], reset=f"Reset: {_st.Store[0]}, {_st.Store[1]}, {_st.Store[2]} rows stay; delete @B6:@D7")]
+
+d = B("2.4.2")
+I["2.4.2"] = [LV("Did the PDF come through as numbers?", [
+    [H("Fingerprint", span=3), None, None, H("This block"), H("Your import"), H("Check", span=2)],
+    [C("Rows (no title or Total row)", span=3), None, None, OUT("=ROWS({Market:})", "int"), IN(None, "int"),
+     CHK('=IF(@F2="","",IF(@F2=@E2,"✔","✘ extra or missing rows"))')],
+    [C("Total of Jan", span=3), None, None, OUT("=SUM({Jan:})", "naira"), IN(None, "naira"),
+     CHK('=IF(@F3="","",IF(@F3=@E3,"✔",IF(@F3=0,"✘ 0: the months came in as text","✘ values changed")))')],
+    [C("First Jan price is a number?", span=3), None, None, OUT("=ISNUMBER({Jan@1})"), IN(None),
+     CHK('=IF(@F4="","",IF(ISNUMBER(@F4),"✔ a number","✘ text: set the type to Whole Number"))')],
+    [None],
+    [SP("A PDF price that arrived as text", 3), None, None, IN("38,000", text=True), L("SUM of it"), OUT("=SUM(@E6)", "naira")],
+    [SP("Fixed with a type change (VALUE)", 3), None, None, OUT("=VALUE(@E6)", "naira")],
+], [
+    ("Do the PRACTICAL import of market_bulletin.pdf onto a new sheet", f"{len(d)} rows, Market to Apr"),
+    ("Type the row count in @F2 and the Jan total (status bar Sum) in @F3", f"{len(d)} and ₦{d.Jan.sum():,}: ✔ ✔"),
+    ("In @F4 type = and click the first Jan price on the new sheet", "✔ a number: Power Query typed the months as numbers"),
+    ("Point at @E6:@G6 and @E7", "When a PDF price arrives as text, SUM ignores it: 0. A type change turns it back into 38,000"),
+], reset="Reset: delete @F2:@F4 first, then delete the import sheet and its query; 38,000 stays in @E6",
+    cf=[("@G2:@G4", '=LEFT(@G2,1)="✔"', "good"), ("@G2:@G4", '=LEFT(@G2,1)="✘"', "bad"), ("@G6", "=@G6=0", "bad")])]
+
+d = B("2.4.3")
+_mo = [c for c in d.columns if c not in ("Market", "Item")]
+_moa = "{" + ",".join(f'"{m}"' for m in _mo) + "}"
+I["2.4.3"] = [LV("Unpivot, one row at a time", [
+    [SP("Wide table (tBul)"), None, None, None, OUT('=ROWS(tBul)&" rows × "&COLUMNS(tBul)&" columns"', span=2)],
+    [SP("Month columns being unpivoted"), None, None, None, IN(len(_mo), "int")],
+    [SP("Tidy table after Unpivot Other Columns"), None, None, None, OUT('=ROWS(tBul)*@F2&" rows × 4 columns"', span=2)],
+    [None],
+    [SP("Show tidy row number"), None, None, None, IN(6, "int")],
+    [H("Market"), H("Item", span=2), None, H("Month"), H("Price"), H("Came from", span=2)],
+    [OUT(f"=INDEX(tBul[Market],INT((@F5-1)/{len(_mo)})+1)"), OUT(f"=INDEX(tBul[Item],INT((@F5-1)/{len(_mo)})+1)", span=2), None,
+     OUT(f"=INDEX({_moa},MOD(@F5-1,{len(_mo)})+1)"),
+     OUT(f"=INDEX(tBul[[{_mo[0]}]:[{_mo[-1]}]],INT((@F5-1)/{len(_mo)})+1,MOD(@F5-1,{len(_mo)})+1)", "naira"),
+     OUT(f'="wide row "&(INT((@F5-1)/{len(_mo)})+1)&", column "&INDEX({_moa},MOD(@F5-1,{len(_mo)})+1)', span=2)],
+], [
+    ("Read @F1:@F3", f"{len(d)} × {len(d.columns)} wide becomes {len(d) * len(_mo)} × 4 tidy: every price gets its own row"),
+    ("Change @F5 to 1, 2, 3, 4, 5", "Rows 1-4 are the same item across the four months; row 5 starts the next item"),
+    (f"Change @F5 to {len(d) * len(_mo)}", f"The last price: {d.Item.iloc[-1]} in {_mo[-1]}"),
+    ("Ask: 'May's bulletin adds a column. What happens?' Change @F2 to 5", f"{len(d) * 5} tidy rows; Unpivot OTHER Columns picks up May without editing the step"),
+    ("Do it in Power Query: tBul > select Market and Item > Unpivot Other Columns", f"{len(d) * len(_mo)} rows: Market, Item, Attribute, Value"),
+], reset=f"Reset: {len(_mo)} in @F2; 6 in @F5", cf=[("@B7:@G7", "=TRUE", "pick")])]
+
+s1, s2 = B("2.4.4", 1), B("2.4.4", 2)
+_sid, _sam = "{1:TxnID:}", "{1:Amount:}"
+_lid = "{2:TxnID}{2:1}:{2:TxnID}{1:n}"
+_lam = "{2:Amount}{2:1}:{2:Amount}{1:n}"
+_miss = s1[~s1.TxnID.isin(s2.TxnID)].iloc[0]
+_m = s1.merge(s2, on="TxnID")
+_diff = _m[_m.Amount_x != _m.Amount_y].iloc[0]
+_dr = row_of(s2, s2.TxnID == _diff.TxnID)
+I["2.4.4"] = [LV("Reconcile, then fix the ledger until the gap is zero", [
+    [SP("Statement total (PDF)"), None, None, None, OUT(f"=SUM({_sam})", "naira")],
+    [SP("Ledger total"), None, None, None, OUT(f"=SUM({_lam})", "naira")],
+    [SP("Gap"), None, None, None, OUT("=@F1-@F2", "naira")],
+    [SP("Statement lines missing from the ledger"), None, None, None, OUT(f"=SUMPRODUCT(--(COUNTIF({_lid},{_sid})=0))", "int")],
+    [SP("Lines in both, amounts differ"), None, None, None,
+     OUT(f"=SUMPRODUCT((COUNTIF({_lid},{_sid})>0)*(SUMIF({_lid},{_sid},{_lam})<>{_sam}))", "int", ans=1)],
+    [SP("Status"), None, None, None, OUT('=IF(AND(@F3=0,@F4=0,@F5=0),"✔ Reconciled","✘ Not yet: "&@F4&" missing, "&@F5&" wrong amount")', span=4, ans="✘ Not yet: 1 missing, 1 wrong amount")],
+    [None],
+    [SP("Look up one TxnID"), None, None, None, IN(_diff.TxnID)],
+    [SP("Statement / ledger"), None, None, None, OUT(f'=SUMIF({_sid},@F8,{_sam})', "naira"),
+     OUT(f'=IF(COUNTIF({_lid},@F8)=0,"missing",SUMIF({_lid},@F8,{_lam}))', "naira"),
+     CHK('=IF(@G9="missing","✘ not in the ledger",IF(@F9=@G9,"✔ agrees","✘ differs by "&TEXT(@G9-@F9,"#,##0")))')],
+], [
+    ("Read @F1:@F6", f"A gap of ₦{s1.Amount.sum() - s2.Amount.sum():,}: 1 missing line and 1 wrong amount"),
+    (f"Point at @F8:@H9 ({_diff.TxnID})", f"Statement ₦{_diff.Amount_x:,}, ledger ₦{_diff.Amount_y:,}: the ledger was keyed twice"),
+    (f"Correct the ledger: type {_diff.Amount_x} in {{2:Amount@{_dr}}}", f"Wrong amounts: 0. Gap now ₦{_miss.Amount:,}"),
+    (f"Change @F8 to {_miss.TxnID}", "✘ not in the ledger"),
+    (f"Add it to the empty ledger row {{2:TxnID}}{{1:n}}: {_miss.TxnID} there and {_miss.Amount} in {{2:Amount}}{{1:n}}", "✔ Reconciled: gap 0"),
+], reset=f"Reset: {_diff.Amount_y} back in {{2:Amount@{_dr}}}; clear {{2:TxnID}}{{1:n}}:{{2:Amount}}{{1:n}}; {_diff.TxnID} in @F8",
+    dv=[("@F8", list(s1.TxnID))],
+    cf=[("@F6", '=LEFT(@F6,1)="✔"', "good"), ("@F6", '=LEFT(@F6,1)="✘"', "bad"), ("@H9", '=LEFT(@H9,1)="✘"', "bad"), ("@H9", '=LEFT(@H9,1)="✔"', "good")])]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
