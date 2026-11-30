@@ -226,13 +226,13 @@ T25 = {
         concept=("Text dates", "dates stored as text (e.g. '04/02/2025'). They cannot be sorted, subtracted or grouped "
                  "by month."),
         about="12 permit applications whose submission dates arrived as dd/mm/yyyy text.",
-        link="DATE(year, month, day) built from the pieces returns a real date (the serial {a0}). Formatted as a date it "
+        link="DATE(year, month, day) built from the pieces returns a real date ({a0}). Formatted as a date it "
              "can now be sorted and grouped by month."),
     "2.5.10": dict(
         concept=("Day-month swap", "an import that reads dd/mm as mm/dd turns 3 April into 4 March. The value is a real "
                  "date, but the wrong one."),
         about="10 check-in dates imported US-style, so all ten have day and month swapped.",
-        link="DATE(YEAR, DAY, MONTH) swaps them back (first date serial {a0}). This error raises no warning; you catch "
+        link="DATE(YEAR, DAY, MONTH) swaps them back (the first check-in is really {a0}). This error raises no warning; you catch "
              "it only by checking dates you know, such as a check-in after check-out."),
     "2.5.11": dict(
         concept=("Missing values and placeholders", "blank, 'N/A', '-' and 0 look similar but mean different things: "
@@ -641,7 +641,7 @@ T28 = {
     "2.8.49": dict(
         concept=("DATE", "=DATE(year, month, day) builds a real date from three numbers."),
         about="8 exams with year, month and day in separate columns.",
-        link="The first exam becomes a real date (serial {a0}) that can be sorted and counted. DATE(2025,7,0) gives the "
+        link="The first exam becomes a real date ({a0}) that can be sorted and counted. DATE(2025,7,0) gives the "
              "last day of June ({a1}): day 0 means 'the day before the 1st'."),
     "2.8.50": dict(
         concept=("DATEDIF", "=DATEDIF(start, end, unit) gives the gap in whole years (\"y\"), months (\"m\") or days "
@@ -651,7 +651,7 @@ T28 = {
     "2.8.51": dict(
         concept=("EOMONTH", "=EOMONTH(date, months) gives the last day of a month, months ahead or back."),
         about="12 orders with order dates. Corporate invoices are due at the end of the next month.",
-        link="The order month ends on serial {a0} and the invoice is due on {a1}. EOMONTH handles 28-, 30- and 31-day "
+        link="The order month ends on {a0} and the invoice is due on {a1}. EOMONTH handles 28-, 30- and 31-day "
              "months for you."),
     "2.8.52": dict(
         concept=("NETWORKDAYS", "=NETWORKDAYS(start, end, [holidays]) counts Monday-Friday days, minus holidays."),
@@ -661,7 +661,7 @@ T28 = {
     "2.8.53": dict(
         concept=("WORKDAY", "=WORKDAY(start, days, [holidays]) gives the date n working days after a start."),
         about="The same applications and holiday list.",
-        link="APP-8114's promised date is serial {a0}; ignoring holidays would promise {a1}, too early."),
+        link="APP-8114's promised date is {a0}; ignoring holidays would promise {a1}, too early."),
     "2.8.54": dict(
         concept=("VLOOKUP", "=VLOOKUP(value, table, column_number, FALSE) finds a value in the first column of a table "
                  "and returns a column to its RIGHT. FALSE = exact match."),
