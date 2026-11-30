@@ -340,4 +340,186 @@ I["4.1.12"] = [LV("Write the honest sentence", _g4112, [
 ], reset="Reset: Mean in @F1; SD in @F2; No in @F3", dv=[("@F1", ["Mean", "Median"]), ("@F2", ["SD", "IQR"]), ("@F3", ["Yes", "No"])], cf=_CHK("@F7:@F9"))]
 
 
+# ============================================================================================================== 4.2
+from math import erf, sqrt
+
+_S = B("4.2.1")
+_tot = _S.Total.astype(float)
+_ndist = lambda x, m, s: 0.5 * (1 + erf((x - m) / (s * sqrt(2))))
+_facs2 = ["(All)"] + sorted(_S.Faculty.unique())
+_SF = '((@$F$1="(All)")+(tScores[Faculty]=@$F$1)>0)'
+
+# ---------------------------------------------------------------- 4.2.1 one faculty's distribution vs all
+_bands = [(40, 49), (50, 59), (60, 69), (70, 79), (80, 89)]
+_g421 = [[SP("Faculty"), None, None, None, IN("(All)", span=3)],
+         [None],
+         [H("Band", span=2), None, H("Students", span=2), None, H("", span=7)]]
+_a421 = len(_g421) + 1
+for lo, hi in _bands:
+    r = len(_g421) + 1
+    c = int(((_tot >= lo) & (_tot <= hi)).sum())
+    _g421.append([C(f"{lo}–{hi}", span=2), None, OUT(f"=SUMPRODUCT({_SF}*(tScores[Total]>={lo})*(tScores[Total]<={hi}))", "int", span=2, ans=c), None,
+                  BAR(f'=REPT("●",@D{r})', span=7, ans="●" * c)])
+_b421 = len(_g421)
+_g421 += [[None],
+          [SP("Students"), None, None, None, OUT(f"=SUM(@D{_a421}:@D{_b421})", "int", ans=len(_S))],
+          [SP("Busiest band"), None, None, None, OUT(f"=INDEX(@B{_a421}:@B{_b421},MATCH(MAX(@D{_a421}:@D{_b421}),@D{_a421}:@D{_b421},0))", span=2, ans="50–59")],
+          [SP("Bands used"), None, None, None, OUT(f'=COUNTIF(@D{_a421}:@D{_b421},">0")&" of {len(_bands)}"', span=2, ans=f"5 of {len(_bands)}")]]
+_fd = lambda f: _S.Total[_S.Faculty == f].astype(float)
+_cnt = lambda s: [int(((s >= lo) & (s <= hi)).sum()) for lo, hi in _bands]
+assert _cnt(_tot)[1] == max(_cnt(_tot)) and _cnt(_tot).count(max(_cnt(_tot))) == 3
+I["4.2.1"] = [LV("A distribution: how many students in each band", _g421, [
+    ("Read All", f"{', '.join(map(str, _cnt(_tot)))} students in the 40s to 80s: three equal bands in the middle, thin tails"),
+    ("Change @F1 to Arts", f"All {len(_fd('Arts'))} students in two bands ({_fd('Arts').min():.0f}–{_fd('Arts').max():.0f}): a tight distribution"),
+    ("Change @F1 to Law", f"Spread over {sum(1 for c in _cnt(_fd('Law')) if c)} bands from {_fd('Law').min():.0f} to {_fd('Law').max():.0f}: same school, very different shape"),
+    ("Ask: 'Arts and Law: which average tells you more about a typical student?'", "Arts: the marks hug the average. In Law the average hides a wide spread"),
+], reset="Reset: (All) in @F1", dv=[("@F1", _facs2)])]
+
+# ---------------------------------------------------------------- 4.2.2 the 68-95-99.7 rule, tested
+_m, _sd = _tot.mean(), _tot.std()
+_g422 = [[SP("Within ± how many SDs of the mean"), None, None, None, IN(1, "0.0")],
+         [None],
+         [SP("Mean / SD"), None, None, None, OUT("=AVERAGE(tScores[Total])", "dec1", ans=_m), None, OUT("=STDEV.S(tScores[Total])", "dec1", ans=_sd)],
+         [SP("From – to"), None, None, None, OUT('=TEXT(@F3-@F1*@H3,"0.0")&" – "&TEXT(@F3+@F1*@H3,"0.0")', span=4, ans=f"{_m - _sd:.1f} – {_m + _sd:.1f}")],
+         [SP("A normal curve expects"), None, None, None, OUT("=NORM.DIST(@F1,0,1,TRUE)-NORM.DIST(-@F1,0,1,TRUE)", "pct1", ans=_ndist(1, 0, 1) - _ndist(-1, 0, 1))],
+         [SP("Actually inside"), None, None, None, OUT("=COUNTIFS(tScores[Total],\">=\"&@F3-@F1*@H3,tScores[Total],\"<=\"&@F3+@F1*@H3)/COUNT(tScores[Total])", "pct1",
+                                                           ans=float(((_tot >= _m - _sd) & (_tot <= _m + _sd)).mean()))],
+         [SP("Close to normal here?"), None, None, None, CHK('=IF(ABS(@F6-@F5)<=0.08,"✔ within 8 points of the bell curve","✘ "&TEXT(ABS(@F6-@F5),"0%")&" off: the marks are not bell-shaped at this width")')]]
+_in = lambda k: float(((_tot >= _m - k * _sd) & (_tot <= _m + k * _sd)).mean())
+_ex = lambda k: _ndist(k, 0, 1) - _ndist(-k, 0, 1)
+I["4.2.2"] = [LV("The 68–95–99.7 rule: test it on real marks", _g422, [
+    ("Ask: 'If the marks were bell-shaped, what share would sit within 1 SD of the mean?'", "About 68%"),
+    ("Read @F5 and @F6", f"Expected {_ex(1):.1%}; actually {_in(1):.1%}: {'✔ close' if abs(_in(1) - _ex(1)) <= .08 else '✘ off'}"),
+    ("Type 2 in @F1", f"Expected {_ex(2):.1%}; actually {_in(2):.1%}"),
+    ("Type 0.5 in @F1", f"Expected {_ex(0.5):.1%}; actually {_in(0.5):.1%}: the centre is {'thinner' if _in(0.5) < _ex(0.5) else 'fuller'} than a bell"),
+    ("Ask: 'So can we use NORM.DIST on these marks?'", "Roughly, for big questions; check with a histogram (4.2.3) before relying on it"),
+], reset="Reset: 1 in @F1", cf=_CHK("@F7"))]
+
+# ---------------------------------------------------------------- 4.2.3 bin width changes the story (live chart)
+_g423 = [[SP("First bin starts at"), None, None, None, IN(40, "int")],
+         [SP("Bin width"), None, None, None, IN(10, "int")],
+         [None],
+         [H("Bin", span=3), None, None, H("Students", span=2)]]
+_a423 = len(_g423) + 1
+for k in range(8):
+    r = len(_g423) + 1
+    lo, hi = 40 + 10 * k, 49 + 10 * k
+    c = int(((_tot >= lo) & (_tot <= hi)).sum()) if k < 5 else 0
+    _g423.append([OUT(f'=IF(@$F$1+{k}*@$F$2>MAX(tScores[Total]),"",(@$F$1+{k}*@$F$2)&"–"&(@$F$1+{k + 1}*@$F$2-1))', span=3, ans=f"{lo}–{hi}" if k < 5 else ""), None, None,
+                  OUT(f'=IF(@B{r}="",0,COUNTIFS(tScores[Total],">="&@$F$1+{k}*@$F$2,tScores[Total],"<"&@$F$1+{k + 1}*@$F$2))', "int", span=2, ans=c)])
+_b423 = len(_g423)
+_g423 += [[None],
+          [SP("Students counted"), None, None, None, OUT(f"=SUM(@E{_a423}:@E{_b423})", "int", ans=len(_S))],
+          [SP("Every student in a bin?"), None, None, None, CHK(f'=IF(@F{_b423 + 2}=COUNT(tScores[Total]),"✔ all "&COUNT(tScores[Total]),"✘ "&COUNT(tScores[Total])-@F{_b423 + 2}&" missed: start lower or widen the bins")')]]
+
+
+def _bins(st, w):
+    out = []
+    k = 0
+    while st + k * w <= _tot.max() and k < 8:
+        out.append(int(((_tot >= st + k * w) & (_tot < st + (k + 1) * w)).sum()))
+        k += 1
+    return out
+
+
+I["4.2.3"] = [LV("Histogram: the bin width changes the story", _g423, [
+    ("Read width 10", f"Bars {', '.join(map(str, _bins(40, 10)))}: a flat-topped hill"),
+    ("Type 5 in @F2", f"Bars {', '.join(map(str, _bins(40, 5)))}: more detail, and gaps and spikes appear"),
+    ("Type 20 in @F2", f"Bars {', '.join(map(str, _bins(40, 20)))}: so coarse the shape disappears"),
+    ("Type 10 in @F2 and 50 in @F1", "✘ students below 50 are missed: the first bin must start at or below the minimum"),
+    ("Do it: Insert > Histogram > double-click the axis > Bin width 10", "Bars 4, 15, 15, 15, 1"),
+], reset="Reset: 40 in @F1; 10 in @F2", cf=_CHK(f"@F{_b423 + 3}"),
+    chart=dict(type="column", cats=f"@B{_a423}:@B{_b423}", vals=[f"@E{_a423}:@E{_b423}"], title="Students per bin", labels=True, height=240))]
+
+# ---------------------------------------------------------------- 4.2.4 Pareto: where does the vital few end? (live chart)
+_P = B("4.2.4")
+_ps = _P.Sales.astype(float)
+_cum = (_ps.cumsum() / _ps.sum()).tolist()
+_g424 = [[SP("The 'vital few' make up"), None, None, None, IN(0.8, "pct0")],
+         [None],
+         [H("Product", span=3), None, None, H("Sales", span=2), None, H("Cumulative %", span=2), None, H("Vital few?", span=2)]]
+_a424 = len(_g424) + 1
+for k in range(len(_P)):
+    r = len(_g424) + 1
+    _g424.append([OUT(f"=INDEX({{Product:}},{k + 1})", span=3, ans=_P.Product.iloc[k]), None, None,
+                  OUT(f"=INDEX({{Sales:}},{k + 1})", "#,##0", span=2, ans=float(_ps.iloc[k])), None,
+                  OUT(f"=SUM(@E${_a424}:@E{r})/SUM({{Sales:}})", "pct0", span=2, ans=_cum[k]), None,
+                  OUT(f'=IF(OR({k}=0,@G{r - 1 if k else r}<@$F$1),"✔","")' if k else '="✔"', span=2, ans="✔" if (k == 0 or _cum[k - 1] < 0.8) else "")])
+_b424 = len(_g424)
+_nv = lambda t: sum(1 for k in range(len(_cum)) if k == 0 or _cum[k - 1] < t)
+_g424 += [[None],
+          [SP("Products in the vital few"), None, None, None, OUT(f'=COUNTIF(@I{_a424}:@I{_b424},"✔")&" of {len(_P)}"', span=2, ans=f"{_nv(0.8)} of {len(_P)}")],
+          [SP("Share of products"), None, None, None, OUT(f'=COUNTIF(@I{_a424}:@I{_b424},"✔")/{len(_P)}', "pct0", ans=_nv(0.8) / len(_P))]]
+I["4.2.4"] = [LV("Pareto: find the vital few", _g424, [
+    ("Ask: 'How many of the 12 products make 80% of sales?' Take guesses", f"{_nv(0.8)} ({_nv(0.8) / len(_P):.0%} of products): the 80/20 shape"),
+    ("Type 50% in @F1", f"{_nv(0.5)}: the laptop alone makes {_cum[0]:.0%} of sales"),
+    ("Type 95% in @F1", f"{_nv(0.95)} products: the last few percent take many small lines"),
+    ("Ask: 'What would you do with the tail?'", "Keep them if customers expect them (noodles bring people in); just do not spend management time there"),
+    ("Do it: select the table > Insert > Statistic Chart > Pareto", "Bars largest first with a cumulative % line"),
+], reset="Reset: 80% in @F1", cf=[(f"@I{_a424}:@I{_b424}", f'=@I{_a424}="✔"', "good")],
+    chart=dict(type="column", cats=f"@B{_a424}:@B{_b424}", vals=[f"@E{_a424}:@E{_b424}"], names=["Sales"], title="Pareto: sales (columns) and cumulative % (line)",
+               combo=dict(vals=f"@G{_a424}:@G{_b424}", name="Cumulative %", y2=True, axis="Cumulative %"), y_fmt="#,##0", height=270))]
+
+# ---------------------------------------------------------------- 4.2.5 percentile rank and bands
+_g425 = [[SP("A student's mark"), None, None, None, IN(70, "int")],
+         [SP("Top band starts at percentile"), None, None, None, IN(0.75, "0.00")],
+         [None],
+         [SP("Percentile rank"), None, None, None, OUT("=PERCENTRANK.INC(tScores[Total],MEDIAN(MIN(tScores[Total]),@F1,MAX(tScores[Total])))", "pct1", ans=_prk(_tot, 70))],
+         [SP("In words"), None, None, None, OUT('="Scored higher than "&TEXT(@F4,"0%")&" of the class"', span=6, ans=f"Scored higher than {_prk(_tot, 70):.0%} of the class")],
+         [SP("Top band cut-off mark"), None, None, None, OUT("=PERCENTILE.INC(tScores[Total],@F2)", "dec2", ans=_q(_tot, .75))],
+         [SP("Band"), None, None, None, OUT('=IFS(@F1>=@F6,"Top "&TEXT(1-@F2,"0%"),@F1>=MEDIAN(tScores[Total]),"Upper middle",TRUE,"Lower half")', span=3, ans="Upper middle")],
+         [None],
+         [SP("Students per band: top / upper middle / lower half"), None, None, None, OUT('=COUNTIF(tScores[Total],">="&@F6)', "int", ans=int((_tot >= _q(_tot, .75)).sum())), None,
+          OUT('=COUNTIFS(tScores[Total],">="&MEDIAN(tScores[Total]),tScores[Total],"<"&@F6)', "int", ans=int(((_tot >= _tot.median()) & (_tot < _q(_tot, .75))).sum())), None,
+          OUT('=COUNTIF(tScores[Total],"<"&MEDIAN(tScores[Total]))', "int", ans=int((_tot < _tot.median()).sum()))]]
+I["4.2.5"] = [LV("Percentile rank: higher than what share of the class?", _g425, [
+    ("Read mark 70", f"Rank {_prk(_tot, 70):.1%}; the top band starts at {_q(_tot, .75):.0f}, so 70 is Upper middle"),
+    ("Type 71 in @F1", f"Rank {_prk(_tot, 71):.1%}: Top 25%. One mark crosses the line"),
+    ("Type 0.9 in @F2", f"Top band now starts at {_q(_tot, .9):.1f}: only {int((_tot >= _q(_tot, .9)).sum())} students make it"),
+    ("Ask: 'Two students both scored 63. Why is their rank the same?'", "Ties share a rank: PERCENTRANK counts the marks strictly below"),
+], reset="Reset: 70 in @F1; 0.75 in @F2")]
+
+# ---------------------------------------------------------------- 4.2.6 z-scores: who did better, relative to their faculty?
+_fz = sorted(_S.Faculty.unique())
+_zF = lambda c, mk: (f'(@{mk}-AVERAGEIFS(tScores[Total],tScores[Faculty],@{c}))/STDEV.S(IF(tScores[Faculty]=@{c},tScores[Total]))')
+_zp = lambda f, x: (x - _fd(f).mean()) / _fd(f).std()
+_g426 = [[H("", span=4), None, None, None, H("Student A", span=3), None, None, H("Student B", span=3)],
+         [SP("Faculty"), None, None, None, IN("Arts", span=3), None, None, IN("Engineering", span=3)],
+         [SP("Mark"), None, None, None, IN(73, "int"), None, None, IN(76, "int")],
+         [None],
+         [SP("Faculty mean"), None, None, None, OUT("=AVERAGEIFS(tScores[Total],tScores[Faculty],@F2)", "dec1", ans=_fd("Arts").mean()), None, None,
+          OUT("=AVERAGEIFS(tScores[Total],tScores[Faculty],@I2)", "dec1", ans=_fd("Engineering").mean())],
+         [SP("Faculty SD"), None, None, None, OUT("=STDEV.S(IF(tScores[Faculty]=@F2,tScores[Total]))", "dec1", ans=_fd("Arts").std(), dyn=True), None, None,
+          OUT("=STDEV.S(IF(tScores[Faculty]=@I2,tScores[Total]))", "dec1", ans=_fd("Engineering").std(), dyn=True)],
+         [SP("z = (mark − mean) ÷ SD"), None, None, None, OUT("=STANDARDIZE(@F3,@F5,@F6)", "+0.00;-0.00", ans=_zp("Arts", 73)), None, None, OUT("=STANDARDIZE(@I3,@I5,@I6)", "+0.00;-0.00", ans=_zp("Engineering", 76))],
+         [None],
+         [SP("Higher raw mark"), None, None, None, OUT('=IF(@F3=@I3,"tie",IF(@F3>@I3,"A","B"))', ans="B")],
+         [SP("Better relative to their faculty"), None, None, None, OUT('=IF(@F7=@I7,"tie",IF(@F7>@I7,"A","B"))', ans="A" if _zp("Arts", 73) > _zp("Engineering", 76) else "B")],
+         [SP("Unusual (|z| > 2)?"), None, None, None, CHK('=IF(MAX(ABS(@F7),ABS(@I7))>2,"✔ yes: more than 2 SDs from their faculty mean","✘ neither is unusual")')]]
+I["4.2.6"] = [LV("Z-scores: who did better, relative to their faculty?", _g426, [
+    ("Ask: 'Arts 73 or Engineering 76: who did better?' Take a vote", "Most say Engineering: 76 is the bigger number"),
+    ("Read the z row", f"A {_zp('Arts', 73):+.2f} vs B {_zp('Engineering', 76):+.2f}: Arts marks are tightly packed (SD {_fd('Arts').std():.1f}), so 73 stands out more"),
+    ("Change B to Law and 75", f"z {_zp('Law', 75):+.2f}: ✔ unusual, the top of a weak, wide faculty"),
+    ("Ask: 'When is comparing z-scores fair?'", "When both groups are roughly bell-shaped and big enough: Arts has only 7 students, so be careful"),
+], reset="Reset: Arts and 73 for A; Engineering and 76 for B", dv=[("@F2", _fz), ("@I2", _fz)], cf=_CHK("@F11"))]
+
+# ---------------------------------------------------------------- 4.2.7 pick the summary for the shape
+_sm = ["Mean + SD", "Median + IQR", "Top-N share + cumulative %"]
+_rows427 = [("Heights of 200 adult women (bell-shaped)", "Mean + SD", "Symmetric: mean and SD describe it fully"),
+            ("House rents with a few mansions", "Median + IQR", "Skewed: the median ignores the mansions"),
+            ("Sales across 12 products, one product huge", "Top-N share + cumulative %", "Few items carry most: Pareto"),
+            ("Hospital length of stay (most short, some very long)", "Median + IQR", "Right-skewed, with outliers"),
+            ("Exam marks, mean ≈ median, no outliers", "Mean + SD", "Roughly symmetric"),
+            ("Customer spend: 10% of customers give 70% of revenue", "Top-N share + cumulative %", "A concentration question")]
+_g427, _n427 = quiz(_rows427, head=("Data", "Summary", "Check", "Why"))
+_r427 = len(_g427) + 2
+_g427 += [[None], [SP("Live test on tRent (4.1): mean ÷ median"), None, None, None, OUT("=AVERAGE(tRent[AnnualRent])/MEDIAN(tRent[AnnualRent])", "0.00", ans=_rent.mean() / _rent.median())],
+          [SP("Rule of thumb"), None, None, None, CHK(f'=IF(ABS(@F{_r427}-1)<=0.1,"✔ within 10%: mean + SD is fine","✘ more than 10% apart: report median + IQR")')]]
+I["4.2.7"] = [LV("Pick the summary for the shape", _g427, [
+    ("Read each data set. The class picks the summary in column F", "A tick or the right summary, and why"),
+    ("Read the live test", f"Rents: mean is {_rent.mean() / _rent.median():.2f}× the median: ✘ report the median + IQR"),
+    ("Ask: 'What picture goes with each summary?'", "Mean + SD → histogram; median + IQR → box plot; top-N → Pareto"),
+], reset=f"Reset: select @F2:@F{_n427} and press Delete", dv=[(f"@F2:@F{_n427}", _sm)], cf=_CHK(f"@H2:@H{_n427}") + _CHK(f"@F{_r427 + 1}"))]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
