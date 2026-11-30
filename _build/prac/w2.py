@@ -28,3 +28,7 @@ apply_text(MODULES, p2.P2)
 import keep  # noqa: E402
 
 keep.apply(MODULES, keep.KEEP2)
+
+import i2  # noqa: E402
+
+apply_text(MODULES, i2.LIVE)

@@ -52,6 +52,8 @@ def write_xlsx(path, sheets):
             out = []
             for c, v in zip(df.columns, rec):
                 v = _py(v)
+                if isinstance(v, dt.date) and not isinstance(v, dt.datetime):
+                    v = v.strftime("%Y-%m-%d")
                 if isinstance(v, str) and len(v) == 10 and v[4] == "-" and v[7] == "-" and c not in (sh.get("text") or ()):
                     v = dt.datetime.strptime(v, "%Y-%m-%d")
                 out.append(v)
@@ -102,6 +104,8 @@ def write_xls(path, sheets):
                     ws.write(i, j, xlwt.Formula(sh["formulas"][c].format(r=i + 1)))
                     continue
                 v = _py(v)
+                if isinstance(v, dt.date) and not isinstance(v, dt.datetime):
+                    v = v.strftime("%Y-%m-%d")
                 if isinstance(v, str) and len(v) == 10 and v[4] == "-" and v[7] == "-":
                     ws.write(i, j, dt.datetime.strptime(v, "%Y-%m-%d"), datef)
                 elif v is not None:
