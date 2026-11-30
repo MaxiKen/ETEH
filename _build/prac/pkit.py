@@ -566,7 +566,13 @@ def _cached(v):
 
 def _fmt_text(v, kind):
     """A number as it reads in a sentence."""
-    if isinstance(v, bool) or not isinstance(v, (int, float)):
+    if isinstance(v, bool):
+        return "TRUE" if v else "FALSE"
+    if kind == "date" and isinstance(v, (int, float)):
+        v = dt.date(1899, 12, 30) + dt.timedelta(days=int(v))
+    if _is_date(v):
+        return f"{v.day} {v:%B %Y}"
+    if not isinstance(v, (int, float)):
         return str(v)
     if kind in ("pct", "pct0"):
         return f"{v:.0%}" if kind == "pct0" or round(v * 100, 1).is_integer() else f"{v:.1%}"

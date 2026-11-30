@@ -12,3 +12,8 @@ try:
     MODULES += w2c.MODULES
 except ImportError:
     pass
+
+from pkit import apply_text  # noqa: E402
+import t2  # noqa: E402
+
+apply_text(MODULES, t2)
