@@ -108,7 +108,7 @@ _never = sorted(set(CUST.customer_id) - set(ORD.customer_id))
 m31 = M("3.1 Database Basics", "Module 3.1 Database Basics", [
     T("3.1.1", "What Is a Database?", "A database stores data in linked tables and answers questions about them. SuperMart's shop "
       "database has four tables: customers, products, stores and orders (two shown here).",
-      data=[blk(CUST, caption="customers ({n} rows)"), blk(ORD, caption="orders ({n} rows)", fmts=SF)]),
+      data=[blk(CUST, table="tCustomers", caption="customers ({n} rows)"), blk(ORD, table="tOrders", caption="orders ({n} rows)", fmts=SF)]),
     T("3.1.2", "Tables, Rows and Fields", "Table = one kind of thing. Row (record) = one item. Field (column) = one fact about it.",
       data=[blk(CUST)], tasks=[("Rows (records) =ROWS({customer_id:})", "=ROWS({customer_id:})", "int"),
                               ("Fields =COLUMNS({customer_id}{h}:{joined}{h})", "=COLUMNS({customer_id}{h}:{joined}{h})", "int")]),

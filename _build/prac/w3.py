@@ -20,3 +20,7 @@ apply_text(MODULES, p3.P3)
 import keep  # noqa: E402
 
 keep.apply(MODULES, keep.KEEP3)
+
+import i3  # noqa: E402
+
+apply_text(MODULES, i3.LIVE)
