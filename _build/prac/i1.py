@@ -1760,4 +1760,222 @@ I["1.7.14"] = [LV("Three sectors, three dials", [
     cf=[("@H2:@H4", '=LEFT(@H2,1)="✔"', "good"), ("@H2:@H4", '=LEFT(@H2,1)="✘"', "bad")])]
 
 
+# ============================================================================================================== 1.8
+d = B("1.8.1")
+_all = "{StaffID@1}:{Status@%d}" % len(d)
+_k2 = 2
+I["1.8.1"] = [LV("Dataset health check: break the rules, watch the checks", [
+    [H("Rule", span=4), None, None, None, H("Live check"), H("OK?")],
+    [C("One record per row: every StaffID is different", span=4), None, None, None,
+     OUT('=SUMPRODUCT(({StaffID:}<>"")/COUNTIF({StaffID:},{StaffID:}&""))&" unique of "&ROWS({StaffID:})'),
+     CHK('=IF(SUMPRODUCT(({StaffID:}<>"")/COUNTIF({StaffID:},{StaffID:}&""))=ROWS({StaffID:}),"✔","✘")')],
+    [C("No empty cells in the rectangle", span=4), None, None, None, OUT(f'=COUNTBLANK({_all})&" empty"'),
+     CHK(f'=IF(COUNTBLANK({_all})=0,"✔","✘")')],
+    [C("One fact per cell: no Location holds two places", span=4), None, None, None,
+     OUT('=COUNTIF({Location:},"*/*")+COUNTIF({Location:},"*,*")&" cells with two facts"', ans="0 cells with two facts"),
+     CHK('=IF(COUNTIF({Location:},"*/*")+COUNTIF({Location:},"*,*")=0,"✔","✘")', )],
+    [C("Numbers stored as numbers: every salary adds up", span=4), None, None, None,
+     OUT('=COUNT({MonthlySalary:})&" of "&ROWS({MonthlySalary:})&" are numbers"'),
+     CHK('=IF(COUNT({MonthlySalary:})=ROWS({MonthlySalary:}),"✔","✘")')],
+], [
+    ("Read the four checks", f"All ✔: {len(d)} records, {len(d.columns)} variables, one fact per cell. This rectangle is a dataset"),
+    (f"Type {d.StaffID[0]} over {{StaffID@{_k2}}}", f"Rule 1 ✘: {len(d) - 1} unique of {len(d)}. Two rows now claim to be the same person"),
+    (f"Ctrl+Z. Type Kano/Lagos in {{Location@1}}", "Rule 3 ✘: one cell, two facts. You can no longer count staff per city"),
+    (f"Ctrl+Z. Type 366,000 naira in {{MonthlySalary@1}}", "Rule 4 ✘ (text, not a number), and the totals will quietly skip it"),
+    (f"Ctrl+Z. Delete {{Dept@3}}", "Rule 2 ✘: an empty cell. Is it unknown, or did someone forget?"),
+], reset="Reset: Ctrl+Z until all four checks are ✔",
+    cf=[("@G2:@G5", '=@G2="✔"', "good"), ("@G2:@G5", '=@G2="✘"', "bad")])]
+
+d = B("1.8.2")
+_vars = list(d.columns)
+I["1.8.2"] = [LV("Pick a record and a variable: they cross at one cell", [
+    [SP("Record (a row): StaffID"), None, None, None, IN(d.StaffID[6])],
+    [SP("Variable (a column)"), None, None, None, IN("Location")],
+    [SP("The cell where they cross"), None, None, None,
+     OUT('=IFERROR(INDEX({StaffID@1}:{Status@%d},MATCH(@F1,{StaffID:},0),MATCH(@F2,{StaffID}{h}:{Status}{h},0)),"not found")' % len(d), span=2)],
+    [SP("Its address"), None, None, None,
+     OUT('=IFERROR(CHAR(64+COLUMN({StaffID@1})-1+MATCH(@F2,{StaffID}{h}:{Status}{h},0))&(ROW({StaffID@1})-1+MATCH(@F1,{StaffID:},0)),"")')],
+    [None],
+    [SP("Records (rows)"), None, None, None, OUT("=ROWS({StaffID:})", "int")],
+    [SP("Variables (columns)"), None, None, None, OUT("=COLUMNS({StaffID}{h}:{Status}{h})", "int")],
+], [
+    ("Read @F3:@F4", f"{d.Name[6]}'s Location is {d.Location[6]}: one record × one variable = one cell"),
+    ("Change @F2 to MonthlySalary, then Rating", f"{int(d.MonthlySalary[6]):,}, then {int(d.Rating[6])}: the same record, different facts"),
+    ("Change @F1 to another StaffID", "The same variable for a different person"),
+    ("Ask: 'Where would a new staff member go? A new fact, like Phone?'", f"A new row (records {len(d)} → {len(d) + 1}); a new column (variables {len(d.columns)} → {len(d.columns) + 1})"),
+    ("Right-click the Status column header > Insert, type Phone in the header", f"@F7 becomes {len(d.columns) + 1}. Ctrl+Z"),
+], reset=f"Reset: {d.StaffID[6]} in @F1, Location in @F2", dv=[("@F1", "{StaffID:}"), ("@F2", _vars)])]
+
+n3 = B("1.8.3", 1)
+_lk = int(n3.AnnualRent[(n3.Area == "Lekki Phase 1") & (n3.Type == "Duplex")].iloc[0])
+I["1.8.3"] = [LV("Sort one column in each: which keeps its rows together?", [
+    [H("Rent of the Lekki Phase 1 Duplex (should be " + f"{ng(_lk)})", span=4), None, None, None, H("Reads"), H("OK?")],
+    [C("From the normal range (left)", span=4), None, None, None,
+     OUT('=SUMIFS({1:AnnualRent:},{1:Area:},"Lekki Phase 1",{1:Type:},"Duplex")', "naira"), CHK(f'=IF(@F2={_lk},"✔","✘ rows scrambled")')],
+    [C("From the Excel table (right)", span=4), None, None, None,
+     OUT('=SUMIFS(tCompare[AnnualRent],tCompare[Area],"Lekki Phase 1",tCompare[Type],"Duplex")', "naira"),
+     CHK(f'=IF(@F3={_lk},"✔","✘ rows scrambled")')],
+], [
+    ("Read @F2:@F3", f"Both {ng(_lk)}"),
+    ("Left range: select only its AnnualRent cells > Data > Sort Largest to Smallest. In the warning choose 'Continue with the current selection'",
+     "Rents move, areas do not. @F2 now reads someone else's rent: ✘ rows scrambled"),
+    ("Press Ctrl+Z", "Fixed. The warning was there to protect you"),
+    ("Table: click the AnnualRent filter button > Sort Largest to Smallest", "Whole rows move together: @F3 stays ✔"),
+    ("Click any cell in the table and look at the ribbon", "A Table Design tab, and the table's name tCompare: things a normal range does not have"),
+], reset="Reset: Ctrl+Z the sorts",
+    cf=[("@G2:@G3", '=LEFT(@G2,1)="✔"', "good"), ("@G2:@G3", '=LEFT(@G2,1)="✘"', "bad")])]
+
+d = B("1.8.4")
+I["1.8.4"] = [LV("Is it a table yet? A cell that only works once it is", [
+    [SP("Bookings in a table called tBookings"), None, None, None,
+     OUT('=IFERROR(ROWS(INDIRECT("tBookings[BookingID]")),"no table called tBookings yet")', span=3, ans="no table called tBookings yet")],
+    [SP("Cancelled bookings in tBookings"), None, None, None,
+     OUT('=IFERROR(COUNTIF(INDIRECT("tBookings[Status]"),"Cancelled"),"…")', span=3, ans="…")],
+], [
+    ("Read @F1", "'no table called tBookings yet': the bookings are a normal range"),
+    ("Click {BookingID@1} > Ctrl+T > tick 'My table has headers' > OK", "Bands and filter buttons appear, but @F1 still says no: the new table is called Table1 or similar"),
+    ("Table Design > Table Name: type tBookings > Enter", f"@F1 shows {len(d)} and @F2 shows {int((d.Status == 'Cancelled').sum())}: the formula found the table by name"),
+    ("Type a new booking in the row under the table: AP-5026, then Tab across, Status Cancelled", f"The table grows: {len(d) + 1} bookings, {int((d.Status == 'Cancelled').sum()) + 1} cancelled"),
+    ("Table Design > Convert to Range > Yes", "Back to a normal range: @F1 goes back to 'no table'"),
+], reset="Reset: delete the new booking row; if the table still exists, Table Design > Convert to Range, then Home > Clear > Clear Formats on the old table area")]
+
+d = B("1.8.5")
+_crops = sorted(d.Crop.unique())
+I["1.8.5"] = [LV("Table formatting that follows a choice", [
+    [SP("Highlight this crop in the table"), None, None, None, IN("Rice")],
+    [SP("Farms growing it"), None, None, None, OUT("=COUNTIF(tStyle[Crop],@F1)", "int")],
+    [SP("Average yield (tonnes)"), None, None, None, OUT("=AVERAGEIF(tStyle[Crop],@F1,tStyle[YieldTonnes])", "dec2")],
+], [
+    ("Read @F2:@F3", f"Rice: {int((d.Crop == 'Rice').sum())} farms, {d[d.Crop == 'Rice'].YieldTonnes.mean():.2f} t each. Their rows are highlighted"),
+    ("Pick Cassava in @F1", f"Only {int((d.Crop == 'Cassava').sum())} rows light up, at {d[d.Crop == 'Cassava'].YieldTonnes.mean():.2f} t: cassava is weighed fresh, so it is heavier"),
+    ("Click in the table > Table Design > pick a dark style", "The highlight still sits on top: conditional formatting beats the table style"),
+    ("Table Design > untick Banded Rows; tick First Column", "Stripes go; FarmID turns bold. Pick the style back"),
+], reset="Reset: Rice in @F1; restore the original table style", dv=[("@F1", _crops)],
+    cf=[("{FarmID@1}:{YieldTonnes@%d}" % len(d), "=${Crop@1}=@$F$1", "blue")])]
+
+d = B("1.8.6")
+_stores = sorted(d.Store.unique())
+_cats = sorted(d.Category.unique())
+_v = lambda s, c: int(d[(d.Store == s) & (d.Category == c)].Sales.sum())
+I["1.8.6"] = [LV("Structured references read like a sentence", [
+    [SP("Store"), None, None, None, IN("Bodija")],
+    [SP("Category"), None, None, None, IN("Electronics")],
+    [SP("Sales  =SUMIFS(tOrders[Sales], tOrders[Store], store, tOrders[Category], category)"), None, None, None,
+     OUT("=SUMIFS(tOrders[Sales],tOrders[Store],@F1,tOrders[Category],@F2)", "naira")],
+    [SP("The formula inside @F3, live"), None, None, None, OUT('=FORMULATEXT(@F3)', span=4, ans="")],
+    [SP("Orders in the table"), None, None, None, OUT("=ROWS(tOrders[OrderID])", "int")],
+], [
+    ("Read @F3", f"Bodija Electronics: {ng(_v('Bodija', 'Electronics'))}. Read @F4 aloud: it says what it adds, no cell addresses"),
+    ("Pick Lekki and Home", f"{ng(_v('Lekki', 'Home'))}"),
+    ("Pick Garki and Home", "₦0: no such orders. A zero, not an error"),
+    ("Rename the table's Sales header to Revenue (type over it)", "@F4 now reads tOrders[Revenue]: Excel rewrote the formula for you. With C5:C34 nobody would notice the meaning"),
+    ("Type Sales back in the header", "The formula follows again"),
+], reset="Reset: Bodija in @F1, Electronics in @F2; header back to Sales", dv=[("@F1", _stores), ("@F2", _cats)])]
+
+d = B("1.8.7")
+_top = d.sort_values("Total", ascending=False, kind="stable")
+_fac = d.sort_values(["Faculty", "Total"], ascending=[True, False], kind="stable")
+I["1.8.7"] = [LV("Who is in row 1? Predict, sort, check", [
+    [H("", span=3), None, None, H("Live: first row of tSort", span=2), None, H("Class predicts"), H("Check")],
+    [C("Name in the first row", span=3), None, None, OUT("=INDEX(tSort[Name],1)", span=2), None, IN(None),
+     CHK('=IF(@G2="","",IF(@G2=@E2,"✔","✘"))')],
+    [C("Name in the last row", span=3), None, None, OUT("=INDEX(tSort[Name],ROWS(tSort[Name]))", span=2), None, IN(None),
+     CHK('=IF(@G3="","",IF(@G3=@E3,"✔","✘"))')],
+    [C("Total in the first row", span=3), None, None, OUT("=INDEX(tSort[Total],1)", "int", span=2)],
+], [
+    ("Read @E2:@E4", f"Data in matric-number order: {d.Name[0]} first"),
+    ("Ask: 'After sorting by Total, largest first, who is first? Who is last?' Type the guesses in @G2:@G3", "Students scan the Total column"),
+    ("Total filter button > Sort Largest to Smallest", f"{_top.Name.iloc[0]} ({_top.Total.iloc[0]}) first, {_top.Name.iloc[-1]} ({_top.Total.iloc[-1]}) last. Ask: '{_top.Name.iloc[1]} also has {_top.Total.iloc[1]}: why second?' Ties keep their old order"),
+    ("Data > Sort > Faculty A to Z, Add Level > Total Largest to Smallest > OK", f"{_fac.Name.iloc[0]} ({_fac.Faculty.iloc[0]}, {_fac.Total.iloc[0]}) is first: the best student in the first faculty"),
+    ("MatricNo filter button > Sort A to Z", "Back to the original order"),
+], reset="Reset: sort MatricNo A to Z; delete @G2:@G3",
+    cf=[("@H2:@H3", '=@H2="✔"', "good"), ("@H2:@H3", '=@H2="✘"', "bad")])]
+
+d = B("1.8.8")
+_ch = [(int(d[d.City == "Ibadan"].Fee.sum()), int((d.City == "Ibadan").sum()), "City = Ibadan"),
+       (int(d[d.Status == "Late"].Fee.sum()), int((d.Status == "Late").sum()), "Status = Late"),
+       (int(d[d.Rider == "Rukayat Okafor"].Fee.sum()), int((d.Rider == "Rukayat Okafor").sum()), "Rider = Rukayat Okafor")]
+_g188 = [[SP("Rows showing  =SUBTOTAL(103, …)"), None, None, None, OUT("=SUBTOTAL(103,tFilter[DeliveryID])", "int")],
+         [SP("Fees showing  =SUBTOTAL(109, …)"), None, None, None, OUT("=SUBTOTAL(109,tFilter[Fee])", "naira")],
+         [SP("All fees  =SUM(…), ignores the filter"), None, None, None, OUT("=SUM(tFilter[Fee])", "naira")],
+         [None],
+         [H("Crack the filter: make the table show…", span=4), None, None, None, H("Cracked?")]]
+for j, (fee, n, _) in enumerate(_ch):
+    gi = 6 + j
+    _g188.append([C(f"{n} rows worth {ng(fee)}", span=4), None, None, None,
+                  CHK(f'=IF(AND(@F1={n},@F2={fee}),"✔ cracked","…")')])
+I["1.8.8"] = [LV("Crack the filter", _g188, [
+    ("Read @F1:@F3", f"{len(d)} rows, {ng(d.Fee.sum())} both ways: nothing filtered yet"),
+    ("Challenge 1: ask the class which filter gives the first target. Try their idea", f"Answer: {_ch[0][2]}. @F2 drops to {ng(_ch[0][0])}; @F3 stays {ng(d.Fee.sum())}"),
+    ("Clear the filter (Data > Clear). Challenge 2", f"{_ch[1][2]}: {_ch[1][1]} rows"),
+    ("Clear. Challenge 3: only 5 rows", f"{_ch[2][2]}. Ask: 'which one cell tells you the filter is on?' The funnel icon on the header"),
+    ("Data > Clear", f"All {len(d)} rows back"),
+], reset="Reset: Data > Clear (all filters off)",
+    cf=[("@F6:@F8", '=LEFT(@F6,1)="✔"', "good")])]
+
+d = B("1.8.9")
+_u = d.drop_duplicates()
+_dups = len(d) - len(_u)
+_over = int(d.Amount.sum() - _u.Amount.sum())
+I["1.8.9"] = [LV("Duplicate detector: before and after", [
+    [SP("Rows in the table"), None, None, None, OUT("=ROWS(tDup[TxnID])", "int")],
+    [SP("Different TxnIDs"), None, None, None, OUT("=SUMPRODUCT(1/COUNTIF(tDup[TxnID],tDup[TxnID]))", "int")],
+    [SP("Duplicate rows"), None, None, None, OUT("=@F1-@F2", "int")],
+    [SP("Total amount"), None, None, None, OUT("=SUM(tDup[Amount])", "naira")],
+    [None],
+    [SP("If only the Agent box were ticked, rows left"), None, None, None, OUT("=SUMPRODUCT(1/COUNTIF(tDup[Agent],tDup[Agent]))", "int")],
+], [
+    ("Read @F1:@F4", f"{len(d)} rows, {len(_u)} different IDs: {_dups} duplicates. The total is overstated by {ng(_over)}"),
+    ("Ask: 'Which columns should Remove Duplicates compare?' Point at @F6", f"Agent alone would leave only {d.Agent.nunique()} rows: real transactions deleted. Compare all columns, or the ID"),
+    ("Click in the table > Data > Remove Duplicates > keep all boxes ticked > OK", f"'{_dups} duplicate values found and removed; {len(_u)} unique values remain'. @F3 is 0; the total drops by {ng(_over)}"),
+    ("Press Ctrl+Z", f"The {_dups} copies come back: always check the count message before you move on"),
+], reset="Reset: Ctrl+Z until @F1 shows %d" % len(d),
+    cf=[("@F3", "=@F3>0", "bad"), ("@F3", "=@F3=0", "good")])]
+
+d = B("1.8.10")
+_mg = int((d.UnitPrice - d.UnitCost).sum())
+I["1.8.10"] = [LV("Watch the table grow", [
+    [SP("Rows in tCalc"), None, None, None, OUT("=ROWS(tCalc[ProductID])", "int")],
+    [SP("Columns in tCalc"), None, None, None, OUT("=COLUMNS(tCalc[#Headers])", "int", ans=len(d.columns))],
+    [SP("Total of a Margin column"), None, None, None,
+     OUT('=IFERROR(SUM(INDIRECT("tCalc[Margin]")),"no Margin column yet")', "naira", span=2, ans="no Margin column yet")],
+], [
+    ("Read @F1:@F3", f"{len(d)} rows, {len(d.columns)} columns, no Margin column"),
+    ("Type Margin in the cell right of UnitCost's header, Enter", f"The table grows: @F2 shows {len(d.columns) + 1}. @F3 shows ₦0 (an empty column)"),
+    ("In the first Margin cell type = then click UnitPrice, type -, click UnitCost, Enter", f"Excel writes =[@UnitPrice]-[@UnitCost] and fills all {len(d)} rows: @F3 = {ng(_mg)}"),
+    ("Type P13 under the last ProductID, then a price and cost", f"@F1 shows {len(d) + 1}; the Margin formula copied itself into the new row"),
+], reset="Reset: delete the P13 row (right-click > Delete > Table Rows) and the Margin column (right-click > Delete > Table Columns)")]
+
+d = B("1.8.11")
+_dflt = int(d[d.Status == "Default"].LoanAmount.sum())
+I["1.8.11"] = [LV("Name the table, then use the name", [
+    [SP("Loan book in a table called tLoans"), None, None, None,
+     OUT('=IFERROR(SUM(INDIRECT("tLoans[LoanAmount]")),"no table called tLoans yet")', "naira", span=3, ans="no table called tLoans yet")],
+    [SP("Share of the book in Default"), None, None, None,
+     OUT('=IFERROR(SUMIFS(INDIRECT("tLoans[LoanAmount]"),INDIRECT("tLoans[Status]"),"Default")/SUM(INDIRECT("tLoans[LoanAmount]")),"…")',
+         "pct", ans="…")],
+], [
+    ("Read @F1", "'no table called tLoans yet': the table exists, but with a meaningless name"),
+    ("Click in the table > Table Design > Table Name: type tLoans > Enter", f"@F1 = {ng(d.LoanAmount.sum())}; @F2 = {pc(_dflt / d.LoanAmount.sum(), 1)}"),
+    ("Table Design > tick Total Row. Under LoanAmount pick Sum", f"{ng(d.LoanAmount.sum())} at the bottom of the table"),
+    ("Status filter button > tick only Default", f"The Total Row shows {ng(_dflt)}: it uses SUBTOTAL, so it follows the filter. @F1 still shows the full book"),
+    ("Data > Clear", "All 20 loans again"),
+], reset="Reset: Data > Clear; untick Total Row; rename the table back to tTotal")]
+
+d = B("1.8.12")
+_n = len(d)
+I["1.8.12"] = [LV("Add a month: which average notices?", [
+    [H("", span=4), None, None, None, H("Rows used"), H("Average price")],
+    [C("By table name  =AVERAGE(tGrow[PricePerLitre])", span=4), None, None, None,
+     OUT("=ROWS(tGrow[PricePerLitre])", "int"), OUT("=AVERAGE(tGrow[PricePerLitre])", "dec1")],
+    [C("By address  =AVERAGE(first:last cell)", span=4), None, None, None,
+     OUT("=ROWS({PricePerLitre@1}:{PricePerLitre@%d})" % _n, "int"), OUT("=AVERAGE({PricePerLitre@1}:{PricePerLitre@%d})" % _n, "dec1")],
+], [
+    ("Read @F2:@G3", f"Both use {_n} rows and give {d.PricePerLitre.mean():.1f}"),
+    ("Type Kano, Jan, 1010 in the row under the table", f"The table grows: row count {_n + 1}, average {(d.PricePerLitre.sum() + 1010) / (_n + 1):.1f}. The address version still says {_n} rows"),
+    ("Ask: 'Next month someone adds June for Kano. Which report would be wrong?'", "The address one, silently. Tables keep every formula, chart and pivot up to date"),
+], reset="Reset: right-click the Kano row > Delete > Table Rows",
+    cf=[("@G2:@G3", "=@$G$2<>@$G$3", "bad")])]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
