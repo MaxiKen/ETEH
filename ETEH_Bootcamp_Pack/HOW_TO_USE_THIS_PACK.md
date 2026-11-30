@@ -35,7 +35,7 @@
 `00_Tutor_Practicals › ETEH_WeekN_Practicals.xlsx` follows the slides one for one (same topic numbers, same order).
 It is a tutor-only demo script: no learner questions or exercises. Copy the whole `00_Tutor_Practicals` folder to the
 class laptop, because the **`WeekN_Data`** folder next to each workbook holds the real files the topics import.
-Week 1, 2 and 3 topics also have a purple **INTERACTIVE** block: change the blue cell, let the class predict, and the green
+Every Week 1-4 topic also has a purple **INTERACTIVE** block: change the blue cell, let the class predict, and the green
 cells react; its numbered steps end with a reset (`Start_Here › INTERACTIVE MENU` links to every block).
 For each topic: read the **CONCEPT** (term and meaning). Where there is a green **PRACTICAL** block, follow its numbered
 steps: insert a new sheet, import the named file onto it (CSV, TXT, PDF, web page, folder, workbook or database),

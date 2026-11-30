@@ -58,8 +58,8 @@ can show each idea in a minute or two and move on. They are **tutor-only**: a de
 exercises or handout text (learner exercises stay in `01_Section_Examples`). Each topic shows only what it needs, so
 talk-only topics stay short.
 
-**INTERACTIVE blocks (purple; Weeks 1-3 done, Week 4 to follow).** Every Week 1 topic (111), every Week 2 topic
-(175) and every Week 3 topic (124) has one live block made for that topic: guess then reveal, class votes, drop-down what-ifs,
+**INTERACTIVE blocks (purple; Weeks 1-4).** Every Week 1 topic (111), every Week 2 topic
+(175), every Week 3 topic (124) and every Week 4 topic (118) has one live block made for that topic: guess then reveal, class votes, drop-down what-ifs,
 predict-then-prove grids, races, puzzles such as "crack the filter", or a miswritten cell to correct while two totals
 react. Week 2 adds Power Query step simulators (tick a step, watch the preview change), break-it-then-catch-it
 checkers, function builders, PivotTable look-alikes (filters, grouping, Show Values As, Top N, slicers) whose numbers
@@ -67,7 +67,11 @@ match the real PivotTable, and PivotChart blocks with a live chart that redraws 
 SQL clause builders, Merge/Append join counters, Data Model and Power Pivot look-alikes (relationships, Show Values As,
 year to date),
 chart linters and live charts for every chart type (waterfall, funnel, histogram bins, box plot, sparklines), dashboard
-builders (KPI cards, slicers, timelines, grid and print calculators, a contrast checker) and a reconcile-the-gap clinic. The tutor changes the **blue** cell (the
+builders (KPI cards, slicers, timelines, grid and print calculators, a contrast checker) and a reconcile-the-gap clinic. Week 4 adds
+statistics simulators (drag an outlier, live histograms and bell curves, a correlation guess game, a live trend line
+and forecast), what-if sliders and data tables, a goal-seek stepper, storytelling and slide linters, a formula-audit
+clinic, AI-answer checkers (recalculate, control totals, keep/fix/discard), ethics blocks (singling out, small-count
+suppression, a fairness check, retention) and benchmark fitness and decision-memo builders. The tutor changes the **blue** cell (the
 **red** one is the miswritten value), the **green** live cells react, and numbered steps say what to do, what to ask
 and what the class will see; the last step resets the block. `Start_Here` lists every block with a link to it
 (INTERACTIVE MENU).
