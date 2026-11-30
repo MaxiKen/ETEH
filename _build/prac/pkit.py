@@ -184,6 +184,9 @@ class _Render:
     # ------------------------------------------------------------------ build
     def build(self):
         wb = self.wb
+        wb.set_properties({"title": f"ETEH Week {self.week} Tutor Practicals", "subject": self.title, "author": "ETEH Bootcamp",
+                           "company": "ETEH", "keywords": "tutor, practicals, interactive", "comments": "Tutor-only class demo workbook",
+                           "created": dt.datetime(2026, 11, 2, 8, 0)})
         start = wb.add_worksheet("Start_Here")
         sheets = []
         for m in self.modules:

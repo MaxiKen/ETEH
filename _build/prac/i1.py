@@ -408,7 +408,7 @@ I["1.2.2"] = [LV("Move the cutoff: does the gap survive?", [
     ("Type 80%", f"Gap {_g8[3]:.1f} points: the stricter the line, the wider the gap"),
     ("Say: 'Whatever cutoff we choose, low attenders score lower'",
      "The pattern is robust, so attendance is a likely reason. Still evidence, not proof: ask what else differs between the groups"),
-], reset="Reset: type 70% in @F1", cf=[("@G6", "=@G6>0", "good")])]
+], reset="Reset: type 70% in @F1", cf=[("@G5", "=@G5>0", "good")])]
 
 d = B("1.2.3")
 _sm = list(d.Sales_m)
@@ -761,6 +761,498 @@ I["1.3.12"] = [LV("Spot the mistake: what went wrong, and how much it costs", [
 ], reset="Reset: select @G2:@G5 and press Delete", dv=[("@G2:@G5", _m12)],
     heights={2: 30, 3: 30, 4: 30, 5: 30},
     cf=[("@I2:@I5", '=LEFT(@I2,1)="✔"', "good"), ("@I2:@I5", '=LEFT(@I2,1)="✘"', "bad")])]
+
+
+# ============================================================================================================== 1.4
+d = B("1.4.1")
+_big = d.loc[d.Sales.idxmax()]
+_bk1 = row_of(d, d.OrderID == _big.OrderID)
+_aov = d.Sales.mean()
+_aov_x = (d.Sales.sum() - _big.Sales) / (len(d) - 1)
+_ret = d[d.Customer == "Returning"].Sales.mean()
+_new_x = d[(d.Customer == "New") & (d.OrderID != _big.OrderID)].Sales.mean()
+I["1.4.1"] = [LV("One big order: include it or not?", [
+    [SP("Customers"), None, None, None, IN("All")],
+    [SP(f"Include the biggest order ({_big.OrderID}, {ng(_big.Sales)})?"), None, None, None, IN("Yes")],
+    [SP("Orders counted"), None, None, None,
+     OUT(f'=IF(@F1="All",COUNTA({{OrderID:}}),COUNTIF({{Customer:}},@F1))-IF(AND(@F2="No",OR(@F1="All",@F1="{_big.Customer}")),1,0)', "int")],
+    [SP("Sales counted"), None, None, None,
+     OUT(f'=IF(@F1="All",SUM({{Sales:}}),SUMIF({{Customer:}},@F1,{{Sales:}}))-IF(AND(@F2="No",OR(@F1="All",@F1="{_big.Customer}")),{{Sales@{_bk1}}},0)',
+         "naira")],
+    [SP("AOV = sales ÷ orders"), None, None, None, OUT("=@F4/@F3", "naira")],
+], [
+    ("Read the AOV with All customers and the big order included", f"{ng(_aov)}"),
+    ("Set @F2 to No", f"AOV falls to {ng(_aov_x)}: one order of {ng(_big.Sales)} lifted the KPI by {ng(_aov - _aov_x)}"),
+    ("Set @F1 to New, then Returning (keep @F2 on No)", f"New {ng(_new_x)}; Returning {ng(_ret)}"),
+    ("Set @F2 back to Yes with New selected", f"New jumps to {ng(d[d.Customer == 'New'].Sales.mean())}: the gap between new and returning was partly one order"),
+    ("Ask: 'Which AOV would you put in the monthly report?'", "Report it with the big order, and say in one line that one order lifts it: a KPI needs its context"),
+], reset="Reset: set @F1 to All and @F2 to Yes", dv=[("@F1", ["All", "New", "Returning"]), ("@F2", ["Yes", "No"])])]
+
+d = B("1.4.2")
+_fac = sorted(d.Faculty.unique())
+_fs = d.groupby("Faculty").agg(p=("Total", lambda s: (s >= 50).mean()), a=("Attendance", "mean"))
+_cnt42 = 'IF(@F1="All",COUNT({Total:}),COUNTIF({Faculty:},@F1))'
+I["1.4.2"] = [LV("Traffic lights: two KPIs against two targets", [
+    [SP("Faculty"), None, None, None, IN("All")],
+    [H("KPI", span=4), None, None, None, H("Target"), H("Actual"), H("Status")],
+    [C("Pass rate (total 50+)", span=4), None, None, None, IN(0.85, "pct0"),
+     OUT(f'=IF(@F1="All",COUNTIF({{Total:}},">=50"),COUNTIFS({{Faculty:}},@F1,{{Total:}},">=50"))/{_cnt42}', "pct"),
+     OUT('=IF(@G3>=@F3,"On target","Below target")')],
+    [C("Average attendance", span=4), None, None, None, IN(0.75, "pct0"),
+     OUT('=IF(@F1="All",AVERAGE({Attendance:}),AVERAGEIF({Faculty:},@F1,{Attendance:}))', "pct"),
+     OUT('=IF(@G4>=@F4,"On target","Below target")')],
+], [
+    ("Read both lights with All faculties", f"Pass rate {pc(float((d.Total >= 50).mean()))} on target; attendance {pc(d.Attendance.mean())} below: "
+                                           "a good result can hide a problem"),
+    ("Pick Arts", f"Both green ({pc(_fs.p['Arts'])} pass, {pc(_fs.a['Arts'])} attendance)"),
+    ("Pick Law", f"Both red ({pc(_fs.p['Law'])} pass, {pc(_fs.a['Law'])} attendance): this is where to look first"),
+    ("Pick Engineering", f"Pass {pc(_fs.p['Engineering'])} but attendance {pc(_fs.a['Engineering'])}: students pass without coming. Ask: 'Problem or not?'"),
+    ("Change the attendance target @F4 to 65%", "More greens. Ask: 'Who should set the targets?' (the university, before the data is seen)"),
+], reset="Reset: set @F1 to All, @F3 to 85% and @F4 to 75%", dv=[("@F1", ["All"] + _fac)],
+    cf=[("@H3:@H4", '=@H3="On target"', "good"), ("@H3:@H4", '=@H3="Below target"', "bad")])]
+
+d = B("1.4.3")
+_al, _ry, _n3 = d.LOS.mean(), int((d.Readmitted == "Yes").sum()), len(d)
+I["1.4.3"] = [LV("Trade-off: send patients home sooner", [
+    [SP("Discharge every patient this many days earlier"), None, None, None, IN(0, "int")],
+    [SP("Extra readmissions for each day cut (assumption)"), None, None, None, IN(2, "int")],
+    [H("KPI", span=4), None, None, None, H("Today"), H("After the change")],
+    [C("ALOS (days)", span=4), None, None, None, OUT("=AVERAGE({LOS:})", "dec1"), OUT("=@F4-@F1", "dec1")],
+    [C("Readmission rate", span=4), None, None, None, OUT('=COUNTIF({Readmitted:},"Yes")/COUNTA({PatientID:})', "pct"),
+     OUT('=(COUNTIF({Readmitted:},"Yes")+@F1*@F2)/COUNTA({PatientID:})', "pct")],
+], [
+    ("Read 'Today'", f"ALOS {_al:.1f} days, readmission {pc(_ry / _n3)}"),
+    ("Type 1 in @F1", f"ALOS {_al - 1:.1f} looks better; readmission {pc((_ry + 2) / _n3)} looks worse"),
+    ("Type 2 in @F1", f"ALOS {_al - 2:.1f}; readmission {pc((_ry + 4) / _n3)}"),
+    ("Type 0 in @F2 ('no harm at all') and then 4 ('very risky')", "The assumption decides whether cutting days is wise: say it out loud whenever you model one"),
+    ("Ask: 'Why does a hospital watch both KPIs together?'", "Pushing one (shorter stays) can damage the other (more returns)"),
+], reset="Reset: type 0 in @F1 and 2 in @F2",
+    cf=[("@G5", "=@G5>@F5", "bad"), ("@G4", "=@G4<@F4", "good")])]
+
+d = B("1.4.4")
+_br = sorted(d.Branch.unique())
+_g44 = [[SP("Rank the branches by"), None, None, None, IN("Default rate (count)", span=2)],
+        [H("Branch"), H("Loans"), H("Defaults"), H("Rate (count)"), H("Share of money (value)"), H("Rank")]]
+for i, b in enumerate(_br, 3):
+    _g44.append([C(b), OUT(f"=COUNTIF({{Branch:}},@B{i})", "int"), OUT(f'=COUNTIFS({{Branch:}},@B{i},{{Status:}},"Default")', "int"),
+                 OUT(f"=@D{i}/@C{i}", "pct"),
+                 OUT(f'=SUMIFS({{LoanAmount:}},{{Branch:}},@B{i},{{Status:}},"Default")/SUMIF({{Branch:}},@B{i},{{LoanAmount:}})', "pct"),
+                 OUT(f'=IF(@F1="Default rate (count)",RANK.EQ(@E{i},@E3:@E{len(_br) + 2}),RANK.EQ(@F{i},@F3:@F{len(_br) + 2}))', "int")])
+_last44 = len(_br) + 2
+_ik = d[d.Branch == "Ikeja"].LoanAmount.idxmax()
+_ikk = row_of(d, d.index == _ik)
+_d44 = d.copy()
+_d44.loc[_ik, "Status"] = "Default"
+_v44 = {b: _d44[(_d44.Branch == b) & (_d44.Status == "Default")].LoanAmount.sum() / _d44[_d44.Branch == b].LoanAmount.sum() for b in _br}
+_ikr = sorted(_v44.values(), reverse=True).index(_v44["Ikeja"]) + 1
+I["1.4.4"] = [LV("Count or value? Re-rank the branches", _g44, [
+    ("Read the ranks with 'Default rate (count)'", "Kano first (1 of 4 loans); Aba and Onitsha tie at 20%; Ibadan 4th"),
+    ("Switch @F1 to 'Money at risk (value)'", "Kano stays first (almost half its money is in default) but Ibadan jumps to 2nd: its one default is a big loan"),
+    ("Ask: 'Which branch would you visit first, and why?'", "By value: money lost hurts the bank more than the number of loans"),
+    (f"Keep 'Money at risk'. Ikeja's biggest loan ({d.LoanID[_ik]}, {ng(d.LoanAmount[_ik])}) defaults: type Default in {{Status@{_ikk}}}",
+     f"Ikeja jumps from rank 5 to rank {_ikr} ({pc(_v44['Ikeja'])} of its money). Every number on the board is live"),
+], reset=f"Reset: type {d.Status[_ik]} in {{Status@{_ikk}}}; set @F1 to 'Default rate (count)'",
+    dv=[("@F1", ["Default rate (count)", "Money at risk (value)"])],
+    cf=[(f"@G3:@G{_last44}", "=@G3=1", "bad")])]
+
+d = B("1.4.5")
+_ot5, _n5 = int((d.DaysTaken <= d.TargetDays).sum()), len(d)
+
+
+def _need5(g):
+    import math
+    return max(0, math.ceil(round(g * _n5, 6)) - _ot5)
+
+
+I["1.4.5"] = [LV("Set the goal: how many more on-time applications?", [
+    [SP("Goal: share finished within target days"), None, None, None, IN(0.6, "pct0")],
+    [SP("On time now"), None, None, None, OUT("=SUMPRODUCT(--({DaysTaken:}<={TargetDays:}))", "int")],
+    [SP("On-time rate now"), None, None, None, OUT("=@F2/COUNTA({AppID:})", "pct")],
+    [SP("Extra on-time applications needed (out of 30)"), None, None, None, OUT("=MAX(0,ROUNDUP(@F1*COUNTA({AppID:}),0)-@F2)", "int")],
+], [
+    ("Read @F2:@F4 with the goal at 60%", f"{_ot5} of {_n5} on time ({pc(_ot5 / _n5)}); {_need5(0.6)} more needed"),
+    ("Type 80% in @F1", f"{_need5(0.8)} more applications must finish on time: the baseline turns a wish into a number"),
+    ("Type 40%", "0 needed: a goal below today's level is not a goal"),
+    ("Ask: 'Which office should improve first?' Point at the Office column", "That is the next analysis: on-time rate by office"),
+], reset="Reset: type 60% in @F1", cf=[("@F4", "=@F4>0", "bad"), ("@F4", "=@F4=0", "good")])]
+
+d = B("1.4.6")
+_cmp = list(d.Campaign)
+_ro = dict(zip(d.Campaign, d.Sales / d.Spend))
+I["1.4.6"] = [LV("Move the budget: where does ₦1 work hardest?", [
+    [SP("Take money from"), None, None, None, IN("TV Spot NTA", span=2)],
+    [SP("Give it to"), None, None, None, IN("Google Search", span=2)],
+    [SP("Amount moved"), None, None, None, IN(1000000, "naira")],
+    [SP("Return on spend: from → to"), None, None, None,
+     OUT('=TEXT(XLOOKUP(@F1,{Campaign:},{Sales:})/XLOOKUP(@F1,{Campaign:},{Spend:}),"0.00")&" → "&TEXT(XLOOKUP(@F2,{Campaign:},{Sales:})/XLOOKUP(@F2,{Campaign:},{Spend:}),"0.00")',
+         span=2)],
+    [SP("Extra sales if each keeps its return"), None, None, None,
+     OUT("=@F3*(XLOOKUP(@F2,{Campaign:},{Sales:})/XLOOKUP(@F2,{Campaign:},{Spend:})-XLOOKUP(@F1,{Campaign:},{Sales:})/XLOOKUP(@F1,{Campaign:},{Spend:}))",
+         "naira")],
+], [
+    ("Read @F4:@F5", f"TV returns ₦{_ro['TV Spot NTA']:.2f} per ₦1, Google ₦{_ro['Google Search']:.2f}; moving ₦1m adds about "
+                          f"{ng(1e6 * (_ro['Google Search'] - _ro['TV Spot NTA']))}"),
+    ("Change 'Give it to' to WhatsApp Blast", f"Return ₦{_ro['WhatsApp Blast']:.2f}: extra {ng(1e6 * (_ro['WhatsApp Blast'] - _ro['TV Spot NTA']))}"),
+    ("Type 10000000 in @F3 (₦10m into WhatsApp)", "A huge number. Ask: 'Will 1,000 WhatsApp blasts really keep returning ₦8 each?'"),
+    ("Say: 'A KPI describes what happened at that spend level'", "Small, tested moves first; the assumption 'each keeps its return' breaks at scale"),
+], reset="Reset: set @F1 to TV Spot NTA, @F2 to Google Search and @F3 to 1000000",
+    dv=[("@F1:@F2", _cmp)], cf=[("@F5", "=@F5>0", "good"), ("@F5", "=@F5<0", "bad")])]
+
+d = B("1.4.7")
+_it7 = d[(d.Dept == "IT") & (d.Status == "Active")].sort_values("MonthlySalary", ascending=False)
+_q1, _q2 = _it7.iloc[0], _it7.iloc[1]
+_k1, _k2 = row_of(d, d.StaffID == _q1.StaffID), row_of(d, d.StaffID == _q2.StaffID)
+_d7 = d.copy()
+_d7.loc[_d7.StaffID.isin([_q1.StaffID, _q2.StaffID]), "Status"] = "Left"
+_left0 = int((d.Status == "Left").sum())
+I["1.4.7"] = [LV("Resignation day: watch the HR KPIs move", [
+    [H("KPI", span=4), None, None, None, H("Live")],
+    [C("Turnover (all staff)", span=4), None, None, None, OUT('=COUNTIF({Status:},"Left")/COUNTA({StaffID:})', "pct")],
+    [C("Turnover in IT", span=4), None, None, None, OUT('=COUNTIFS({Dept:},"IT",{Status:},"Left")/COUNTIF({Dept:},"IT")', "pct")],
+    [C("Average salary, active staff", span=4), None, None, None, OUT('=AVERAGEIF({Status:},"Active",{MonthlySalary:})', "naira")],
+    [C("Monthly payroll, active staff", span=4), None, None, None, OUT('=SUMIF({Status:},"Active",{MonthlySalary:})', "naira")],
+], [
+    ("Read the four KPIs", f"Turnover {pc(_left0 / len(d), 1)}, IT {pc(((d.Dept == 'IT') & (d.Status == 'Left')).sum() / (d.Dept == 'IT').sum())}, "
+                           f"average {ng(d[d.Status == 'Active'].MonthlySalary.mean())}"),
+    (f"'{_q1.Name} ({_q1.StaffID}), IT, resigns today.' Type Left in {{Status@{_k1}}}",
+     f"Turnover {pc((_left0 + 1) / len(d), 1)}; IT {pc(((d.Dept == 'IT') & (d.Status == 'Left')).sum() / (d.Dept == 'IT').sum() + 0.1)}"),
+    (f"'And {_q2.Name} ({_q2.StaffID}) follows.' Type Left in {{Status@{_k2}}}",
+     f"Turnover {pc((_left0 + 2) / len(d), 1)}; average active salary falls to {ng(_d7[_d7.Status == 'Active'].MonthlySalary.mean())}: "
+     "the two best-paid IT staff left"),
+    ("Ask: 'The payroll fell. Is that good news?'", "No: the people who left were senior. One KPI alone would mislead; together they tell the story"),
+], reset=f"Reset: type Active in {{Status@{_k1}}} and {{Status@{_k2}}}")]
+
+d = B("1.4.8")
+_bf = {b: float((d.ActualMins <= d.PromisedMins + b).mean()) for b in (0, 5, 10, 15)}
+I["1.4.8"] = [LV("Guess the buffer: how many extra minutes make 80% on time?", [
+    [SP("Class guess: minutes to add to every promise"), None, None, None, IN(None, "int")],
+    [SP("Buffer being tested"), None, None, None, IN(0, "int")],
+    [SP("On time with this buffer"), None, None, None, OUT("=SUMPRODUCT(--({ActualMins:}<={PromisedMins:}+@F2))", "int")],
+    [SP("On-time rate"), None, None, None, OUT("=@F3/COUNTA({DeliveryID:})", "pct")],
+    [SP("Hits the 80% goal?"), None, None, None, OUT('=IF(@F4>=0.8,"Yes","Not yet")')],
+], [
+    ("Ask: 'Half our deliveries are late. How many minutes would we need to add to every promise to reach 80% on time?' Type the class guess in @F1",
+     "Most guess 15 to 30 minutes"),
+    ("Type the class guess in @F2 as well", "Read the on-time rate it gives"),
+    ("Try 5 in @F2", f"{pc(_bf[5])}: already past 80%. Most late deliveries are late by only a few minutes"),
+    ("Try 0, 10 and 15", f"{pc(_bf[0])}, {pc(_bf[10])}, {pc(_bf[15])}"),
+    ("Ask: 'Fix the promise or fix the riders?'", "A KPI plus a what-if turns 'we are always late' into a concrete choice"),
+], reset="Reset: delete @F1; type 0 in @F2", cf=[("@F5", '=@F5="Yes"', "good"), ("@F5", '=@F5="Not yet"', "bad")])]
+
+d = B("1.4.9")
+_sa, _wa, _tn, _n9 = d.GoldGperT.mean(), float((d.GoldGperT * d.Tonnes).sum() / d.Tonnes.sum()), int(d.Tonnes.sum()), len(d)
+_sa2 = (d.GoldGperT.sum() + 15) / (_n9 + 1)
+_wa2 = float(((d.GoldGperT * d.Tonnes).sum() + 15 * 20) / (_tn + 20))
+I["1.4.9"] = [LV("Add one tiny, rich sample", [
+    [SP("New sample: grade (g/t)"), None, None, None, IN(None, "dec2")],
+    [SP("New sample: tonnes it represents"), None, None, None, IN(None, "int")],
+    [H("Average grade", span=4), None, None, None, H("Before"), H("With the new sample")],
+    [C("Simple average", span=4), None, None, None, OUT("=AVERAGE({GoldGperT:})", "dec2"),
+     OUT('=IF(@F1="",@F4,(SUM({GoldGperT:})+@F1)/(COUNT({GoldGperT:})+1))', "dec2")],
+    [C("Weighted by tonnes", span=4), None, None, None, OUT("=SUMPRODUCT({GoldGperT:},{Tonnes:})/SUM({Tonnes:})", "dec2"),
+     OUT('=IF(@F1="",@F5,(SUMPRODUCT({GoldGperT:},{Tonnes:})+@F1*@F2)/(SUM({Tonnes:})+@F2))', "dec2")],
+], [
+    ("Read 'Before'", f"Simple {_sa:.2f} g/t, weighted {_wa:.2f} g/t"),
+    ("'A geologist brings one lucky hand sample: 15 g/t from 20 tonnes.' Type 15 in @F1 and 20 in @F2",
+     f"Simple jumps to {_sa2:.2f}; weighted barely moves ({_wa2:.2f})"),
+    ("Change @F2 to 5000 (a big, rich block)", "Now the weighted average moves a lot: the grade counts in proportion to its tonnes"),
+    ("Ask: 'Which number would you give an investor?'", "The weighted one: the simple average lets a 20-tonne sample count as much as a 2,000-tonne one"),
+], reset="Reset: select @F1:@F2 and press Delete")]
+
+d = B("1.4.10")
+_crit = ["Total sales", "Sales per staff member", "Sales per m²"]
+_g410 = [[SP("Decide by"), None, None, None, IN(_crit[1], span=2)],
+         [H("Store"), H("Sales"), H("Staff"), H("Floor m²"), H("Score"), H("Rank")]]
+_n410 = len(d) + 2
+for i in range(3, _n410 + 1):
+    k = i - 2
+    _g410.append([OUT(f"={{Store@{k}}}"), OUT(f"={{Sales@{k}}}", "naira"), OUT(f"={{Staff@{k}}}", "int"), OUT(f"={{FloorSqm@{k}}}", "int"),
+                  OUT(f'=IF(@F1="{_crit[0]}",@C{i},IF(@F1="{_crit[1]}",@C{i}/@D{i},@C{i}/@E{i}))', "naira"),
+                  OUT(f"=RANK.EQ(@F{i},@F3:@F{_n410})", "int")])
+_g410.append([SP("The machine goes to"), None, None, None, OUT(f"=XLOOKUP(MAX(@F3:@F{_n410}),@F3:@F{_n410},@B3:@B{_n410})", span=2)])
+_w = {c: d.loc[(d.Sales if c == _crit[0] else d.Sales / (d.Staff if c == _crit[1] else d.FloorSqm)).idxmax(), "Store"] for c in _crit}
+I["1.4.10"] = [LV("Change the criterion, change the winner", _g410, [
+    ("Read the winner with 'Sales per staff member'", f"{_w[_crit[1]]}: its staff are the busiest, so a self-checkout helps most there"),
+    ("Switch @F1 to Total sales", f"{_w[_crit[0]]} wins: biggest, but not the busiest per person"),
+    ("Switch to Sales per m²", f"{_w[_crit[2]]}: a different question (space), a different answer"),
+    ("Ask: 'Which criterion matches the decision we are making?'", "A checkout machine saves staff time, so sales per staff member is the right measure"),
+    (f"With 'Sales per staff member' on, type 6 in {{Staff@{row_of(d, d.Store == 'Bodija')}}} (Bodija loses 10 staff)",
+     "Bodija now wins: data-driven decisions follow the data when it changes"),
+], reset=f"Reset: type {int(d.Staff[d.Store == 'Bodija'].iloc[0])} in {{Staff@{row_of(d, d.Store == 'Bodija')}}}; set @F1 to '{_crit[1]}'",
+    dv=[("@F1", _crit)], cf=[(f"@G3:@G{_n410}", "=@G3=1", "good")])]
+
+
+# ============================================================================================================== 1.5
+_till = [("Rice 50kg", 78000, 2), ("Vegetable oil 5L", 16500, 3), ("Noodles carton", 9800, 5)]
+_tsum = sum(p * q for _, p, q in _till)
+I["1.5.1"] = [LV("A live till: the class calls the quantities", [
+    [H("Item", span=2), None, H("Price"), H("Qty"), H("Line total")]] + [
+    [C(n, span=2), None, C(p, "naira"), IN(q, "int"), OUT(f"=@D{i}*@E{i}", "naira")] for i, (n, p, q) in enumerate(_till, 2)] + [
+    [SP("Subtotal"), None, None, None, OUT("=SUM(@F2:@F4)", "naira")],
+    [SP("VAT 7.5%"), None, None, None, OUT("=@F5*7.5%", "naira")],
+    [SP("To pay"), None, None, None, OUT("=@F5+@F6", "naira")],
+], [
+    ("Read the till", f"Subtotal {ng(_tsum)}, to pay {ng(_tsum * 1.075)}"),
+    ("Ask a student: 'How many bags of rice?' Type the answer in @E2", "Line total, subtotal, VAT and 'to pay' all change at once"),
+    ("Ask two more students for the oil and noodles quantities", "Every answer updates instantly: nobody re-adds anything"),
+    ("Click @F7 and read the formula bar", "=F..+F..: the cell stores the rule, not the answer. That is what makes Excel more than a table"),
+    ("Type 0 in all three quantities", "Everything drops to ₦0 and comes back when you type again: the formulas wait for data"),
+], reset=f"Reset: type {_till[0][2]}, {_till[1][2]} and {_till[2][2]} back in @E2:@E4")]
+
+_feat = [("SUM", "every version", '=IFERROR(SUM(1,1)&"","✘")', "2"), ("IFS", "2019 and later", '=IFERROR(IFS(1=1,"✔ works"),"✘ #NAME?")', "✔ works"),
+         ("TEXTJOIN", "2019 and later", '=IFERROR(TEXTJOIN("",TRUE,"✔"," works"),"✘ #NAME?")', "✔ works"),
+         ("XLOOKUP", "2021 and Microsoft 365", '=IFERROR(XLOOKUP(2,{1,2},{"✘","✔ works"}),"✘ #NAME?")', "✔ works"),
+         ("LET", "2021 and Microsoft 365", '=IFERROR(LET(x,"✔ works",x),"✘ #NAME?")', "✔ works"),
+         ("UNIQUE (dynamic arrays)", "2021 and Microsoft 365", '=IFERROR(INDEX(UNIQUE({"✔ works";"✔ works"}),1),"✘ #NAME?")', "✔ works")]
+I["1.5.2"] = [LV("Feature detector: open this block on any laptop", [
+    [H("Function", span=2), None, H("Needs Excel", span=2), None, H("On this laptop")]] + [
+    [C(f, span=2), None, C(v, span=2), None, OUT(fx, ans=a)] for f, v, fx, a in _feat],
+    [("Point at column F on the tutor laptop (Excel 2021)", "Every row shows ✔ works (SUM shows 2)"),
+     ("Ask: 'Who has Excel 2016, Excel for the web or a Mac?' Open this workbook on that machine (or on Excel for the web)",
+      "Older versions show ✘ #NAME? from IFS/TEXTJOIN (2016) or XLOOKUP/LET/UNIQUE (2019): the version decides which functions exist"),
+     ("Do File > Account > About Excel on the tutor laptop", "The version and build: compare with the detector"),
+     ("Say: 'If a file shows #NAME? on XLOOKUP, check the version before blaming the formula'", "This course needs Excel 2021 or Microsoft 365")],
+    reset=False, cf=[("@F2:@F7", '=LEFT(@F2,1)="✘"', "bad"), ("@F2:@F7", '=LEFT(@F2,1)<>"✘"', "good")])]
+
+_plat = ["Windows desktop", "Mac desktop", "Excel for the web", "Phone or tablet"]
+_feats = [("Formulas and charts", ["Yes", "Yes", "Yes", "Basic"]), ("Power Query (Week 2)", ["Yes", "Yes, fewer sources", "Refresh only", "No"]),
+          ("Power Pivot / Data Model (Week 3)", ["Yes", "No", "No", "No"]), ("Macros / VBA", ["Yes", "Yes", "No", "No"]),
+          ("PivotTables", ["Yes", "Yes", "Yes", "View only"])]
+
+
+def _pf(vals):
+    return "=" + "".join(f'IF(@F1="{p}","{v}",' for p, v in zip(_plat[:3], vals[:3])) + f'"{vals[3]}"' + ")" * 3
+
+
+I["1.5.3"] = [LV("Pick your platform, see what you can do", [
+    [SP("My platform"), None, None, None, IN(_plat[0], span=2)],
+    [H("Feature", span=4), None, None, None, H("Available?", span=2)]] + [
+    [C(f, span=4), None, None, None, OUT(_pf(v), span=2)] for f, v in _feats] + [
+    [SP("Ready for this course?"), None, None, None,
+     OUT('=IF(@F1="Windows desktop","Yes: everything works",IF(@F1="Mac desktop","Mostly: borrow a Windows laptop for Week 3","Use a Windows laptop for class"))',
+         span=4)]],
+    [("Ask each student which platform they use; start with Windows desktop in @F1", "Every feature says Yes"),
+     ("Pick Mac desktop", "Power Pivot says No: Week 3's Data Model needs Windows"),
+     ("Pick Excel for the web, then Phone or tablet", "More and more No's: good for viewing and light edits only"),
+     ("Ask: 'Whose laptop needs sorting out before Week 2?'", "Plan it now, not on the day of the Power Query class")],
+    reset="Reset: set @F1 to Windows desktop", dv=[("@F1", _plat)],
+    cf=[("@F3:@F7", '=@F3="No"', "bad"), ("@F3:@F7", '=LEFT(@F3,3)="Yes"', "good")])]
+
+_keeps = [("Formulas", "Yes", "No", "Yes"), ("₦ formats and colours", "Yes", "No", "Yes"), ("Several sheets", "Yes", "No", "Yes"),
+          ("Excel tables", "Yes", "No", "Yes"), ("Macros", "No", "No", "Yes")]
+_g154 = [[H("Does it survive?", span=3), None, None, H(".xlsx"), H(".csv"), H(".xlsm"), H("Score")]]
+for i, (f, a, b, c) in enumerate(_keeps, 2):
+    _g154.append([C(f, span=3), None, None, IN(None), IN(None), IN(None),
+                  OUT(f'=IF(COUNTA(@E{i}:@G{i})<3,"",(@E{i}="{a}")+(@F{i}="{b}")+(@G{i}="{c}")&" / 3")')])
+I["1.5.4"] = [LV("Predict, then prove: what survives each format?", _g154, [
+    ("Before opening any file, fill the grid with the class: Yes or No for each cell", "Column H scores each row out of 3 when the row is full"),
+    ("Run the PRACTICAL above: open the .xlsx, the .csv and the .xls", "The files prove each answer: the CSV keeps values only"),
+    ("Go back to rows that scored below 3 / 3 and fix them", "The surprise for most classes: CSV loses even the second sheet"),
+    ("Ask: 'You must email data to a bank's system. Which format? You must keep working on it. Which format?'",
+     ".csv for the system (values only); .xlsx for your own work; .xlsm only when it has macros"),
+], reset="Reset: select @E2:@G6 and press Delete", dv=[("@E2:@G6", ["Yes", "No"])],
+    cf=[("@H2:@H6", '=LEFT(@H2,1)="3"', "good"), ("@H2:@H6", '=AND(@H2<>"",LEFT(@H2,1)<>"3")', "bad")])]
+
+I["1.5.5"] = [LV("File-name checker: is this name safe?", [
+    [SP("Proposed file name"), None, None, None, IN("Book1 (3) final FINAL.xlsx", span=4)],
+    [H("Rule", span=4), None, None, None, H("Pass?")],
+    [C("Has a year-month date (2025-01)", span=4), None, None, None,
+     OUT('=IF(ISNUMBER(SEARCH("20??-??",@F1)),"✔","✘")')],
+    [C("No spaces (use _ or -)", span=4), None, None, None, OUT('=IF(ISERROR(SEARCH(" ",@F1)),"✔","✘")')],
+    [C("No 'final', 'copy' or '(1)'", span=4), None, None, None,
+     OUT('=IF(AND(ISERROR(SEARCH("final",@F1)),ISERROR(SEARCH("copy",@F1)),ISERROR(SEARCH("(",@F1))),"✔","✘")')],
+    [C("Ends in .xlsx", span=4), None, None, None, OUT('=IF(RIGHT(@F1,5)=".xlsx","✔","✘")')],
+    [SP("Score"), None, None, None, OUT('=COUNTIF(@F3:@F6,"✔")&" / 4"')],
+], [
+    ("Read the name in @F1 and the four checks", "1 / 4: only the extension is right"),
+    ("Ask the class for a better name; type it in @F1", "Each rule ticks as it is met"),
+    ("Type SuperMart_Sales_2025-01.xlsx", "4 / 4: what, which and when, no spaces, no 'final'"),
+    ("Press F12 and save a copy of this workbook to the Desktop with a 4 / 4 name, then delete it", "Ctrl+S saves; F12 asks where and under what name"),
+], reset="Reset: type 'Book1 (3) final FINAL.xlsx' in @F1",
+    cf=[("@F3:@F6", '=@F3="✔"', "good"), ("@F3:@F6", '=@F3="✘"', "bad")])]
+
+I["1.5.6"] = [LV("How much work could a power cut cost you?", [
+    [SP("AutoRecover saves every (minutes)"), None, None, None, IN(10, "int")],
+    [SP("Power cuts per week while you work"), None, None, None, IN(3, "int")],
+    [SP("AutoSave (file on OneDrive)"), None, None, None, IN("Off")],
+    [SP("Work lost per cut, on average (minutes)"), None, None, None, OUT('=IF(@F3="On",0,@F1/2)', "dec1")],
+    [SP("Work lost per week (minutes)"), None, None, None, OUT("=@F4*@F2", "dec1")],
+    [SP("Work lost per 12-week term (hours)"), None, None, None, OUT("=@F5*12/60", "dec1")],
+], [
+    ("Read @F4:@F6 with Excel's default 10 minutes", "5 minutes per cut, 15 a week, 3 hours a term"),
+    ("Ask: 'How many power cuts did you have this week?' Type the class answer in @F2", "The loss grows with every cut"),
+    ("Type 5 in @F1 (then do File > Options > Save > every 5 minutes)", "Half the loss"),
+    ("Set @F3 to On", "Zero: AutoSave writes every change to OneDrive. Version History (File > Info) brings back older copies"),
+], reset="Reset: @F1 10, @F2 3, @F3 Off", dv=[("@F3", ["On", "Off"])])]
+
+_parts = [("I show the address of the selected cell, like F12", "Name Box"), ("I show what is really inside a cell", "Formula bar"),
+          ("I hold tabs such as Home, Insert and Data", "Ribbon"), ("I show the file name at the very top", "Title bar"),
+          ("I add up selected numbers without a formula", "Status bar"), ("I let you move between sheets", "Sheet tabs")]
+I["1.5.7"] = [LV("What am I? Point, then name it", [
+    [H("Riddle", span=4), None, None, None, H("Class says", span=2), None, H("Check")]] + [
+    [C(q, span=4), None, None, None, IN(None, span=2), None, CHK(tick(f"@F{i}", a))] for i, (q, a) in enumerate(_parts, 2)],
+    [("Read riddle 1. A volunteer walks to the screen and points at the part; the class names it. Pick it in @F2", "✔ or ✘"),
+     ("Do riddles 2 to 6 with a new volunteer each time", "Everybody now has the same names for the parts"),
+     ("Final test: say 'look at the formula bar' and 'click the Name Box' without pointing", "The whole class looks at the right place")],
+    reset="Reset: select @F2:@F7 and press Delete", dv=[("@F2:@F7", sorted(a for _, a in _parts))],
+    cf=[("@H2:@H7", '=LEFT(@H2,1)="✔"', "good"), ("@H2:@H7", '=LEFT(@H2,1)="✘"', "bad")])]
+
+_hunt = [("Home > Number > Percent Style (%)", 0.25, '=IF(LEFT(CELL("format",@D{i}),1)="P","✔ found it","…")'),
+         ("Home > Number > Comma Style", 1234567, '=IF(LEFT(CELL("format",@D{i}),1)=",","✔ found it","…")'),
+         ("Home > Number > Short Date (from the format list)", 45717, '=IF(LEFT(CELL("format",@D{i}),1)="D","✔ found it","…")'),
+         ("Home > Number > Increase Decimal (until it shows 3.50)", 3.5, '=IF(LEFT(CELL("format",@D{i}),1)="F","✔ found it","…")')]
+I["1.5.8"] = [LV("Ribbon hunt: find the command, press F9, get a tick", [
+    [H("Command to find", span=2), None, H("Cell"), H("Proof (press F9)", span=2)]] + [
+    [C(c, span=2), None, IN(v), OUT(f.format(i=i), span=2, ans="…")] for i, (c, v, f) in enumerate(_hunt, 2)],
+    [("A volunteer clicks @D2 and finds Percent Style on the ribbon (Home tab, Number group). Press F9", "@E2 shows ✔ found it; 0.25 now reads 25%"),
+     ("Next volunteer: Comma Style on @D3, then F9", "1,234,567.00 and a tick"),
+     ("Next: Short Date on @D4 (the format dropdown in the Number group), then F9", "45717 becomes a date in March 2025"),
+     ("Next: Increase Decimal on @D5 until it shows 3.50, then F9", "A tick. Ask: 'Which tab and group were all four in?' (Home > Number)")],
+    reset="Reset: select @D2:@D5 > Home > Number format list > General; press F9",
+    cf=[("@E2:@E5", '=LEFT(@E2,1)="✔"', "good")])]
+
+I["1.5.9"] = [LV("Race: mouse vs KeyTips", [
+    [H("Task", span=2), None, H("Mouse player"), H("KeyTips player"), H("KeyTips keys")],
+    [C("Make it a percentage", span=2), None, IN(0.18), IN(0.18), C("Alt, H, P")],
+    [C("Comma style", span=2), None, IN(2500000), IN(2500000), C("Alt, H, K")],
+    [C("Bold", span=2), None, IN("Total"), IN("Total"), C("Ctrl+B (or Alt, H, 1)")],
+    [None],
+    [SP("Seconds taken (type them)"), None, None, None, IN(None, "int"), IN(None, "int")],
+    [SP("Winner"), None, None, None, OUT('=IF(COUNT(@F6:@G6)<2,"",IF(@F6<@G6,"Mouse","KeyTips"))')],
+], [
+    ("Choose two volunteers. Mouse player works on column D, KeyTips player on column E. Start a phone stopwatch",
+     "Both do the three tasks in their own column"),
+    ("Type both times in @F6 (mouse) and @G6 (KeyTips)", "@F7 names the winner. With a little practice KeyTips win"),
+    ("Press Alt once on the screen", "Letters appear on every tab: Alt then H opens Home and shows the letters of every Home command"),
+    ("Right-click Sort A to Z (Data tab) > Add to Quick Access Toolbar; then press Alt", "The new QAT button has its own number (Alt, 4 or similar): one key for a command you use every day"),
+], reset="Reset: retype 0.18, 2500000 and Total in @D2:@E4 with General format and no bold; delete @F6:@G6")]
+
+I["1.5.10"] = [LV("Backstage hunt: answers only File > Info can give", [
+    [H("Question", span=4), None, None, None, H("Class answer", span=2), None, H("Check")],
+    [C("Who is the Author of this workbook?", span=4), None, None, None, IN(None, span=2), None, CHK(tick("@F2", "ETEH Bootcamp"))],
+    [C("What is the Company property?", span=4), None, None, None, IN(None, span=2), None, CHK(tick("@F3", "ETEH"))],
+    [C("Which year was it created?", span=4), None, None, None, IN(None, "int", span=2), None,
+     CHK('=IF(@F4="","",IF(@F4=2026,"✔ right","✘ think again"))')],
+    [C("What is the Title property?", span=4), None, None, None, IN(None, span=2), None,
+     CHK(tick("@F5", f"ETEH Week 1 Tutor Practicals"))],
+], [
+    ("Ask the four questions. Nobody can answer from the sheet", "The answers are workbook properties"),
+    ("Click File > Info (Backstage view). On the right: Properties > Show All Properties", "Title, Author, Company and Created are all there"),
+    ("Type the answers in @F2:@F5", "Four ticks"),
+    ("Change Title to 'ETEH Week 1 - edited' in Backstage, press Esc", "Properties are part of the file: they help people find and trust it"),
+], reset="Reset: delete @F2:@F5; set the Title back to 'ETEH Week 1 Tutor Practicals' in File > Info and close without saving",
+    cf=[("@H2:@H5", '=LEFT(@H2,1)="✔"', "good"), ("@H2:@H5", '=LEFT(@H2,1)="✘"', "bad")])]
+
+I["1.5.11"] = [LV("Four cells all show 24. What is really inside?", [
+    [H("Cell"), H("Shows"), H("Class guess", span=2), None, H("Reveal (formula bar)", span=2)],
+    [C("A"), C(24), IN(None, span=2), None, OUT('=IF(@D2="","?",IF(ISFORMULA(@C2),"formula",IF(ISTEXT(@C2),"text","typed number")))', span=2, ans="?")],
+    [C("B"), OUT("=12*2"), IN(None, span=2), None, OUT('=IF(@D3="","?",IF(ISFORMULA(@C3),"formula",IF(ISTEXT(@C3),"text","typed number")))', span=2, ans="?")],
+    [C("C"), C("24", "text"), IN(None, span=2), None, OUT('=IF(@D4="","?",IF(ISFORMULA(@C4),"formula",IF(ISTEXT(@C4),"text","typed number")))', span=2, ans="?")],
+    [C("D"), C(23.6, "int"), IN(None, span=2), None, OUT('=IF(@D5="","?",IF(@C5<>24,"typed 23.6, formatted to 0 decimals","typed number"))', span=2, ans="?")],
+    [None],
+    [SP("Sum of the four cells"), None, None, None, OUT("=SUM(@C2:@C5)", "dec1")],
+], [
+    ("Point at @C2:@C5: all show 24. Ask: 'Are they the same?' Take guesses (typed number / formula / text) into column D",
+     "Column F reveals each one as soon as a guess is typed"),
+    ("Click each cell and read the formula bar; type its address in the Name Box to jump", "24, =12*2, 24 (left-aligned text), 23.6"),
+    ("Point at @F7", "71.6, not 96: SUM skips the text cell and uses the real 23.6. The formula bar tells the truth; the cell can mislead"),
+    ("Type @C5 in the Name Box and press Enter", "The cursor jumps straight there: the Name Box is also a 'go to' box"),
+], reset="Reset: select @D2:@D5 and press Delete", dv=[("@D2:@D5", ["typed number", "formula", "text"])])]
+
+I["1.5.12"] = [LV("Call the address", [
+    [H(""), H("Sales"), H("City"), H("Rider"), H("Km")],
+    [C("1"), C(240000, "naira"), HL("Kano"), C("Musa"), C(3.6)],
+    [C("2"), C(312000, "naira"), C("Lagos"), C("Joy"), HL(19.7)],
+    [C("3"), HL(494000, "naira"), C("Abuja"), C("Ada"), C(4.2)],
+    [None],
+    [H("Red cell", span=2), None, H("Class says the address", span=2), None, H("Check")],
+    [C("Kano", span=2), None, IN(None, span=2), None, CHK('=IF(@D7="","",IF(UPPER(@D7)="@D2","✔ right","✘ it is @D2"))')],
+    [C("19.7", span=2), None, IN(None, span=2), None, CHK('=IF(@D8="","",IF(UPPER(@D8)="@F3","✔ right","✘ it is @F3"))')],
+    [C("₦494,000", span=2), None, IN(None, span=2), None, CHK('=IF(@D9="","",IF(UPPER(@D9)="@C4","✔ right","✘ it is @C4"))')],
+    [SP("Column number of the Rider column (=COLUMN)"), None, None, None, OUT("=COLUMN(@E1)", "int")],
+], [
+    ("Point at the red 'Kano'. Ask: 'What is its address?' (column letter first, then row number)", "Type the answer in @D7: ✔ or ✘ with the right address"),
+    ("Do the other two red cells", "Students read the column letter at the top and the row number at the left"),
+    ("Click any cell and look at the Name Box and the highlighted headers", "The active cell's column letter and row number light up"),
+    ("Point at @F10", "Rider is in column E, column number 5: Excel counts columns as numbers too"),
+], reset="Reset: select @D7:@D9 and press Delete")]
+
+d = B("1.5.13")
+_r13 = d.AnnualRent
+_dup = d[d.Type == "Duplex"].AnnualRent
+_q13 = [("Select {AnnualRent@1}:{AnnualRent@10}. What is the Sum?", "=SUM({AnnualRent@1}:{AnnualRent@10})", int(_r13[:10].sum())),
+        ("Select {AnnualRent:}. What is the Average?", "=AVERAGE({AnnualRent:})", float(_r13.mean())),
+        ("Select {Bedrooms:}. What is the Sum?", "=SUM({Bedrooms:})", int(d.Bedrooms.sum())),
+        ("Select {Area:}. What is the Count?", "=COUNTA({Area:})", len(d))]
+I["1.5.13"] = [LV("Status-bar race: select, read, check", [
+    [H("Challenge", span=4), None, None, None, H("Class reads"), H("Check")]] + [
+    [C(q, span=4), None, None, None, IN(None, "int"), CHK(f'=IF(@F{i}="","",IF(ROUND(@F{i},0)=ROUND({f[1:]},0),"✔","✘"))')]
+    for i, (q, f, _) in enumerate(_q13, 2)],
+    [("Read challenge 1. A volunteer selects the range; the class reads the status bar aloud. Type the number in @F2", "✔ when it matches"),
+     ("Do challenges 2 to 4", f"Sum {ng(_q13[0][2])}; Average {ng(_q13[1][2])}; Sum {_q13[2][2]}; Count {_q13[3][2]} (text gives Count only)"),
+     ("Right-click the status bar > tick Minimum and Maximum; select {AnnualRent:} again",
+      f"Min {ng(_r13.min())} and Max {ng(_r13.max())} appear"),
+     ("View > Page Layout, then View > Normal (or the three icons at the bottom right)", "The sheet as printed pages, then back")],
+    reset="Reset: select @F2:@F5 and press Delete",
+    cf=[("@G2:@G5", '=@G2="✔"', "good"), ("@G2:@G5", '=@G2="✘"', "bad")])]
+
+I["1.5.14"] = [LV("Guess the size of one sheet", [
+    [H("Question", span=4), None, None, None, H("Class guess"), H("Excel says")],
+    [C("How many rows in one sheet?", span=4), None, None, None, IN(None, "int"), OUT('=IF(@F2="","?",ROWS(B:B))', "int", ans="?")],
+    [C("How many columns?", span=4), None, None, None, IN(None, "int"), OUT('=IF(@F3="","?",COLUMNS(1:1))', "int", ans="?")],
+    [C("Years of daily sales that fit in the rows", span=4), None, None, None, None, OUT("=1048576/365", "int")],
+], [
+    ("Ask for guesses for rows and columns; type them in @F2 and @F3", "Column G reveals 1,048,576 and 16,384"),
+    ("Press Ctrl+Down Arrow in an empty column, then Ctrl+Right Arrow in an empty row", "Row 1,048,576 and column XFD: the edges of the grid"),
+    ("Point at @G4", "Almost 2,900 years of daily sales in one column"),
+    ("Ask: 'So why does a 300,000-row file feel slow?'", "Size is rarely the limit; formulas and layout are. Week 2 (Power Query) handles big files"),
+], reset="Reset: delete @F2:@F3; press Ctrl+Home")]
+
+d = B("1.5.15")
+I["1.5.15"] = [LV("Race: mouse vs keyboard on 50 rows", [
+    [H("Task", span=4), None, None, None, H("Keys")],
+    [C("Jump to the last transaction", span=4), None, None, None, C("Ctrl+Down")],
+    [C("Select the whole Amount column of data", span=4), None, None, None, C("Ctrl+Shift+Down")],
+    [C("Jump to the last column", span=4), None, None, None, C("Ctrl+Right")],
+    [C("Back to the top of the sheet", span=4), None, None, None, C("Ctrl+Home")],
+    [None],
+    [SP("Last TxnID (type what you landed on)"), None, None, None, IN(None), CHK(tick("@F7", d.TxnID.iloc[-1]))],
+    [SP("Seconds: mouse player / keyboard player"), None, None, None, IN(None, "int"), IN(None, "int")],
+    [SP("Keyboard was faster by (seconds)"), None, None, None, OUT('=IF(COUNT(@F8:@G8)<2,"",@F8-@G8)', "int")],
+], [
+    ("Two volunteers: one may only scroll and click, the other only uses the keys in column F. Time each doing tasks 1 to 4",
+     "Type the times in @F8 and @G8"),
+    ("Ask the keyboard player for the last TxnID; type it in @F7", f"✔ {d.TxnID.iloc[-1]}"),
+    ("Point at @F9", "The keyboard player is usually several seconds faster on 50 rows; on 10,000 rows the mouse loses by minutes"),
+    ("Click {Amount@1} and press Ctrl+Shift+Down, then read the status bar", f"Sum {ng(d.Amount.sum())}: select, then read"),
+], reset="Reset: delete @F7:@G8; press Ctrl+Home",
+    cf=[("@G7", '=LEFT(@G7,1)="✔"', "good"), ("@G7", '=LEFT(@G7,1)="✘"', "bad")])]
+
+I["1.5.16"] = [LV("A live link to a sheet that does not exist yet", [
+    [SP("Value in A1 of a sheet named Practice"), None, None, None, OUT('=IFERROR(INDIRECT("\'Practice\'!A1"),"no Practice sheet yet")', span=3,
+                                                                     ans="no Practice sheet yet")],
+    [SP("Number of sheets in this workbook"), None, None, None, OUT("=SHEETS()", "int", ans=10)],
+], [
+    ("Read @F1 and @F2", "'no Practice sheet yet'; 10 sheets"),
+    ("Press Shift+F11; double-click the new tab, type Practice, Enter", "A new sheet. Back here @F2 says 11"),
+    ("On Practice type 500 in A1, then come back to this sheet", "@F1 shows 500: one sheet can read another"),
+    ("Right-click the Practice tab > Tab Colour > green; drag the tab to the end", "Colour and order help people find sheets; the link still works"),
+    ("Rename Practice to Practice2", "@F1 says 'no Practice sheet yet': a link written as text breaks when a sheet is renamed (normal references follow the rename)"),
+], reset="Reset: right-click the Practice2 tab > Delete; @F1 and @F2 go back to the start")]
+
+I["1.5.17"] = [LV("Show the Developer tab and add a real checkbox", [
+    [SP("Order subtotal"), None, None, None, C(250000, "naira")],
+    [SP("Checkbox linked here (TRUE / FALSE)"), None, None, None, IN(False)],
+    [SP("VAT"), None, None, None, OUT("=IF(@F2,@F1*7.5%,0)", "naira")],
+    [SP("To pay"), None, None, None, OUT("=@F1+@F3", "naira")],
+], [
+    ("File > Options > Customize Ribbon > tick Developer > OK", "A Developer tab appears on the ribbon"),
+    ("Developer > Insert > Check Box (Form Control); draw it beside @F2; right-click it > Edit Text: Add VAT",
+     "A real checkbox on the sheet"),
+    ("Right-click the checkbox > Format Control > Cell link: @F2 > OK", "Ticking it writes TRUE in @F2; unticking writes FALSE"),
+    ("Tick and untick the box", f"'To pay' switches between {ng(250000)} and {ng(250000 * 1.075)}: a control drives the formula"),
+    ("File > Options > General: show the default font and 'Include this many sheets'", "Personal preferences; the Developer tab is the one this course needs"),
+], reset="Reset: right-click the checkbox > Cut (deletes it); type FALSE in @F2")]
 
 
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
