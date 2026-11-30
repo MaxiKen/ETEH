@@ -575,7 +575,8 @@ def _fmt_text(v, kind):
     if not isinstance(v, (int, float)):
         return str(v)
     if kind in ("pct", "pct0"):
-        return f"{v:.0%}" if kind == "pct0" or round(v * 100, 1).is_integer() else f"{v:.1%}"
+        sign, v = ("−", -v) if v < 0 else ("", v)
+        return sign + (f"{v:.0%}" if kind == "pct0" or round(v * 100, 1).is_integer() else f"{v:.1%}")
     if kind == "naira":
         return ("−" if v < 0 else "") + f"₦{abs(v):,.0f}"
     if kind == "naira2":
