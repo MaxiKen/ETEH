@@ -1,0 +1,13 @@
+PatientID|AdmitDate|Ward|Diagnosis|LOS|Bill
+MSH-2001|2025-01-03|Baobab|Pneumonia|7|270000
+MSH-2002|2025-01-04|Obeche|Diabetes|6|240000
+MSH-2003|2025-01-05|Iroko|Typhoid|6|210000
+MSH-2004|2025-01-05|Obeche|Hypertension|7|235000
+MSH-2005|2025-01-07|Obeche|Hypertension|7|235000
+MSH-2006|2025-01-07|Baobab|Appendicitis|5|190000
+MSH-2007|2025-01-08|Iroko|Typhoid|7|215000
+MSH-2008|2025-01-11|Iroko|Typhoid|6|210000
+MSH-2009|2025-01-12|Obeche|Hypertension|3|115000
+MSH-2010|2025-01-12|Obeche|Hypertension|4|180000
+MSH-2011|2025-01-14|Mahogany|Fracture|16|735000
+MSH-2012|2025-01-17|Obeche|Hypertension|6|240000

@@ -1,0 +1,9 @@
+CustomerID,Name,Address,State,LastOrder
+C-101,Adaeze Okafor,"12 Allen Avenue, Ikeja",Lagos,45000
+C-102,Babatunde Adeyemi,"4 Ring Road, Challenge",Oyo,38500
+C-103,Chinedu Eze,"7 Zik Avenue, Uwani",Enugu,52000
+C-104,Hauwa Bello,"21 Ahmadu Bello Way, Kaduna North",Kaduna,61000
+C-105,Mfon Etim,"3 Oron Road, Uyo",Akwa Ibom,29900
+C-106,Garba Musa,"15 Murtala Mohammed Way, Kano",Kano,47250
+C-107,Ngozi Uche,"9 Aba Road, Port Harcourt",Rivers,33000
+C-108,Tunde Ojo,"2 Adeola Odeku St, Victoria Island",Lagos,88000

@@ -1,0 +1,6 @@
+TxnID,Type,Amount,Fee
+TX90044,Transfer,117400,50
+TX90027,Cash-in,49200,0
+TX90041,Cash-in,39700,0
+TX90018,Transfer,90700,50
+TX90036,Airtime,500,0

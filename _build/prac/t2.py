@@ -180,7 +180,7 @@ T25 = {
         concept=("Dirty data", "data with problems that make results wrong or impossible: extra spaces, inconsistent "
                  "case, duplicates, numbers or dates stored as text, placeholders, abbreviations, impossible and missing "
                  "values."),
-        about="Ten orders from a real-looking export. Every red cell has one problem; the class names each one.",
+        about="Ten orders from a real-looking export. Every red cell has one problem; name each one as you point at it.",
         link="COUNT finds only {a0} real numbers among 10 amounts, and SUM gives {a1} without any warning. Dirty data "
              "rarely shows an error; it just gives a wrong answer, which is why cleaning comes first."),
     "2.5.2": dict(
@@ -627,7 +627,7 @@ T28 = {
         concept=("TEXTBEFORE (Microsoft 365)", "returns the text before a delimiter. Not in Excel 2021, where LEFT + "
                  "FIND does the same."),
         about="8 email addresses.",
-        link="The username is '{a0}'. Knowing the Excel 2021 way means the formula works on every learner's machine."),
+        link="The username is '{a0}'. Knowing the Excel 2021 way means the formula works on any Excel 2021 machine."),
     "2.8.46": dict(
         concept=("TEXTAFTER (Microsoft 365)", "returns the text after a delimiter. In Excel 2021 use MID + FIND."),
         about="8 email addresses.",
