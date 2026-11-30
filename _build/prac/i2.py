@@ -1118,4 +1118,465 @@ I["2.5.19"] = [LV("Break it, then catch it", [
     cf=[("@G2:@G7", '=@G2="✔"', "good"), ("@G2:@G7", '=@G2="✘"', "bad"), ("@E9", '=LEFT(@E9,1)="✔"', "good"), ("@E9", '=LEFT(@E9,1)="✘"', "bad")])]
 
 
+# ============================================================================================================== 2.6
+def _pqtrim(x):
+    """Power Query Text.Trim: outer spaces only (Excel's TRIM also squeezes inner runs)."""
+    s = f"FIND(LEFT(TRIM({x}),1),{x})"
+    ch = f"RIGHT(TRIM({x}),1)"
+    e = f'FIND("¦",SUBSTITUTE({x},{ch},"¦",LEN({x})-LEN(SUBSTITUTE({x},{ch},""))))'
+    return f'IF(TRIM({x})="","",MID({x},{s},{e}-{s}+1))'
+
+
+def _vz(x):
+    return f'SUBSTITUTE({x}," ","·")'
+
+
+d = B("2.6.1")
+_ntest = int(d.StaffID.str.startswith("TEST").sum())
+I["2.6.1"] = [LV("Robust or fragile? Next month's export decides", [
+    [SP("TEST rows at the bottom next month"), None, None, None, IN(_ntest, "int")],
+    [SP("Next month the export adds a 'Region' column?"), None, None, None, IN("No")],
+    [None],
+    [H("Step", span=4), None, None, None, H("Next month's result", span=4)],
+    [C("Remove Bottom Rows: 2", span=4), None, None, None,
+     OUT(f'=IF(@F1={_ntest},"✔ the {_ntest} TEST rows go",IF(@F1>{_ntest},"✘ "&(@F1-{_ntest})&" TEST row(s) stay in the payroll",'
+         f'"✘ "&({_ntest}-@F1)&" real staff deleted"))', span=4)],
+    [C("Filter: StaffID does not begin with TEST", span=4), None, None, None, OUT('="✔ every TEST row goes, however many"', span=4)],
+    [C("Remove Columns: Notes, SyncCode", span=4), None, None, None,
+     OUT('=IF(@F2="Yes","✔ Region comes through","✔ 5 columns")', span=4)],
+    [C("Remove Other Columns (keep the 5)", span=4), None, None, None,
+     OUT('=IF(@F2="Yes","✘ Region is silently dropped","✔ 5 columns")', span=4)],
+    [None],
+    [SP("Real staff in tRemove now"), None, None, None, OUT('=COUNTIF(tRemove[StaffID],"EMP*")', "int"),
+     L("TEST rows"), OUT('=COUNTIF(tRemove[StaffID],"TEST*")', "int")],
+], [
+    ("Do the topic steps in the editor: remove Notes and SyncCode, Remove Bottom Rows 2", f"{len(d) - _ntest} staff, 5 columns"),
+    ("Change @F1 to 3 (an extra test row next month)", "✘ one TEST row reaches the payroll. Change it to 1: ✘ a real employee is deleted"),
+    ("Ask: 'Which step never needs editing?'", "The filter on StaffID: it removes by meaning, not by position"),
+    ("Set @F2 to Yes", "Remove Columns lets a new column through; Remove Other Columns drops it. Choose deliberately"),
+], reset=f"Reset: {_ntest} in @F1; No in @F2", dv=[("@F2", ["Yes", "No"])],
+    cf=[("@F5:@F8", '=LEFT(@F5,1)="✔"', "good"), ("@F5:@F8", '=LEFT(@F5,1)="✘"', "bad")])]
+
+d = B("2.6.2")
+_cat = "tBlank[BookingID]&tBlank[CheckIn]&tBlank[RoomType]&tBlank[Nights]&tBlank[Revenue]"
+_nb = int(d.BookingID.isna().sum())
+I["2.6.2"] = [LV("Blank, or does it only look blank?", [
+    [SP("Rows in tBlank"), None, None, None, OUT("=ROWS(tBlank)", "int")],
+    [SP("Rows that LOOK blank"), None, None, None, OUT(f"=SUMPRODUCT(--(LEN(TRIM({_cat}))=0))", "int")],
+    [SP("Rows that ARE blank (Power Query will remove)"), None, None, None, OUT(f"=SUMPRODUCT(--(LEN({_cat})=0))", "int")],
+    [SP("Bookings after Remove Blank Rows"), None, None, None, OUT("=@F1-@F3", "int")],
+    [SP("Check"), None, None, None,
+     OUT('=IF(@F2=@F3,"✔ every empty-looking row will go","✘ "&(@F2-@F3)&" row(s) hold only spaces and will survive")', span=4)],
+], [
+    ("Read @F1:@F4", f"{_nb} blank rows: Remove Blank Rows leaves {len(d) - _nb} bookings"),
+    (f"Click {{BookingID@{d.index[d.BookingID.isna()][1] + 1}}} and type a single space, Enter", "It still looks empty, but ✘: Power Query sees a value and keeps the row"),
+    ("Ask: 'How do you catch this in Power Query?'", "Select all columns > Format > Trim first, then Remove Blank Rows"),
+    ("Do the topic steps in the editor", "The row with a space survives until Trim runs first"),
+], reset=f"Reset: select {{BookingID@{d.index[d.BookingID.isna()][1] + 1}}} and press Delete",
+    cf=[("@F5", '=LEFT(@F5,1)="✔"', "good"), ("@F5", '=LEFT(@F5,1)="✘"', "bad")])]
+
+d = B("2.6.3")
+_id, _am = "tDupPQ[TxnID]", "tDupPQ[Amount]"
+_dupr = int(d.index[d.duplicated("TxnID")][0]) + 1
+I["2.6.3"] = [LV("Which columns decide what a duplicate is?", [
+    [H("Columns selected before Remove Duplicates", span=4), None, None, None, H("Rows kept"), H("Verdict", span=3)],
+    [C("TxnID only", span=4), None, None, None, OUT(f"=ROUND(SUMPRODUCT(1/COUNTIF({_id},{_id})),0)", "int"),
+     OUT('="✔ one row per transaction"', span=3)],
+    [C("All five columns", span=4), None, None, None,
+     OUT(f"=ROUND(SUMPRODUCT(1/COUNTIFS({_id},{_id},tDupPQ[DateTime],tDupPQ[DateTime],tDupPQ[Agent],tDupPQ[Agent],"
+         f"tDupPQ[Type],tDupPQ[Type],{_am},{_am})),0)", "int", ans=d.drop_duplicates().shape[0]),
+     OUT('=IF(@F3=@F2,"✔ same answer: the copies are exact","✘ "&(@F3-@F2)&" ID(s) with different values: investigate, do not delete")', span=3,
+         ans="✔ same answer: the copies are exact")],
+    [C("Agent only (the wrong key)", span=4), None, None, None, OUT("=ROUND(SUMPRODUCT(1/COUNTIF(tDupPQ[Agent],tDupPQ[Agent])),0)", "int", ans=d.Agent.nunique()),
+     OUT(f'="✘ one row per agent: "&(@F2-@F4)&" real transactions lost"', span=3,
+         ans=f"✘ one row per agent: {d.TxnID.nunique() - d.Agent.nunique()} real transactions lost")],
+], [
+    ("Read the table", f"TxnID or all columns: {d.TxnID.nunique()} rows. Agent: {d.Agent.nunique()}: the wrong key wipes out real transactions"),
+    (f"Change {{Amount@{_dupr}}} (a repeated {d.TxnID[_dupr - 1]}) to 117000", "TxnID only still keeps 15 (one of the two amounts is thrown away); all columns keeps 16: ✘ a conflict"),
+    ("Ask: 'Which amount does TxnID-only keep?'", "The first one it meets. When values differ it is not a duplicate: ask the agent which is right"),
+    ("Remember: Power Query is case-sensitive", "tx90039 and TX90039 are different to Remove Duplicates in Power Query, the same to Excel's"),
+], reset=f"Reset: {{Amount@{_dupr}}} back to {d.Amount[_dupr - 1]}",
+    cf=[("@G2:@G4", '=LEFT(@G2,1)="✔"', "good"), ("@G2:@G4", '=LEFT(@G2,1)="✘"', "bad")])]
+
+d = B("2.6.4")
+_cities = ["(any)"] + sorted(d.City.unique())
+I["2.6.4"] = [LV("Your clicks, written as M", [
+    [SP("Status drop-down: keep"), None, None, None, IN("Late", span=2)],
+    [SP("City drop-down: keep"), None, None, None, IN("(any)", span=2)],
+    [None],
+    [SP("Rows kept"), None, None, None,
+     OUT('=IF(@F2="(any)",COUNTIF(tFlt[Status],@F1),COUNTIFS(tFlt[Status],@F1,tFlt[City],@F2))', "int"),
+     L("of"), OUT("=ROWS(tFlt)", "int")],
+    [SP("The step Power Query writes"), None, None, None,
+     OUT('="= Table.SelectRows(#""Changed Type"", each [Status] = """&@F1&""""&IF(@F2="(any)",""," and [City] = """&@F2&"""")&")"', span=5, wrap=True)],
+], [
+    ("Read @F4:@F5", f"{(d.Status == 'Late').sum()} late deliveries; the M line is what Applied Steps stores"),
+    ("Change @F2 to Lagos", "'and [City] = \"Lagos\"' is added: two drop-downs, one step"),
+    ("Change @F1 to Failed", "Rows kept drops to the failed deliveries"),
+    ("Type a new delivery under tFlt: DL-7026, today, Musa Bassey, Lagos, Late", "Rows kept goes up by one. In Power Query the same step catches it on Refresh"),
+    ("In the editor: filter Status to Late, then look at the formula bar", "The same M line"),
+], reset="Reset: Late in @F1, (any) in @F2; delete the new row of tFlt", dv=[("@F1", sorted(d.Status.unique())), ("@F2", _cities)],
+    heights={5: 30}, cf=[("@F5", "=TRUE", "pick")])]
+
+d = B("2.6.5")
+_chs = ["Walk-in", "WhatsApp", "Email", "Call"]
+_g265 = [[SP("Replace Values: find"), None, None, None, IN("WA")],
+         [SP("Replace with"), None, None, None, IN("WhatsApp")],
+         [None],
+         [H("Channel", span=2), None, H("Tickets before"), H("Tickets after")]]
+for i, c in enumerate(_chs, 5):
+    _g265.append([C(c, span=2), None, OUT(f'=COUNTIF(tRep[Channel],@B{i})', "int"),
+                  OUT(f'=@D{i}+IF(@B{i}=@$F$2,COUNTIF(tRep[Channel],@$F$1),0)', "int")])
+_e = 4 + len(_chs)
+_g265 += [[C("(the find value)", span=2), None, OUT('=COUNTIF(tRep[Channel],@F1)', "int"), OUT("=0", "int")],
+          [None],
+          [SP("Top channel", 2), None, OUT(f"=INDEX(@B5:@B{_e},MATCH(MAX(@D5:@D{_e}),@D5:@D{_e},0))"),
+           OUT(f"=INDEX(@B5:@B{_e},MATCH(MAX(@E5:@E{_e}),@E5:@E{_e},0))")],
+          [SP("The step Power Query writes", 2), None,
+           OUT('="= Table.ReplaceValue(#""Changed Type"","""&@F1&""","""&@F2&""",Replacer.ReplaceValue,{""Channel""})"', span=6, wrap=True)]]
+I["2.6.5"] = [LV("One replacement changes the headline", _g265, [
+    ("Read 'Tickets before'", "Walk-in and WA tie at 5; WhatsApp shows only 1. The report says walk-ins lead"),
+    ("Read 'Tickets after' and the top channel", "WhatsApp 6: the busiest channel all along"),
+    ("Change @F1 to wa (lowercase)", "Power Query is case-sensitive: 'wa' matches nothing in the editor. Excel's COUNTIF here still finds them; check your spelling against the data"),
+    ("Do it in the editor: Channel > Transform > Replace Values", "The same M line in the formula bar"),
+], reset="Reset: WA in @F1, WhatsApp in @F2", heights={13: 30})]
+
+d = B("2.6.6")
+_sb = "tLoc[Submitted]"
+I["2.6.6"] = [LV("Pick the locale, see what Power Query reads", [
+    [SP("Locale for Submitted"), None, None, None, IN("English (United Kingdom)", span=3)],
+    [SP("Locale for Fee"), None, None, None, IN("English (United Kingdom)", span=3)],
+    [SP("Application row"), None, None, None, IN(1, "int")],
+    [None],
+    [H("", span=4), None, None, None, H("In the file"), H("Power Query reads", span=2)],
+    [C("Submitted", span=4), None, None, None, OUT(f"=INDEX({_sb},@F3)"),
+     OUT(f'=IF(@F1="English (United Kingdom)",TEXT(DATE(RIGHT(@F6,4),MID(@F6,4,2),LEFT(@F6,2)),"d mmm yyyy"),'
+         f'IF(VALUE(LEFT(@F6,2))>12,"Error",TEXT(DATE(RIGHT(@F6,4),LEFT(@F6,2),MID(@F6,4,2)),"d mmm yyyy")))', span=2)],
+    [C("Fee", span=4), None, None, None, OUT("=INDEX(tLoc[Fee],@F3)"),
+     OUT('=IF(@F2="English (United Kingdom)",VALUE(SUBSTITUTE(@F7,",","")),VALUE(SUBSTITUTE(@F7,",",".")))', "#,##0.###", span=2)],
+    [None],
+    [SP("Whole column: dates that Error"), None, None, None, OUT(f'=IF(@F1="English (United Kingdom)",0,SUMPRODUCT(--(--LEFT({_sb},2)>12)))', "int")],
+    [SP("Whole column: dates silently wrong"), None, None, None,
+     OUT(f'=IF(@F1="English (United Kingdom)",0,SUMPRODUCT(--(--LEFT({_sb},2)<=12),--(LEFT({_sb},2)<>MID({_sb},4,2))))', "int")],
+    [SP("Total fees"), None, None, None,
+     OUT('=IF(@F2="English (United Kingdom)",SUMPRODUCT(--SUBSTITUTE(tLoc[Fee],",","")),SUMPRODUCT(--SUBSTITUTE(tLoc[Fee],",",".")))', "naira2")],
+], [
+    ("Read rows 6-7 with UK settings", f"{d.Submitted[0]} is 4 Feb 2025; '{d.Fee[0]}' is 12,000"),
+    ("Change @F1 to English (United States)", "4 Feb becomes 2 Apr. Read @F9:@F10: some dates Error, the rest are silently wrong"),
+    ("Change @F2 to German (Germany)", "'12,000' becomes 12: the comma is a decimal point there. Total fees collapse"),
+    ("Do it in the editor: Submitted icon > Using Locale… > Date, English (United Kingdom)", "Every date right, whatever the PC's own setting"),
+], reset="Reset: English (United Kingdom) in @F1 and @F2; 1 in @F3",
+    dv=[("@F1:@F2", ["English (United Kingdom)", "English (United States)", "German (Germany)"]),
+        ("@F3", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": len(d)})],
+    cf=[("@G6:@G7", '=OR($F$1<>"English (United Kingdom)",$F$2<>"English (United Kingdom)")', "bad"), ("@F9:@F10", "=@F9>0", "bad")])]
+
+d = B("2.6.7")
+_lc = '@F3'
+_n = f'(LEN({_lc})-LEN(SUBSTITUTE({_lc},",","")))'
+_p1 = f'IFERROR(FIND(",",{_lc}),LEN({_lc})+1)'
+_p2 = f'IFERROR(FIND(",",{_lc},{_p1}+1),LEN({_lc})+1)'
+_pl = f'IFERROR(FIND("¦",SUBSTITUTE({_lc},",","¦",{_n})),LEN({_lc})+1)'
+I["2.6.7"] = [LV("Split by delimiter: what happens to a third part?", [
+    [SP("Store row"), None, None, None, IN(1, "int")],
+    [SP("Or type a location"), None, None, None, IN(None, span=3)],
+    [SP("Text being split"), None, None, None, OUT('=IF(@F2<>"",@F2,INDEX(tSplit[Location],@F1))', span=3)],
+    [SP("Split at"), None, None, None, IN("Each occurrence", span=3)],
+    [None],
+    [H("", span=4), None, None, None, H("Location.1"), H("Location.2", span=2), None, H("Lost")],
+    [C("Result (Location.2 then Format > Trim)", span=4), None, None, None,
+     OUT(f'=IF(@F4="Right-most delimiter",TRIM(LEFT({_lc},{_pl}-1)),TRIM(LEFT({_lc},{_p1}-1)))'),
+     OUT(f'=IF(@F4="Right-most delimiter",TRIM(MID({_lc},{_pl}+1,99)),TRIM(MID({_lc},{_p1}+1,{_p2}-{_p1}-1)))', span=2), None,
+     OUT(f'=IF(@F4="Right-most delimiter","",TRIM(MID({_lc},{_p2}+1,99)))')],
+], [
+    ("Read row 7 for store 1", f"{d.Location[0].split(',')[0]} | {d.Location[0].split(',')[1].strip()}: two columns, made when the step was recorded"),
+    ("Type 12 Allen Avenue, Ikeja, Lagos in @F2", "'Lagos' lands in Lost: Power Query wrote the step for exactly 2 columns and silently drops the rest"),
+    ("Change @F4 to Right-most delimiter", "12 Allen Avenue, Ikeja | Lagos: the state is always the part after the LAST comma"),
+    ("Do it in the editor: Split Column > By Delimiter > Comma > Right-most delimiter", "Then look at the M: it lists the column names it creates"),
+], reset="Reset: 1 in @F1; delete @F2; Each occurrence in @F4",
+    dv=[("@F1", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": len(d)}), ("@F4", ["Each occurrence", "Right-most delimiter"])],
+    cf=[("@I7", '=@I7<>""', "bad")])]
+
+d = B("2.6.8")
+I["2.6.8"] = [LV("Merge Columns or a custom & formula?", [
+    [SP("Student row"), None, None, None, IN(1, "int")],
+    [SP("Order"), None, None, None, IN("FirstName Surname", span=2)],
+    [SP("Separator"), None, None, None, IN("Space", span=2)],
+    [None],
+    [SP("FirstName / Surname"), None, None, None, OUT("=INDEX(tMergeCol[FirstName],@F1)"), OUT("=INDEX(tMergeCol[Surname],@F1)")],
+    [SP("Merge Columns gives (skips an empty part)"), None, None, None,
+     OUT('=IF(@F5="",@G5,IF(@G5="",@F5,IF(@F2="FirstName Surname",@F5&IF(@F3="Space"," ",", ")&@G5,@G5&IF(@F3="Space"," ",", ")&@F5)))', span=3)],
+    [SP("Custom column [FirstName] & \" \" & [Surname]"), None, None, None,
+     OUT('=IF(OR(@F5="",@G5=""),"null",@F5&" "&@G5)', span=3)],
+], [
+    ("Read rows 5-7", f"{d.FirstName[0]} {d.Surname[0]} either way"),
+    ("Change @F2 to Surname, FirstName and @F3 to Comma", f"{d.Surname[0]}, {d.FirstName[0]}: the order you Ctrl+click the columns is the order they merge"),
+    ("Delete the Surname of row 1 in tMergeCol ({Surname@1})", "Merge Columns gives just the first name; the & formula gives null: one missing part blanks the whole name"),
+    ("Ask: 'When would you use Add Column > Merge Columns instead of Transform?'", "When you still need FirstName and Surname afterwards: Transform replaces them"),
+], reset=f"Reset: Ctrl+Z (or type {d.Surname[0]} in {{Surname@1}}); 1, FirstName Surname, Space in @F1:@F3",
+    dv=[("@F1", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": len(d)}), ("@F2", ["FirstName Surname", "Surname, FirstName"]),
+        ("@F3", ["Space", "Comma"])],
+    cf=[("@F7", '=@F7="null"', "bad")])]
+
+d = B("2.6.9")
+_x = "INDEX(tTrimPQ[Name],@F1)"
+_a = f'IF(@F2="Yes",{_pqtrim(_x)},{_x})'
+_b = f'IF(@F3="Yes",SUBSTITUTE({_a},"  "," "),{_a})'
+_c = f'IF(@F4="Yes",PROPER({_b}),{_b})'
+I["2.6.9"] = [LV("Power Query's Trim is not Excel's TRIM", [
+    [SP("Name row"), None, None, None, IN(2, "int")],
+    [SP("Step: Format > Trim"), None, None, None, IN("Yes")],
+    [SP("Step: Replace '  ' with ' '"), None, None, None, IN("No")],
+    [SP("Step: Capitalize Each Word"), None, None, None, IN("Yes")],
+    [None],
+    [SP("Raw (· = space)"), None, None, None, OUT(f"={_vz(_x)}", span=3)],
+    [SP("After the steps (· = space)"), None, None, None, OUT(f"={_vz(_c)}", span=3)],
+    [SP("Excel's =PROPER(TRIM()) for comparison"), None, None, None, OUT(f"={_vz(f'PROPER(TRIM({_x}))')}", span=3)],
+    [SP("Match?"), None, None, None, CHK(f'=IF({_c}=PROPER(TRIM({_x})),"✔ clean","✘ a double space is still inside")')],
+], [
+    ("Row 2 is BABATUNDE··adeyemi. Read rows 6-8", "Power Query's Trim removes spaces at the ends only: the double space in the middle stays. Excel's TRIM squeezes it"),
+    ("Set @F3 to Yes", "✔: the extra Replace Values step finishes the job (run it twice for triple spaces)"),
+    ("Change @F1 to 1 and 5", "Outer spaces go with Trim; inner doubles need Replace"),
+    ("Set @F2 to No", "Spaces at both ends come back: each step does one job"),
+], reset="Reset: 2, Yes, No, Yes in @F1:@F4",
+    dv=[("@F1", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": len(d)}), ("@F2:@F4", ["Yes", "No"])],
+    cf=[("@F9", '=LEFT(@F9,1)="✔"', "good"), ("@F9", '=LEFT(@F9,1)="✘"', "bad")])]
+
+d = B("2.6.10")
+_oc = '@F3'
+_how = ["Text Before Delimiter -", "Text After Delimiter - (last)", "Text Between Delimiters - and -", "First Characters: 3"]
+I["2.6.10"] = [LV("Extract: robust or fragile?", [
+    [SP("Order row"), None, None, None, IN(1, "int")],
+    [SP("Or type a code"), None, None, None, IN(None, span=2)],
+    [SP("OrderCode"), None, None, None, OUT('=IF(@F2<>"",@F2,INDEX(tExt[OrderCode],@F1))', span=2)],
+    [SP("Extract"), None, None, None, IN(_how[0], span=3)],
+    [None],
+    [SP("Result"), None, None, None,
+     OUT(f'=IF(@F4="{_how[0]}",LEFT({_oc},FIND("-",{_oc})-1),IF(@F4="{_how[1]}",MID({_oc},FIND("¦",SUBSTITUTE({_oc},"-","¦",LEN({_oc})-LEN(SUBSTITUTE({_oc},"-",""))))+1,99),'
+         f'IF(@F4="{_how[2]}",MID({_oc},FIND("-",{_oc})+1,FIND("-",{_oc},FIND("-",{_oc})+1)-FIND("-",{_oc})-1),LEFT({_oc},3))))', span=2)],
+    [SP("City code (Text Before Delimiter) for comparison"), None, None, None, OUT(f'=LEFT({_oc},FIND("-",{_oc})-1)', span=2)],
+], [
+    ("Read @F6 for row 1", f"{d.OrderCode[0].split('-')[0]}: the text before the first dash"),
+    ("Step @F4 through the four choices", "City, number, year, and the first 3 characters"),
+    ("Pick First Characters: 3 and type PH-2025-1099 in @F2", "'PH-': a 2-letter code breaks the fixed-length rule; Text Before Delimiter still gives PH"),
+    ("Do it in the editor: Add Column > Extract > Text Before Delimiter", "A new column; OrderCode itself is kept"),
+], reset=f"Reset: 1 in @F1; delete @F2; {_how[0]} in @F4",
+    dv=[("@F1", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": len(d)}), ("@F4", _how)],
+    cf=[("@F6", "=@F6<>@F7", "pick")])]
+
+
+d = B("2.6.11")
+_tt = "tCond[Total]"
+I["2.6.11"] = [LV("Conditional Column: thresholds and rule order", [
+    [SP("Distinction from"), None, None, None, IN(70, "int")],
+    [SP("Pass from"), None, None, None, IN(50, "int")],
+    [SP("Rule order in the dialog"), None, None, None, IN("Distinction first", span=2)],
+    [None],
+    [H("Result", span=4), None, None, None, H("Students")],
+    [C("Distinction", span=4), None, None, None, OUT(f'=IF(@F3="Distinction first",COUNTIF({_tt},">="&@F1),0)', "int")],
+    [C("Pass", span=4), None, None, None, OUT(f'=COUNTIF({_tt},">="&@F2)-@F6', "int")],
+    [C("Fail", span=4), None, None, None, OUT(f'=COUNTIF({_tt},"<"&@F2)', "int")],
+    [None],
+    [SP("The step Power Query writes"), None, None, None,
+     OUT('=IF(@F3="Distinction first","if [Total] >= "&@F1&" then ""Distinction"" else if [Total] >= "&@F2&" then ""Pass"" else ""Fail""",'
+         '"if [Total] >= "&@F2&" then ""Pass"" else if [Total] >= "&@F1&" then ""Distinction"" else ""Fail""")', span=5, wrap=True)],
+], [
+    ("Read the counts", f"{(d.Total >= 70).sum()} Distinction, {((d.Total >= 50) & (d.Total < 70)).sum()} Pass, {(d.Total < 50).sum()} Fail"),
+    ("Change @F3 to Pass first", "Distinction drops to 0: a 73 is already 'Pass' at the first rule, so the second rule is never reached"),
+    ("Back to Distinction first. Change @F1 to 65", "The senate's new rule moves students at once; in Power Query, edit the step and Refresh"),
+    ("Do it in the editor: Add Column > Conditional Column", "The same if … else if … line in the formula bar"),
+], reset="Reset: 70, 50, Distinction first in @F1:@F3", dv=[("@F3", ["Distinction first", "Pass first"])],
+    heights={10: 30}, cf=[("@F6", "=@F6=0", "bad")])]
+
+d = B("2.6.12")
+_v = ["[Qty] * [UnitPrice] * (1 - [Discount])", "[Qty] * [UnitPrice] * 1 - [Discount]", "[Qty] * [UnitPrice] - [Discount]"]
+_q, _u, _ds = "tCust[Qty]", "tCust[UnitPrice]", "tCust[Discount]"
+_right = float((d.Qty * d.UnitPrice * (1 - d.Discount)).sum())
+I["2.6.12"] = [LV("Custom Column: one bracket, a different answer", [
+    [SP("Formula typed in the dialog"), None, None, None, IN(_v[0], span=4)],
+    [None],
+    [SP("Total Sales from that formula"), None, None, None,
+     OUT(f'=IF(@F1="{_v[0]}",SUMPRODUCT({_q},{_u},1-{_ds}),SUMPRODUCT({_q},{_u})-SUM({_ds}))', "naira")],
+    [SP("Correct total"), None, None, None, TY(_right, "naira")],
+    [SP("Check"), None, None, None, OUT('=IF(ROUND(@F3-@F4,0)=0,"✔","✘ off by "&TEXT(@F4-@F3,"₦#,##0")&": the discount was subtracted, not applied")', span=4)],
+    [SP("Rows that would return null (blank Discount)"), None, None, None, OUT(f"=COUNTBLANK({_ds})", "int")],
+], [
+    ("Read @F3:@F5", f"₦{_right:,.0f}: the brackets apply the discount before multiplying"),
+    ("Change @F1 to the second formula", "Without brackets M does Qty × Price × 1, then subtracts 0.05: the discount almost vanishes and the total still looks plausible"),
+    ("Back to the first. Delete one Discount in tCust (e.g. {Discount@3})", "@F6 = 1: in Power Query null × anything = null. Fix: if [Discount] = null then 0 else [Discount]"),
+    ("Do it in the editor: Add Column > Custom Column", "Type the formula; a green tick means the syntax is valid, not that the maths is right"),
+], reset=f"Reset: the first formula in @F1; Ctrl+Z (or retype {d.Discount[2]} in {{Discount@3}})", dv=[("@F1", _v[:2])],
+    cf=[("@F5", '=LEFT(@F5,1)="✔"', "good"), ("@F5", '=LEFT(@F5,1)="✘"', "bad"), ("@F6", "=@F6>0", "bad")])]
+
+d = B("2.6.13")
+_g2613 = [[SP("Index starts at"), None, None, None, IN(1, "int")],
+          [SP("Agents sharing the tickets"), None, None, None, IN(3, "int")],
+          [None],
+          [H("TicketID", span=2), None, H("Index"), H("Modulo"), H("Agent")]]
+for i in range(1, len(d) + 1):
+    r = len(_g2613) + 1
+    _g2613.append([OUT(f"=INDEX(tIdx[TicketID],{i})", span=2), None, OUT(f"=@$F$1+{i - 1}", "int"),
+                   OUT(f"=MOD(@D{r},@$F$2)", "int"), OUT(f'="Agent "&(@E{r}+1)')])
+_a0, _a1 = 5, 4 + len(d)
+_g2613 += [[None], [SP("Tickets per agent", 3), None, None, OUT(f'=COUNTIF(@F{_a0}:@F{_a1},"Agent 1")&" / "&COUNTIF(@F{_a0}:@F{_a1},"Agent 2")&" / "&COUNTIF(@F{_a0}:@F{_a1},"Agent 3")', span=3)]]
+I["2.6.13"] = [LV("Index + Modulo: share tickets fairly", _g2613, [
+    ("Read the grid", "Index 1-12, then Modulo 3 gives 1, 2, 0, 1, 2, 0 …: each agent gets every third ticket"),
+    ("Change @F1 to 0", "Index 0-11 and Modulo now starts the cycle at 0: the first ticket moves from Agent 2 to Agent 1. Start the Index at 0 when Modulo should begin the cycle"),
+    ("Change @F2 to 4", "Four agents: Agent 4 appears and each handles 3 tickets"),
+    ("Do it in the editor: Add Column > Index Column > From 1, then select Index > Add Column > Standard > Modulo 3", "The same Modulo column as @E5:@E16"),
+], reset="Reset: 1 in @F1; 3 in @F2", dv=[("@F1", [0, 1]), ("@F2", [2, 3, 4])])]
+
+d = B("2.6.14")
+_cats = list(d.Category.unique())
+_stores = sorted(d.Store.unique())
+_ca = "{" + ",".join(f'"{c}"' for c in sorted(_cats)) + "}"
+_sa = "{" + ",".join(f'"{c}"' for c in _stores) + "}"
+_g2614 = [[SP("Group by"), None, None, None, IN("Category", span=2)],
+          [SP("New column: operation on Sales"), None, None, None, IN("Sum", span=2)],
+          [None],
+          [H("Group", span=3), None, None, H("Value", span=2)]]
+for i in range(1, len(_stores) + 1):
+    r = len(_g2614) + 1
+    key = f'IF(@$F$1="Category",IFERROR(INDEX({_ca},{i}),""),INDEX({_sa},{i}))'
+    col = 'IF(@$F$1="Category",tGrp[Category],tGrp[Store])'
+    _g2614.append([OUT(f"={key}", span=3), None, None,
+                   OUT(f'=IF(@B{r}="","",IF(@$F$2="Sum",SUMIF({col},@B{r},tGrp[Sales]),IF(@$F$2="Average",AVERAGEIF({col},@B{r},tGrp[Sales]),'
+                       f'IF(@$F$2="Count Rows",COUNTIF({col},@B{r}),MAXIFS(tGrp[Sales],{col},@B{r})))))', "#,##0", span=2)])
+_g0, _g1 = 5, 4 + len(_stores)
+_g2614 += [[None], [SP("Rows out (from 40 in)", 3), None, None, OUT(f'=COUNTIF(@B{_g0}:@B{_g1},"?*")', "int")]]
+I["2.6.14"] = [LV("A live Group By", _g2614, [
+    ("Read the output", f"40 orders in, {len(_cats)} rows out: one per category"),
+    ("Change @F2 to Count Rows, then Average, then Max", "The same groups, a different question each time"),
+    ("Change @F1 to Store", f"{len(_stores)} rows: the second table in this topic"),
+    ("Do it in the editor: Transform > Group By > Advanced", "Add Total_Sales (Sum) AND Orders (Count Rows) in one step"),
+], reset="Reset: Category in @F1; Sum in @F2", dv=[("@F1", ["Category", "Store"]), ("@F2", ["Sum", "Average", "Count Rows", "Max"])],
+    cf=[(f"@E{_g0}:@E{_g1}", f'=AND(@E{_g0}<>"",@E{_g0}=MAX(@E${_g0}:@E${_g1}))', "good")])]
+
+d = B("2.6.15")
+_mo15 = [c for c in d.columns if c != "City"]
+_kn = d[d.City == "Kano"].iloc[0]
+I["2.6.15"] = [LV("Wide or tidy: answer the question", [
+    [SP("City"), None, None, None, IN("Lagos")],
+    [SP("Month"), None, None, None, IN("Jun")],
+    [None],
+    [SP("Rainfall that month (two-way lookup on the wide table)"), None, None, None,
+     OUT('=INDEX(tUnp,MATCH(@F1,tUnp[City],0),MATCH(@F2,{' + ",".join(f'"{c}"' for c in d.columns) + '},0))', "int")],
+    [SP("Total for the year"), None, None, None, OUT("=SUMPRODUCT((tUnp[City]=@F1)*tUnp[[Jan]:[Dec]])", "int")],
+    [SP("Wettest month"), None, None, None,
+     OUT('=INDEX({' + ",".join(f'"{c}"' for c in _mo15) + '},MATCH(MAX(INDEX(tUnp[[Jan]:[Dec]],MATCH(@F1,tUnp[City],0),0)),INDEX(tUnp[[Jan]:[Dec]],MATCH(@F1,tUnp[City],0),0),0))')],
+    [None],
+    [SP("Tidy rows after Unpivot Other Columns"), None, None, None, OUT('=ROWS(tUnp)*12&" rows: City | Month | RainfallMm"', span=3)],
+    [SP("The same answer from the tidy table"), None, None, None, OUT('="SUMIFS(RainfallMm, City, """&@F1&""", Month, """&@F2&""")"', span=4)],
+], [
+    ("Read @F4:@F6", "On the wide table each answer needs a different shape of formula"),
+    ("Read @F9", "On the tidy table every question is one SUMIFS or one PivotTable drag"),
+    ("Change @F1 to Kano and @F2 to Aug", f"Aug is Kano's wettest month ({_kn.Aug} mm); Jun-Sep carry {_kn[['Jun', 'Jul', 'Aug', 'Sep']].sum()} of its {_kn[_mo15].sum()} mm"),
+    ("Type a fifth city under tUnp (e.g. Enugu with 12 numbers)", f"Tidy rows go from {len(d) * 12} to {len(d) * 12 + 12}: Unpivot Other Columns takes any new city on Refresh"),
+], reset="Reset: Lagos, Jun in @F1:@F2; delete any row you added to tUnp", dv=[("@F1", list(d.City)), ("@F2", _mo15)])]
+
+d = B("2.6.16")
+_wards = [w for w in d.Ward if isinstance(w, str)]
+_g2616 = [[H("Ward", span=2), None, H("Patients before Fill Down"), H("After Fill Down"), H("Average LOS after", span=2), None, H("First row")]]
+for i, w in enumerate(_wards, 2):
+    nxt = f"MIN(@H{i + 1}:@H{len(_wards) + 1},ROWS(tFill)+1)" if i < len(_wards) + 1 else "ROWS(tFill)+1"
+    _g2616.append([C(w, span=2), None, OUT(f'=COUNTIF(tFill[Ward],@B{i})', "int"),
+                   OUT(f"=IF(@D{i}=0,0,{nxt}-@H{i})", "int"),
+                   OUT(f'=IFERROR(SUMPRODUCT((ROW(tFill[LOS])-MIN(ROW(tFill[LOS]))+1>=@H{i})*(ROW(tFill[LOS])-MIN(ROW(tFill[LOS]))+1<@H{i}+@E{i}),tFill[LOS])/@E{i},"—")', "0.0", span=2), None,
+                   OUT(f'=IFERROR(MATCH(@B{i},tFill[Ward],0),ROWS(tFill)+1)', "int")])
+_nw = len(_wards) + 1
+_g2616 += [[C("(blank)", span=2), None, OUT('=COUNTBLANK(tFill[Ward])', "int"), OUT("=ROWS(tFill)-SUM(@E2:@E" + str(_nw) + ")", "int")]]
+_avg = d.copy()
+_avg["W"] = _avg.Ward.ffill()
+I["2.6.16"] = [LV("Fill Down: who belongs to which ward?", _g2616, [
+    ("Read 'before'", "Only the first patient of each ward is counted; the rest are blank"),
+    ("Read 'after'", f"Every patient has a ward: {', '.join(f'{w} {int((_avg.W == w).sum())}' for w in _wards)}"),
+    (f"Delete the ward name {_wards[2]} in tFill (its first patient)", f"{_wards[1]} jumps to {int((_avg.W == _wards[1]).sum() + (_avg.W == _wards[2]).sum())} patients and its average LOS rises: Fill Down copies whatever is above, so the {_wards[2]} patients become {_wards[1]}"),
+    ("Do it in the editor: select Ward > Transform > Fill > Down", "null becomes the ward above"),
+], reset=f"Reset: Ctrl+Z (or retype {_wards[2]})", hide=[], cf=[("@E2:@E" + str(_nw), "=@E2>@D2", "good")])]
+
+d = B("2.6.17")
+_y = "tSortPQ[YieldTonnes]"
+_g2617 = [[SP("Keep top rows"), None, None, None, IN(5, "int")],
+          [SP("Step order"), None, None, None, IN("Sort, then Keep Top Rows", span=3)],
+          [None],
+          [H("#"), H("FarmID"), H("Crop", span=2), None, H("YieldTonnes")]]
+for k in range(1, 9):
+    r = len(_g2617) + 1
+    val = (f'IF(@$F$2="Sort, then Keep Top Rows",LARGE({_y},{k}),LARGE(INDEX({_y},1):INDEX({_y},@$F$1),{k}))')
+    _top = d.sort_values("YieldTonnes", ascending=False).iloc[k - 1]
+    _x = [dict(ans="")] * 3 if k > 5 else [dict(ans=_top.FarmID), dict(ans=_top.Crop), dict(ans=float(_top.YieldTonnes))]
+    _g2617.append([C(k, "int"), OUT(f'=IF({k}>@$F$1,"",INDEX(tSortPQ[FarmID],MATCH(@F{r},{_y},0)))', **_x[0]),
+                   OUT(f'=IF({k}>@$F$1,"",INDEX(tSortPQ[Crop],MATCH(@F{r},{_y},0)))', span=2, **_x[1]), None,
+                   OUT(f'=IF({k}>@$F$1,"",{val})', "0.0", **_x[2])])
+I["2.6.17"] = [LV("Sort first, or keep first?", _g2617, [
+    ("Read the list", f"Top 5 by yield: {', '.join(d.sort_values('YieldTonnes', ascending=False).FarmID.head(5))}"),
+    ("Change @F2 to 'Keep Top Rows, then Sort'", f"{', '.join(d.FarmID.head(5))} sorted: just the first five farms in the file. The order of steps changed the answer"),
+    ("Change @F1 to 3, then 8", "Keep Top Rows takes a number; the list follows"),
+    ("Do it in the editor: YieldTonnes ▾ > Sort Descending, then Home > Keep Rows > Keep Top Rows > 5", "Drag the Keep step above the Sort step in Applied Steps to see the wrong answer"),
+], reset="Reset: 5 in @F1; Sort, then Keep Top Rows in @F2",
+    dv=[("@F1", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": 8}), ("@F2", ["Sort, then Keep Top Rows", "Keep Top Rows, then Sort"])],
+    cf=[("@B5:@F12", '=$F$2<>"Sort, then Keep Top Rows"', "bad")])]
+
+d = B("2.6.18")
+_ren = [("kwh_used", "kWh"), ("amt_due", "Bill"), ("meter_no", "MeterNo"), ("disco", "Disco"), ("tariff_band", "Band")]
+_g2618 = [[H("System name", span=2), None, H("Class's new name", span=2), None, H("Check", span=3)]]
+for i, (o, _) in enumerate(_ren, 2):
+    _g2618.append([C(o, span=2), None, IN(None, span=2), None,
+                   OUT(f'=IF(@D{i}="","",IF(COUNTIF(@D$2:@D${len(_ren) + 1},@D{i})>1,"✘ duplicate name",IF(ISNUMBER(FIND("_",@D{i})),"✘ no underscores",'
+                       f'IF(LEN(@D{i})>12,"✘ keep it under 13 characters",IF(ISNUMBER(FIND(" ",@D{i})),"✘ no spaces: formulas get harder","✔ clear")))))', wrap=False, ans="")])
+_n18 = len(_ren) + 1
+_g2618 += [[None], [SP("Next month the export spells meter_no as MeterNumber?", 4), None, None, None, IN("No")],
+           [SP("Refresh", 4), None, None, None,
+            OUT(f'=IF(@F{_n18 + 2}="Yes","✘ Expression.Error: The column \'meter_no\' of the table wasn\'t found.","✔ Renamed Columns step runs")', span=4)]]
+I["2.6.18"] = [LV("Name the columns, then break the rename", _g2618, [
+    ("The class proposes a name for each system column in column D", "Each is checked: no underscores, no spaces, short and unique"),
+    (f"Suggested set: {', '.join(n for _, n in _ren)}", "Short, readable, no spaces to fight in formulas"),
+    (f"Set @F{_n18 + 2} to Yes", "✘: the Renamed Columns step looks for the OLD name. A renamed source breaks the query"),
+    ("Do it for real: load tRen, rename in the editor, Close & Load; then rename meter_no in tRen itself and Refresh All", "The same error. Ctrl+Z the header and Refresh again"),
+], reset=f"Reset: select @D2:@D{_n18} and press Delete; No in @F{_n18 + 2}", dv=[(f"@F{_n18 + 2}", ["Yes", "No"])],
+    cf=[(f"@F2:@F{_n18}", '=LEFT(@F2,1)="✔"', "good"), (f"@F2:@F{_n18}", '=LEFT(@F2,1)="✘"', "bad"),
+        (f"@F{_n18 + 3}", f'=LEFT(@F{_n18 + 3},1)="✘"', "bad")])]
+
+d = B("2.6.19")
+_steps = ["Source", "Trimmed Text", "Replaced Value (double spaces)", "Capitalized Each Word"]
+_g2619 = [[SP("Click a step in Applied Steps"), None, None, None, IN(_steps[-1], span=3)],
+          [None],
+          [H("Customer (· = space)", span=3), None, None, H("City (· = space)", span=3)]]
+for i in range(1, len(d) + 1):
+    cells = []
+    for col in ("Customer", "City"):
+        x = f"INDEX(tSteps[{col}],{i})"
+        a = _pqtrim(x)
+        b = f'SUBSTITUTE({a},"  "," ")'
+        f = (f'=SUBSTITUTE(IF(@$F$1="{_steps[0]}",{x},IF(@$F$1="{_steps[1]}",{a},IF(@$F$1="{_steps[2]}",{b},PROPER({b})))),'
+             f'" ","·")')
+        cells += [OUT(f, span=3), None, None]
+    _g2619.append(cells)
+I["2.6.19"] = [LV("Time travel through Applied Steps", _g2619, [
+    ("Read the grid at the last step", "Clean names and cities"),
+    ("Change @F1 to Source", "The data exactly as it arrived: the source is never changed"),
+    ("Step @F1 forward one step at a time", "Each step shows its own effect: outer spaces go, then the doubles, then the capitals"),
+    ("In the editor: click each step in Applied Steps; right-click the last > Rename", "The same time travel, with names that explain the steps"),
+], reset=f"Reset: {_steps[-1]} in @F1", dv=[("@F1", _steps)])]
+
+d = B("2.6.20")
+_lr = "ROWS(tRefresh)"
+I["2.6.20"] = [LV("New row in, clean row out", [
+    [SP("Rows in the source tRefresh"), None, None, None, OUT(f"={_lr}", "int")],
+    [SP("Rows in your loaded query"), None, None, None, IN(None, "int")],
+    [SP("Status"), None, None, None,
+     OUT('=IF(@F2="","",IF(@F2=@F1,"✔ up to date","✘ "&(@F1-@F2)&" new row(s) waiting: Refresh All"))', span=4)],
+    [None],
+    [SP("Last source row as typed (· = space)"), None, None, None,
+     OUT(f'=SUBSTITUTE(INDEX(tRefresh[Customer],{_lr})," ","·")&"   |   "&SUBSTITUTE(INDEX(tRefresh[City],{_lr})," ","·")', span=4)],
+    [SP("How the query will show it"), None, None, None,
+     OUT(f'=PROPER(SUBSTITUTE({_pqtrim(f"INDEX(tRefresh[Customer],{_lr})")},"  "," "))&" | "&PROPER({_pqtrim(f"INDEX(tRefresh[City],{_lr})")})', span=4)],
+], [
+    ("Build the 2.6.19 steps on tRefresh and Close & Load", f"A clean table of {len(d)} rows on a new sheet"),
+    ("Type that row count in @F2 (or =ROWS( and click the loaded table))", "✔ up to date"),
+    ("Type '  ifeoma OBI' and 'enugu ' in the row under tRefresh", "@F1 goes up, @F5 shows the mess, @F6 previews the clean result; @F3 says ✘ 1 new row waiting"),
+    ("Data > Refresh All", "Ifeoma Obi | Enugu appears on the loaded sheet, already clean. Update @F2: ✔"),
+], reset="Reset: delete @F2 first, then the new tRefresh row (right-click > Delete > Table Rows), then the loaded sheet and its query",
+    cf=[("@F3", '=LEFT(@F3,1)="✔"', "good"), ("@F3", '=LEFT(@F3,1)="✘"', "bad")])]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
