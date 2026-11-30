@@ -403,7 +403,7 @@ class _Render:
             v = c["combo"]
             l2.add_series({"values": f"={q}!{self._abs(self.resolve(v['vals'], h, ns))}",
                            "categories": f"={q}!{self._abs(self.resolve(c['cats'], h, ns))}",
-                           "name": v.get("name", "Line"), "y2_axis": True, "line": {"color": GOLD, "width": 2.5},
+                           "name": v.get("name", "Line"), "y2_axis": v.get("y2", True), "line": {"color": GOLD, "width": 2.5},
                            "marker": {"type": "circle", "size": 6, "fill": {"color": GOLD}, "border": {"color": GOLD}}})
             ch.combine(l2)
         ch.set_title({"name": c.get("title", ""), "name_font": {"size": 12, "bold": True, "color": NAVY}})
@@ -411,7 +411,7 @@ class _Render:
             ch.set_x_axis({"name": c.get("x_title"), "num_font": {"size": 9}})
             ch.set_y_axis({"name": c.get("y_title"), "num_font": {"size": 9}, "major_gridlines": {"visible": True, "line": {"color": "#E3E3E3"}},
                            **({"num_format": c["y_fmt"]} if c.get("y_fmt") else {})})
-            if c.get("combo"):
+            if c.get("combo") and c["combo"].get("y2", True):
                 ch.set_y2_axis({"name": c["combo"].get("axis")})
         if len(c["vals"]) == 1 and ctype not in ("pie", "doughnut") and not c.get("legend") and not c.get("combo"):
             ch.set_legend({"none": True})
@@ -507,6 +507,27 @@ def evaluate(path, targets):
     return out, fails
 
 
+def _fix_bool_arrays(path):
+    """xlsxwriter caches a TRUE/FALSE result of an array / dynamic-array formula as <v>True</v> in a numeric cell,
+    which Excel reports as corrupt. Rewrite those cells as proper boolean cells (t="b", 1/0)."""
+    import shutil
+    import zipfile
+    rx = re.compile(r'<c ((?:(?!t=)[^>])*?)>(<f t="array"[^>]*>[^<]*</f>)<v>(True|False)</v></c>')
+    tmp = path + ".tmp"
+    n = 0
+    with zipfile.ZipFile(path) as zin, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename.startswith("xl/worksheets/sheet"):
+                txt, k = rx.subn(lambda m: f'<c {m.group(1)} t="b">{m.group(2)}<v>{1 if m.group(3) == "True" else 0}</v></c>', data.decode("utf-8"))
+                if k:
+                    n += k
+                    data = txt.encode("utf-8")
+            zout.writestr(item, data)
+    shutil.move(tmp, path)
+    return n
+
+
 def build_book(path, week, title, modules, allow_errors=()):
     tmp = tempfile.NamedTemporaryFile(suffix=".xlsx", delete=False).name
     r1 = _Render(tmp, week, title, modules, scratch=True)
@@ -516,6 +537,7 @@ def build_book(path, week, title, modules, allow_errors=()):
     fails = [f for f in fails if f[0] not in allow_errors]
     r2 = _Render(path, week, title, modules, values=vals)
     r2.build()
+    _fix_bool_arrays(path)
     n_topics = sum(len(m["topics"]) for m in modules)
     n_tasks = len(r1.targets)
     print(f"{os.path.basename(path)}: {len(modules)} sheets, {n_topics} topics, {n_tasks} calculated tasks, {len(fails)} problems")
