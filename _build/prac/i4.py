@@ -1500,4 +1500,186 @@ I["4.7.9"] = [LV("A paragraph: point, evidence, so what", _g479, [
 ], reset=f"Reset: {_pt[1]} / {_ev[1]} / {_sw9[1]} in @F1:@F3", dv=[("@F1", _pt), ("@F2", _ev), ("@F3", _sw9)], cf=_CHK("@F5:@F7"), heights={8: 34})]
 
 
+# ============================================================================================================== 4.8
+import datetime as dt
+# ---------------------------------------------------------------- 4.8.1 page budget for a 10-page report
+_sec = [("Title page", 1, '=IF(@D{r}=1,"✔ one page","✘ the title page is one page")'),
+        ("Executive summary", 3, '=IF(@D{r}<=1,"✔ fits on one page","✘ busy readers stop after page 1: cut to one")'),
+        ("Findings", 3, '=IF(@D{r}=MAX(@D{a}:@D{b}),"✔ the body gets the most room","✘ the findings are the report: give them the most pages")'),
+        ("Recommendations", 1, '=IF(AND(@D{r}>=1,@D{r}<=@D{f}),"✔ short and specific","✘ at least 1 page, and shorter than the findings")'),
+        ("Appendix (method, data)", 2, '=IF(@D{r}>=1,"✔ method and data live here","✘ where do the method and the data go?")')]
+_g481 = [[H("Section", span=2), None, H("Pages"), H("Share"), H("", span=4), None, None, None, H("Check", span=5)]]
+_a481 = 2
+_b481 = 1 + len(_sec)
+for k, (nm, pg, rule) in enumerate(_sec):
+    r = len(_g481) + 1
+    _g481.append([C(nm, span=2), None, IN(pg, "int"), OUT(f"=@D{r}/SUM(@D{_a481}:@D{_b481})", "0%", ans=pg / 10), BAR(f'=REPT("█",@D{r}*2)', span=4, ans="█" * (pg * 2)), None, None, None,
+                  CHK(rule.format(r=r, a=_a481, b=_b481, f=_a481 + 2), span=5)])
+_g481 += [[None], [SP("Total pages (limit 10)"), None, None, None, OUT(f"=SUM(@D{_a481}:@D{_b481})", "int", ans=10)],
+          [SP("Check"), None, None, None, CHK(f'=IF(@F{_b481 + 2}=10,"✔ 10 pages","✘ "&@F{_b481 + 2}&" pages: the limit is 10")')]]
+I["4.8.1"] = [LV("Report structure: spend 10 pages wisely", _g481, [
+    ("Read the plan", "✘ a 3-page executive summary: it is not a summary any more"),
+    ("Ask the class to fix it without going over 10 pages. Type their numbers in @D2:@D6", "e.g. 1, 1, 5, 1, 2: every check turns green"),
+    ("Type 0 in @D6 (no appendix)", "✘ where do the method and the data go? And the total is now 9"),
+    ("Ask: 'The executive summary comes first. When do you write it?'", "Last: you can only summarise findings you already have"),
+], reset="Reset: 1, 3, 3, 1, 2 in @D2:@D6", cf=_CHK(f"@J{_a481}:@J{_b481}") + _CHK(f"@F{_b481 + 3}"))]
+
+# ---------------------------------------------------------------- 4.8.2 executive summary: pick the sentences
+_esn = ["Q2 sales were ₦10,741,110, up 35% on Q1.", "North-West grew fastest (+261%).", "South-South fell 91% and needs action.",
+        "We recommend an audit of South-South stock and staffing before Q3 orders.", "Data were exported from the POS system on 4 July 2025 and cleaned in Power Query."]
+_esf = ['="Q2 sales were ₦"&TEXT(SUM(tZoneQ[Q2]),"#,##0")&", up "&TEXT(SUM(tZoneQ[Q2])/SUM(tZoneQ[Q1])-1,"0%")&" on Q1."',
+        '="North-West grew fastest ("&TEXT(SUMIFS(tZoneQ[Q2],tZoneQ[Zone],"North-West")/SUMIFS(tZoneQ[Q1],tZoneQ[Zone],"North-West")-1,"+0%")&")."',
+        '="South-South fell "&TEXT(1-SUMIFS(tZoneQ[Q2],tZoneQ[Zone],"South-South")/SUMIFS(tZoneQ[Q1],tZoneQ[Zone],"South-South"),"0%")&" and needs action."',
+        '="We recommend an audit of South-South stock and staffing before Q3 orders."',
+        '="Data were exported from the POS system on 4 July 2025 and cleaned in Power Query."']
+_esl = ["Headline", "Best zone", "Problem zone", "Recommendation", "Method"]
+_esd = ["Yes", "Yes", "No", "No", "Yes"]
+_g482 = [[H("Sentence", span=2), None, H("Include?", span=2), None, H("Text", span=8)]]
+for k in range(5):
+    _g482.append([C(_esl[k], span=2), None, IN(_esd[k], span=2), None, OUT(_esf[k], span=8, wrap=True, ans=_esn[k])])
+_g482 += [[None],
+          [SP("Executive summary"), None, None, None,
+           OUT('=TRIM(IF(@D2="Yes",@F2&" ","")&IF(@D3="Yes",@F3&" ","")&IF(@D4="Yes",@F4&" ","")&IF(@D5="Yes",@F5&" ","")&IF(@D6="Yes",@F6,""))', span=9, wrap=True,
+               ans=" ".join(_esn[k] for k in range(5) if _esd[k] == "Yes"))],
+          [SP("Sentences"), None, None, None, OUT('=COUNTIF(@D2:@D6,"Yes")', "int", ans=3)],
+          [SP("Answer first"), None, None, None, CHK('=IF(@D2="Yes","✔ opens with the headline number","✘ start with the answer: total and growth")')],
+          [SP("Asks for a decision"), None, None, None, CHK('=IF(@D5="Yes","✔ recommendation included","✘ what should the reader do?")')],
+          [SP("Method kept out"), None, None, None, CHK('=IF(@D6="No","✔ method is in the appendix","✘ how the data were cleaned belongs in the appendix")')],
+          [SP("3 to 5 sentences"), None, None, None, CHK('=IF(AND(@F9>=3,@F9<=5),"✔ short enough","✘ "&@F9&" sentence(s)")')]]
+I["4.8.2"] = [LV("Executive summary: choose what goes in", _g482, [
+    ("Read the summary", "✘ no problem zone, no recommendation, and the method is clogging it up"),
+    ("Ask: 'Which sentence must go? Which two must come in?' Change @D4 and @D5 to Yes, @D6 to No", "4 sentences, all green: answer, best, problem, action"),
+    ("Change @D2 to No", "✘ the reader has to guess the result"),
+    ("Ask: 'Why do the numbers update by themselves?'", "Each sentence is a formula on tZoneQ: if the data change, the summary changes"),
+], reset="Reset: Yes, Yes, No, No, Yes in @D2:@D6", dv=[("@D2:@D6", ["Yes", "No"])], cf=_CHK("@F10:@F13"),
+    heights={1: 30, 2: 22, 3: 22, 4: 30, 5: 30, 7: 64})]
+
+# ---------------------------------------------------------------- 4.8.3 layout: a white-space meter
+_g483 = [[SP("Margins (cm)"), None, None, None, IN(1.0, "dec1")],
+         [SP("Font size (pt)"), None, None, None, IN(9, "int")],
+         [SP("Line spacing"), None, None, None, IN(1.0, "dec2")],
+         [SP("Words per paragraph"), None, None, None, IN(180, "int")],
+         [SP("Paragraphs per page"), None, None, None, IN(4, "int")],
+         [None],
+         [SP("Margins"), None, None, None, CHK('=IF(@F1>=2,"✔ room to breathe (and to bind)","✘ cramped: at least 2 cm")')],
+         [SP("Font"), None, None, None, CHK('=IF(AND(@F2>=10,@F2<=12),"✔ readable","✘ use 10-12 pt for body text")')],
+         [SP("Spacing"), None, None, None, CHK('=IF(@F3>=1.15,"✔ lines do not touch","✘ at least 1.15")')],
+         [SP("Paragraph length"), None, None, None, CHK('=IF(@F4<=80,"✔ one idea per paragraph","✘ "&@F4&" words: split it (80 max)")')],
+         [SP("Words per page"), None, None, None, OUT("=@F4*@F5", "int", ans=720)],
+         [SP("Page density"), None, None, None, CHK('=IF(@F11<=400,"✔ white space left","✘ a wall of text: "&@F11&" words")')],
+         [None],
+         [SP("Score"), None, None, None, OUT('=COUNTIF(@F7:@F12,"✔*")&" / 5"', ans="0 / 5")],
+         [SP("Looks like"), None, None, None, BAR('=REPT("▇",MIN(10,ROUND(@F11/60,0)))&REPT("·",MAX(0,10-ROUND(@F11/60,0)))', span=6, ans="▇" * 10)]]
+I["4.8.3"] = [LV("Layout: a white-space meter", _g483, [
+    ("Read the page", "0 / 5: tiny font, thin margins, 720 words on one page"),
+    ("Ask the class to fix one setting at a time. Start with @F4: type 70", "✔ paragraphs, and the page drops to 280 words"),
+    ("Type 2.5, 11, 1.15 in @F1:@F3", "5 / 5: the page has white space"),
+    ("Ask: 'Is white space wasted paper?'", "No: it is what lets the eye find the next idea"),
+], reset="Reset: 1, 9, 1, 180, 4 in @F1:@F5", cf=_CHK("@F7:@F10") + _CHK("@F12"))]
+
+# ---------------------------------------------------------------- 4.8.4 number format for a report table
+_nf = ["Raw", "Thousands separator", "Naira thousands", "Naira millions"]
+_g484 = [[SP("Number format"), None, None, None, IN("Raw", span=3)],
+         [SP("Decimals (k and m only)"), None, None, None, IN(1, "int")],
+         [SP("Format code (Ctrl+1 > Custom)"), None, None, None,
+          OUT('=CHOOSE(MATCH(@F1,{"Raw","Thousands separator","Naira thousands","Naira millions"},0),"0","#,##0","₦#,##0"&IF(@F2=0,"","."&REPT("0",@F2))&",""k""","₦#,##0"&IF(@F2=0,"","."&REPT("0",@F2))&",,""m""")', span=4, ans="0")],
+         [None],
+         [H("Zone", span=2), None, H("Q1", span=2), None, H("Q2", span=2)]]
+_a484 = len(_g484) + 1
+for z, q1, q2 in _ZQ:
+    r = len(_g484) + 1
+    _g484.append([C(z, span=2), None, OUT(f"=TEXT({q1},@$F$3)", span=2, ans=str(q1)), None, OUT(f"=TEXT({q2},@$F$3)", span=2, ans=str(q2))])
+_b484 = len(_g484)
+_g484 += [[C("Total", span=2), None, OUT(f"=TEXT({_q1t},@$F$3)", span=2, ans=str(_q1t)), None, OUT(f"=TEXT({_q2t},@$F$3)", span=2, ans=str(_q2t))],
+          [None],
+          [SP("Verdict"), None, None, None,
+           CHK('=CHOOSE(MATCH(@F1,{"Raw","Thousands separator","Naira thousands","Naira millions"},0),"✘ count the digits: is that 1 million or 10 million?","✔ exact and readable: for a report table","✔ quick to scan; say ₦k in the heading","✔ for a slide; ✘ for an audit: rounding hides differences")', span=8)]]
+I["4.8.4"] = [LV("Table design: the number format", _g484, [
+    ("Ask: 'South-West Q2: how much is it?' Give 3 seconds", "Most have to count digits: 5514250"),
+    ("Change @F1 to Thousands separator", "5,514,250: read at a glance"),
+    ("Change @F1 to Naira millions; type 0 in @F2", "North-Central and North-West both show ₦1m and South-South ₦0m: ✘ too much rounding for a table"),
+    ("Do it: select the numbers > Ctrl+1 > Custom > paste the code from @F3; Home > Align Right; bold the Total row", "A report-ready table"),
+], reset="Reset: Raw in @F1; 1 in @F2", dv=[("@F1", _nf)], cf=_CHK(f"@F{_b484 + 3}"))]
+
+# ---------------------------------------------------------------- 4.8.5 page setup: will it fit on one page wide?
+_fit = lambda cols, w, land, narrow: min(1, ((29.7 if land else 21) - 2 * (0.64 if narrow else 1.78)) / (cols * w * 0.2))
+_g485 = [[SP("Columns in the table"), None, None, None, IN(12, "int")],
+         [SP("Average column width (characters)"), None, None, None, IN(12, "int")],
+         [SP("Orientation"), None, None, None, IN("Portrait")],
+         [SP("Margins"), None, None, None, IN("Normal")],
+         [None],
+         [SP("Printable width (cm)"), None, None, None, OUT('=IF(@F3="Portrait",21,29.7)-2*IF(@F4="Normal",1.78,0.64)', "0.0", ans=21 - 3.56)],
+         [SP("Table width (cm, about 0.2 cm a character)"), None, None, None, OUT("=@F1*@F2*0.2", "0.0", ans=28.8)],
+         [SP("Pages wide at 100%"), None, None, None, OUT("=ROUNDUP(@F7/@F6,0)", "int", ans=2)],
+         [SP("Scale for 'Fit all columns on one page'"), None, None, None, OUT("=MIN(1,@F6/@F7)", "0%", ans=_fit(12, 12, False, False))],
+         [SP("Verdict"), None, None, None, CHK('=IF(@F9>=0.75,"✔ one page wide and still readable","✘ shrunk to "&TEXT(@F9,"0%")&": too small to read. Change the layout")')]]
+I["4.8.5"] = [LV("Page setup: will it fit one page wide?", _g485, [
+    ("Read Portrait, Normal", f"2 pages wide; shrinking to fit gives {_fit(12, 12, False, False):.0%}: ✘ too small"),
+    ("Change @F3 to Landscape", f"{_fit(12, 12, True, False):.0%}: ✔ readable"),
+    ("Change @F4 to Narrow", f"{_fit(12, 12, True, True):.0%}: almost full size"),
+    ("Type 20 in @F1", f"{_fit(20, 12, True, True):.0%}: ✘ no setting saves it. Split the table or move detail to the appendix"),
+    ("Do it: Page Layout > Orientation, Margins, Width: 1 page; Print Titles > Rows to repeat at top", "Check in File > Print before you send"),
+], reset="Reset: 12, 12 in @F1:@F2; Portrait in @F3; Normal in @F4", dv=[("@F3", ["Portrait", "Landscape"]), ("@F4", ["Normal", "Narrow"])], cf=_CHK("@F10"))]
+
+# ---------------------------------------------------------------- 4.8.6 export to PDF: what goes out?
+_pub = ["Active sheet", "Entire workbook", "Selection"]
+_g486 = [[C("Workbook: Report (2 pages with a print area, 4 without) · Charts (1 page) · RawData (40 pages, customer phone numbers)", span=12, wrap=True)],
+         [None],
+         [SP("Publish what"), None, None, None, IN("Entire workbook", span=2)],
+         [SP("Print area set on Report?"), None, None, None, IN("Yes")],
+         [None],
+         [SP("Goes into the PDF"), None, None, None,
+          OUT('=CHOOSE(MATCH(@F3,{"Active sheet","Entire workbook","Selection"},0),"Report","Report, Charts and RawData","Only the cells you selected")', span=6, ans="Report, Charts and RawData")],
+         [SP("Pages"), None, None, None, OUT('=CHOOSE(MATCH(@F3,{"Active sheet","Entire workbook","Selection"},0),IF(@F4="Yes",2,4),IF(@F4="Yes",2,4)+1+40,1)', "int", ans=43)],
+         [SP("Safe to send?"), None, None, None,
+          CHK('=IF(@F3="Entire workbook","✘ RawData goes out too: 40 pages of customer phone numbers",IF(AND(@F3="Active sheet",@F4="No"),"✘ helper columns print too: set a print area","✔ only the report"))', span=8)]]
+I["4.8.6"] = [LV("Export to PDF: check what goes out", _g486, [
+    ("Ask: 'Entire workbook: what could go wrong?' Then read @F8", "✘ the raw data sheet, phone numbers included, goes to the client"),
+    ("Change @F3 to Active sheet", "✔ 2 pages: just the report"),
+    ("Change @F4 to No", "✘ 4 pages: the working columns print too"),
+    ("Do it: File > Export > Create PDF/XPS > Options > Active sheet(s); open the PDF and scroll every page", "Never send a PDF you have not opened"),
+], reset="Reset: Entire workbook in @F3; Yes in @F4", dv=[("@F3", _pub), ("@F4", ["Yes", "No"])], cf=_CHK("@F8"), heights={0: 32})]
+
+# ---------------------------------------------------------------- 4.8.7 file-name builder
+_g487 = [[SP("Project"), None, None, None, IN("ETEH", span=2)],
+         [SP("Report"), None, None, None, IN("Q2 Sales Report final", span=4)],
+         [SP("Date"), None, None, None, IN(dt.date(2025, 7, 4), "date")],
+         [SP("Date style"), None, None, None, IN("yyyy-mm-dd")],
+         [SP("Version"), None, None, None, IN(1, "int")],
+         [None],
+         [SP("File name"), None, None, None, OUT('=SUBSTITUTE(TRIM(@F1&" "&@F2)," ","_")&"_"&TEXT(@F3,@F4)&"_v"&@F5&".xlsx"', span=8, ans="ETEH_Q2_Sales_Report_final_2025-07-04_v1.xlsx")],
+         [SP("Next version"), None, None, None, OUT('=SUBSTITUTE(TRIM(@F1&" "&@F2)," ","_")&"_"&TEXT(@F3,@F4)&"_v"&(@F5+1)&".xlsx"', span=8, ans="ETEH_Q2_Sales_Report_final_2025-07-04_v2.xlsx")],
+         [None],
+         [SP("No 'final'"), None, None, None, CHK('=IF(ISNUMBER(SEARCH("final",@F2)),"✘ \'final\' never is: use the version number","✔")', ans="✘ 'final' never is: use the version number")],
+         [SP("Sorts in date order"), None, None, None, CHK('=IF(@F4="yyyy-mm-dd","✔ year first sorts by date","✘ 04-07-2025 sorts before 15-06-2025, though it is later")')],
+         [SP("Real date"), None, None, None, CHK('=IF(ISNUMBER(@F3),"✔","✘ type a date")')]]
+I["4.8.7"] = [LV("Version control: build the file name", _g487, [
+    ("Read the name", "✘ 'final': and the next edit becomes final_final2"),
+    ("Delete the word final in @F2", "✔ ETEH_Q2_Sales_Report_2025-07-04_v1.xlsx"),
+    ("Change @F4 to dd-mm-yyyy", "✘ day-first names do not sort by date in a folder"),
+    ("Ask: 'You fix a typo after sending. What is the new name?'", "Read @F8: _v2. Never overwrite a version someone already has"),
+], reset="Reset: Q2 Sales Report final in @F2; yyyy-mm-dd in @F4; 1 in @F5", dv=[("@F4", ["yyyy-mm-dd", "dd-mm-yyyy"])], cf=_CHK("@F10:@F12"))]
+
+# ---------------------------------------------------------------- 4.8.8 review: catch the planted errors
+_g488 = [[H("The draft report says", span=4), None, None, None, H("Value (type)", span=2), None, H("Check against tZoneQ", span=6)],
+         [C("Q2 sales total (₦)", span=4), None, None, None, IN(10471110, "naira", span=2), None,
+          CHK('=IF(@F2=SUM(tZoneQ[Q2]),"✔ ties to the table","✘ the table sums to ₦"&TEXT(SUM(tZoneQ[Q2]),"#,##0"))', span=6)],
+         [C("Growth on Q1", span=4), None, None, None, IN(0.35, "pct0", span=2), None,
+          CHK('=IF(ROUND(@F3,2)=ROUND(SUM(tZoneQ[Q2])/SUM(tZoneQ[Q1])-1,2),"✔","✘ it is "&TEXT(SUM(tZoneQ[Q2])/SUM(tZoneQ[Q1])-1,"0%"))', span=6)],
+         [C("Fastest-growing zone", span=4), None, None, None, IN("North-West", span=2), None,
+          CHK('=IF(IFERROR(SUMIFS(tZoneQ[Q2],tZoneQ[Zone],@F4)/SUMIFS(tZoneQ[Q1],tZoneQ[Zone],@F4),0)=MAX(tZoneQ[Q2]/tZoneQ[Q1]),"✔","✘ not the fastest in %: biggest in naira is not the same as fastest")', span=6, ans="✔", dyn=True)],
+         [C("South-South change", span=4), None, None, None, IN(-0.91, "+0%;-0%", span=2), None,
+          CHK('=IF(ROUND(@F5,2)=ROUND(SUMIFS(tZoneQ[Q2],tZoneQ[Zone],"South-South")/SUMIFS(tZoneQ[Q1],tZoneQ[Zone],"South-South")-1,2),"✔","✘ check the sign and the size")', span=6)],
+         [C("Ran Review > Spelling and Check Accessibility?", span=4), None, None, None, IN("No", span=2), None, CHK('=IF(@F6="Yes","✔","✘ run both before sending")', span=6)],
+         [None],
+         [SP("Ready to send"), None, None, None, OUT('=COUNTIF(@H2:@H6,"✔*")&" / 5"', ans="3 / 5")]]
+I["4.8.8"] = [LV("Review: catch the errors before the reader does", _g488, [
+    ("Read the checks", "✘ the total: 10,471,110 in the draft, 10,741,110 in the table. Two digits swapped"),
+    ("Type 10741110 in @F2", "✔ ties"),
+    ("Type South-East in @F4", "✘ South-East gained the most naira (+₦1.31m), but North-West grew fastest (+261%)"),
+    ("Change @F6 to Yes", "5 / 5: ready to send"),
+    ("Ask: 'Why check against the table with a formula instead of by eye?'", "The eye reads 10,471,110 and 10,741,110 as the same"),
+], reset="Reset: 10471110, 35%, North-West, −91%, No in @F2:@F6", dv=[("@F4", _zn), ("@F6", ["Yes", "No"])], cf=_CHK("@H2:@H6"), heights={5: 30})]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
