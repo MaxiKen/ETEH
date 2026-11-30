@@ -33,9 +33,9 @@ def SP(v, n=4, **k):
     return L(v, span=n, **k)
 
 
-def CHK(f):
+def CHK(f, **k):
     """A live ✔ / ✘ check cell."""
-    return OUT(f, wrap=False)
+    return OUT(f, wrap=False, **k)
 
 
 def tick(inp, ans):
@@ -988,6 +988,238 @@ I["3.3.9"] = [LV("Reconcile: does Excel agree with the SQL result?", _g339, [
     ("Ask: 'Which stores would show ✘ with returns excluded?'", f"{', '.join(_rs.store)}: one return each"),
     ("Ask: 'Which number goes in the report?'", "Agree the definition first (with or without returns), then make SQL and Excel use the same one"),
 ], reset="Reset: Wuse in @F1; Yes in @F3", dv=[("@F1", _sl), ("@F3", ["Yes", "No"])], cf=_CHK(f"@H6:@H{_n9b}"))]
+
+
+# ============================================================================================================== 3.4
+_LO, _LC = _w3a.LO, _w3a.LC
+_lk_ids = set(_LC.customer_id)
+_okL = _LO[_LO.customer_id.isin(_lk_ids)]
+_bad = _LO[~_LO.customer_id.isin(_lk_ids)]
+_onlyR = _LC[~_LC.customer_id.isin(set(_LO.customer_id))]
+
+# ---------------------------------------------------------------- 3.4.1 merge or append?
+_rows341 = [("Add each order's customer name from the customer list", "Merge", "A new COLUMN, looked up by customer_id"),
+            ("Stack the January, February and March sales files", "Append", "Same columns, more ROWS"),
+            ("Bring each store's zone into the sales table", "Merge", "A lookup on store_id: like XLOOKUP"),
+            ("Add the Abuja branch's orders under the Lagos orders", "Append", "Same layout, extra rows"),
+            ("Add the product price next to each order line", "Merge", "One more column per row"),
+            ("Combine 12 monthly CSV files from one folder", "Append", "From Folder appends them all")]
+_g341, _n341 = quiz(_rows341, head=("The job", "Merge or Append?", "Check", "Why"))
+_s1 = _n341 + 4
+_g341 += [[None], [SP("Rows before: table A"), None, None, None, IN(30, "int"), None, SP("columns", 2), None, IN(8, "int")],
+          [SP("Rows before: table B"), None, None, None, IN(12, "int"), None, SP("columns", 2), None, IN(4, "int")],
+          [SP("Do"), None, None, None, IN("Merge", span=2)],
+          [SP("Result: rows × columns"), None, None, None,
+           OUT(f'=IF(@F{_s1 + 2}="Merge",@F{_s1}&" rows × "&(@J{_s1}+@J{_s1 + 1}-1)&" columns (one key column shared)",(@F{_s1}+@F{_s1 + 1})&" rows × "&@J{_s1}&" columns (if the columns match)")',
+               span=8, ans="30 rows × 11 columns (one key column shared)")]]
+I["3.4.1"] = [LV("Merge or Append? Columns or rows", _g341, [
+    ("Read each job. The class says Merge or Append in column F", "A tick or the right answer, and why"),
+    (f"Read @F{_s1 + 3}", "Merge 30 orders with 12 customers: still 30 rows, now 11 columns: merge makes the table WIDER"),
+    (f"Change @F{_s1 + 2} to Append and @J{_s1 + 1} to 8", "42 rows × 8 columns: append makes the table LONGER"),
+    ("Ask: 'Which Excel habit does each one replace?'", "Merge replaces XLOOKUP; Append replaces copy-paste underneath"),
+], reset=f"Reset: select @F2:@F{_n341} and press Delete; 30, 8, 12, 4 in the size cells; Merge in @F{_s1 + 2}",
+    dv=[(f"@F2:@F{_n341}", ["Merge", "Append"]), (f"@F{_s1 + 2}", ["Merge", "Append"])], cf=_CHK(f"@H2:@H{_n341}"))]
+
+# ---------------------------------------------------------------- 3.4.2 inner join: predict, then prove
+_ord_ids = list(_LO.order_id)
+_kl = lambda t: f"INDEX({t}[customer_id],MATCH(@F4,{t}[order_id],0))"
+_g342 = [[SP("Class guess: rows an Inner join returns"), None, None, None, IN(None, "int")],
+         [SP("Rows Inner really returns"), None, None, None, OUT("=SUMPRODUCT(--(COUNTIF(tRight[customer_id],tLeft[customer_id])>0))", "int", ans=len(_okL))],
+         [SP("Verdict"), None, None, None, CHK('=IF(@F1="","",IF(@F1=@F2,"✔ spot on","✘ it is "&@F2&": "&(12-@F2)&" orders have no matching customer"))')],
+         [SP("Check one order"), None, None, None, IN(_bad.order_id.iloc[0], span=2)],
+         [SP("Its customer_id"), None, None, None, OUT("=" + _kl("tLeft"), ans=_bad.customer_id.iloc[0])],
+         [SP("Found in tRight?"), None, None, None,
+          CHK(f'=IF(COUNTIF(tRight[customer_id],@F5)>0,"✔ kept: "&INDEX(tRight[name],MATCH(@F5,tRight[customer_id],0)),"✘ dropped: no customer "&@F5)')],
+         [SP("Sales lost by the Inner join"), None, None, None, OUT("=SUM(tLeft[sales])-SUMPRODUCT((COUNTIF(tRight[customer_id],tLeft[customer_id])>0)*tLeft[sales])", "naira", span=2, ans=int(_bad.sales.sum()))]]
+I["3.4.2"] = [LV("Inner join: predict the row count, then prove it", _g342, [
+    ("Ask: 'tLeft has 12 orders. How many rows will Inner return?' Type the guess in @F1", f"✔ or ✘ it is {len(_okL)}"),
+    (f"Read @F6 for {_bad.order_id.iloc[0]}", f"✘ dropped: no customer {_bad.customer_id.iloc[0]}"),
+    (f"Change @F4 to {_bad.order_id.iloc[1]}, then to {_okL.order_id.iloc[0]}", f"{_bad.order_id.iloc[1]} is dropped too ({_bad.customer_id.iloc[1]}); {_okL.order_id.iloc[0]} is kept"),
+    ("Read @F7", f"{ng(_bad.sales.sum())} silently vanishes: Inner never warns you"),
+    ("Ask: 'When is Inner the right choice?'", "When rows without a match are genuinely not wanted, and you have checked how many there are"),
+], reset=f"Reset: clear @F1; {_bad.order_id.iloc[0]} in @F4", dv=[("@F4", _ord_ids)], cf=_CHK("@F3") + _CHK("@F6"))]
+
+# ---------------------------------------------------------------- 3.4.3 left outer: what fills the blanks?
+_f3 = lambda col: f'IFERROR(INDEX(tRight2[{col}],MATCH({_kl("tLeft2").replace("@F4", "@F1")},tRight2[customer_id],0)),"null")'
+_o3 = _LO.iloc[0]
+_c3 = _LC.set_index("customer_id").loc[_o3.customer_id]
+_g343 = [[SP("Order"), None, None, None, IN(_o3.order_id, span=2)],
+         [None],
+         [H("customer_id", span=2), None, H("name", span=3), None, None, H("city", span=2), None, H("segment", span=2)],
+         [OUT("=" + _kl("tLeft2").replace("@F4", "@F1"), span=2, ans=_o3.customer_id), None, OUT("=" + _f3("name"), span=3, ans=_c3["name"]), None, None,
+          OUT("=" + _f3("city"), span=2, ans=_c3.city), None, OUT("=" + _f3("segment"), span=2, ans=_c3.segment)],
+         [None],
+         [SP("Rows: Left Outer"), None, None, None, OUT("=COUNTA(tLeft2[order_id])", "int", ans=len(_LO))],
+         [SP("Rows with null name"), None, None, None, OUT("=SUMPRODUCT(--(COUNTIF(tRight2[customer_id],tLeft2[customer_id])=0))", "int", ans=len(_bad))],
+         [SP("Sales kept that Inner would drop"), None, None, None, OUT("=SUMPRODUCT((COUNTIF(tRight2[customer_id],tLeft2[customer_id])=0)*tLeft2[sales])", "naira", span=2, ans=int(_bad.sales.sum()))],
+         [SP("Totals agree with tLeft2?"), None, None, None, CHK('=IF(SUM(tLeft2[sales])=SUMPRODUCT((COUNTIF(tRight2[customer_id],tLeft2[customer_id])>0)*tLeft2[sales])+@F8,"✔ every naira is still here","✘")')]]
+I["3.4.3"] = [LV("Left Outer: every order stays; blanks show the gaps", _g343, [
+    (f"Read row 4 for {_o3.order_id}", f"{_c3['name']}, {_c3.city}: a normal match"),
+    (f"Change @F1 to {_bad.order_id.iloc[0]}", f"null, null, null: the order stays, but nothing matched {_bad.customer_id.iloc[0]}"),
+    ("Read @F6:@F8", f"Still {len(_LO)} rows; {len(_bad)} have null names; {ng(_bad.sales.sum())} kept that Inner would lose"),
+    ("Ask: 'Why do analysts default to Left Outer?'", "Totals still reconcile with the source, and the nulls point at the data to fix"),
+], reset=f"Reset: {_o3.order_id} in @F1", dv=[("@F1", _ord_ids)], cf=_CHK("@F9"))]
+
+# ---------------------------------------------------------------- 3.4.4 the join-kind switcher (all six kinds)
+_kinds = ["Inner", "Left Outer", "Right Outer", "Full Outer", "Left Anti", "Right Anti"]
+_inc = {"Inner": (1, 0, 0), "Left Outer": (1, 1, 0), "Right Outer": (1, 0, 1), "Full Outer": (1, 1, 1), "Left Anti": (0, 1, 0), "Right Anti": (0, 0, 1)}
+_parts = [("Orders matched to a customer", "SUMPRODUCT(--(COUNTIF(tRight3[customer_id],tLeft3[customer_id])>0))", len(_okL)),
+          ("Orders with no customer (left only)", "SUMPRODUCT(--(COUNTIF(tRight3[customer_id],tLeft3[customer_id])=0))", len(_bad)),
+          ("Customers with no order (right only)", "SUMPRODUCT(--(COUNTIF(tLeft3[customer_id],tRight3[customer_id])=0))", len(_onlyR))]
+_g344 = [[SP("Join Kind"), None, None, None, IN("Full Outer", span=2)],
+         [None],
+         [H("Piece", span=4), None, None, None, H("Rows", span=1), H("In this join?", span=2), None, H("Rows kept", span=5)]]
+_a44 = len(_g344) + 1
+for i, (lab, f, v) in enumerate(_parts):
+    r = len(_g344) + 1
+    flags = _arr(["Yes" if _inc[k][i] else "No" for k in _kinds])
+    _g344.append([C(lab, span=4), None, None, None, OUT("=" + f, "int", ans=v), OUT(f"=INDEX({flags},MATCH(@$F$1,{_arr(_kinds)},0))", span=2, ans="Yes"), None,
+                  BAR(f'=REPT("█",IF(@G{r}="Yes",@F{r},0))&" "&IF(@G{r}="Yes",@F{r},0)', span=5, ans="█" * v + f" {v}")])
+_b44 = len(_g344)
+_g344 += [[None], [SP("Rows the merge returns"), None, None, None, OUT(f'=SUMPRODUCT((@G{_a44}:@G{_b44}="Yes")*@F{_a44}:@F{_b44})', "int", ans=len(_okL) + len(_bad) + len(_onlyR))]]
+_tot44 = {k: sum(p[2] for p, f in zip(_parts, _inc[k]) if f) for k in _kinds}
+I["3.4.4"] = [LV("Join-kind switcher: which pieces does each join keep?", _g344, [
+    ("Read the bars for Full Outer", f"All three pieces: {len(_okL)} + {len(_bad)} + {len(_onlyR)} = {_tot44['Full Outer']} rows"),
+    ("Change @F1 to Inner, then Left Outer", f"{_tot44['Inner']} rows, then {_tot44['Left Outer']}: Left Outer adds the orders with no customer"),
+    ("Change @F1 to Right Outer", f"{_tot44['Right Outer']} rows: the matched orders plus {', '.join(_onlyR.customer_id)}, customers who never ordered"),
+    ("Change @F1 to Left Anti, then Right Anti", f"{_tot44['Left Anti']} and {_tot44['Right Anti']}: only the leftovers, the rows to investigate"),
+    ("Ask: 'Which join answers: which customers have never ordered?'", "Right Anti (or Left Anti with the customer list first)"),
+], reset="Reset: Full Outer in @F1", dv=[("@F1", _kinds)], cf=[(f"@G{_a44}:@G{_b44}", f'=@G{_a44}="Yes"', "good")])]
+
+# ---------------------------------------------------------------- 3.4.5 left anti: fix the problem rows
+_b1, _b2 = _bad.iloc[0], _bad.iloc[1]
+_g345 = [[H("Problem order", span=2), None, H("Key now", span=2), None, H("Corrected key", span=2), None, H("Now matches?", span=6)]]
+for i, b in enumerate((_b1, _b2)):
+    r = len(_g345) + 1
+    _g345.append([C(b.order_id, span=2), None, OUT(f'=INDEX(tLeft4[customer_id],MATCH(@B{r},tLeft4[order_id],0))', span=2, ans=b.customer_id), None, IN(None, span=2), None,
+                  CHK(f'=IF(@F{r}="","…",IF(COUNTIF(tRight4[customer_id],@F{r})>0,"✔ "&INDEX(tRight4[name],MATCH(@F{r},tRight4[customer_id],0)),"✘ "&@F{r}&" is not in tRight4 either"))', ans="…")])
+_g345 += [[None],
+          [SP("Left Anti rows still left"), None, None, None, OUT('=2-COUNTIF(@H2:@H3,"✔*")', "int", ans=2)],
+          [SP("Status"), None, None, None, CHK('=IF(@F5=0,"✔ clean: an Inner join would now keep every order","✘ "&@F5&" order(s) still have no customer")', ans="✘ 2 order(s) still have no customer")]]
+I["3.4.5"] = [LV("Left Anti: list the problem rows, then fix them", _g345, [
+    ("Read the two rows", f"The Left Anti result: {_b1.order_id} ({_b1.customer_id}) and {_b2.order_id} ({_b2.customer_id}) point at customers that do not exist"),
+    (f"Ask the class to guess the typo. Type C009 in @F2", f"✔ {_LC.set_index('customer_id').loc['C009', 'name']}: one fixed, one still to go"),
+    ("Type C777 in @F3", "✘ C777 is not in tRight4 either: a guess is not a fix"),
+    ("Type C007 in @F3", "✔ clean: Left Anti returns 0 rows"),
+    ("Ask: 'Where should the real fix happen?'", "In the source system, after checking with whoever entered the order. Anti joins find the rows; people confirm the fix"),
+], reset="Reset: clear @F2:@F3", cf=_CHK("@H2:@H3") + _CHK("@F6"))]
+
+# ---------------------------------------------------------------- 3.4.6 expand or aggregate?
+_ag = _w3a.ORD.groupby("customer_id").sales.agg(["sum", "count"])
+_cid6 = "C001"
+_g346 = [[SP("Customer"), None, None, None, IN(_cid6, span=2)],
+         [SP("After the merge"), None, None, None, IN("Expand", span=2)],
+         [None],
+         [SP("Orders this customer has"), None, None, None, OUT("=COUNTIF(tSales5[customer_id],@F1)", "int", ans=int(_ag.loc[_cid6, "count"]))],
+         [SP("Rows this customer gets"), None, None, None, OUT('=IF(@F2="Expand",MAX(1,@F4),1)', "int", ans=int(_ag.loc[_cid6, "count"]))],
+         [SP("Sum of sales"), None, None, None, OUT('=IF(@F4=0,"null",SUMIFS(tSales5[sales],tSales5[customer_id],@F1))', "naira", span=2, ans=int(_ag.loc[_cid6, "sum"]))],
+         [None],
+         [SP("Rows in the whole result"), None, None, None,
+          OUT('=IF(@F2="Expand",SUMPRODUCT(COUNTIF(tSales5[customer_id],tRight5[customer_id])+(COUNTIF(tSales5[customer_id],tRight5[customer_id])=0)),COUNTA(tRight5[customer_id]))', "int",
+              ans=len(_w3a.ORD) + len(_LC) - len(_ag))],
+         [SP("Good for"), None, None, None, OUT('=IF(@F2="Expand","detail: every order, with the customer name repeated","a summary: one row and one number per customer")', span=8,
+                                                ans="detail: every order, with the customer name repeated")]]
+_nev = [c for c in _LC.customer_id if c not in _ag.index]
+I["3.4.6"] = [LV("Expand or Aggregate? Count the rows", _g346, [
+    ("Read the counts for C001 with Expand", f"{int(_ag.loc[_cid6, 'count'])} rows for C001 and {len(_w3a.ORD) + len(_nev)} rows in total: one per order, plus one null row for each of {', '.join(_nev)}"),
+    ("Change @F2 to Aggregate", f"C001 collapses to 1 row (₦{int(_ag.loc[_cid6, 'sum']):,}); the whole result is {len(_LC)} rows, one per customer"),
+    (f"Change @F1 to {_nev[0]}", "0 orders: Sum of sales shows null, as in the PRACTICAL above"),
+    ("Ask: 'Which one feeds a PivotTable, which one a customer list?'", "Expand feeds a PivotTable (detail); Aggregate is already the summary"),
+], reset=f"Reset: {_cid6} in @F1; Expand in @F2", dv=[("@F1", list(_LC.customer_id)), ("@F2", ["Expand", "Aggregate"])])]
+
+# ---------------------------------------------------------------- 3.4.7 the duplicate-key simulator
+_o7 = _w3a._o6
+_dp = _w3a._dupe
+_base_ids = sorted(set(_dp.customer_id))
+_m7 = _o7[_o7.customer_id.isin(_base_ids)]
+_g347 = [[SP("Customer with a duplicate row"), None, None, None, IN("C002", span=2)],
+         [SP("Copies of that customer in the lookup"), None, None, None, IN(2, "int")],
+         [None],
+         [SP("Orders for that customer"), None, None, None, OUT("=COUNTIF({customer_id:},@F1)", "int", ans=int((_o7.customer_id == "C002").sum()))],
+         [SP("Rows after the merge"), None, None, None, OUT(f"={len(_m7)}+(@F2-1)*@F4", "int", ans=len(_m7) + 1)],
+         [SP("Total sales after the merge"), None, None, None, OUT(f"={int(_m7.sales.sum())}+(@F2-1)*SUMIFS({{sales:}},{{customer_id:}},@F1)", "naira", span=2,
+                                                                   ans=int(_m7.sales.sum() + _o7.sales[_o7.customer_id == "C002"].sum()))],
+         [SP("Overstated by"), None, None, None, OUT(f"=@F6-{int(_m7.sales.sum())}", "naira", span=2, ans=int(_o7.sales[_o7.customer_id == "C002"].sum()))],
+         [SP("Check"), None, None, None, CHK('=IF(@F2=1,"✔ unique key: the total is right","✘ rows multiplied: "&TEXT(@F7,"#,##0")&" counted twice or more")')]]
+_c1 = _o7[_o7.customer_id == "C001"]
+I["3.4.7"] = [LV("Duplicate-key simulator: watch the total inflate", _g347, [
+    ("Read the rows for C002 with 2 copies", f"{len(_m7) + 1} rows instead of {len(_m7)}; the total is overstated by ₦{int(_o7.sales[_o7.customer_id == 'C002'].sum()):,}: the PRACTICAL above, explained"),
+    ("Change @F1 to C001", f"C001 has {len(_c1)} orders, so a duplicate C001 adds {len(_c1)} rows and ₦{int(_c1.sales.sum()):,}"),
+    ("Change @F2 to 3", "Each extra copy multiplies again: this is how a report doubles without anyone noticing"),
+    ("Change @F2 to 1", "✔ unique key: the fix is Remove Duplicates on customer_id in the lookup BEFORE the merge"),
+    ("Ask: 'How do you catch it?'", "Compare row counts before and after any merge. A Left Outer join should never add rows"),
+], reset="Reset: C002 in @F1; 2 in @F2", dv=[("@F1", _base_ids)], cf=_CHK("@F8"))]
+
+# ---------------------------------------------------------------- 3.4.8 append: break the headers
+_cols8 = list(_w3a.JAN.columns)
+_nJ, _nF = len(_w3a.JAN), len(_w3a.FEB)
+_g348 = [[H("January header", span=3), None, None, H("February header (type here)", span=3), None, None, H("Lines up?", span=5)]]
+for c in _cols8:
+    r = len(_g348) + 1
+    _g348.append([C(c, span=3), None, None, IN(c, span=3), None, None,
+                  CHK(f'=IF(IFERROR(AND(FIND(@B{r},@E{r})=1,LEN(@B{r})=LEN(@E{r})),FALSE),"✔ same column","✘ a new column: blanks in "&@B{r}&" for February")')])
+_z8 = len(_g348)
+_g348 += [[None],
+          [SP("Columns after Append"), None, None, None, OUT(f'={len(_cols8)}+COUNTIF(@H2:@H{_z8},"✘*")', "int", ans=len(_cols8))],
+          [SP("Rows after Append"), None, None, None, OUT(f"=COUNTA(tJan[OrderID])+COUNTA(tFeb[OrderID])", "int", ans=_nJ + _nF)],
+          [SP("Empty (null) cells created"), None, None, None, OUT(f'=COUNTIF(@H2:@H{_z8},"✘*")*{_nJ + _nF}', "int", ans=0)]]
+I["3.4.8"] = [LV("Append: break the headers and watch the nulls", _g348, [
+    ("Read the result", f"{len(_cols8)} matching headers: {_nJ + _nF} rows, {len(_cols8)} columns, no nulls"),
+    ("Type Amount in @E6 (February calls Sales 'Amount')", f"6 columns and {_nJ + _nF} nulls: January's Amount is empty and February's Sales is empty"),
+    ("Type sales (lower case) in @E6", "✘ still: Power Query matches headers exactly, case included"),
+    ("Type Sales followed by a space in @E6", "✘ again: an invisible trailing space is enough"),
+    ("Ask: 'How do you fix it?'", "Rename the column in the February query before appending, so both say Sales"),
+], reset=f"Reset: retype {', '.join(_cols8)} in @E2:@E{_z8}", cf=_CHK(f"@H2:@H{_z8}"))]
+
+# ---------------------------------------------------------------- 3.4.9 append three: pick the months
+_q = [("Jan", "tQtr1", _w3a.JAN), ("Feb", "tQtr2", _w3a.FEB), ("Mar", "tQtr3", _w3a.MAR)]
+_stores9 = _srt(pd.concat([t for _, _, t in _q]).Store)
+_g349 = [[H("Month", span=2), None, H("Include?"), H("Rows", span=2), None, H("Sales", span=2), None, H("Store below", span=2)]]
+for m, t, df in _q:
+    r = len(_g349) + 1
+    _g349.append([C(m, span=2), None, IN("Yes"), OUT(f'=IF(@D{r}="Yes",COUNTA({t}[OrderID]),0)', "int", span=2, ans=len(df)), None,
+                  OUT(f'=IF(@D{r}="Yes",SUM({t}[Sales]),0)', "#,##0", span=2, ans=int(df.Sales.sum())), None,
+                  OUT(f'=IF(@D{r}="Yes",SUMIFS({t}[Sales],{t}[Store],@$F$7),0)', "#,##0", span=2, ans=int(df.Sales[df.Store == "Wuse"].sum()))])
+_g349 += [[C("Appended", span=2), None, None, OUT("=SUM(@E2:@E4)", "int", span=2, ans=len(_w3a._q1)), None, OUT("=SUM(@G2:@G4)", "#,##0", span=2, ans=int(_w3a._q1.Sales.sum())), None,
+           OUT("=SUM(@I2:@I4)", "#,##0", span=2, ans=int(_w3a._q1.Sales[_w3a._q1.Store == "Wuse"].sum()))],
+          [None],
+          [SP("Store"), None, None, None, IN("Wuse", span=2)]]
+_nofeb = _w3a._q1[~_w3a._q1.OrderID.isin(_w3a.FEB.OrderID)]
+_g9 = _w3a._q1.groupby("Store").Sales.sum()
+I["3.4.9"] = [LV("Append three: pick the months, check the totals", _g349, [
+    ("Read the Appended row", f"{len(_w3a._q1)} rows, ₦{int(_w3a._q1.Sales.sum()):,}: the same as the PRACTICAL above"),
+    ("Change Feb (@D3) to No", f"{len(_nofeb)} rows, ₦{int(_nofeb.Sales.sum()):,}: forgetting one file is easy, so always check the row count"),
+    ("Set @D3 back to Yes. Change @F7 to Bodija", f"Bodija across the quarter: ₦{int(_g9['Bodija']):,}, most of it in February"),
+    ("Ask: 'Next quarter there are 12 files. What then?'", "Get Data > From Folder: drop the files in one folder and Power Query appends them all on refresh"),
+], reset="Reset: Yes in @D2:@D4; Wuse in @F7", dv=[("@D2:@D4", ["Yes", "No"]), ("@F7", _stores9)])]
+
+# ---------------------------------------------------------------- 3.4.10 clean the keys: row by row
+_d10 = _w3a._dirty
+_g3410 = [[H("order_id", span=2), None, H("Key as typed", span=2), None, H("Power Query: raw", span=3), None, None, H("After Trim + Uppercase", span=4)]]
+for k in range(1, len(_d10) + 1):
+    r = len(_g3410) + 1
+    raw = _d10.customer_id.iloc[k - 1]
+    same = raw.strip().upper() == raw
+    _g3410.append([C(_d10.order_id.iloc[k - 1], span=2), None, OUT(f'="["&{{customer_id@{k}}}&"]"', span=2, ans=f"[{raw}]"), None,
+                   CHK(f'=IF(AND(IFERROR(AND(FIND(UPPER(TRIM({{customer_id@{k}}})),{{customer_id@{k}}})=1,LEN(TRIM({{customer_id@{k}}}))=LEN({{customer_id@{k}}})),FALSE),'
+                       f'COUNTIF({{2:customer_id:}},{{customer_id@{k}}})>0),"✔ match","✘ no match")', ans="✔ match" if same else "✘ no match"),
+                   None, None, CHK(f'=IF(COUNTIF({{2:customer_id:}},UPPER(TRIM({{customer_id@{k}}})))>0,"✔ "&UPPER(TRIM({{customer_id@{k}}})),"✘")', ans="✔ " + raw.strip().upper())])
+_z10 = len(_g3410)
+_exact = sum(k.strip().upper() == k and k in _lk_ids for k in _d10.customer_id)
+_g3410 += [[C("Matched", span=2), None, None, None, OUT(f'=COUNTIF(@F2:@F{_z10},"✔*")&" / {len(_d10)}"', span=3, ans=f"{_exact} / {len(_d10)}"), None, None,
+            OUT(f'=COUNTIF(@I2:@I{_z10},"✔*")&" / {len(_d10)}"', span=4, ans=f"{len(_d10)} / {len(_d10)}")],
+           [None],
+           [SP("Try your own key"), None, None, None, IN(" c003", span=2)],
+           [SP("Cleaned"), None, None, None, OUT(f'="["&UPPER(TRIM(@F{_z10 + 3}))&"]"', span=2, ans="[C003]")],
+           [SP("Excel XLOOKUP finds it?"), None, None, None, CHK(f'=IF(COUNTIF({{2:customer_id:}},@F{_z10 + 3})>0,"✔ (Excel ignores case)","✘ (the spaces stop Excel too)")', ans="✘ (the spaces stop Excel too)")]]
+_spc = [k for k in _d10.customer_id if k != k.strip()]
+I["3.4.10"] = [LV("Clean the keys: why 4 of 8 fail, and how Trim + Uppercase fixes them", _g3410, [
+    ("Read the brackets in column D", f"The brackets reveal the hidden spaces: {', '.join('[' + k + ']' for k in _spc)}"),
+    ("Read the two Matched counts", f"Raw keys: {_exact} / {len(_d10)}; after Trim + Uppercase: {len(_d10)} / {len(_d10)}"),
+    (f"Read @F{_z10 + 5} for ' c003'", "✘: Excel ignores case, but the leading space still stops it"),
+    (f"Type c003 (no space) in @F{_z10 + 3}", "✔ in Excel, yet Power Query would still say no: it is case-sensitive"),
+    ("Ask: 'Where do you clean: one table or both?'", "Both keys, always: a dirty key on either side breaks the match"),
+], reset=f"Reset: type a space then c003 in @F{_z10 + 3}", cf=_CHK(f"@F2:@F{_z10}") + _CHK(f"@I2:@I{_z10}") + _CHK(f"@F{_z10 + 5}"))]
 
 
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
