@@ -697,4 +697,158 @@ I["4.3.8"] = [LV("Red pen: responsible or overclaiming?", _g438, [
 ], reset=f"Reset: select @F2:@F{_n438} and press Delete", dv=[(f"@F2:@F{_n438}", _ok3)], cf=_CHK(f"@H2:@H{_n438}"))]
 
 
+# ============================================================================================================== 4.4
+_Kx, _My = _Dn.Km, _Dn.ActualMins
+_b4, _a4 = np.polyfit(_Kx, _My, 1)
+_sse = lambda a, b: float(((_My - (a + b * _Kx)) ** 2).sum())
+_res_sd = float(np.sqrt(_sse(_a4, _b4) / (len(_Kx) - 2)))           # = STEYX
+_SL4 = "SLOPE(tDeliv[ActualMins],tDeliv[Km])"
+_IN4 = "INTERCEPT(tDeliv[ActualMins],tDeliv[Km])"
+
+# ---------------------------------------------------------------- 4.4.1 fit the line by eye
+_g441 = [[SP("Your intercept (minutes at 0 km)"), None, None, None, IN(30, "0.0")],
+         [SP("Your slope (minutes per km)"), None, None, None, IN(2, "0.00")],
+         [None],
+         [SP("Your squared error (SSE)"), None, None, None, OUT("=SUMPRODUCT(({ActualMins:}-(@F1+@F2*{Km:}))^2)", "#,##0", span=2, ans=_sse(30, 2))],
+         [SP("Best line's SSE"), None, None, None, OUT("=SUMPRODUCT(({ActualMins:}-(INTERCEPT({ActualMins:},{Km:})+SLOPE({ActualMins:},{Km:})*{Km:}))^2)", "#,##0", span=2, ans=_sse(_a4, _b4))],
+         [SP("You are worse by"), None, None, None, OUT("=@F4/@F5-1", "0%", ans=_sse(30, 2) / _sse(_a4, _b4) - 1)],
+         [SP("Verdict"), None, None, None, CHK('=IF(@F6<=0.02,"✔ as good as least squares","✘ "&TEXT(@F6,"0%")&" more error than the best line: keep adjusting")')],
+         [SP("The best line (reveal last)"), None, None, None, OUT('="Minutes = "&TEXT(INTERCEPT({ActualMins:},{Km:}),"0.0")&" + "&TEXT(SLOPE({ActualMins:},{Km:}),"0.00")&" × km"', span=6, ans=f"Minutes = {_a4:.1f} + {_b4:.2f} × km")]]
+I["4.4.1"] = [LV("Fit the line by eye: beat least squares", _g441, [
+    ("Ask two learners for an intercept and a slope. Type them in @F1 and @F2", "Their squared error and how far from the best line"),
+    ("Type 20 in @F1 and 3 in @F2", f"{_sse(20, 3) / _sse(_a4, _b4) - 1:.0%} worse: close"),
+    (f"Type {_a4:.1f} in @F1 and {_b4:.2f} in @F2", "✔ the least-squares line: no other line has a smaller squared error"),
+    ("Ask: 'Why square the errors?'", "So misses above and below do not cancel, and big misses count extra"),
+], reset="Reset: 30 in @F1; 2 in @F2", cf=_CHK("@F7"))]
+
+# ---------------------------------------------------------------- 4.4.2 one rule, every city?
+_cF4 = '((@$F$1="(All)")+(tDeliv[City]=@$F$1)>0)'
+_fx, _fy = f"FILTER(tDeliv[Km],{_cF4})", f"FILTER(tDeliv[ActualMins],{_cF4})"
+
+
+def _cityfit(c):
+    s = _D if c == "(All)" else _D[_D.City == c]
+    x, y = s.Km.astype(float), s.ActualMins.astype(float)
+    b, a = np.polyfit(x, y, 1)
+    return a, b, x.corr(y) ** 2, len(s)
+
+
+_g442 = [[SP("City"), None, None, None, IN("(All)", span=3)],
+         [None],
+         [SP("Deliveries"), None, None, None, OUT(f"=SUMPRODUCT({_cF4}*1)", "int", ans=len(_D))],
+         [SP("Slope (minutes per km)"), None, None, None, OUT(f"=SLOPE({_fy},{_fx})", "0.00", ans=_b4, dyn=True)],
+         [SP("Intercept (minutes)"), None, None, None, OUT(f"=INTERCEPT({_fy},{_fx})", "0.0", ans=_a4, dyn=True)],
+         [SP("R²"), None, None, None, OUT(f"=RSQ({_fy},{_fx})", "0.00", ans=_Kx.corr(_My) ** 2, dyn=True)],
+         [SP("Equation"), None, None, None, OUT('="Minutes = "&TEXT(@F5,"0.0")&" + "&TEXT(@F4,"0.00")&" × km"', span=6, ans=f"Minutes = {_a4:.1f} + {_b4:.2f} × km")],
+         [SP("Slope vs all cities"), None, None, None, CHK(f'=IF(ABS(@F4-{_SL4})<=0.3,"✔ within 0.3 min/km of the all-city slope","✘ "&TEXT(@F4-{_SL4},"+0.00;-0.00")&" min/km: a different rule here?")')]]
+_ib = _cityfit("Ibadan")
+I["4.4.2"] = [LV("Simple regression: does one rule fit every city?", _g442, [
+    ("Read All", f"Minutes = {_a4:.1f} + {_b4:.2f} × km, R² {_Kx.corr(_My) ** 2:.2f} on {len(_D)} trips"),
+    ("Change @F1 to Lagos", f"Slope {_cityfit('Lagos')[1]:.2f}: ✔ the same rule"),
+    ("Change @F1 to Ibadan", f"Slope {_ib[1]:.2f} on only {_ib[3]} trips: ✘ is Ibadan slower per km, or is it noise?"),
+    ("Change @F1 to Abuja", f"R² {_cityfit('Abuja')[2]:.2f}: a looser fit on {_cityfit('Abuja')[3]} trips"),
+    ("Do it: Data > Data Analysis > Regression > Y: ActualMins, X: Km, Labels", f"Coefficients: Intercept {_a4:.2f}, Km {_b4:.2f}"),
+], reset="Reset: (All) in @F1", dv=[("@F1", _cities)], cf=_CHK("@F8"))]
+
+# ---------------------------------------------------------------- 4.4.3 what the coefficients mean
+_g443 = [[SP("Trip A (km)"), None, None, None, IN(5, "0.0")],
+         [SP("Trip B (km)"), None, None, None, IN(15, "0.0")],
+         [None],
+         [SP("Predicted minutes, A / B"), None, None, None, OUT(f"={_IN4}+{_SL4}*@F1", "0.0", ans=_a4 + _b4 * 5), None, OUT(f"={_IN4}+{_SL4}*@F2", "0.0", ans=_a4 + _b4 * 15)],
+         [SP("Difference"), None, None, None, OUT("=@H4-@F4", "0.0", ans=_b4 * 10)],
+         [SP("Check: slope × extra km"), None, None, None, OUT(f"={_SL4}*(@F2-@F1)", "0.0", ans=_b4 * 10)],
+         [SP("The slope says"), None, None, None, OUT(f'="Each extra km adds about "&TEXT({_SL4},"0.0")&" minutes"', span=6, ans=f"Each extra km adds about {_b4:.1f} minutes")],
+         [SP("The intercept says"), None, None, None, OUT(f'="Even a very short trip takes about "&TEXT({_IN4},"0")&" minutes: pick-up, parking, handover"', span=8, ans=f"Even a very short trip takes about {_a4:.0f} minutes: pick-up, parking, handover")],
+         [SP("Share of trip B that is fixed time"), None, None, None, OUT(f"={_IN4}/@H4", "0%", ans=_a4 / (_a4 + _b4 * 15))]]
+I["4.4.3"] = [LV("Read the coefficients in minutes", _g443, [
+    ("Read A = 5 km, B = 15 km", f"{_a4 + _b4 * 5:.1f} vs {_a4 + _b4 * 15:.1f} minutes: 10 extra km = {_b4 * 10:.1f} extra minutes = slope × 10"),
+    ("Ask: 'A rider promises 30-minute delivery. Up to how many km?'", f"(30 − {_a4:.1f}) ÷ {_b4:.2f} ≈ {(30 - _a4) / _b4:.1f} km"),
+    ("Type 3 in @F2", f"{_a4 / (_a4 + _b4 * 3):.0%} of a 3 km trip is the fixed part: cutting handover time helps short trips most"),
+    ("Ask: 'Does the intercept mean a 0 km trip takes 20 minutes?'", "Not literally: no trip is 0 km. Read it as the fixed part of every trip"),
+], reset="Reset: 5 in @F1; 15 in @F2")]
+
+# ---------------------------------------------------------------- 4.4.4 R²: explained vs unexplained
+_chX4 = "CHOOSE(MATCH(@$F$1,{\"Km\",\"Fee\",\"Rating\"},0),tDeliv[Km],tDeliv[Fee],tDeliv[Rating])"
+_tss = float(((_My - _My.mean()) ** 2).sum())
+_r2 = lambda v: _Dn[v].corr(_My) ** 2
+_g444 = [[SP("Explain ActualMins with"), None, None, None, IN("Km", span=2)],
+         [None],
+         [SP("Total variation in minutes"), None, None, None, OUT("=DEVSQ(tDeliv[ActualMins])", "#,##0", span=2, ans=_tss)],
+         [SP("Explained by the line"), None, None, None, OUT(f"=RSQ(tDeliv[ActualMins],{_chX4})*@F3", "#,##0", span=2, ans=_r2("Km") * _tss)],
+         [SP("Left unexplained"), None, None, None, OUT("=@F3-@F4", "#,##0", span=2, ans=(1 - _r2("Km")) * _tss)],
+         [SP("R² = explained ÷ total"), None, None, None, OUT("=@F4/@F3", "0.00", ans=_r2("Km"))],
+         [SP("Explained"), None, None, None, BAR('=REPT("█",ROUND(@F6*30,0))&REPT("░",30-ROUND(@F6*30,0))', span=8, ans="█" * int(_r2("Km") * 30 + .5) + "░" * (30 - int(_r2("Km") * 30 + .5)))],
+         [SP("In words"), None, None, None, OUT('=TEXT(@F6,"0%")&" of the ups and downs in delivery time line up with "&@F1', span=8, ans=f"{_r2('Km'):.0%} of the ups and downs in delivery time line up with Km")]]
+I["4.4.4"] = [LV("R²: how much of the variation the line explains", _g444, [
+    ("Read Km", f"R² {_r2('Km'):.2f}: {_r2('Km'):.0%} explained, {1 - _r2('Km'):.0%} left to traffic, weather, waiting"),
+    ("Change @F1 to Rating", f"R² {_r2('Rating'):.2f}: almost nothing explained"),
+    ("Change @F1 to Fee", f"R² {_r2('Fee'):.2f}: the same as Km, because the fee is priced by distance"),
+    ("Ask: 'R² is 0.79. Is the model 79% accurate?'", "No: it explains 79% of the variation. Individual trips can still be 20 minutes off (4.4.5)"),
+], reset="Reset: Km in @F1", dv=[("@F1", ["Km", "Fee", "Rating"])])]
+
+# ---------------------------------------------------------------- 4.4.5 predict with a typical range
+_g445 = [[SP("Trip length (km)"), None, None, None, IN(8, "0.0")],
+         [None],
+         [SP("FORECAST.LINEAR"), None, None, None, OUT("=FORECAST.LINEAR(@F1,tDeliv[ActualMins],tDeliv[Km])", "0.0", ans=_a4 + _b4 * 8)],
+         [SP("Typical miss (STEYX)"), None, None, None, OUT("=STEYX(tDeliv[ActualMins],tDeliv[Km])", "0.0", ans=_res_sd)],
+         [SP("Most trips this long take"), None, None, None, OUT('=TEXT(@F3-2*@F4,"0")&" to "&TEXT(@F3+2*@F4,"0")&" minutes"', span=4, ans=f"{_a4 + _b4 * 8 - 2 * _res_sd:.0f} to {_a4 + _b4 * 8 + 2 * _res_sd:.0f} minutes")],
+         [SP("Promise to the customer"), None, None, None, OUT('="Within "&CEILING(@F3+2*@F4,5)&" minutes"', span=4, ans=f"Within {int(np.ceil((_a4 + _b4 * 8 + 2 * _res_sd) / 5) * 5)} minutes")],
+         [SP("Inside the data (2.8–24.5 km)?"), None, None, None, CHK('=IF(AND(@F1>=MIN(tDeliv[Km]),@F1<=MAX(tDeliv[Km])),"✔ inside: the prediction is supported","✘ outside the data: the line is a guess here (4.4.6)")')]]
+_pp = lambda k: _a4 + _b4 * k
+I["4.4.5"] = [LV("Predict, and say how wrong it could be", _g445, [
+    ("Ask: 'An 8 km trip. How long?' Then read @F3", f"{_pp(8):.1f} minutes on average"),
+    ("Read @F5", f"Most such trips: {_pp(8) - 2 * _res_sd:.0f}–{_pp(8) + 2 * _res_sd:.0f} minutes. The single number hides a ±{2 * _res_sd:.0f}-minute range"),
+    ("Type 20 in @F1", f"{_pp(20):.0f} minutes; promise within {int(np.ceil((_pp(20) + 2 * _res_sd) / 5) * 5)}"),
+    ("Type 1 in @F1", "✘ outside the data: no trip that short was recorded"),
+], reset="Reset: 8 in @F1", cf=_CHK("@F7"))]
+
+# ---------------------------------------------------------------- 4.4.6 one far-out trip drags the line
+_g446 = [[SP("Add one trip: km"), None, None, None, IN(None, "0.0")],
+         [SP("… and its minutes"), None, None, None, IN(None, "0")],
+         [None],
+         [H("", span=4), None, None, None, H("39 trips", span=3), None, None, H("With the extra trip", span=3)],
+         [SP("Slope"), None, None, None, OUT(f"={_SL4}", "0.00", span=3, ans=_b4), None, None,
+          OUT('=IF(OR(@F1="",@F2=""),"?",((COUNT(tDeliv[Km])+1)*(SUMPRODUCT(tDeliv[Km],tDeliv[ActualMins])+@F1*@F2)-(SUM(tDeliv[Km])+@F1)*(SUM(tDeliv[ActualMins])+@F2))/((COUNT(tDeliv[Km])+1)*(SUMSQ(tDeliv[Km])+@F1^2)-(SUM(tDeliv[Km])+@F1)^2))',
+              "0.00", span=3, ans="?")],
+         [SP("Prediction for 10 km"), None, None, None, OUT(f"={_IN4}+{_SL4}*10", "0.0", span=3, ans=_pp(10)), None, None,
+          OUT('=IF(@I5="?","?",(SUM(tDeliv[ActualMins])+@F2)/(COUNT(tDeliv[Km])+1)-@I5*(SUM(tDeliv[Km])+@F1)/(COUNT(tDeliv[Km])+1)+@I5*10)', "0.0", span=3, ans="?")],
+         [None],
+         [SP("Verdict"), None, None, None, CHK('=IF(@I5="?","✔ no extra trip yet",IF(ABS(@I5-@F5)>0.5,"✘ one trip moved the slope by "&TEXT(@I5-@F5,"+0.00;-0.00")&": check it, or model it separately","✔ the line barely moved"))', ans="✔ no extra trip yet")]]
+
+
+def _fit_plus(k, m):
+    x = np.append(_Kx.values, k)
+    y = np.append(_My.values, m)
+    b, a = np.polyfit(x, y, 1)
+    return a, b
+
+
+_h = _fit_plus(80, 120)
+_n2 = _fit_plus(12, 120)
+I["4.4.6"] = [LV("Limits: one far-out trip drags the whole line", _g446, [
+    ("Ask: 'One inter-city trip, 80 km in 120 minutes, joins the data. What happens to the slope?' Type 80 and 120", f"Slope {_b4:.2f} → {_h[1]:.2f}: ✘ one trip flattens the rule for all the city trips"),
+    ("Read the 10 km prediction", f"{_pp(10):.1f} → {_h[0] + _h[1] * 10:.1f} minutes: city customers get a worse promise because of one highway trip"),
+    ("Type 12 in @F1 (keep 120)", f"Slope {_n2[1]:.2f}: a late trip in the middle of the range moves the slope much less than one far outside it"),
+    ("Ask: 'So what do we do with long-distance trips?'", "Model them separately: the city line is valid only for 2.8–24.5 km"),
+], reset="Reset: clear @F1:@F2", ok_empty=["@F1", "@F2"], cf=_CHK("@F8"))]
+
+# ---------------------------------------------------------------- 4.4.7 report-line linter (type a sentence)
+_s0 = "Each km adds about 2.8 minutes to a delivery."
+_g447 = [[SP("Report line (type your own)"), None, None, None, IN(_s0, span=9, wrap=True)],
+         [None],
+         [SP("Gives the equation"), None, None, None, CHK('=IF(AND(ISNUMBER(SEARCH("+",@F1)),ISNUMBER(SEARCH("km",@F1))),"✔","✘ write it out: minutes ≈ a + b × km")')],
+         [SP("Gives R²"), None, None, None, CHK('=IF(OR(ISNUMBER(SEARCH("R²",@F1)),ISNUMBER(SEARCH("R2",@F1))),"✔","✘ how much does it explain?")')],
+         [SP("Gives n"), None, None, None, CHK('=IF(OR(ISNUMBER(SEARCH("n =",@F1)),ISNUMBER(SEARCH("n=",@F1)),ISNUMBER(SEARCH("deliveries",@F1))),"✔","✘ on how many trips?")')],
+         [SP("Gives the valid range"), None, None, None, CHK('=IF(ISNUMBER(SEARCH("valid",@F1)),"✔","✘ say where it holds (2.8-24.5 km)")')],
+         [SP("Says association, not cause"), None, None, None, CHK('=IF(ISNUMBER(SEARCH("not proof",@F1))+ISNUMBER(SEARCH("association",@F1))+ISNUMBER(SEARCH("linked",@F1)),"✔","✘ add: association, not proof of cause")')],
+         [None],
+         [SP("Score"), None, None, None, OUT('=COUNTIF(@F3:@F7,"✔")&" / 5"', ans="0 / 5")]]
+I["4.4.7"] = [LV("Report-line linter: type a sentence, get it marked", _g447, [
+    ("Read the score", "0 / 5: true, but not a report line"),
+    ("Ask the class to dictate a better line. Type it in @F1", "Each element they add turns green"),
+    ("Paste the line from the PRACTICAL above into @F1", "5 / 5: equation, R², n, valid range, association"),
+    ("Ask: 'Which missing piece is the most dangerous?'", "The valid range: without it someone will predict a 300 km trip"),
+], reset=f"Reset: type '{_s0}' in @F1", cf=_CHK("@F3:@F7"))]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
