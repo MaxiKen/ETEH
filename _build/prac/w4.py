@@ -12,3 +12,11 @@ apply_text(MODULES, t4)
 import x4  # noqa: E402
 
 apply_text(MODULES, x4, prefix="X")
+
+import p4  # noqa: E402
+
+apply_text(MODULES, p4.P4)
+
+import keep  # noqa: E402
+
+keep.apply(MODULES, keep.KEEP4)
