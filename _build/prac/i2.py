@@ -221,4 +221,211 @@ I["2.1.8"] = [LV("Decimal comma and garbled symbols", [
     cf=[("@F3", "=@F3<>@F4", "bad"), ("@F4", "=@F3<>@F4", "good"), ("@F9", "=@F9<>@F8", "bad")])]
 
 
+# ============================================================================================================== 2.2
+_raw = {"January": ["  musa BASSEY", "rukayat okafor ", "", "VICTORIA  EKANEM", " chidi nwosu", "Aisha bello  "],
+        "February": ["CHIDI NWOSU ", "  victoria ekanem", "musa  bassey", "", "aisha BELLO", "  Rukayat Okafor"]}
+_arr = lambda m: "{" + ",".join(f'"{v}"' for v in _raw[m]) + "}"
+_g221 = [[SP("Month of the file"), None, None, None, IN("January", span=2)],
+         [SP("Step: Trimmed Text (spaces)"), None, None, None, IN("Yes")],
+         [SP("Step: Capitalized Each Word"), None, None, None, IN("Yes")],
+         [SP("Step: Removed Blank Rows"), None, None, None, IN("Yes")],
+         [None],
+         [H("Raw file (what arrives)", span=3), None, None, H("After the steps (what loads)", span=3)]]
+for i in range(1, 7):
+    r = len(_g221) + 1
+    _g221.append([C(f'=INDEX(IF(@F1="January",{_arr("January")},{_arr("February")}),{i})', span=3, text=False), None, None,
+                  OUT(f'=IF(@B{r}="",IF(@F4="Yes","(row removed)","null"),IF(@F3="Yes",PROPER(IF(@F2="Yes",TRIM(@B{r}),@B{r})),IF(@F2="Yes",TRIM(@B{r}),@B{r})))', span=3)])
+_r0 = 7
+_g221.append([SP("Rows loaded", 3), None, None, OUT(f'=COUNTIF(@E{_r0}:@E{_r0 + 5},"<>(row removed)")', "int")])
+I["2.2.1"] = [LV("Recorded steps replay on next month's file", _g221, [
+    ("Read the two columns", "The raw January file is messy; the three steps clean it: spaces gone, names in Proper case, the blank row removed"),
+    ("Set @F2 to No", "Extra spaces come back. Each step does one job; switch it off and its job is undone"),
+    ("Set @F2 back to Yes. Change @F1 to February", "A new month, a different mess: the SAME steps clean it with no extra work. That is Refresh"),
+    ("Ask: 'How many clicks did February cost?'", "None: Power Query replays the recorded steps on whatever file arrives"),
+], reset="Reset: January in @F1; Yes in @F2:@F4", dv=[("@F1", ["January", "February"]), ("@F2:@F4", ["Yes", "No"])],
+    cf=[(f"@E{_r0}:@E{_r0 + 5}", f'=@E{_r0}="(row removed)"', "pick"), (f"@E{_r0}:@E{_r0 + 5}", f'=@E{_r0}="null"', "bad")])]
+
+I["2.2.2"] = [LV("Clean once, refresh forever: when does it pay off?", [
+    [SP("Minutes to clean ONE report by hand"), None, None, None, IN(45, "int")],
+    [SP("Reports cleaned each month"), None, None, None, IN(3, "int")],
+    [SP("Minutes to BUILD one query (once)"), None, None, None, IN(120, "int")],
+    [SP("Minutes to Refresh one query"), None, None, None, IN(2, "int")],
+    [None],
+    [H("After 12 months", span=4), None, None, None, H("By hand"), H("Power Query")],
+    [C("Hours spent", span=4), None, None, None, OUT("=@F1*@F2*12/60", "0.0"), OUT("=(@F3+@F4*12)*@F2/60", "0.0")],
+    [C("Hours saved by Power Query", span=4), None, None, None, None, OUT("=@F7-@G7", "0.0")],
+    [None],
+    [SP("Class guess: in which month does PQ start winning?"), None, None, None, IN(None, "int")],
+    [SP("Answer"), None, None, None, OUT('=IF(@F10="","?",IF(@F1<=@F4,"never",INT(@F3/(@F1-@F4))+1))', ans="?"),
+     CHK('=IF(OR(@F10="",@F11="never"),"",IF(@F10=@F11,"✔ spot on","✘ off by "&ABS(@F10-@F11)))')],
+], [
+    ("Ask the class to guess the payback month in @F10", "Month 3: the 2-hour build is paid back after 3 manual cleans"),
+    ("Read @F7:@G8", "27 hours by hand against 7.2 with Power Query: about 20 hours saved in one year, for one analyst"),
+    ("Change @F1 to 10 (a quick clean)", "PQ still wins, just later (month 16 instead of month 3)"),
+    ("Change @F2 to 10 reports", "The saving grows with every report: automation scales, manual work does not"),
+], reset="Reset: 45, 3, 120, 2 in @F1:@F4; delete @F10",
+    cf=[("@G7", "=@G7<@F7", "good"), ("@G11", '=LEFT(@G11,1)="✔"', "good")])]
+
+_st3 = [("Needs helper columns copied down each month", "Formulas"), ("Every change is listed as a step you can click", "Power Query"),
+        ("One Refresh re-runs every cleaning step", "Power Query"), ("The answer updates the instant you type a value", "Formulas"),
+        ("The original data is left untouched", "Both"), ("Combines 12 monthly files in one step", "Power Query"),
+        ("Edits the source CSV on disk", "Neither")]
+_g223 = [[H("Statement", span=4), None, None, None, H("Class says", span=2), None, H("Check")]]
+for i, (q, a) in enumerate(_st3, 2):
+    _g223.append([C(q, span=4), None, None, None, IN(None, span=2), None, CHK(tick(f"@F{i}", a).replace("think again", a))])
+_n3 = len(_st3) + 1
+_g223.append([SP("Score"), None, None, None, OUT(f'=COUNTIF(@H2:@H{_n3},"✔*")&" / {len(_st3)}"', ans=f"0 / {len(_st3)}")])
+I["2.2.3"] = [LV("Formulas, Power Query, both or neither?", _g223, [
+    ("Read each statement; the class votes in column F", "Each answer is checked at once"),
+    ("Stop at 'The answer updates the instant you type a value'", "Formulas win here: Power Query waits for Refresh. Neither tool is always better"),
+    ("Stop at the last one", "Neither: both read the source and never write back to it"),
+], reset=f"Reset: select @F2:@F{_n3} and press Delete", dv=[(f"@F2:@F{_n3}", ["Formulas", "Power Query", "Both", "Neither"])],
+    cf=[(f"@H2:@H{_n3}", '=LEFT(@H2,1)="✔"', "good"), (f"@H2:@H{_n3}", '=LEFT(@H2,1)="✘"', "bad")])]
+
+_etl = [("Data > Get Data > From Text/CSV", "Extract"), ("Pick orders.csv in the file dialog", "Extract"),
+        ("Remove the blank rows", "Transform"), ("Change OrderDate to type Date", "Transform"),
+        ("Split 'Name' into First and Last", "Transform"), ("Close & Load To… > Table", "Load"),
+        ("Only Create Connection + Data Model", "Load"), ("From Web > paste the CBN rates URL", "Extract")]
+_g224 = [[H("Action", span=4), None, None, None, H("E, T or L?", span=2), None, H("Check")]]
+for i, (q, a) in enumerate(_etl, 2):
+    _g224.append([C(q, span=4), None, None, None, IN(None, span=2), None, CHK(tick(f"@F{i}", a).replace("think again", a))])
+_n4 = len(_etl) + 1
+_g224 += [[None], [H("Stage"), H("Actions"), None, None, H("Class got right")]]
+for k, st in enumerate(["Extract", "Transform", "Load"]):
+    r = _n4 + 3 + k
+    _g224.append([C(st), OUT(f'=COUNTIF(@F2:@F{_n4},"{st}")&" placed / {sum(a == st for _, a in _etl)}"'), None, None,
+                  OUT(f'=SUMPRODUCT((@F2:@F{_n4}=@B{r})*(LEFT(@H2:@H{_n4},1)="✔"))', "int")])
+I["2.2.4"] = [LV("Sort the actions into Extract, Transform, Load", _g224, [
+    ("Read each action; the class says Extract, Transform or Load", "Ticks appear; the stage table counts them"),
+    ("Ask: 'Which stage holds the most steps in real work?'", "Transform: Extract and Load are a few clicks; cleaning is most of the work"),
+    ("Point at 'Only Create Connection'", "Still Load: the destination can be the Data Model instead of a sheet"),
+], reset=f"Reset: select @F2:@F{_n4} and press Delete", dv=[(f"@F2:@F{_n4}", ["Extract", "Transform", "Load"])],
+    cf=[(f"@H2:@H{_n4}", '=LEFT(@H2,1)="✔"', "good"), (f"@H2:@H{_n4}", '=LEFT(@H2,1)="✘"', "bad")])]
+
+_types = ["Text", "Whole Number", "Decimal Number", "Date", "Date/Time"]
+_g225 = [[H("Before you click From Table/Range…", span=4), None, None, None, H("Class predicts", span=2), None, H("Editor shows")],
+         [C("How many rows?", span=4), None, None, None, IN(None, "int", span=2), None, OUT('=IF(@F2="","?",ROWS(tPQ))', ans="?")],
+         [C("How many columns?", span=4), None, None, None, IN(None, "int", span=2), None, OUT('=IF(@F3="","?",COLUMNS(tPQ))', ans="?")],
+         [C("Type icon on Rider", span=4), None, None, None, IN(None, span=2), None, OUT('=IF(@F4="","?","Text")', ans="?")],
+         [C("Type icon on Km", span=4), None, None, None, IN(None, span=2), None, OUT('=IF(@F5="","?","Decimal Number")', ans="?")],
+         [C("Type icon on PromisedMins", span=4), None, None, None, IN(None, span=2), None, OUT('=IF(@F6="","?","Whole Number")', ans="?")],
+         [C("Type icon on Date", span=4), None, None, None, IN(None, span=2), None, OUT('=IF(@F7="","?","Date/Time")', ans="?")],
+         [SP("Predictions right"), None, None, None, OUT('=SUMPRODUCT((@F2:@F7<>"")*(@F2:@F7&""=@H2:@H7&""))&" / 6"', ans="0 / 6")]]
+I["2.2.5"] = [LV("Predict the editor, then open it", _g225, [
+    ("Before clicking anything, the class predicts @F2:@F7", "Column H stays '?' until a prediction is typed"),
+    ("Click in tPQ > Data > From Table/Range", "The editor opens; compare the row count (bottom-left) and the type icons (ABC, 123, 1.2, calendar-clock)"),
+    ("Look at the Date column", "Date/Time: 01/04/2025 00:00:00. Excel dates arrive with a time. Click the icon > Date to drop it"),
+    ("Close the editor: Home > Close & Load ▾ > Close & Load To… > Only Create Connection", "Nothing lands on a sheet. Delete the query afterwards"),
+], reset="Reset: select @F2:@F7 and press Delete; delete the tPQ query (Queries & Connections > right-click > Delete)",
+    dv=[("@F4:@F7", _types)], cf=[("@H2:@H7", '=AND(@F2<>"",@F2&""=@H2&"")', "good"), ("@H2:@H7", '=AND(@F2<>"",@F2&""<>@H2&"")', "bad")])]
+
+_panes = ["Ribbon", "Queries pane", "Formula bar", "Data preview", "Query Settings"]
+_hunt = [("Rename the query", "Query Settings"), ("See the M code of the selected step", "Formula bar"),
+         ("Switch between all the queries in the file", "Queries pane"), ("Find Remove Columns and Split Column", "Ribbon"),
+         ("Check the column type icons and the first rows", "Data preview"), ("Delete or reorder an Applied Step", "Query Settings")]
+_g226 = [[H("Where would you go to…", span=4), None, None, None, H("Class answer", span=2), None, H("Check")]]
+for i, (q, a) in enumerate(_hunt, 2):
+    _g226.append([C(q, span=4), None, None, None, IN(None, span=2), None, CHK(tick(f"@F{i}", a).replace("think again", a))])
+_n6 = len(_hunt) + 1
+_g226.append([SP("Found"), None, None, None, OUT(f'=COUNTIF(@H2:@H{_n6},"✔*")&" / {len(_hunt)}"', ans=f"0 / {len(_hunt)}")])
+I["2.2.6"] = [LV("Pane hunt: point at it on the screen", _g226, [
+    ("Open tPQ in the editor (2.2.5) and project it", "The five areas are visible"),
+    ("Read a task; a volunteer points at the area on screen, then the class picks it in column F", "✔ or the right area"),
+    ("If the formula bar is missing: View > Formula Bar", "It shows the M code of the current step"),
+], reset=f"Reset: select @F2:@F{_n6} and press Delete", dv=[(f"@F2:@F{_n6}", _panes)],
+    cf=[(f"@H2:@H{_n6}", '=LEFT(@H2,1)="✔"', "good"), (f"@H2:@H{_n6}", '=LEFT(@H2,1)="✘"', "bad")])]
+
+d = B("2.2.5")
+_bad = '@F2="Yes"'
+_err = f'AND({_bad},@F4="Yes",@F5="Remove Rating, then filter")'
+I["2.2.7"] = [LV("Applied Steps: switch them on, off and reorder", [
+    [SP("1. Source (tPQ)"), None, None, None, C("always")],
+    [SP("2. Removed Columns: Rating"), None, None, None, IN("Yes")],
+    [SP("3. Filtered Rows: Status = Late"), None, None, None, IN("Yes")],
+    [SP("4. Filtered Rows: Rating ≥ 4"), None, None, None, IN("No")],
+    [SP("Order of steps 2 and 4"), None, None, None, IN("Remove Rating, then filter", span=3)],
+    [None],
+    [SP("Rows in the preview"), None, None, None,
+     OUT(f'=IF({_err},"—",SUMPRODUCT(((tPQ[Status]="Late")+(@F3="No")>0)*((tPQ[Rating]>=4)+(@F4="No")>0)))', "int")],
+    [SP("Columns in the preview"), None, None, None, OUT(f'=IF({_err},"—",10-({_bad}))', "int")],
+    [SP("Editor message"), None, None, None,
+     OUT(f'=IF({_err},"Expression.Error: The column \'Rating\' of the table wasn\'t found.","OK")', span=4)],
+], [
+    ("Read @F7:@F8", f"{((d.Status == 'Late')).sum()} late deliveries, 9 columns"),
+    ("Set @F3 to No (like clicking the X on step 3)", f"All {len(d)} rows come back: deleting a step undoes only that step"),
+    ("Set @F3 to Yes and @F4 to Yes", "An error: step 4 needs Rating, but step 2 already removed it"),
+    ("Change @F5 to 'Filter, then remove Rating' (drag step 4 above step 2)", f"Fixed: {((d.Status == 'Late') & (d.Rating >= 4)).sum()} rows. Step ORDER matters"),
+    ("Do it for real on tPQ in the editor", "The same error appears when a step needs a column an earlier step removed"),
+], reset="Reset: Yes, Yes, No in @F2:@F4; 'Remove Rating, then filter' in @F5",
+    dv=[("@F2:@F4", ["Yes", "No"]), ("@F5", ["Remove Rating, then filter", "Filter, then remove Rating"])],
+    cf=[("@F9", '=@F9<>"OK"', "bad"), ("@F9", '=@F9="OK"', "good")])]
+
+d = B("2.2.8")
+_cols8 = [c for c in d.columns if c != "TicketID"]
+_cl = "INDEX(tProfile,0,MATCH(@F1,{" + ",".join(f'"{c}"' for c in d.columns) + "},0))"
+I["2.2.8"] = [LV("Column quality, live", [
+    [SP("Column to profile"), None, None, None, IN("CSAT", span=2)],
+    [SP("Class guess: % empty"), None, None, None, IN(None, "pct")],
+    [None],
+    [H("Profile", span=4), None, None, None, H("Count"), H("Share")],
+    [C("Type Power Query would give it", span=4), None, None, None, OUT(f'=IF(COUNT({_cl})>0,"Number","Text")', span=2)],
+    [C("Valid", span=4), None, None, None, OUT("=ROWS(tProfile[TicketID])-@F7-@F8", "int"), OUT("=@F6/ROWS(tProfile[TicketID])", "pct")],
+    [C("Empty", span=4), None, None, None, OUT(f"=COUNTBLANK({_cl})", "int"),
+     OUT('=IF(@F2="","?",@F7/ROWS(tProfile[TicketID]))', "pct", ans="?")],
+    [C("Error (text in a number column)", span=4), None, None, None,
+     OUT(f'=IF(@F5="Number",COUNTA({_cl})-COUNT({_cl}),0)', "int"), OUT("=@F8/ROWS(tProfile[TicketID])", "pct")],
+    [C("Distinct values", span=4), None, None, None, OUT(f'=SUMPRODUCT(({_cl}<>"")/(COUNTIF({_cl},{_cl})+({_cl}="")))', "int")],
+    [C("Unique (appear once)", span=4), None, None, None, OUT(f'=SUMPRODUCT(({_cl}<>"")*(COUNTIF({_cl},{_cl})=1))', "int")],
+], [
+    ("The class guesses the % empty for CSAT in @F2", f"{d.CSAT.isna().mean():.0%} empty: unresolved tickets have no score (shown in Power Query as 80% valid, 20% empty)"),
+    ("Change @F1 to Category", f"100% valid, {d.Category.nunique()} distinct, 0 unique: a clean label column"),
+    ("Change @F1 to HoursToResolve. Type n/a in one of its blank cells in tProfile", "Error goes to 1: in Power Query a typed number column turns text into Error (red bar)"),
+    ("Press Ctrl+Z. Change @F1 to Opened", "Distinct 40, unique 40: every time stamp is different, as it should be"),
+    ("Load tProfile into the editor and turn on View > Column quality / distribution", "The same numbers on the green bars"),
+], reset="Reset: CSAT in @F1; delete @F2; undo any edits in tProfile", dv=[("@F1", _cols8)],
+    cf=[("@F7", "=@F7>0", "pick"), ("@F8", "=@F8>0", "bad")])]
+
+d = B("2.2.5")
+_cities = ["All"] + sorted(d.City.unique())
+I["2.2.9"] = [LV("Duplicate or Reference: who follows the change?", [
+    [SP("Query A (tPQ): keep City"), None, None, None, IN("All", span=2)],
+    [SP("Query A: remove the Rating column?"), None, None, None, IN("No")],
+    [None],
+    [H("Query", span=2), None, H("How it was made", span=2), None, H("Rows"), H("Columns")],
+    [C("Query A", span=2), None, C("the original", span=2), None,
+     OUT('=IF(@F1="All",ROWS(tPQ),COUNTIF(tPQ[City],@F1))', "int"), OUT('=10-(@F2="Yes")', "int")],
+    [C("Query B", span=2), None, C("Duplicate of A", span=2), None, TY(len(d), "int"), TY(10, "int")],
+    [C("Query C", span=2), None, C("Reference to A", span=2), None, OUT("=@F5", "int"), OUT("=@G5", "int")],
+], [
+    ("Read the table", f"All three queries show {len(d)} rows and 10 columns"),
+    ("Change @F1 to Lagos (a new step in Query A)", f"A and C drop to {(d.City == 'Lagos').sum()}; B stays {len(d)}. A Duplicate copied A's steps once and lives its own life"),
+    ("Set @F2 to Yes", "C loses the column too: a Reference starts from A's RESULT, so it inherits every later change"),
+    ("Ask: 'You need a clean base query and three reports from it. Duplicate or Reference?'", "Reference: fix the base once and every report follows"),
+    ("Do it in the editor: right-click tPQ > Duplicate, then > Reference", "Query B's steps are a full copy; Query C's only step is Source = tPQ"),
+], reset="Reset: All in @F1; No in @F2", dv=[("@F1", _cities), ("@F2", ["Yes", "No"])],
+    cf=[("@F6:@G6", "=@F6<>@F$5", "bad"), ("@F7:@G7", "=@F7=@F$5", "good")])]
+
+_dest = ["Table", "PivotTable Report", "PivotChart", "Only Create Connection"]
+_big = "@F3>1048575"
+I["2.2.10"] = [LV("Where should the query land?", [
+    [SP("Close & Load To…"), None, None, None, IN("Table", span=2)],
+    [SP("Add this data to the Data Model?"), None, None, None, IN("No")],
+    [SP("Rows the query returns"), None, None, None, IN(3000000, "int")],
+    [None],
+    [H("Result", span=4), None, None, None, H("", span=3)],
+    [C("A new sheet with the rows on it?", span=4), None, None, None, OUT('=IF(@F1="Table","Yes: a green table","No")', span=3)],
+    [C("Does it fit?", span=4), None, None, None,
+     OUT(f'=IF(AND(@F1="Table",{_big}),"✘ No: a sheet stops at 1,048,576 rows","✔ Yes")', span=3)],
+    [C("Listed in Queries & Connections?", span=4), None, None, None, OUT('="✔ Yes, always"', span=3)],
+    [C("Relationships and Distinct Count (Week 3)?", span=4), None, None, None,
+     OUT('=IF(@F2="Yes","✔ Yes: it is in the Data Model","✘ Not without the Data Model")', span=3)],
+], [
+    ("Read the result for Table with 3,000,000 rows", "✘: a sheet cannot hold it"),
+    ("Change @F1 to Only Create Connection and @F2 to Yes", "No sheet, but all 3 million rows are in the Data Model, ready for a PivotTable"),
+    ("Change @F3 to 25 and @F1 to Table", "A small lookup list belongs on a sheet where people can see it"),
+    ("Do it on a real query: Queries & Connections > right-click > Load To…", "The same four choices and the Data Model tick box"),
+], reset="Reset: Table, No, 3000000 in @F1:@F3", dv=[("@F1", _dest), ("@F2", ["Yes", "No"])],
+    cf=[("@F6:@F9", '=LEFT(@F6,1)="✔"', "good"), ("@F6:@F9", '=LEFT(@F6,1)="✘"', "bad")])]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
