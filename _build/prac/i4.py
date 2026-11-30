@@ -1101,7 +1101,7 @@ _g462 = [[SP("Target profit (₦)"), None, None, None, IN(0, "naira")],
          [SP("Your guess for that input"), None, None, None, IN(None, "#,##0.0")],
          [SP("Profit with your guess"), None, None, None, OUT('=IF(@F5="","",CHOOSE(MATCH(@F2,{"Units","Price","Cost"},0),@F5*(1200-750),2400*(@F5-750),2400*(1200-@F5))-650000)', _ngf, ans="")],
          [SP("Hot or cold?"), None, None, None,
-          CHK('=IF(@F5="","type a guess in F5",IF(ABS(@F6-@F1)<1000,"✔ on target: that is what Goal Seek finds",IF(ABS(@F6-@F1)<50000,"🔥 hot: ","❄ cold: ")&"₦"&TEXT(ABS(@F6-@F1),"#,##0")&IF(@F6>@F1," too high"," too low")))', span=6, ans="type a guess in F5")]]
+          CHK('=IF(@F5="","type a guess in the blue cell above",IF(ABS(@F6-@F1)<1000,"✔ on target: that is what Goal Seek finds",IF(ABS(@F6-@F1)<50000,"🔥 hot: ","❄ cold: ")&"₦"&TEXT(ABS(@F6-@F1),"#,##0")&IF(@F6>@F1," too high"," too low")))', span=6, ans="type a guess in the blue cell above")]]
 I["4.6.2"] = [LV("Goal Seek: race Excel to the target", _g462, [
     ("Ask: 'How many loaves to break even?' A learner types a guess in @F5", "Hot or cold, and how far off"),
     ("Keep guessing until it says on target. Then read @F4", "1,444.4 loaves: Goal Seek does this guessing for you, in a split second"),
@@ -1277,6 +1277,227 @@ I["4.6.9"] = [LV("Document the what-if: build the note, get it checked", _g469, 
     ("Type the date as text, e.g. 27th Nov, in @F2", "✘ not a real date: Excel cannot sort or check it"),
     ("Do it: paste the note in a cell next to the model; File > Info > Properties > Comments", "The next person knows what was tested, when and by whom"),
 ], reset="Reset: delete @F1, @F2, @F5; Price 1,000-1,400 in @F3; Profit in @F4", cf=_CHK("@F7:@F11"), ok_empty=["@F1", "@F2", "@F5"])]
+
+
+# ============================================================================================================== 4.7
+_ZQ = [("North-Central", 896800, 1482660), ("North-West", 410700, 1483800), ("South-East", 854300, 2164400),
+       ("South-South", 1059800, 96000), ("South-West", 4736450, 5514250)]
+_zn = [z for z, _, _ in _ZQ]
+_q1t = sum(a for _, a, _ in _ZQ)
+_q2t = sum(b for _, _, b in _ZQ)
+_chg = {z: b / a - 1 for z, a, b in _ZQ}
+
+
+def _zrows(g, pct=False):
+    """Append the five zone rows (Zone | Q1 | Q2 [| Change %]) to grid g; return (first, last) grid rows."""
+    a = len(g) + 1
+    for z, q1, q2 in _ZQ:
+        r = len(g) + 1
+        row = [C(z, span=2), None, C(q1, "naira", span=2), None, C(q2, "naira", span=2)]
+        if pct:
+            row += [None, OUT(f"=@F{r}/@D{r}-1", "+0%;-0%", span=2, ans=q2 / q1 - 1)]
+        g.append(row)
+    return a, len(g)
+
+
+# ---------------------------------------------------------------- 4.7.1 the 5-second test: table vs story
+_g471 = [[H("Zone", span=2), None, H("Q1", span=2), None, H("Q2", span=2)]]
+_a471, _b471 = _zrows(_g471)
+_r471 = len(_g471) + 2
+_g471 += [[None],
+          [SP("Which zone needs action today?"), None, None, None, IN(None, span=2)],
+          [SP("Show the story"), None, None, None, IN("No")],
+          [None],
+          [SP("Your answer"), None, None, None, CHK(f'=IF(@F{_r471}="","",IF(@F{_r471}="South-South","✔ right: but how long did it take?","✘ "&@F{_r471}&" grew. Look for the one that fell"))', span=6, ans="")],
+          [SP("The story"), None, None, None,
+           OUT(f'=IF(@F{_r471 + 1}="Yes","South-South sales fell "&TEXT(1-@F{_a471 + 3}/@D{_a471 + 3},"0%")&" (₦"&TEXT(@D{_a471 + 3},"#,##0")&" → ₦"&TEXT(@F{_a471 + 3},"#,##0")&") while every other zone grew. Call the South-South manager today.","(hidden: set Show the story to Yes)")',
+               span=9, wrap=True, ans="(hidden: set Show the story to Yes)")]]
+I["4.7.1"] = [LV("The 5-second test: a table against a story", _g471, [
+    ("Give the class 5 seconds on the table. Ask: 'Which zone needs action today?' Type their answer in @F" + str(_r471), "Many pick South-West (the biggest numbers) or are still reading"),
+    (f"Change @F{_r471 + 1} to Yes", "The story: what happened, by how much, and what to do"),
+    ("Ask: 'Which version would a manager act on, and why?'", "The story: nobody has to dig for the problem"),
+], reset=f"Reset: delete @F{_r471}; No in @F{_r471 + 1}", dv=[(f"@F{_r471}", _zn), (f"@F{_r471 + 1}", ["Yes", "No"])], cf=_CHK(f"@F{_r471 + 3}"), ok_empty=[f"@F{_r471}"],
+    heights={len(_g471) - 1: 34})]
+
+# ---------------------------------------------------------------- 4.7.2 put the three acts in order
+_acts = [("Audit South-South stock and staffing this month, before Q3.", 3, "Resolution"),
+         ("SuperMart sales grew 35% from Q1 to Q2 across five zones.", 1, "Setup"),
+         ("But South-South collapsed by 91%, to just ₦96,000.", 2, "Conflict")]
+_g472 = [[H("Sentence", span=4), None, None, None, H("Order (1-3)"), H("Act")]]
+for s_, k, nm in _acts:
+    r = len(_g472) + 1
+    _g472.append([C(s_, span=4, wrap=True), None, None, None, IN(None, "int"), CHK(f'=IF(@F{r}="","",IF(@F{r}={k},"✔ {nm}","✘"))', ans="")])
+_g472 += [[None],
+          [SP("Your story"), None, None, None,
+           OUT('=IFERROR(INDEX(@B2:@B4,MATCH(1,@F2:@F4,0))&" "&INDEX(@B2:@B4,MATCH(2,@F2:@F4,0))&" "&INDEX(@B2:@B4,MATCH(3,@F2:@F4,0)),"(number the sentences 1, 2 and 3)")', span=9, wrap=True,
+               ans="(number the sentences 1, 2 and 3)")],
+          [SP("Score"), None, None, None, OUT('=COUNTIF(@G2:@G4,"✔*")&" / 3"', ans="0 / 3")]]
+I["4.7.2"] = [LV("Three acts: put the story in order", _g472, [
+    ("Ask the class: 'Which sentence comes first?' Number the three sentences 1, 2, 3 in @F2:@F4", "A tick and the act name for each correct one; the story reads in their order"),
+    ("Try 2, 3, 1 (resolution first)", "'Audit South-South…' before anyone knows why: the reader is lost"),
+    ("Ask: 'Which word marks the conflict?'", "'But': it turns the good news into the problem"),
+], reset="Reset: delete @F2:@F4", dv=[("@F2:@F4", [1, 2, 3])], cf=_CHK("@G2:@G4"), ok_empty=["@F2:@F4"], heights={1: 30, 2: 30, 3: 30, 5: 34})]
+
+# ---------------------------------------------------------------- 4.7.3 headline generator + word count
+_g473 = [[H("Zone", span=2), None, H("Q1", span=2), None, H("Q2", span=2), None, H("Change", span=2)]]
+_a473, _b473 = _zrows(_g473, pct=True)
+_R3 = f"@B{_a473}:@B{_b473}"
+_H3 = f"@H{_a473}:@H{_b473}"
+_r473 = len(_g473) + 2
+_hl = {"Overall": f"SuperMart sales grew {_q2t / _q1t - 1:.0%} in Q2, to ₦{_q2t / 1e6:.1f}m",
+       "Biggest riser": "North-West sales more than tripled in Q2 (+261%)",
+       "Biggest faller": "South-South sales fell 91% in Q2 while every other zone grew",
+       "Largest zone": f"South-West still brings in {5514250 / _q2t:.0%} of all Q2 sales"}
+_g473 += [[None],
+          [SP("Headline about"), None, None, None, IN("Biggest faller", span=2)],
+          [None],
+          [SP("Headline"), None, None, None,
+           OUT(f'=CHOOSE(MATCH(@F{_r473},{{"Overall","Biggest riser","Biggest faller","Largest zone"}},0),'
+               f'"SuperMart sales grew "&TEXT(SUM(@F{_a473}:@F{_b473})/SUM(@D{_a473}:@D{_b473})-1,"0%")&" in Q2, to ₦"&TEXT(SUM(@F{_a473}:@F{_b473})/1000000,"0.0")&"m",'
+               f'INDEX({_R3},MATCH(MAX({_H3}),{_H3},0))&" sales more than "&IF(MAX({_H3})>=2,"tripled","doubled")&" in Q2 ("&TEXT(MAX({_H3}),"+0%")&")",'
+               f'INDEX({_R3},MATCH(MIN({_H3}),{_H3},0))&" sales fell "&TEXT(-MIN({_H3}),"0%")&" in Q2 while every other zone grew",'
+               f'INDEX({_R3},MATCH(MAX(@F{_a473}:@F{_b473}),@F{_a473}:@F{_b473},0))&" still brings in "&TEXT(MAX(@F{_a473}:@F{_b473})/SUM(@F{_a473}:@F{_b473}),"0%")&" of all Q2 sales")',
+               span=9, ans=_hl["Biggest faller"])],
+          [SP("Or type your own"), None, None, None, IN(None, span=9)],
+          [None],
+          [SP("Words"), None, None, None, OUT(f'=LEN(TRIM(IF(@F{_r473 + 3}="",@F{_r473 + 2},@F{_r473 + 3})))-LEN(SUBSTITUTE(TRIM(IF(@F{_r473 + 3}="",@F{_r473 + 2},@F{_r473 + 3}))," ",""))+1', "int",
+                                              ans=len(_hl["Biggest faller"].split()))],
+          [SP("Has a number?"), None, None, None, CHK(f'=IF(SUMPRODUCT(--ISNUMBER(SEARCH({{0,1,2,3,4,5,6,7,8,9}},IF(@F{_r473 + 3}="",@F{_r473 + 2},@F{_r473 + 3}))))>0,"✔","✘ add the number that proves it")', ans="✔")],
+          [SP("Short enough?"), None, None, None, CHK(f'=IF(@F{_r473 + 5}<=15,"✔ a manager can remember it","✘ "&@F{_r473 + 5}&" words: cut to 15 or fewer")')]]
+I["4.7.3"] = [LV("The headline: one sentence they remember", _g473, [
+    ("Ask: 'Which headline should the Q2 report lead with?' Then read the four choices one by one in @F" + str(_r473), "Overall +35% / North-West tripled / South-South −91% / South-West 51%"),
+    ("Ask: 'Which one needs a decision?'", "South-South: the others are good news to note, not act on"),
+    (f"Type 'Sales by zone for Q1 and Q2 2025' in @F{_r473 + 3}", "✘ no number: a label, not a message"),
+    (f"Type a long sentence in @F{_r473 + 3} with every zone in it", "✘ over 15 words: nobody remembers it"),
+], reset=f"Reset: Biggest faller in @F{_r473}; delete @F{_r473 + 3}", dv=[(f"@F{_r473}", list(_hl))], cf=_CHK(f"@F{_r473 + 6}:@F{_r473 + 7}"), ok_empty=[f"@F{_r473 + 3}"])]
+
+# ---------------------------------------------------------------- 4.7.4 message hierarchy quiz
+_lv = ["Headline", "Support", "Detail"]
+_rows474 = [("South-South sales fell 91% in Q2: act now", "Headline", "The one thing to remember"),
+            ("Every other zone grew, so this is local, not national", "Support", "Backs the headline"),
+            ("The South-South store reported only 3 trading weeks", "Support", "A likely reason"),
+            ("Q1 South-South sales were ₦1,059,800", "Detail", "Evidence for anyone who checks"),
+            ("The data came from the POS export of 4 July 2025", "Detail", "Method: appendix"),
+            ("North-West grew 261%", "Support", "Good news that frames the total")]
+_g474, _n474 = quiz(_rows474, head=("Statement", "Level", "Check", "Why"))
+I["4.7.4"] = [LV("Message hierarchy: headline, support or detail?", _g474, [
+    ("Read each statement. The class picks Headline, Support or Detail", "A tick, or the right level and why"),
+    ("Ask: 'How many headlines can a report have?'", "One. Two headlines means no headline"),
+    ("Ask: 'Where do the details go?'", "Underneath, in a table or the appendix: there for checking, not for reading first"),
+], reset=f"Reset: select @F2:@F{_n474} and press Delete", dv=[(f"@F2:@F{_n474}", _lv)], cf=_CHK(f"@H2:@H{_n474}"))]
+
+# ---------------------------------------------------------------- 4.7.5 same data, three audiences
+_au = ["CEO", "Manager", "Analyst"]
+_g475 = [[SP("Audience"), None, None, None, IN("Manager")],
+         [SP("Minutes they will give you"), None, None, None, OUT('=CHOOSE(MATCH(@F1,{"CEO","Manager","Analyst"},0),1,5,30)', "int", ans=5)],
+         [None],
+         [H("Zone", span=2), None, H("Q1", span=2), None, H("Q2", span=2), None, H("Change", span=2), None, H("", span=4)]]
+_a475 = len(_g475) + 1
+for k, (z, q1, q2) in enumerate(_ZQ):
+    r = len(_g475) + 1
+    _g475.append([OUT(f'=IF(@$F$1="CEO","",{_x(z)})', span=2, ans=z), None,
+                  OUT(f'=IF(@$F$1="Analyst",{q1},"")', "naira", span=2, ans=""), None,
+                  OUT(f'=IF(@$F$1="Analyst",{q2},"")', "naira", span=2, ans=""), None,
+                  OUT(f'=IF(@$F$1="CEO","",{q2}/{q1}-1)', "+0%;-0%", span=2, ans=q2 / q1 - 1), None,
+                  BAR(f'=IF(@$F$1="Manager",IF({q2}<{q1},"▼ act","█"&REPT("█",ROUND(({q2}/{q1}-1)*4,0))),"")', span=4,
+                      ans="▼ act" if q2 < q1 else "█" + "█" * int((q2 / q1 - 1) * 4 + .5))])
+_b475 = len(_g475)
+_g475 += [[None],
+          [SP("Lead with"), None, None, None,
+           OUT('=CHOOSE(MATCH(@F1,{"CEO","Manager","Analyst"},0),"Q2 ₦10.7m (+35%). Decision: send an audit team to South-South","The zone bars: one ▼, four that grew","The full table, plus how it was built")', span=9,
+               ans="The zone bars: one ▼, four that grew")]]
+I["4.7.5"] = [LV("Same data, three audiences", _g475, [
+    ("Read Manager", "Zones, change and a bar each: South-South stands out"),
+    ("Ask: 'The CEO has one minute. What do we show?' Then change @F1 to CEO", "The table empties: one number and one decision"),
+    ("Change @F1 to Analyst", "Every figure: Q1, Q2 and the change, so they can check the work"),
+    ("Ask: 'What goes wrong if the CEO gets the analyst view?'", "They read numbers instead of deciding, or never finish"),
+], reset="Reset: Manager in @F1", dv=[("@F1", _au)])]
+
+# ---------------------------------------------------------------- 4.7.6 titles that state the finding (live chart title)
+_ttl = ["Sales by zone", "Q1 vs Q2 sales", "South-South fell 91% while every other zone grew", "Type my own"]
+_g476 = [[H("Zone", span=2), None, H("Q1", span=2), None, H("Q2", span=2)]]
+_a476, _b476 = _zrows(_g476)
+_r476 = len(_g476) + 2
+_g476 += [[None],
+          [SP("Chart title"), None, None, None, IN(_ttl[0], span=6)],
+          [SP("Your own title"), None, None, None, IN(None, span=8)],
+          [SP("Title shown"), None, None, None, OUT(f'=IF(@F{_r476}="Type my own",IF(@F{_r476 + 1}="","(type it in the blue cell above)",@F{_r476 + 1}),@F{_r476})', span=8, ans=_ttl[0])],
+          [SP("States a finding?"), None, None, None,
+           CHK(f'=IF(SUMPRODUCT(--ISNUMBER(SEARCH({{"%","fell","grew","rose","drop","up ","down","doubled","tripled","only"}},@F{_r476 + 2})))>0,"✔ says what the chart proves","✘ a label: the reader still has to find the point")',
+               ans="✘ a label: the reader still has to find the point")]]
+I["4.7.6"] = [LV("Chart titles that state the finding", _g476, [
+    ("Ask: 'What does this chart tell you?' Read the title", "✘ 'Sales by zone' says what it shows, not what it means"),
+    ("Change @F" + str(_r476) + " to the South-South title", "✔ the reader knows the point before looking at a bar"),
+    (f"Change @F{_r476} to Type my own; ask a learner for a title about North-West; type it in @F{_r476 + 1}", "✔ if it says what happened, e.g. 'North-West sales tripled'"),
+], reset=f"Reset: Sales by zone in @F{_r476}; delete @F{_r476 + 1}", dv=[(f"@F{_r476}", _ttl)], cf=_CHK(f"@F{_r476 + 3}"), ok_empty=[f"@F{_r476 + 1}"],
+    chart=dict(type="column", cats=f"@B{_a476}:@B{_b476}", vals=[f"@D{_a476}:@D{_b476}", f"@F{_a476}:@F{_b476}"], names=["Q1", "Q2"], title_ref=f"@F{_r476 + 2}",
+               legend=True, y_fmt="₦#,##0", height=250))]
+
+# ---------------------------------------------------------------- 4.7.7 highlight one bar + live callout title
+_g477 = [[SP("Point at"), None, None, None, IN("South-South", span=2)],
+         [None],
+         [H("Zone", span=2), None, H("Others", span=2), None, H("Highlighted", span=2)]]
+_a477 = len(_g477) + 1
+for z, q1, q2 in _ZQ:
+    r = len(_g477) + 1
+    _g477.append([C(z, span=2), None, OUT(f"=IF(@B{r}=@$F$1,0,{q2})", "naira", span=2, ans=0 if z == "South-South" else q2), None,
+                  OUT(f"=IF(@B{r}=@$F$1,{q2},0)", "naira", span=2, ans=q2 if z == "South-South" else 0)])
+_b477 = len(_g477)
+_g477 += [[None],
+          [SP("Callout"), None, None, None,
+           OUT(f'=@F1&": "&TEXT(SUMIFS(@F{_a477}:@F{_b477},@B{_a477}:@B{_b477},@F1)/CHOOSE(MATCH(@F1,{{"North-Central","North-West","South-East","South-South","South-West"}},0),896800,410700,854300,1059800,4736450)-1,"+0%;-0%")&" vs Q1"', span=6,
+               ans="South-South: -91% vs Q1")]]
+I["4.7.7"] = [LV("Annotation: make one bar shout", _g477, [
+    ("Read the chart", "Four grey bars, one red: eyes go straight to South-South, −91%"),
+    ("Change @F1 to North-West", "The red moves; the callout says +261%. You choose where the reader looks"),
+    ("Ask: 'Why grey for the rest, not five colours?'", "Colour means 'look here'. Five colours means look everywhere"),
+    ("Do it: click one bar twice > Format Data Point > Fill: red; + > Data Labels; Insert > Shapes > Callout", "The same effect by hand"),
+], reset="Reset: South-South in @F1", dv=[("@F1", _zn)],
+    chart=dict(type="column", subtype="stacked", cats=f"@B{_a477}:@B{_b477}", vals=[f"@D{_a477}:@D{_b477}", f"@F{_a477}:@F{_b477}"], names=["Others", "Highlighted"],
+               colors=["#BFBFBF", "#C0392B"], title_ref=f"@F{_b477 + 2}", y_fmt="₦#,##0", height=240))]
+
+# ---------------------------------------------------------------- 4.7.8 the axis that lies: lie factor (live chart)
+_q1w, _q2w = 4736450, 5514250
+_lf = lambda m: ((_q2w - m) / (_q1w - m) - 1) / (_q2w / _q1w - 1)
+_g478 = [[SP("Value axis starts at (₦)"), None, None, None, IN(0, "naira")],
+         [None],
+         [H("South-West", span=2), None, H("Real value", span=2), None, H("Bar height drawn", span=2)],
+         [C("Q1", span=2), None, C(_q1w, "naira", span=2), None, OUT("=MAX(0,@D4-@F1)", "naira", span=2, ans=_q1w)],
+         [C("Q2", span=2), None, C(_q2w, "naira", span=2), None, OUT("=MAX(0,@D5-@F1)", "naira", span=2, ans=_q2w)],
+         [None],
+         [SP("Real growth"), None, None, None, OUT("=@D5/@D4-1", "+0%", ans=_q2w / _q1w - 1)],
+         [SP("Growth the bars suggest"), None, None, None, OUT('=IF(@F4=0,"Q1 bar has vanished",@F5/@F4-1)', "+0%", ans=_q2w / _q1w - 1)],
+         [SP("Lie factor (suggested ÷ real)"), None, None, None, OUT('=IF(ISNUMBER(@F8),@F8/@F7,"∞")', "0.0", ans=1.0)],
+         [SP("Verdict"), None, None, None, CHK('=IF(NOT(ISNUMBER(@F9)),"✘ misleading: a bar disappears",IF(@F9>1.05,"✘ misleading: the growth looks "&TEXT(@F9,"0.0")&" times bigger than it is","✔ honest: bars are in proportion"))')],
+         [SP("Chart title"), None, None, None, OUT('="Axis starts at ₦"&TEXT(@F1,"#,##0")', span=5, ans="Axis starts at ₦0")]]
+I["4.7.8"] = [LV("The axis that lies: the lie factor", _g478, [
+    ("Read axis 0", f"Q2 is {_q2w / _q1w - 1:.0%} up, and the bars look it"),
+    ("Ask: 'Someone wants the growth to look dramatic. What do they do?' Then type 4500000 in @F1", f"The bars suggest +{(_q2w - 4.5e6) / (_q1w - 4.5e6) - 1:.0%}: lie factor {_lf(4.5e6):.0f}"),
+    ("Type 4700000 in @F1", f"Lie factor {_lf(4.7e6):.0f}: Q1 is a sliver"),
+    ("Ask: 'When is a non-zero axis OK?'", "Line charts of a level (like temperature). Bar length must always start at 0"),
+], reset="Reset: 0 in @F1", cf=_CHK("@F10"),
+    chart=dict(type="column", cats="@B4:@B5", vals=["@F4:@F5"], names=["Bar drawn"], title_ref="@F11", y_fmt="₦#,##0", height=220))]
+
+# ---------------------------------------------------------------- 4.7.9 build a paragraph: point + evidence + so-what
+_pt = ["South-South is the problem zone this quarter.", "Sales went in different directions.", "We looked at the zones."]
+_ev = ["Its sales fell 91%, from ₦1,059,800 to ₦96,000.", "The numbers were quite bad.", "See the table in the appendix."]
+_sw9 = ["Send an audit team before the Q3 orders are placed.", "This is worth keeping an eye on.", "More analysis may be needed."]
+_g479 = [[SP("Point"), None, None, None, IN(_pt[1], span=7)],
+         [SP("Evidence"), None, None, None, IN(_ev[1], span=7)],
+         [SP("So what"), None, None, None, IN(_sw9[1], span=7)],
+         [None],
+         [SP("Point makes a claim"), None, None, None, CHK(f'=IF(@F1={_x(_pt[0])},"✔ one clear claim","✘ vague: what exactly?")')],
+         [SP("Evidence has numbers"), None, None, None, CHK(f'=IF(@F2={_x(_ev[0])},"✔ the number proves it","✘ no number: why should I believe it?")')],
+         [SP("So-what asks for action"), None, None, None, CHK(f'=IF(@F3={_x(_sw9[0])},"✔ who does what, by when","✘ no action: the reader shrugs")')],
+         [None],
+         [SP("Paragraph"), None, None, None, OUT('=@F1&" "&@F2&" "&@F3', span=9, wrap=True, ans=f"{_pt[1]} {_ev[1]} {_sw9[1]}")],
+         [SP("Score"), None, None, None, OUT('=COUNTIF(@F5:@F7,"✔*")&" / 3"', ans="0 / 3")]]
+I["4.7.9"] = [LV("A paragraph: point, evidence, so what", _g479, [
+    ("Read the paragraph", "0 / 3: it says nothing anyone can use"),
+    ("Ask the class to pick a better Point in @F1", "✔ 'South-South is the problem zone this quarter.'"),
+    ("Now a better Evidence (@F2) and So what (@F3)", "3 / 3: claim, proof, action"),
+    ("Ask: 'Which part do weak reports leave out most?'", "The so-what: they describe and stop"),
+], reset=f"Reset: {_pt[1]} / {_ev[1]} / {_sw9[1]} in @F1:@F3", dv=[("@F1", _pt), ("@F2", _ev), ("@F3", _sw9)], cf=_CHK("@F5:@F7"), heights={8: 34})]
 
 
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
