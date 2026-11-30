@@ -8,3 +8,7 @@ from pkit import apply_text  # noqa: E402
 import t3  # noqa: E402
 
 apply_text(MODULES, t3)
+
+import x3  # noqa: E402
+
+apply_text(MODULES, x3, prefix="X")
