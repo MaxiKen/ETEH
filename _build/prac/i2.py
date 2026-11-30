@@ -463,7 +463,7 @@ I["2.3.2"] = [LV("What 'Promoted Headers' and 'Changed Type' do", _g232, [
     ("Set @F1 back to Yes", "Headers return and Changed Type can detect real types again"),
     ("Do the PRACTICAL: momo_week.csv > Transform Data and click each Applied Step", "Source, Promoted Headers, Changed Type: the same three states"),
 ], reset="Reset: Yes in @F1", dv=[("@F1", ["Yes", "No"])],
-    cf=[("@C4:@J6", '=$F$1="No"', "pick")], heights={4: 30, 5: 30, 6: 30})]
+    cf=[("@C4:@J6", '=@$F$1="No"', "pick")], heights={4: 30, 5: 30, 6: 30})]
 
 d = B("2.3.3")
 _c3 = "{abuja_weather.txt:}"
@@ -843,7 +843,7 @@ I["2.5.7"] = [LV("Make the invisible visible", [
     ("Change @F1 to 1, then 2", "·· at the start and end, or two dots in the middle: TRIM leaves exactly one space between words"),
     ("Type your own name in @F2 with extra spaces", "The class sees every hidden space and the length drop"),
 ], reset="Reset: 3 in @F1; delete @F2", dv=[("@F1", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": len(d)})],
-    cf=[("@I6:@I9", "=@I6<$I$6", "good")])]
+    cf=[("@I6:@I9", "=@I6<@$I$6", "good")])]
 
 d = B("2.5.8")
 _std = ["HMO", "NHIA", "Out of pocket"]
@@ -915,7 +915,7 @@ I["2.5.10"] = [LV("Swap it back: which month really was busy?", [
     ("Change @F6 through the months", "Every month's count moves: one bad import distorts the whole calendar"),
     ("Ask: 'Why did 25/04/2025 not get swapped?'", "There is no month 25: Excel left it as text. Swaps hide only in days 1-12, so check those first"),
 ], reset=f"Reset: {d.BookingID[0]} in @F1; 4 in @F6", dv=[("@F1", list(d.BookingID)), ("@F6", list(range(1, 13)))],
-    cf=[("@F7:@F8", "=$F$7<>$F$8", "pick")])]
+    cf=[("@F7:@F8", "=@$F$7<>@$F$8", "pick")])]
 
 
 d = B("2.5.11")
@@ -940,7 +940,7 @@ I["2.5.11"] = [LV("Same ratings, three averages: you decide", [
     ("Change @F6 to 'Fill with 3 (neutral)'", "A made-up number: it looks tidy but invents data"),
     ("Ask: 'Which would you put in the board report?'", "Leave them out, and always report n beside the average"),
 ], reset="Reset: 'Leave them out' in @F6", dv=[("@F6", ["Leave them out", "Count them as 0", "Fill with 3 (neutral)"])],
-    cf=[("@F7", '=$F$6<>"Leave them out"', "bad"), ("@F7", '=$F$6="Leave them out"', "good")])]
+    cf=[("@F7", '=@$F$6<>"Leave them out"', "bad"), ("@F7", '=@$F$6="Leave them out"', "good")])]
 
 d = B("2.5.12")
 _med = float(pd.Series(d.Bill).median())
@@ -1268,7 +1268,7 @@ I["2.6.6"] = [LV("Pick the locale, see what Power Query reads", [
 ], reset="Reset: English (United Kingdom) in @F1 and @F2; 1 in @F3",
     dv=[("@F1:@F2", ["English (United Kingdom)", "English (United States)", "German (Germany)"]),
         ("@F3", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": len(d)})],
-    cf=[("@G6:@G7", '=OR($F$1<>"English (United Kingdom)",$F$2<>"English (United Kingdom)")', "bad"), ("@F9:@F10", "=@F9>0", "bad")])]
+    cf=[("@G6:@G7", '=OR(@$F$1<>"English (United Kingdom)",@$F$2<>"English (United Kingdom)")', "bad"), ("@F9:@F10", "=@F9>0", "bad")])]
 
 d = B("2.6.7")
 _lc = '@F3'
@@ -1514,7 +1514,7 @@ I["2.6.17"] = [LV("Sort first, or keep first?", _g2617, [
     ("Do it in the editor: YieldTonnes ▾ > Sort Descending, then Home > Keep Rows > Keep Top Rows > 5", "Drag the Keep step above the Sort step in Applied Steps to see the wrong answer"),
 ], reset="Reset: 5 in @F1; Sort, then Keep Top Rows in @F2",
     dv=[("@F1", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": 8}), ("@F2", ["Sort, then Keep Top Rows", "Keep Top Rows, then Sort"])],
-    cf=[("@B5:@F12", '=$F$2<>"Sort, then Keep Top Rows"', "bad")])]
+    cf=[("@B5:@F12", '=@$F$2<>"Sort, then Keep Top Rows"', "bad")])]
 
 d = B("2.6.18")
 _ren = [("kwh_used", "kWh"), ("amt_due", "Bill"), ("meter_no", "MeterNo"), ("disco", "Disco"), ("tariff_band", "Band")]
@@ -1659,7 +1659,7 @@ I["2.7.3"] = [LV("Predict the break-even, then change the job", _g273, [
     ("Set @F1 back to 20; change @F2 to 120 (a complex query)", f"Month {_be(20, 120, 1)}: still worth it for a report that runs for years"),
     ("Change @F3 to 20", "never: if a refresh takes as long as doing it by hand, automation buys nothing"),
 ], reset="Reset: 20, 45, 1 in @F1:@F3; delete @F4",
-    cf=[("@B11:@G22", "=$B11=$F$6", "pick"), ("@F7", '=LEFT(@F7,1)="✔"', "good"), ("@F7", '=LEFT(@F7,1)="✘"', "bad")])]
+    cf=[("@B11:@G22", "=@$B11=@$F$6", "pick"), ("@F7", '=LEFT(@F7,1)="✔"', "good"), ("@F7", '=LEFT(@F7,1)="✘"', "bad")])]
 
 _drug = [("Paracetamol 500mg (pack)", 120, 850), ("Amoxicillin 500mg (pack)", 85, 2400), ("ORS sachet", 240, 300),
          ("Insulin pen", 60, 6500), ("Vitamin C 1000mg", 150, 1200), ("Artemether-lumefantrine", 95, 3800)]
@@ -2026,7 +2026,7 @@ I["2.8.14"] = [LV("MAX gives the value; MATCH finds the month", _g214, [
     ("Change @F1 to Humidity", f"{d.Humidity.max():.0%} in {d.Month[d.Humidity.idxmax()]}, with the rain"),
     ("Back to RainfallMm. Read @F5:@F6", f"MIN is 0 and MATCH names {d.Month[d.RainfallMm.idxmin()]}, but {int((d.RainfallMm == 0).sum())} months share it: MATCH returns only the first"),
 ], reset="Reset: RainfallMm in @F1", dv=[("@F1", _ms)],
-    cf=[("@B9:@C20", "=$B9=$F$4", "pick")])]
+    cf=[("@B9:@C20", "=@$B9=@$F$4", "pick")])]
 
 d = B("2.8.15")
 _st, _mo = ["(all)"] + list(dict.fromkeys(d.State)), ["(all)"] + list(dict.fromkeys(d.Month))
@@ -2228,7 +2228,7 @@ I["2.8.23"] = [LV("Grade bands: edit them, then drop the safety net", _g223, [
     ("Change @F1 (A from) to 75", f"Only {int((d.Total >= 75).sum())} A: each band is a policy line, and the counts follow it"),
 ], reset="Reset: 70, 60, 50, 45, 40 in @F1:@F5; Yes in @F6; " + _lo.Name + " in @F7",
     dv=[("@F6", ["Yes", "No"]), ("@F7", {"validate": "list", "source": "={Name:}"})],
-    cf=[(f"@B{_r0 + 6}:@C{_r0 + 6}", f"=$C${_r0 + 6}>0", "bad")])]
+    cf=[(f"@B{_r0 + 6}:@C{_r0 + 6}", f"=@$C${_r0 + 6}>0", "bad")])]
 
 d = B("2.8.24")
 _lid = "LN-6005"
@@ -2387,6 +2387,380 @@ I["2.8.30"] = [LV("One line for the manager: static or live?", [
     (f"Set @F2 back to TRUE. Type 20 over {{Stock@3}} ({d.Product[2]})", f"Only the live line adds {d.Product[2]}: a typed column never updates itself"),
 ], reset=f"Reset: ', ' in @F1 (comma, space); TRUE in @F2; {d.Stock[2]} in {{Stock@3}}", dv=[("@F2", ["TRUE", "FALSE"])],
     heights={4: 34, 5: 34})]
+
+
+# ---------------------------------------------------------------- 2.8B part 1 (text)
+d = B("2.8.31")
+_g231 = [[SP("n (characters to take)"), None, None, None, IN(5, "int")],
+         [None],
+         [H("Location", span=3), None, None, H("=LEFT(Location, n)", span=2, text=True), None, H("Up to the comma", span=2), None, H("Same?")]]
+for k in range(1, len(d) + 1):
+    r = len(_g231) + 1
+    x = f"INDEX({{Location:}},{k})"
+    _g231.append([OUT(f"={x}", span=3), None, None, OUT(f"=LEFT({x},@$F$1)", span=2), None,
+                  OUT(f'=LEFT({x},FIND(",",{x})-1)', span=2), None, OUT(f'=IF(@E{r}=@G{r},"✔","✘")')])
+_a31, _b31 = 4, 3 + len(d)
+_area = [x.split(",")[0] for x in d.Location]
+_best = max(range(1, 12), key=lambda n: sum(a == l[:n] for a, l in zip(_area, d.Location)))
+_g231 += [[None], [SP("Rows a fixed n gets right"), None, None, None, OUT(f'=COUNTIF(@I{_a31}:@I{_b31},"✔")&" / {len(d)}"')],
+          [SP("City code =LEFT(OrderCode, 3)", text=False), None, None, None, OUT("=LEFT({OrderCode@1},3)")]]
+I["2.8.31"] = [LV("Find the n that works for every row (there isn't one)", _g231, [
+    ("Read the Same? column at n = 5", f"{sum(a == l[:5] for a, l in zip(_area, d.Location))} / {len(d)}: right for 5-letter areas only"),
+    ("Let the class call out other values of n; type each in @F1", f"No n beats {sum(a == l[:_best] for a, l in zip(_area, d.Location))} / {len(d)}: area names have different lengths"),
+    ("Point at column G", "LEFT(text, FIND(\",\", text) − 1) adapts to each row: n comes from the data"),
+    ("Read @F14", "City codes are always 3 letters, so a fixed LEFT(…, 3) is safe there"),
+], reset="Reset: 5 in @F1", cf=[(f"@I{_a31}:@I{_b31}", f'=@I{_a31}="✔"', "good"), (f"@I{_a31}:@I{_b31}", f'=@I{_a31}="✘"', "bad")])]
+
+d = B("2.8.32")
+_cat = '{"E","G","H","F"}'
+_catn = '{"Electronics","Groceries","Home","Fashion"}'
+I["2.8.32"] = [LV("RIGHT: a category letter and a masked phone", [
+    [SP("Order row"), None, None, None, IN(1, "int")],
+    [SP("Or type a code"), None, None, None, IN(None, span=3)],
+    [SP("Phone digits to show"), None, None, None, IN(4, "int")],
+    [None],
+    [SP("OrderCode"), None, None, None, OUT('=IF(@F2<>"",@F2,INDEX({OrderCode:},@F1))', span=3)],
+    [SP("=RIGHT(code, 1)", text=True), None, None, None, OUT("=RIGHT(@F5,1)")],
+    [SP("Category"), None, None, None, OUT(f'=IFERROR(INDEX({_catn},MATCH(@F6,{_cat},0)),"✘ unknown letter")', span=3)],
+    [SP("Masked phone =REPT(\"*\", LEN − n) & RIGHT(phone, n)"), None, None, None,
+     OUT('=REPT("*",LEN(INDEX({Phone:},@F1))-@F3)&RIGHT(INDEX({Phone:},@F1),@F3)', span=3)],
+], [
+    ("Read @F5:@F8", f"{d.OrderCode[0]}: E = Electronics; the phone shows only its last 4 digits"),
+    ("Change @F1 to 2, then 4", "G = Groceries, F = Fashion: the letter always sits at the end"),
+    ("Change @F3 to 2, then 7", "RIGHT(phone, n): n decides how much the report reveals"),
+    ("Type LAG-2025-1009-EL in @F2 (a new two-letter category)", "RIGHT(…, 1) gives L: ✘. Fixed-length codes are what make RIGHT safe"),
+], reset="Reset: 1 in @F1; delete @F2; 4 in @F3",
+    cf=[("@F7", '=LEFT(@F7,1)="✘"', "bad")])]
+
+d = B("2.8.33")
+I["2.8.33"] = [LV("MID ruler: start here, take this many", [
+    [SP("Order row"), None, None, None, IN(1, "int")],
+    [SP("start"), None, None, None, IN(5, "int")],
+    [SP("n"), None, None, None, IN(4, "int")],
+    [None],
+    [SP("Position"), None, None, None, OUT('=LEFT("123456789012345",LEN(INDEX({OrderCode:},@F1)))', "bar", span=4)],
+    [SP("OrderCode"), None, None, None, OUT("=INDEX({OrderCode:},@F1)", "bar", span=4)],
+    [SP("Taken"), None, None, None, OUT('=REPT(" ",@F2-1)&REPT("^",MIN(@F3,MAX(0,LEN(@F6)-@F2+1)))', "bar", span=4)],
+    [None],
+    [SP("=MID(code, start, n)", text=True), None, None, None, OUT("=MID(@F6,@F2,@F3)")],
+    [SP("The formula"), None, None, None, OUT('="=MID(code, "&@F2&", "&@F3&")"', span=3)],
+], [
+    ("Read the ruler", "Year: start 5, take 4 → 2025. The ^ marks show exactly which characters MID takes"),
+    ("Set @F2 to 10", "1001: the order number"),
+    ("Set @F2 to 15, @F3 to 1", "The category letter: MID can do RIGHT's job when the position is known"),
+    ("Set @F2 to 20", "Empty: a start past the end returns \"\", not an error"),
+], reset="Reset: 1, 5, 4 in @F1:@F3")]
+
+d = B("2.8.34")
+_g234 = [[SP("Test a phone number"), None, None, None, IN("+234 803 555 1201", text=True, span=3)],
+         [SP("LEN"), None, None, None, OUT("=LEN(@F1)", "int")],
+         [SP("Digits only =LEN(SUBSTITUTE(SUBSTITUTE(…,\" \",\"\"),\"+\",\"\"))"), None, None, None,
+          OUT('=LEN(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(@F1," ",""),"+",""),"-",""))', "int")],
+         [SP("Verdict"), None, None, None,
+          OUT('=IF(@F3=11,"✔ 11 digits",IF(AND(@F3=13,LEFT(SUBSTITUTE(@F1,"+",""),3)="234"),"✘ international: drop 234, add a 0","✘ "&@F3&" digits: check it"))', span=4)],
+         [None],
+         [H("Contact (· = space)", span=3), None, None, H("LEN"), H("LEN(TRIM)"), H("Extra spaces")]]
+for k in range(1, len(d) + 1):
+    r = len(_g234) + 1
+    x = f"INDEX({{Contact:}},{k})"
+    _g234.append([OUT(f'=SUBSTITUTE({x}," ","·")', span=3), None, None, OUT(f"=LEN({x})", "int"), OUT(f"=LEN(TRIM({x}))", "int"), OUT(f"=@E{r}-@F{r}", "int")])
+_a34, _b34 = 7, 6 + len(d)
+_ex = [len(x) - len(" ".join(x.split(" ")).strip()) for x in d.Contact]
+I["2.8.34"] = [LV("LEN as a validator: phones and hidden spaces", _g234, [
+    ("Read @F2:@F4", "+234 803 555 1201: 17 characters, 13 digits: an international number, not a local one"),
+    ("Type 0803 555 120 in @F1", "✘ 10 digits: a digit is missing"),
+    ("Type 0803-555-1201 in @F1", "✔ 11: the hyphens are removed before counting"),
+    ("Read the Extra spaces column", "LEN counts spaces too: the first contact carries 4 invisible characters"),
+], reset="Reset: type +234 803 555 1201 in @F1",
+    cf=[("@F4", '=LEFT(@F4,1)="✔"', "good"), ("@F4", '=LEFT(@F4,1)="✘"', "bad"), (f"@G{_a34}:@G{_b34}", f"=@G{_a34}>0", "bad")])]
+
+d = B("2.8.35")
+I["2.8.35"] = [LV("FIND: position, case and the start argument", [
+    [SP("Find what"), None, None, None, IN(".", text=True)],
+    [SP("In the email of row"), None, None, None, IN(1, "int")],
+    [SP("Start searching at"), None, None, None, IN(1, "int")],
+    [None],
+    [SP("Email"), None, None, None, OUT("=INDEX({Email:},@F2)", span=3)],
+    [SP("=FIND(find, email, start)", text=True), None, None, None, OUT('=IFERROR(FIND(@F1,@F5,@F3),"#VALUE!: not found")', span=3)],
+    [SP("Text before it"), None, None, None, OUT('=IFERROR(LEFT(@F5,FIND(@F1,@F5,@F3)-1),"")', span=3)],
+], [
+    ("Read @F6:@F7", f"The first '.' in {d.Email[0]} is at {d.Email[0].find('.') + 1}: the first name is everything before it"),
+    (f"Change @F3 to {d.Email[0].find('.') + 2}", f"{d.Email[0].find('.', d.Email[0].find('.') + 1) + 1}: start skips past the first dot to find the second"),
+    ("Set @F3 back to 1. Type gmail in @F1", "Not found: the email says GMAIL. FIND is case-sensitive"),
+    ("Type @ in @F1", f"{d.Email[0].find('@') + 1}: the username is LEFT(email, FIND(\"@\", email) − 1)"),
+], reset="Reset: . in @F1; 1 in @F2; 1 in @F3")]
+
+d = B("2.8.36")
+_g236 = [[SP("Search for"), None, None, None, IN("gmail", text=True, span=2)],
+         [None],
+         [H("Email", span=3), None, None, H("FIND finds it?"), H("SEARCH finds it?", span=2)]]
+for k in range(1, len(d) + 1):
+    x = f"INDEX({{Email:}},{k})"
+    _g236.append([OUT(f"={x}", span=3), None, None, OUT(f'=IF(ISNUMBER(FIND(@$F$1,{x})),"✔","—")'),
+                  OUT(f'=IF(ISNUMBER(SEARCH(@$F$1,{x})),"✔","—")', span=2)])
+_a36, _b36 = 4, 3 + len(d)
+_g236 += [[None], [SP("Matches"), None, None, None, OUT(f'=COUNTIF(@E{_a36}:@E{_b36},"✔")', "int"), OUT(f'=COUNTIF(@F{_a36}:@F{_b36},"✔")', "int")]]
+I["2.8.36"] = [LV("FIND vs SEARCH on the same list", _g236, [
+    ("Read the counts for gmail", f"FIND {sum('gmail' in e for e in d.Email)}, SEARCH {sum('gmail' in e.lower() for e in d.Email)}: SEARCH ignores case, so GMAIL counts"),
+    ("Type y?hoo in @F1", f"SEARCH: {sum('yahoo' in e.lower() for e in d.Email)} (? = any one character); FIND treats ? literally: 0"),
+    ("Type eteh.ng in @F1", "Our own staff: the same in both because the case already matches"),
+    ("Ask: when would you WANT FIND?", "When case matters, e.g. telling the code 'Ab' from 'AB'"),
+], reset="Reset: gmail in @F1",
+    cf=[(f"@E{_a36}:@F{_b36}", f'=@E{_a36}="✔"', "good")])]
+
+d = B("2.8.37")
+I["2.8.37"] = [LV("SUBSTITUTE: every copy, or just one?", [
+    [SP("Order row"), None, None, None, IN(1, "int")],
+    [SP("Old text"), None, None, None, IN("-", text=True)],
+    [SP("New text"), None, None, None, IN("/", text=True)],
+    [SP("Which copy (blank = all)"), None, None, None, IN(None, "int")],
+    [None],
+    [SP("OrderCode"), None, None, None, OUT("=INDEX({OrderCode:},@F1)", span=3)],
+    [SP("Result"), None, None, None, OUT('=IF(@F4="",SUBSTITUTE(@F6,@F2,@F3),SUBSTITUTE(@F6,@F2,@F3,@F4))', span=3)],
+    [SP("Copies of the old text =(LEN − LEN(SUBSTITUTE(…,old,\"\")))/LEN(old)"), None, None, None,
+     OUT('=(LEN(@F6)-LEN(SUBSTITUTE(@F6,@F2,"")))/LEN(@F2)', "int")],
+], [
+    ("Read @F6:@F8", "Every - becomes /: LAG/2025/1001/E; there are 3 dashes"),
+    ("Type 3 in @F4", "Only the 3rd dash changes: LAG-2025-1001/E. The 4th argument picks one copy"),
+    ("Delete @F4. Type 2025 in @F2 and FY25 in @F3", "Any text can be swapped, not just one character"),
+    ("Type - in @F2 and leave @F3 empty", "The dashes vanish: SUBSTITUTE with \"\" deletes"),
+], reset="Reset: 1 in @F1; - in @F2; / in @F3; delete @F4", heights={8: 30})]
+
+d = B("2.8.38")
+_g238 = [[SP("start"), None, None, None, IN(6, "int")],
+         [SP("n (characters to overwrite)"), None, None, None, IN(3, "int")],
+         [SP("new text"), None, None, None, IN("***", text=True)],
+         [None],
+         [H("Phone", span=3), None, None, H("=REPLACE(phone, start, n, new)", span=3, text=True)]]
+for k in range(1, len(d) + 1):
+    x = f"INDEX({{Phone:}},{k})"
+    _g238.append([OUT(f"={x}", "bar", span=3), None, None, OUT(f"=REPLACE({x},@$F$1,@$F$2,@$F$3)", "bar", span=3)])
+_a38, _b38 = 6, 5 + len(d)
+_g238 += [[None], [SP("Same length as the original?"), None, None, None,
+                   OUT(f'=IF(LEN(@E{_a38})=LEN(@B{_a38}),"✔ the layout is kept","✘ "&(LEN(@E{_a38})-LEN(@B{_a38}))&" character(s) longer or shorter")', span=4)]]
+I["2.8.38"] = [LV("Design the mask before sharing the report", _g238, [
+    ("Read the masked column", "0803 *** 1201: the middle block hidden, network and last digits kept"),
+    ("Change @F2 to 4", "The space after 555 is eaten too: REPLACE overwrites by position, not by meaning"),
+    ("Change @F1 to 1, @F2 to 4 and @F3 to ****", "**** 555 1201: the network prefix hidden instead. The mask decides what leaks"),
+    ("Change @F3 to * (one star for four characters)", "✘ 3 characters shorter: keep n and the new text the same length when the layout matters"),
+], reset="Reset: 6, 3, *** in @F1:@F3",
+    cf=[(f"@F{_b38 + 2}", f'=LEFT(@F{_b38 + 2},1)="✔"', "good"), (f"@F{_b38 + 2}", f'=LEFT(@F{_b38 + 2},1)="✘"', "bad")])]
+
+d = B("2.8.39")
+I["2.8.39"] = [LV("TRIM visualiser, and the space TRIM cannot see", [
+    [SP("Contact row"), None, None, None, IN(1, "int")],
+    [SP("Or type / build your own"), None, None, None, IN(None, span=3)],
+    [None],
+    [SP("Raw (· = normal space)"), None, None, None, OUT('=SUBSTITUTE(IF(@F2<>"",@F2,INDEX({Contact:},@F1))," ","·")', span=3)],
+    [SP("=TRIM(raw)", text=True), None, None, None, OUT('=SUBSTITUTE(TRIM(IF(@F2<>"",@F2,INDEX({Contact:},@F1)))," ","·")', span=3)],
+    [SP("LEN before / after"), None, None, None, OUT('=LEN(IF(@F2<>"",@F2,INDEX({Contact:},@F1)))', "int"),
+     OUT('=LEN(TRIM(IF(@F2<>"",@F2,INDEX({Contact:},@F1))))', "int")],
+    [SP("Non-breaking spaces (CHAR(160)) left"), None, None, None,
+     OUT('=LEN(IF(@F2<>"",@F2,INDEX({Contact:},@F1)))-LEN(SUBSTITUTE(IF(@F2<>"",@F2,INDEX({Contact:},@F1)),CHAR(160),""))', "int")],
+], [
+    ("Read @F4:@F6", f"'{d.Contact[0]}': {len(d.Contact[0])} characters become {len(' '.join(d.Contact[0].split()))}: outside spaces gone, the double inside space squeezed"),
+    ("Change @F1 to 4", "hauwa··bello becomes hauwa·bello"),
+    ("In @F2 type =\"ngozi\"&CHAR(160)&\"eze \" and press Enter", "@F7 = 1: the web-page space survives TRIM. Fix: TRIM(SUBSTITUTE(x, CHAR(160), \" \"))"),
+], reset="Reset: 1 in @F1; delete @F2", cf=[("@F7", "=@F7>0", "bad")])]
+
+d = B("2.8.40")
+_k40 = next(i + 1 for i, x in enumerate(d.Contact) if "\n" in x)
+_x40 = d.Contact[_k40 - 1]
+I["2.8.40"] = [LV("A line break inside a cell: CLEAN or SUBSTITUTE?", [
+    [SP("Contact row"), None, None, None, IN(_k40, "int")],
+    [SP("Or make your own (Alt+Enter between words)"), None, None, None, IN(None, span=3)],
+    [None],
+    [SP("Raw"), None, None, None, OUT('=IF(@F2<>"",@F2,INDEX({Contact:},@F1))', span=3, wrap=True)],
+    [SP("Contains a line break?"), None, None, None, OUT('=IF(ISNUMBER(FIND(CHAR(10),@F4)),"yes: CHAR(10)","no")')],
+    [SP("=CLEAN(raw)", text=True), None, None, None, OUT("=CLEAN(@F4)", span=3)],
+    [SP("=TRIM(SUBSTITUTE(raw, CHAR(10), \" \"))", text=True), None, None, None, OUT('=TRIM(SUBSTITUTE(@F4,CHAR(10)," "))', span=3)],
+    [SP("LEN raw / CLEAN / SUBSTITUTE"), None, None, None, OUT("=LEN(@F4)", "int"), OUT("=LEN(@F6)", "int"), OUT("=LEN(@F7)", "int")],
+], [
+    ("Read @F4:@F7", f"'{_x40.replace(chr(10), ' ↵ ')}': CLEAN removes the break but glues the words ({_x40.replace(chr(10), '')}); SUBSTITUTE with a space keeps them apart"),
+    ("Change @F1 to 1", "No break: CLEAN changes nothing, and LEN shows the spaces it ignores"),
+    ("In @F2 type Ngozi, press Alt+Enter, type Eze, press Enter", "Your own line break: the same fix applies"),
+], reset=f"Reset: {_k40} in @F1; delete @F2", heights={4: 32})]
+
+
+# ---------------------------------------------------------------- 2.8B part 2
+_q241 = [("  adaeze  okafor ", "No"), ("o'neil ibe", "No"), ("chief obi ii", "Yes"), ("mcdonald eze", "Yes"),
+         ("UNILAG alumni", "Yes"), ("12b allen avenue", "No")]
+_g241 = [[H("Raw", span=3), None, None, H("=PROPER(TRIM(raw))", span=2, text=True), None, H("Fix by hand?"), H("", span=2)]]
+for i, (x, a) in enumerate(_q241, 2):
+    _g241.append([C(x.replace(" ", "·"), span=3), None, None, OUT(f'=PROPER(TRIM(SUBSTITUTE(@B{i},"·"," ")))', span=2), None, IN(None),
+                  OUT(f'=IF(@G{i}="","",IF(@G{i}="{a}","✔","✘"))', span=2, ans="")])
+_n241 = len(_q241) + 1
+_g241 += [[None], [SP("Score"), None, None, None, OUT(f'=COUNTIF(@H2:@H{_n241},"✔")&" / {len(_q241)}"', ans=f"0 / {len(_q241)}")]]
+I["2.8.41"] = [LV("PROPER's surprises: vote on each result", _g241, [
+    ("For each row the class decides: is PROPER's result good enough, or does it need a hand fix? Pick in column G", "✔ / ✘ appears"),
+    ("Discuss the ✘ rows", "Row 1 is fine: TRIM removes the spaces before PROPER sees them. 'Ii' should be II; 'Mcdonald' should be McDonald; 'Unilag' loses the acronym"),
+    ("Point at 'O'Neil Ibe' and '12B Allen Avenue'", "PROPER capitalises after an apostrophe or a digit, which is right here"),
+    ("Ask: when is PROPER safe?", "For ordinary names and places; keep a short list of exceptions for acronyms and Mc/Mac names"),
+], reset=f"Reset: select @G2:@G{_n241} and press Delete", dv=[(f"@G2:@G{_n241}", ["Yes", "No"])],
+    cf=[(f"@H2:@H{_n241}", '=@H2="✔"', "good"), (f"@H2:@H{_n241}", '=@H2="✘"', "bad")])]
+
+d = B("2.8.42")
+_g242 = [[SP("Apply UPPER"), None, None, None, IN("Yes")],
+         [None],
+         [H("Contact", span=3), None, None, H("Customer code", span=2), None, H("City code", span=2)]]
+for k in range(1, len(d) + 1):
+    x = f"INDEX({{Contact:}},{k})"
+    loc = f"INDEX({{Location:}},{k})"
+    code = f'LEFT(SUBSTITUTE(TRIM({x}),CHAR(10)," "),3)&"-"&TEXT({k},"000")'
+    city = f'LEFT(TRIM(MID({loc},FIND(",",{loc})+1,50)),3)'
+    _g242.append([OUT(f'=SUBSTITUTE({x},CHAR(10)," ")', span=3), None, None,
+                  OUT(f'=IF(@$F$1="Yes",UPPER({code}),{code})', "bar", span=2), None,
+                  OUT(f'=IF(@$F$1="Yes",UPPER({city}),{city})', "bar", span=2)])
+I["2.8.42"] = [LV("Code builder: UPPER makes codes consistent", _g242, [
+    ("Read the codes", "ADA-001, BAB-002, CHI-003 …: every code in the same shape"),
+    ("Change @F1 to No", "ada-001, BAB-002, chi-003: the codes copy whatever case the clerk typed. 'ada' and 'ADA' look like different customers in reports"),
+    ("Back to Yes. Read the City codes", "LAG, IBA, ABU …: built from the text after the comma, then UPPER"),
+], reset="Reset: Yes in @F1", dv=[("@F1", ["Yes", "No"])])]
+
+d = B("2.8.43")
+_em = list(d.Email)
+I["2.8.43"] = [LV("Sign-up check: is this email already registered?", [
+    [SP("New sign-up email"), None, None, None, IN("adaeze.okafor@gmail.com", text=True, span=3)],
+    [None],
+    [SP("Exact (case-sensitive) matches, like many databases"), None, None, None,
+     OUT("=SUMPRODUCT(--EXACT({Email:},@F1))", "int", ans=sum(e == "adaeze.okafor@gmail.com" for e in _em))],
+    [SP("Matches after LOWER on both sides"), None, None, None,
+     OUT("=SUMPRODUCT(--(LOWER({Email:})=LOWER(@F1)))", "int", ans=sum(e.lower() == "adaeze.okafor@gmail.com" for e in _em))],
+    [SP("Verdict"), None, None, None,
+     OUT('=IF(@F4>0,IF(@F3=0,"✘ a database would create a DUPLICATE account","✔ already registered"),"✔ new customer")', span=4,
+         ans="✘ a database would create a DUPLICATE account")],
+    [SP("Store it as =LOWER(TRIM(email))", text=False), None, None, None, OUT("=LOWER(TRIM(@F1))", span=3)],
+], [
+    ("Read @F3:@F5", "Adaeze is already on file as Adaeze.Okafor@GMAIL.com; a case-sensitive system sees a different email"),
+    ("Type Adaeze.Okafor@GMAIL.com in @F1 (exactly as stored)", "Both counts are 1: ✔ already registered"),
+    ("Type ngozi.eze@gmail.com", "✔ new customer"),
+    ("Point at @F6", "Store every email with LOWER(TRIM()) at entry and the duplicate never happens"),
+], reset="Reset: type adaeze.okafor@gmail.com in @F1",
+    cf=[("@F5", '=LEFT(@F5,1)="✔"', "good"), ("@F5", '=LEFT(@F5,1)="✘"', "bad")])]
+
+d = B("2.8.44")
+_g244 = [[SP("Try a text amount"), None, None, None, IN("₦1,200", text=True)],
+         [SP("=VALUE(it)", text=True), None, None, None, OUT('=IFERROR(VALUE(@F1),"✘ VALUE cannot read it: strip the ₦ first")', "#,##0", span=4)],
+         [None],
+         [H("Amount_text", span=2), None, H("Is a number?"), H("=VALUE()", text=True), H("=--text", text=True)]]
+for k in range(1, len(d) + 1):
+    x = f"INDEX({{Amount_text:}},{k})"
+    _g244.append([OUT(f"={x}", span=2), None, OUT(f"=ISNUMBER({x})"), OUT(f"=VALUE({x})", "#,##0"),
+                  OUT(f"=--{x}", "#,##0", **({"ans": float(d.Amount_text[k - 1].replace(",", ""))} if "," in d.Amount_text[k - 1] else {}))])
+_a44, _b44 = 5, 4 + len(d)
+_tot44 = sum(float(x.replace(",", "")) for x in d.Amount_text)
+_g244 += [[None], [SP("=SUM(Amount_text)", text=True), None, None, None, OUT("=SUM({Amount_text:})", "#,##0")],
+          [SP("=SUM of the VALUE column", text=True), None, None, None, OUT(f"=SUM(@E{_a44}:@E{_b44})", "#,##0")]]
+I["2.8.44"] = [LV("Text that looks like money", _g244, [
+    ("Read @F2", "₦1,200 fails: VALUE understands commas and decimals, not currency signs"),
+    ("Type =SUBSTITUTE(\"₦1,200\",\"₦\",\"\") in @F1", "1,200 now converts: strip the symbol, then VALUE"),
+    ("Read the table and the two sums", f"Every Is a number? is FALSE, so SUM gives 0; the VALUE column adds to {_tot44:,.0f}. 0045 becomes 45 and 3,200 becomes 3200"),
+    ("Point at the --text column", "Two minus signs do the same job as VALUE, a common shortcut"),
+], reset="Reset: type ₦1,200 in @F1", cf=[(f"@D{_a44}:@D{_b44}", f"=@D{_a44}=FALSE", "bad"), (f"@F{_b44 + 2}", f"=@F{_b44 + 2}=0", "bad")])]
+
+d = B("2.8.45")
+_dl45 = ["@", ".", "_"]
+_g245 = [[SP("Delimiter"), None, None, None, IN("@", text=True)],
+         [SP("If it is missing, show"), None, None, None, IN("(whole email)")],
+         [SP("Microsoft 365 formula"), None, None, None, OUT('="=TEXTBEFORE(email, """&@F1&""", , , , """&@F2&""")"', span=4)],
+         [None],
+         [H("Email", span=3), None, None, H("Excel 2021: =LEFT(email, FIND(delim, email) − 1)", span=3, text=True)]]
+for k in range(1, len(d) + 1):
+    x = f"INDEX({{Email:}},{k})"
+    _g245.append([OUT(f"={x}", span=3), None, None,
+                  OUT(f'=IFERROR(LEFT({x},FIND(@$F$1,{x})-1),IF(@$F$2="(whole email)",{x},IF(@$F$2="(error)",NA(),"")))', span=3)])
+I["2.8.45"] = [LV("TEXTBEFORE, the Excel 2021 way", _g245, [
+    ("Read the right column with @", "Usernames: everything before the @"),
+    ("Change @F1 to .", "First names for most rows; b.adeyemi gives just b, and ifeoma_obi has no dot, so the whole email shows"),
+    ("Change @F1 to _ and @F2 to (error)", "Only one row has an underscore; the rest show #N/A, as TEXTBEFORE does without if_not_found"),
+    ("Point at @F3", "In Microsoft 365 one function does it; in Excel 2021 LEFT + FIND + IFERROR do the same"),
+], reset="Reset: @ in @F1; (whole email) in @F2", dv=[("@F1", _dl45), ("@F2", ["(whole email)", "(blank)", "(error)"])])]
+
+d = B("2.8.46")
+_free = '{"gmail.com","yahoo.com","outlook.com"}'
+_g246 = [[H("Email", span=3), None, None, H("Domain =LOWER(MID(…))", span=2), None, H("Type")]]
+for k in range(1, len(d) + 1):
+    r = len(_g246) + 1
+    x = f"INDEX({{Email:}},{k})"
+    _g246.append([OUT(f"={x}", span=3), None, None, OUT(f'=LOWER(MID({x},FIND("@",{x})+1,100))', span=2), None,
+                  OUT(f'=IF(ISNUMBER(MATCH(@E{r},{_free},0)),"free","company")')])
+_b46 = 1 + len(d)
+_dom = [e.split("@")[1].lower() for e in d.Email]
+_g246 += [[None], [SP("Domain"), None, None, None, IN("gmail.com", text=True, span=2)],
+          [SP("Users on it"), None, None, None, OUT(f"=COUNTIF(@E2:@E{_b46},@F{_b46 + 2})", "int")],
+          [SP("Company addresses"), None, None, None, OUT(f'=COUNTIF(@G2:@G{_b46},"company")', "int")]]
+I["2.8.46"] = [LV("TEXTAFTER the Excel 2021 way: who uses which provider?", _g246, [
+    ("Read the Domain column", "MID from one after the @, LOWER so GMAIL.com and gmail.com count together"),
+    ("Read the counts", f"gmail.com {_dom.count('gmail.com')}, company addresses {sum(x == 'eteh.ng' for x in _dom)}"),
+    (f"Change @F{_b46 + 2} to yahoo.com, then eteh.ng", f"{_dom.count('yahoo.com')} and {_dom.count('eteh.ng')}"),
+    ("Ask: why would marketing care?", "Free addresses bounce less but change more often; company addresses tie a lead to an employer"),
+], reset=f"Reset: gmail.com in @F{_b46 + 2}", dv=[(f"@F{_b46 + 2}", sorted(set(_dom)))])]
+
+import datetime as _dt2
+_today = _dt2.date.today()
+I["2.8.47"] = [LV("Live date or frozen date?", [
+    [SP("Deadline"), None, None, None, IN("=DATE(2026,12,31)", "date")],
+    [SP("Live =TODAY()", text=False), None, None, None, OUT("=TODAY()", "date", ans=_today)],
+    [SP("Frozen: press Ctrl+; here"), None, None, None, IN(None, "date")],
+    [None],
+    [SP("Days left (live)"), None, None, None, OUT("=@F1-@F2", "int", ans=(_dt2.date(2026, 12, 31) - _today).days)],
+    [SP("Days left (frozen)"), None, None, None, OUT('=IF(@F3="","",@F1-@F3)', "int", ans="")],
+    [SP("Working days left =NETWORKDAYS(TODAY(), deadline)"), None, None, None, OUT("=NETWORKDAYS(@F2,@F1)", "int", ans="")],
+], [
+    ("Read @F2 and @F5", "TODAY() is the computer's date: open the file tomorrow and both change"),
+    ("Click @F3 and press Ctrl+; then Enter", "Today's date typed as a value: it never changes"),
+    ("Ask: which belongs on an invoice, which on a countdown?", "Invoice date: frozen. Days to the exam: live"),
+    ("Change @F1 to your next class date", "The countdown follows; working days skip weekends"),
+], reset="Reset: delete @F3; =DATE(2026,12,31) in @F1")]
+
+I["2.8.48"] = [LV("NOW() ticks; Ctrl+Shift+; does not", [
+    [SP("Class started at"), None, None, None, IN(0.375, "time")],
+    [SP("=NOW()", text=True), None, None, None, OUT("=NOW()", "dt", ans=_dt2.datetime.now().replace(microsecond=0))],
+    [SP("Time part =NOW()−TODAY()", text=False), None, None, None, OUT("=NOW()-TODAY()", "time", ans="")],
+    [SP("Minutes since class started"), None, None, None, OUT("=ROUND((@F3-@F1)*1440,0)", "int", ans="")],
+    [SP("Stamp: press Ctrl+; Space Ctrl+Shift+; here"), None, None, None, IN(None, "dt")],
+], [
+    ("Read @F2:@F4", "Date and time together; the decimal part is the time of day"),
+    ("Type the real start time of today's class in @F1 (e.g. 10:30)", "@F4 counts the minutes since then"),
+    ("Press F9 a few times", "@F2:@F4 move: NOW recalculates on every change in the workbook"),
+    ("In @F5 press Ctrl+; then Space then Ctrl+Shift+; then Enter", "A frozen date-and-time stamp for a log"),
+    ("Ask: where does NOW belong?", "Dashboards that say 'as at'. Never in a record that must not change"),
+], reset="Reset: delete @F5; type 09:00 in @F1")]
+
+d = B("2.8.49")
+I["2.8.49"] = [LV("DATE builder: what happens with month 13 or day 0?", [
+    [SP("Year"), None, None, None, IN(2025, "int")],
+    [SP("Month"), None, None, None, IN(6, "int")],
+    [SP("Day"), None, None, None, IN(9, "int")],
+    [None],
+    [SP("=DATE(year, month, day)", text=True), None, None, None, OUT("=DATE(@F1,@F2,@F3)", "date")],
+    [SP("Weekday =TEXT(date, \"dddd\")"), None, None, None, OUT('=TEXT(@F5,"dddd")')],
+    [SP("Exams on that date"), None, None, None, OUT("=SUMPRODUCT(({Year:}=YEAR(@F5))*({Month:}=MONTH(@F5))*({Day:}=DAY(@F5)))", "int")],
+], [
+    ("Read @F5:@F7", "9 June 2025, a Monday, with CSC 201 on it"),
+    ("Change @F2 to 13", "9 January 2026: month 13 rolls into the next year"),
+    ("Set @F2 to 7 and @F3 to 0", "30 June 2025: day 0 is the last day of the month before. A clean month-end trick"),
+    ("Set @F2 to 2 and @F3 to 29", "1 March 2025: 2025 is not a leap year, so DATE rolls forward. Try 2024"),
+], reset="Reset: 2025, 6, 9 in @F1:@F3")]
+
+d = B("2.8.50")
+_u50 = ["y", "m", "d", "ym", "md", "yd"]
+_h50 = "INDEX({HireDate:},MATCH(@F1,{Name:},0))"
+I["2.8.50"] = [LV("DATEDIF units: years, months, and what is left over", [
+    [SP("Staff member"), None, None, None, IN("Precious Ekanem", span=2)],
+    [SP("As at"), None, None, None, IN("=DATE(2025,6,30)", "date")],
+    [SP("Unit"), None, None, None, IN("y", text=True)],
+    [None],
+    [SP("Hired"), None, None, None, OUT(f"={_h50}", "date")],
+    [SP("=DATEDIF(hired, as_at, unit)", text=True), None, None, None, OUT(f"=DATEDIF(@F5,@F2,@F3)", "int")],
+    [SP("Service, in words"), None, None, None,
+     OUT('=DATEDIF(@F5,@F2,"y")&" years, "&DATEDIF(@F5,@F2,"ym")&" months, "&DATEDIF(@F5,@F2,"md")&" days"', span=4)],
+], [
+    ("Read @F5:@F7", "Hired 14 Jan 2020: 5 complete years"),
+    ("Change @F3 to m, then d", "Total months and total days since hiring"),
+    ("Change @F3 to ym, then md", "What is left after the whole years (ym) and after the whole months (md): the pieces of @F7"),
+    ("Change @F2 to 01/01/2019 (before the hire date)", "#NUM!: DATEDIF needs start ≤ end"),
+], reset="Reset: Precious Ekanem in @F1; =DATE(2025,6,30) in @F2; y in @F3", dv=[("@F1", {"validate": "list", "source": "={Name:}"}), ("@F3", _u50)])]
 
 
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
