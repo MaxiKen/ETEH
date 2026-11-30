@@ -1161,9 +1161,9 @@ I["1.5.11"] = [LV("Four cells all show 24. What is really inside?", [
 
 I["1.5.12"] = [LV("Call the address", [
     [H(""), H("Sales"), H("City"), H("Rider"), H("Km")],
-    [C("1"), C(240000, "naira"), HL("Kano"), C("Musa"), C(3.6)],
-    [C("2"), C(312000, "naira"), C("Lagos"), C("Joy"), HL(19.7)],
-    [C("3"), HL(494000, "naira"), C("Abuja"), C("Ada"), C(4.2)],
+    [C("Order 1"), C(240000, "naira"), HL("Kano"), C("Musa"), C(3.6)],
+    [C("Order 2"), C(312000, "naira"), C("Lagos"), C("Joy"), HL(19.7)],
+    [C("Order 3"), HL(494000, "naira"), C("Abuja"), C("Ada"), C(4.2)],
     [None],
     [H("Red cell", span=2), None, H("Class says the address", span=2), None, H("Check")],
     [C("Kano", span=2), None, IN(None, span=2), None, CHK('=IF(@D7="","",IF(UPPER(@D7)="@D2","✔ right","✘ it is @D2"))')],

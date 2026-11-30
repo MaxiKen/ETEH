@@ -194,9 +194,10 @@ class _Render:
         for m in self.modules:
             ws = wb.add_worksheet(m["sheet"])
             sheets.append((m, ws))
-        self.start_sheet(start)
+        self.live_index = []
         for m, ws in sheets:
             self.module_sheet(m, ws)
+        self.start_sheet(start)
         wb.close()
 
     def start_sheet(self, ws):
@@ -226,6 +227,10 @@ class _Render:
             ("Pictures", "Diagrams that explain an idea at a glance: flows, before/after, click paths, joins, formula "
                          "anatomy and small charts drawn from the topic's own data."),
             ("KEY POINTS", "At the end of every sheet: a short recap to read out before moving on."),
+            ("INTERACTIVE (purple)", "A live block the class can play with: you change a blue cell (or type into it) and the green "
+                                     "cells react at once. Follow the numbered steps: each says what to do, what to ask and what "
+                                     "the class will see. The last step resets the block for the next class. The full list is "
+                                     "under INTERACTIVE MENU below."),
             ("Excel version", "Built for Excel 2021 for Windows (Power Query From PDF and From Folder need the Windows desktop app)."),
         ]
         r = 5
@@ -267,7 +272,32 @@ class _Render:
                 ws.write(r, 1, ", ".join(codes), self.f(border=1, text_wrap=True))
                 ws.merge_range(r, 2, r, 3, f, self.f(border=1))
                 r += 1
+        r = self.live_menu(ws, r + 2)
         ws.activate()
+
+    def live_menu(self, ws, r):
+        """Start_Here: colour key for INTERACTIVE blocks and a clickable list of every block."""
+        idx = getattr(self, "live_index", None)
+        if not idx:
+            return r
+        ws.merge_range(r, 1, r, 3, f"INTERACTIVE MENU  ·  {len(idx)} live blocks", self.f(bold=True, font_color="white", bg_color=LIVE))
+        r += 1
+        key = [("input", "Blue: you change or type in it", 250000), ("hl", "Red: the miswritten cell to correct", 25),
+               ("typed", "Orange: a typed value (no formula)", 250), ("out", "Green: a live formula that reacts", 275)]
+        for role, text, sample in key:
+            ws.write(r, 1, sample, self.f(**self.LIVE_STYLE[role], align="center"))
+            ws.write(r, 2, text, self.f(italic=True, font_color="#444444"))
+            r += 1
+        r += 1
+        for c, h in ((1, "Topic"), (2, "What the class does"), (3, "Go")):
+            ws.write(r, c, h, self.f(bold=True, font_color="white", bg_color=LIVE, border=1))
+        r += 1
+        for code, title, sheet, row in idx:
+            ws.write(r, 1, code, self.f(border=1))
+            ws.write(r, 2, title, self.f(border=1, text_wrap=True))
+            ws.write_url(r, 3, f"internal:'{sheet}'!B{row + 1}", self.f(font_color="#0563C1", underline=1, border=1), "open ►")
+            r += 1
+        return r
 
     def module_sheet(self, m, ws):
         ws.hide_gridlines(2)
@@ -458,6 +488,8 @@ class _Render:
     def live(self, ws, sh, t, lv, r, h, ns, k=0):
         """INTERACTIVE block: a small live grid (input cells, typed cells, live formulas, dropdowns, conditional
         formatting) and numbered tutor steps: what to point at, what to ask, what to change, what the class sees."""
+        if getattr(self, "live_index", None) is not None:
+            self.live_index.append((t["code"], lv["title"], sh, r))
         ws.merge_range(r, 1, r, LAST, f"INTERACTIVE   ·   {lv['title']}",
                        self.f(bold=True, font_color="white", bg_color=LIVE, valign="vcenter"))
         ws.set_row(r, 18)
@@ -783,9 +815,19 @@ class _Render:
         return re.sub(r"\$?([A-Z]{1,3})\$?(\d+)", a, rng)
 
 
+class _EmptyStr(str):
+    """An empty cached formula result that xlsxwriter writes as t="str" (a bare <v></v> makes Excel repair the file)."""
+    def __eq__(self, other):
+        return False if type(other) is str and other == "" else str.__eq__(self, other)
+
+    __hash__ = str.__hash__
+
+
 def _cached(v):
     if v is None:
         return 0
+    if isinstance(v, str) and v == "":
+        return _EmptyStr("")
     if isinstance(v, bool):
         return v
     if _is_date(v):

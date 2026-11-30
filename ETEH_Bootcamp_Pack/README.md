@@ -58,6 +58,13 @@ can show each idea in a minute or two and move on. They are **tutor-only**: a de
 exercises or handout text (learner exercises stay in `01_Section_Examples`). Each topic shows only what it needs, so
 talk-only topics stay short.
 
+**INTERACTIVE blocks (purple; Week 1 done, Weeks 2-4 to follow).** Every Week 1 topic has one live block made
+for that topic: guess then reveal, class votes, drop-down what-ifs, predict-then-prove grids, races, puzzles such as
+"crack the filter", or a miswritten cell to correct while two totals react. The tutor changes the **blue** cell (the
+**red** one is the miswritten value), the **green** live cells react, and numbered steps say what to do, what to ask
+and what the class will see; the last step resets the block. `Start_Here` lists every block with a link to it
+(INTERACTIVE MENU).
+
 Next to the workbooks, **`Week1_Data` … `Week4_Data`** hold the real files the **PRACTICAL** blocks import. Copy the
 whole `00_Tutor_Practicals` folder to the class laptop so the files sit beside the workbooks.
 
