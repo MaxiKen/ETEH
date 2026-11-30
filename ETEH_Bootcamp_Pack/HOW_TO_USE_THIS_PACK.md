@@ -10,11 +10,12 @@
    - **Week 3:** DB Browser for SQLite (free). Install the SQLite ODBC driver only if you want to try module 3.3.
    - Only two functions on the slides are newer than Excel 2021: TEXTBEFORE and TEXTAFTER (Microsoft 365 / Excel 2024).
      The workbook shows their result as a typed value and teaches the LEFT/MID + FIND method that works in Excel 2021.
-3. The pack has five slide decks (one per week) and four folders:
+3. The pack has five slide decks (one per week) and five folders:
 
 | Item | What it is | Who uses it | When |
 |---|---|---|---|
 | `ETEH_Week1_Slides_Foundations.pptx` … `ETEH_Week5_Slides_Capstone_Career.pptx` | The lessons, module by module | Everyone | First, for every module |
+| `00_Tutor_Practicals` | Quick class demos: one tiny example per slide topic (Weeks 1-4) | Tutor | **In class, when time is short** |
 | `01_Section_Examples` | Class workbook: one sheet per module, tutor examples and student questions | Tutor and students | **During and after each module** |
 | `02_Assignments` | Graded assignment (Weeks 1-4) | Students | **At the end of each week** |
 | `03_Instructor_Projects` | Assignment answer keys, capstone solutions, project answer keys | **Tutors only** | Marking and class demos |
@@ -27,6 +28,15 @@
 | 3 | `ETEH_Week3_Slides_Databases_Dashboards.pptx` | `01_Section_Examples › Week_3 › ETEH_Week3_Section_Examples.xlsx` | 3.1 to 3.10 (3.6 is split into 3.6A and 3.6B) |
 | 4 | `ETEH_Week4_Slides_Statistics_Forecasting_AI.pptx` | `01_Section_Examples › Week_4 › ETEH_Week4_Section_Examples.xlsx` | 4.1 to 4.14, plus the `4.10 Audit Case` sheet |
 | 5 | `ETEH_Week5_Slides_Capstone_Career.pptx` | `01_Section_Examples › Week_5 › ETEH_Week5_Section_Examples.xlsx` | P.1 to P.9 |
+
+---
+
+## Short on time? The 00 folder (Tutor Practicals, Weeks 1-4)
+`00_Tutor_Practicals › ETEH_WeekN_Practicals.xlsx` follows the slides one for one (same topic numbers, same order).
+For each topic: read the one-line note, look at the small table, type the formula into the **yellow TYPE HERE** cell
+and compare with the grey **Answer**. For mouse work, follow **Do → You should see**. Stuck? Click the **+** in the
+left margin to open the finished formula or the finished result. Use it in class to demonstrate quickly. Students
+then practise on their own in `01_Section_Examples` (the YOUR TURN questions).
 
 ---
 
@@ -138,6 +148,7 @@ Do not give students the 03 folder. If you share the pack with students, remove 
 
 ## One-week routine at a glance
 ```
+Short on time:     slides  ->  00_Tutor_Practicals/ETEH_WeekN_Practicals.xlsx (one tiny demo per topic)
 For each module:   slides  ->  01_Section_Examples/Week_N (that module's sheet): TUTOR block -> YOUR TURN -> check column J -> Solutions only after trying
 End of week:       02_Assignments/Week_N  ->  save a copy with your name  ->  submit
 Tutor:             marks with 03_Instructor_Projects/Week_N answer key

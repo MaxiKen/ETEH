@@ -30,6 +30,7 @@ four student projects. Every number on a slide or in a workbook is calculated fr
 ETEH_Bootcamp_Pack/
   ETEH_Week1_Slides_Foundations.pptx … ETEH_Week5_Slides_Capstone_Career.pptx
   README.md, HOW_TO_USE_THIS_PACK.md
+  00_Tutor_Practicals/ETEH_Week1_Practicals.xlsx … ETEH_Week4_Practicals.xlsx
   01_Section_Examples/Week_1 … Week_5/ETEH_WeekN_Section_Examples.xlsx (+ Module_M.m_Files/)
   02_Assignments/Week_1 … Week_4/ETEH_WeekN_Assignment.xlsx (+ Assignment_Files/ in Weeks 2-3)
   03_Instructor_Projects/Week_1 … Week_4/ETEH_WeekN_Assignment_Answer_Key.xlsx
@@ -49,6 +50,36 @@ ETEH_Bootcamp_Pack/
   outcomes and topic list and closes with key takeaways; the speaker notes say which workbook sheet to use.
 - The table names on the slides are the table names in that week's workbook (for example `tSalary` and `tStudents` in
   Week 4), so every formula on a slide can be typed into the workbook as shown.
+
+## Tutor Practicals (00): the quick version for class
+Four small workbooks, one per teaching week, for when class time is short. They are deliberately simpler than the
+Section Examples: **one tiny example per slide topic**, in the same order and with the same numbers as the slides
+(1.1.1 … 4.14.5), so the tutor can show each idea in a minute or two and move on.
+
+| Workbook | Sheets (modules) | Topics | Calculated tasks |
+|---|---|---|---|
+| `ETEH_Week1_Practicals.xlsx` | 9 (1.1-1.9) | 111 | 93 |
+| `ETEH_Week2_Practicals.xlsx` | 12 (2.1-2.11) | 175 | 129 |
+| `ETEH_Week3_Practicals.xlsx` | 11 (3.1-3.10) | 124 | 67 |
+| `ETEH_Week4_Practicals.xlsx` | 14 (4.1-4.14) | 118 | 92 |
+
+Every topic has a teal band with its number and title, then only the parts it needs:
+- a one- or two-line **note**;
+- a **small dataset**: 2-8 rows that contain exactly the thing being taught. For data cleaning, each problem gets its
+  own tiny table (extra spaces, numbers stored as text, mixed date formats, duplicates, placeholders such as N/A, and
+  so on);
+- **Do this** rows: the tutor types the formula into the yellow **TYPE HERE** cell, and the grey **Answer** cell shows
+  what should appear. Click the **+** in the left margin to open a hidden row holding the finished live formula and
+  its text;
+- **Do / You should see** steps for mouse work (Power Query, PivotTables, charts, Goal Seek, protection …), with the
+  finished result grid hidden under the same **+**;
+- a **chart** only where the topic is about a chart.
+
+Purely talk-only topics are just a note. Power Query, PivotTable and Data Model steps are always done live, so no
+PivotTables or queries are stored in the files. Week 3 includes a setup script that creates the tiny `shop.db` used
+by the SQL topics; every expected SQL result was produced by actually running the query. The newer Excel chart types
+(waterfall, funnel, treemap, histogram, box and whisker) and sparklines are inserted live from the small table
+provided, which is exactly the click being taught.
 
 ## The Section Examples workbooks (01)
 On every module sheet, each slide mini-section has:
@@ -123,21 +154,24 @@ Naming standard:
   (`tStores25` = 2025).
 
 ## Checks
-- `excel_compat.py`: 0 repair problems and 0 Excel 2021 warnings in all 26 workbooks (Section Examples, assignments,
-  answer keys, capstone solutions, project workbooks and keys, attached workbooks). It also checks that no spilling
+- `excel_compat.py`: 0 repair problems and 0 Excel 2021 warnings in all 30 workbooks (Tutor Practicals, Section
+  Examples, assignments, answer keys, capstone solutions, project workbooks and keys, attached workbooks). It also checks that no spilling
   formula runs into a merged cell or a table.
 - `check_xml.py`: OK on every rebuilt workbook.
 - `verify_xlsx.py` recalculates every formula on its own and compares the result with the value stored in the file.
   The Excel 2021 functions (XLOOKUP, FILTER, UNIQUE, SORT, SORTBY, SEQUENCE) are recalculated too, and for a formula
   that spills, every cell of the spill range is compared, not just the first one:
-  - Week 2 Section Examples: 4,412 match, 0 mismatches. All 11 Excel 2021 formulas match.
+  - Week 2 Section Examples: 4,434 match, 0 mismatches, 0 cells left unchecked. All 11 Excel 2021 formulas match.
+  - Week 5 Section Examples: 1,515 match, 0 mismatches.
   - Capstone 1: 224 match, 0 mismatches (both COUNTA(UNIQUE) formulas match).
   - Capstone 2: 79,037 match, 0 mismatches. The adviser list is 14,319 Excel 2021 cells (3 formulas and 14,316
     spilled cells), and every one matches.
   - Capstone 3: 213 match, 0 mismatches (all 4 PERCENTILE.INC(FILTER) cells match).
-  - The cells the checker cannot recalculate are FORMULATEXT cells (which only display a formula) and, in Week 2, 22
-    cells using SEARCH, CLEAN, DATEDIF or similar older functions that the checker does not support. None of them are
-    Excel 2021 functions. Excel calculates them when the file opens.
+  - Tutor Practicals: Week 1 95 match, Week 2 145 match (27 Excel 2021 cells incl. 16 spilled cells), Week 3 71
+    match (11 Excel 2021 cells), Week 4 92 match; 0 mismatches in all four. `check_xml.py` OK on all four.
+  - The cells the checker cannot recalculate are FORMULATEXT cells (which only display a formula), TODAY/NOW (their
+    value changes every day) and one FORECAST.ETS cell in the Week 4 practicals. Excel calculates them when the file
+    opens (every workbook is set to recalculate fully on load).
   - The Capstone 2 adviser list also stores the real spilled values in the file, so viewers that do not recalculate
     (for example a phone preview) show the list instead of zeros.
 - `selftest.py`: right answers are marked ✓ everywhere the checker can calculate; wrong answers are never marked ✓.
@@ -150,6 +184,7 @@ Naming standard:
 All files are generated by the scripts in `_build/` at the repository root.
 ```
 python3 _build/01_build_datasets.py              # source data -> _build/_stage/source (not shipped in the pack)
+python3 _build/12_tutor_practicals.py 1 2 3 4     # Tutor Practicals (content in _build/prac/w<N>*.py)
 python3 _build/10_learner_workbooks.py 1 2 3 4 5 # Section Examples workbooks (content in _build/learn/v4w<N>*.py)
 python3 _build/11_learner_assignments.py         # assignments + answer keys, Weeks 1-4
 python3 _build/04_proj_i1.py  (i2, i3, s1-s4)    # capstone solutions and briefs, student projects and keys

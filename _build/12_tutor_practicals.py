@@ -3,6 +3,7 @@
 One small, simple example per slide topic (Weeks 1-4). Usage: python3 _build/12_tutor_practicals.py [1 2 3 4]
 """
 import importlib
+import subprocess
 import os
 import sys
 
@@ -44,4 +45,8 @@ if __name__ == "__main__":
         _, fails = build_book(path, w, f"ETEH Excel Data Analytics Bootcamp · {TITLES[w]}", mod.MODULES, ALLOW.get(w, ()))
         bad += len(fails)
         bad += check_table_names(path)
+        r = subprocess.run([sys.executable, os.path.join(HERE, "prac", "scan_ii.py"), str(w)], capture_output=True, text=True, cwd=HERE)
+        if not r.stdout.strip().endswith(": 0"):
+            print(r.stdout.strip())
+            bad += 1
     sys.exit(1 if bad else 0)

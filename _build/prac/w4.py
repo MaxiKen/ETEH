@@ -1,0 +1,5 @@
+"""Week 4 tutor practicals: modules 4.1 - 4.14 (the 4.10 Audit Case is not part of the practicals)."""
+import w4a
+import w4b
+
+MODULES = w4a.MODULES + w4b.MODULES
