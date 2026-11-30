@@ -1222,4 +1222,175 @@ I["3.4.10"] = [LV("Clean the keys: why 4 of 8 fail, and how Trim + Uppercase fix
 ], reset=f"Reset: type a space then c003 in @F{_z10 + 3}", cf=_CHK(f"@F2:@F{_z10}") + _CHK(f"@I2:@I{_z10}") + _CHK(f"@F{_z10 + 5}"))]
 
 
+# ============================================================================================================== 3.5
+_F5, _D5 = B("3.5.1"), B("3.5.1", 2)
+_m5 = _F5.merge(_D5, on="store_id")
+_zs = _m5.groupby("zone").sales.sum()
+_zones = list(_zs.index)
+_tot5 = int(_F5.sales.sum())
+
+# ---------------------------------------------------------------- 3.5.1 forget the relationship
+_g351 = [[SP("Relationship fSales → dStore created?"), None, None, None, IN("Yes")],
+         [None],
+         [H("Rows: dStore[zone]", span=4), None, None, None, H("Sum of fSales[sales]", span=2), None, H("Looks right?", span=4)]]
+_a51 = len(_g351) + 1
+for z in _zones:
+    r = len(_g351) + 1
+    _g351.append([C(z, span=4), None, None, None,
+                  OUT(f'=IF(@$F$1="Yes",SUMPRODUCT(SUMIFS(fSales[sales],fSales[store_id],dStore[store_id])*(dStore[zone]=@B{r})),SUM(fSales[sales]))', "#,##0", span=2, ans=int(_zs[z])), None,
+                  CHK(f'=IF(@F{r}=SUM(fSales[sales]),"✘ every zone = the grand total","✔")', ans="✔")])
+_b51 = len(_g351)
+_g351 += [[C("Grand Total", span=4), None, None, None, OUT("=SUM(fSales[sales])", "#,##0", span=2, ans=_tot5)],
+          [None],
+          [SP("Excel's message"), None, None, None, OUT('=IF(@F1="Yes","(none: the PivotTable is correct)","Relationships between tables may be needed.")', span=8, ans="(none: the PivotTable is correct)")]]
+I["3.5.1"] = [LV("Forget the relationship: what the PivotTable shows", _g351, [
+    ("Read the zone totals", f"South-West ₦{int(_zs['South-West']):,} … they add up to the grand total ₦{_tot5:,}"),
+    ("Change @F1 to No", f"✘ every zone shows ₦{_tot5:,}: without a relationship the model cannot tell which sales belong to which zone"),
+    ("Ask: 'What does the yellow bar in the Field List say?'", "Relationships between tables may be needed: Excel's hint to link fSales to dStore"),
+    ("Change @F1 to Yes", "✔ again: one relationship on store_id, and dStore can slice fSales"),
+], reset="Reset: Yes in @F1", dv=[("@F1", ["Yes", "No"])], cf=_CHK(f"@H{_a51}:@H{_b51}"))]
+
+# ---------------------------------------------------------------- 3.5.2 which column can be the 'one' side?
+_cols2 = ["store_id", "store", "zone"]
+_dc = lambda: f'CHOOSE(MATCH(@F1,{_arr(_cols2)},0),{{2:store_id:}},{{2:store:}},{{2:zone:}})'
+_g352 = [[SP("Key column in the dimension (block 2)"), None, None, None, IN("store_id", span=2)],
+         [SP("Matched to fact column"), None, None, None, C("store_id", span=2)],
+         [None],
+         [SP("Rows in the dimension"), None, None, None, OUT("=ROWS({2:store_id:})", "int", ans=len(_D5))],
+         [SP("Rows whose value appears more than once"), None, None, None, OUT(f"=SUMPRODUCT(--(COUNTIF({_dc()},{_dc()})>1))", "int", ans=0)],
+         [SP("Can it be the ONE side?"), None, None, None, CHK('=IF(@F5=0,"✔ unique: one row per value","✘ duplicates: Excel refuses the relationship")')],
+         [SP("Fact rows that find a match"), None, None, None, OUT(f"=SUMPRODUCT(--(COUNTIF({_dc()},{{store_id:}})>0))", "int", ans=len(_F5))],
+         [SP("Relationship"), None, None, None,
+          OUT('=IF(@F5>0,"✘ none: the dimension column has duplicates",IF(@F7=0,"✘ none: the values never match ST01, ST02 …","✔ one-to-many: dStore["&@F1&"] (1) → fSales[store_id] (*)"))',
+              span=8, ans="✔ one-to-many: dStore[store_id] (1) → fSales[store_id] (*)")],
+         [SP("ST01 rows on the many side"), None, None, None, OUT('=COUNTIF({store_id:},"ST01")', "int", ans=int((_F5.store_id == "ST01").sum()))]]
+_dz = int(_D5.zone.duplicated(keep=False).sum())
+I["3.5.2"] = [LV("Which column can be the 'one' side?", _g352, [
+    ("Read the result for store_id", f"8 rows, no duplicates, all {len(_F5)} fact rows match: ✔ one-to-many"),
+    ("Change @F1 to zone", f"✘ {_dz} of 8 rows share a zone with another store: a zone cannot be the ONE side"),
+    ("Change @F1 to store", "Unique, but ✘ no matches: names like Ikeja never equal ST01. The key must hold the same values on both sides"),
+    ("Ask: 'Which way does the arrow point, and why?'", "From the one (dStore) to the many (fSales): one store, many sales"),
+], reset="Reset: store_id in @F1", dv=[("@F1", _cols2)], cf=_CHK("@F6") + _CHK("@F8"))]
+
+# ---------------------------------------------------------------- 3.5.3 fact or dimension?
+_rows353 = [("sales (₦ per order)", "Fact", "A number you add up"),
+            ("qty (units per order)", "Fact", "A number you add up"),
+            ("store_id", "Both", "The key: in the fact to link, in the dimension as its unique ID"),
+            ("store name (Ikeja, Lekki …)", "Dimension", "A description: store it once per store"),
+            ("zone (South-West …)", "Dimension", "Used to slice, not to add"),
+            ("order_date", "Fact", "When the event happened: it links to the Date table"),
+            ("floor_sqm of the store", "Dimension", "Describes the store, not the sale"),
+            ("product category", "Dimension", "Describes the product")]
+_g353, _n353 = quiz(_rows353, head=("Column", "Fact, Dimension or Both?", "Check", "Why"))
+_s3 = _n353 + 4
+_g353 += [[None], [SP("Measure"), None, None, None, IN("sales", span=2), None, SP("for store", 2), None, IN("ST03")],
+          [SP("Answer from fSales alone"), None, None, None, OUT(f'=IF(@F{_s3}="sales",SUMIFS(fSales[sales],fSales[store_id],@J{_s3}),SUMIFS(fSales[qty],fSales[store_id],@J{_s3}))', "#,##0", span=2,
+                                                                 ans=int(_F5.sales[_F5.store_id == "ST03"].sum()))]]
+I["3.5.3"] = [LV("Fact or Dimension? Sort the columns", _g353, [
+    ("Read each column. The class says Fact, Dimension or Both in column F", "A tick or the right answer, and why"),
+    ("Ask: 'What is one row of fSales?'", "One order: the grain. Every number in the row belongs to that one sale"),
+    (f"Read @F{_s3 + 1}", f"Bodija (ST03) sales ₦{int(_F5.sales[_F5.store_id == 'ST03'].sum()):,}: keys and numbers are enough to add up"),
+    (f"Change @F{_s3} to qty", f"{int(_F5.qty[_F5.store_id == 'ST03'].sum())} units: the same key, another measure"),
+], reset=f"Reset: select @F2:@F{_n353} and press Delete; sales in @F{_s3}; ST03 in @J{_s3}",
+    dv=[(f"@F2:@F{_n353}", ["Fact", "Dimension", "Both"]), (f"@F{_s3}", ["sales", "qty"]), (f"@J{_s3}", list(_D5.store_id))], cf=_CHK(f"@H2:@H{_n353}"))]
+
+# ---------------------------------------------------------------- 3.5.4 slice the facts by any dimension
+_mp = _F5.merge(_P, on="product_id")
+_cs = _mp.groupby("category").sales.agg(["sum", "count"])
+_g354 = [[H("Dimension", span=2), None, H("Attribute", span=2), None, H("Value (pick)", span=2), None, H("Orders", span=1), H("Sales", span=2), None, H("Share", span=2)],
+         [C("dStore", span=2), None, C("zone", span=2), None, IN("South-West", span=2), None,
+          OUT("=SUMPRODUCT(COUNTIF(fSales[store_id],{store_id:})*({zone:}=@F2))", "int", ans=int((_m5.zone == "South-West").sum())),
+          OUT("=SUMPRODUCT(SUMIFS(fSales[sales],fSales[store_id],{store_id:})*({zone:}=@F2))", "#,##0", span=2, ans=int(_zs["South-West"])), None,
+          OUT("=@I2/SUM(fSales[sales])", "pct", span=2, ans=float(_zs["South-West"] / _tot5))],
+         [C("dProduct", span=2), None, C("category", span=2), None, IN("Electronics", span=2), None,
+          OUT("=SUMPRODUCT(COUNTIF(fSales[product_id],{2:product_id:})*({2:category:}=@F3))", "int", ans=int(_cs.loc["Electronics", "count"])),
+          OUT("=SUMPRODUCT(SUMIFS(fSales[sales],fSales[product_id],{2:product_id:})*({2:category:}=@F3))", "#,##0", span=2, ans=int(_cs.loc["Electronics", "sum"])), None,
+          OUT("=@I3/SUM(fSales[sales])", "pct", span=2, ans=float(_cs.loc["Electronics", "sum"] / _tot5))],
+         [None],
+         [SP("Rows: dimension vs fact"), None, None, None, OUT('=ROWS({store_id:})&" stores, "&ROWS({2:product_id:})&" products vs "&COUNTA(fSales[order_id])&" orders"', span=8,
+                                                             ans=f"{len(_D5)} stores, {len(_P)} products vs {len(_F5)} orders")]]
+_bc = _cs.sort_values("sum")
+I["3.5.4"] = [LV("Slice the facts by any dimension", _g354, [
+    ("Read row 2", f"South-West: {int((_m5.zone == 'South-West').sum())} orders, {pc(_zs['South-West'] / _tot5)} of sales: the dimension adds the zone, the fact adds the money"),
+    ("Change @F2 to North-West", f"{int((_m5.zone == 'North-West').sum())} order, ₦{int(_zs['North-West']):,}: the smallest zone"),
+    ("Change @F3 to Groceries, then Fashion", f"₦{int(_cs.loc['Groceries', 'sum']):,}, then ₦{int(_cs.loc['Fashion', 'sum']):,}: a second dimension slicing the same fact table"),
+    ("Read row 5", "Dimensions are short (8, 12 rows); the fact is long. That is the star shape"),
+], reset="Reset: South-West in @F2; Electronics in @F3", dv=[("@F2", _zones), ("@F3", sorted(_cs.index))])]
+
+# ---------------------------------------------------------------- 3.5.5 does the date table cover the facts?
+import datetime as _dt5
+_dmin, _dmax = min(_F5.order_date), max(_F5.order_date)
+_need = (_dmax - _dt5.date(2025, 1, 1)).days + 1
+_g355 = [[SP("Start"), None, None, None, IN(_dt5.date(2025, 1, 1), "date", span=2)],
+         [SP("Days"), None, None, None, IN(14, "int")],
+         [None],
+         [SP("Last date in the table"), None, None, None, OUT("=@F1+@F2-1", "date", span=2, ans=_dt5.date(2025, 1, 14))],
+         [SP("First / last order in fSales"), None, None, None, OUT("=MIN(fSales[order_date])", "date", span=2, ans=_dmin), None, OUT("=MAX(fSales[order_date])", "date", span=2, ans=_dmax)],
+         [SP("Orders with no date row"), None, None, None, OUT('=COUNTIF(fSales[order_date],"<"&@F1)+COUNTIF(fSales[order_date],">"&@F4)', "int",
+                                                             ans=int(sum(1 for d in _F5.order_date if d > _dt5.date(2025, 1, 14))))],
+         [SP("Covers every order?"), None, None, None, CHK('=IF(@F6=0,"✔ yes: every order finds its day","✘ no: those orders show as (blank) by month")')],
+         [SP("Days needed from this start"), None, None, None, OUT("=MAX(fSales[order_date])-@F1+1", "int", ans=_need)],
+         [None],
+         [H("Date", span=2), None, H("Year"), H("MonthNumber", span=2), None, H("Month"), H("Day", span=2)]]
+_a55 = len(_g355) + 1
+for k in range(4):
+    r = len(_g355) + 1
+    d = _dt5.date(2025, 1, 1) + _dt5.timedelta(days=k)
+    _g355.append([OUT(f"=@$F$1+{k}", "date", span=2, ans=d), None, OUT(f"=YEAR(@B{r})", "gen", ans=d.year), OUT(f"=MONTH(@B{r})", "int", span=2, ans=d.month), None,
+                  OUT(f'=TEXT(@B{r},"mmm")', ans=d.strftime("%b")), OUT(f'=TEXT(@B{r},"ddd")', span=2, ans=d.strftime("%a"))])
+_late = int(sum(1 for d in _F5.order_date if d > _dt5.date(2025, 1, 14)))
+I["3.5.5"] = [LV("Does the date table cover every order?", _g355, [
+    ("Read the check", f"✘ 14 days stop at 14 Jan, but fSales runs to {_dmax:%d %b %Y}: {_late} orders have no date row"),
+    (f"Ask: 'How many days do we need?' Read @F8, then type it in @F2", f"{_need}: ✔ every order finds its day"),
+    ("Type 365 in @F2", "✔ still: a full year is the usual choice, and it leaves room for new orders"),
+    ("Change @F1 to 1 Feb 2025", "✘ the January orders fall off the front: the table must start on or before the first order"),
+], reset="Reset: 1 Jan 2025 in @F1; 14 in @F2", cf=_CHK("@F7"))]
+
+# ---------------------------------------------------------------- 3.5.6 sort by column, and hide the keys
+_mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
+_alpha = sorted(_mon)
+_g356 = [[SP("Sort Month by"), None, None, None, IN("Month (A→Z)", span=2)],
+         [SP("Hide keys from client tools?"), None, None, None, IN("No")],
+         [None],
+         [H("Month", span=2), None, H("MonthNumber"), H("A→Z rank"), H("Position", span=2), None, H("The axis shows", span=2)]]
+_a56 = len(_g356) + 1
+for k, m in enumerate(_mon, 1):
+    r = len(_g356) + 1
+    _g356.append([C(m, span=2), None, C(k, "int"), OUT(f'=COUNTIF(@$B${_a56}:@$B${_a56 + 5},"<"&@B{r})+1', "int", ans=_alpha.index(m) + 1), C(k, "int", span=2), None,
+                  OUT(f'=IF(@$F$1="MonthNumber",INDEX(@$B${_a56}:@$B${_a56 + 5},@F{r}),INDEX(@$B${_a56}:@$B${_a56 + 5},MATCH(@F{r},@$E${_a56}:@$E${_a56 + 5},0)))', span=2,
+                      ans=_alpha[k - 1])])
+_b56 = len(_g356)
+_g356 += [[None],
+          [SP("fSales fields in the Field List"), None, None, None,
+           OUT('=IF(@F2="Yes","order_id, order_date, qty, sales","order_id, order_date, store_id, product_id, qty, sales")', span=8, ans="order_id, order_date, store_id, product_id, qty, sales")],
+          [SP("Check"), None, None, None, CHK(f'=IF(AND(@F1="MonthNumber",@F2="Yes"),"✔ tidy model: months in order, no confusing keys","✘ "&IF(@F1="MonthNumber","","months out of order")&IF(AND(@F1<>"MonthNumber",@F2<>"Yes"),"; ","")&IF(@F2="Yes","","keys still visible"))')]]
+I["3.5.6"] = [LV("Sort by Column and hide keys: tidy the model", _g356, [
+    ("Read column H", f"{', '.join(_alpha)}: text sorts alphabetically, so April comes first"),
+    ("Change @F1 to MonthNumber", "Jan, Feb, Mar, Apr, May, Jun: Sort by Column uses the number behind each name"),
+    ("Change @F2 to Yes", "store_id and product_id disappear from fSales: users take store and product from the dimensions instead"),
+    ("Ask: 'Why hide store_id in fSales?'", "Someone dragging fSales[store_id] gets a slicer that ignores the relationship; dStore[store] is the one to use"),
+], reset="Reset: Month (A→Z) in @F1; No in @F2", dv=[("@F1", ["Month (A→Z)", "MonthNumber"]), ("@F2", ["Yes", "No"])], cf=_CHK(f"@F{_b56 + 3}"))]
+
+# ---------------------------------------------------------------- 3.5.7 copies: VLOOKUP vs a relationship
+_D7 = B("3.5.7", 2)
+_m7b = B("3.5.7").merge(_D7, on="store_id")
+_g357 = [[SP("Fact rows (orders)"), None, None, None, IN(30, "#,##0", span=2)],
+         [SP("Dimension rows (stores)"), None, None, None, IN(8, "int")],
+         [SP("Columns looked up (store, zone …)"), None, None, None, IN(2, "int")],
+         [None],
+         [H("", span=4), None, None, None, H("VLOOKUP columns", span=2), None, H("Relationship", span=2)],
+         [C("Cells holding the descriptions", span=4), None, None, None, OUT("=@F1*@F3", "#,##0", span=2, ans=60), None, OUT("=@F2*@F3", "#,##0", span=2, ans=16)],
+         [None],
+         [SP("A zone is renamed"), None, None, None, IN("South-West", span=2)],
+         [C("Cells to update", span=4), None, None, None, OUT("=SUMPRODUCT(COUNTIF({store_id:},{2:store_id:})*({2:zone:}=@F8))", "#,##0", span=2, ans=int((_m7b.zone == "South-West").sum())), None,
+          OUT("=COUNTIF({2:zone:},@F8)", "int", span=2, ans=int((_D7.zone == "South-West").sum()))],
+         [SP("Verdict"), None, None, None, OUT('="The relationship stores "&TEXT(@F6/@H6,"0")&"× fewer description cells"', span=8, ans=f"The relationship stores {round(60 / 16)}× fewer description cells")]]
+I["3.5.7"] = [LV("Copies: VLOOKUP columns vs one relationship", _g357, [
+    ("Read row 6", "VLOOKUP: 60 copied cells; relationship: 16 stored once"),
+    ("Change @F1 to 1000000", "2,000,000 copied cells against still 16: VLOOKUP columns grow with the fact; the dimension does not"),
+    ("Read row 9 for South-West", f"Rename the zone: {int((_m7b.zone == 'South-West').sum())} fact cells to fix with VLOOKUP values, or {int((_D7.zone == 'South-West').sum())} rows in dStore"),
+    ("Change @F8 to North-West", "1 and 1: the gap is biggest for the busiest zones"),
+], reset="Reset: 30 in @F1; 8 in @F2; 2 in @F3; South-West in @F8", dv=[("@F8", _zones)])]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
