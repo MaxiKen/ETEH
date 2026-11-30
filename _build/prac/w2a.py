@@ -517,7 +517,7 @@ m27 = M("2.7 Excel vs PQ", "Module 2.7 Excel Cleaning vs Power Query", [
       "many files → Power Query (From Folder); a quick check → Excel (COUNTIF, filters)."),
     T("2.7.6", "Practical Comparison Using the Same Dataset", "Clean the same column both ways and compare.", data=[blk(_st_in, table="tSame")],
       tasks=[("Excel way, first name: =PROPER(TRIM({Customer@1}))", "=PROPER(TRIM({Customer@1}))", "gen")],
-      steps=[("PQ way: tSame > From Table/Range > Trim > Capitalize Each Word > Close & Load", "Adaeze Okafor …: same as Excel")]),
+      steps=[("PQ way: tSame > From Table/Range > Trim > Capitalize Each Word > Close & Load", "Adaeze Okafor …: same as Excel, except the inner double space Text.Trim keeps (see the interactive)")]),
 ])
 
 MODULES = [m21, m22, m23, m24, m25, m26, m27]

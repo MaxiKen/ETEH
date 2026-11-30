@@ -1579,4 +1579,158 @@ I["2.6.20"] = [LV("New row in, clean row out", [
     cf=[("@F3", '=LEFT(@F3,1)="✔"', "good"), ("@F3", '=LEFT(@F3,1)="✘"', "bad")])]
 
 
+# ---------------------------------------------------------------- 2.7
+d = B("2.7.1")
+_cols271 = ["Name", "State", "Phone", "Dept"]
+_raw = ("CHOOSE(MATCH(@F2,{" + ",".join(f'"{c}"' for c in _cols271) + "},0),"
+        + ",".join(f"INDEX({{{c}:}},@F1)" for c in _cols271) + ")")
+_stray = "+".join(f'(@F2="{c}")*SUMPRODUCT(--(LEN({{{c}:}})<>LEN(TRIM({{{c}:}}))))' for c in _cols271)
+_ns = {c: int(sum(len(x) != len(" ".join(x.split())) for x in d[c])) for c in _cols271}
+I["2.7.1"] = [LV("One cell, one formula, instant result", [
+    [SP("Row in the export"), None, None, None, IN(1, "int")],
+    [SP("Column"), None, None, None, IN("State", span=2)],
+    [None],
+    [SP("As typed (· = space)"), None, None, None, OUT(f'=SUBSTITUTE({_raw}," ","·")', span=4)],
+    [SP("The formula you would type"), None, None, None,
+     OUT('=IF(@F2="Phone","=SUBSTITUTE(SUBSTITUTE(TRIM(cell),""-"",""""),"" "","""")","=PROPER(TRIM(cell))")', span=4)],
+    [SP("Result"), None, None, None,
+     OUT(f'=IF(@F2="Phone",SUBSTITUTE(SUBSTITUTE(TRIM({_raw}),"-","")," ",""),PROPER(TRIM({_raw})))', span=4)],
+    [None],
+    [SP(f"Cells in this column with stray spaces (of {len(d)})"), None, None, None, OUT(f"={_stray}", "int")],
+], [
+    ("Read @F4:@F6", f"'{d.State[0]}' becomes '{' '.join(d.State[0].split()).title()}': one formula, visible in the formula bar"),
+    ("Change @F2 to Phone, then @F1 to 3", f"{d.Phone[2]} becomes {d.Phone[2].replace('-', '').replace(' ', '')}: the leading 0 survives because the result is text"),
+    ("Change @F2 back to State. Type '   KANO  ' over {State@1} in the export", "@F6 updates the moment you press Enter: no Refresh. That speed is Excel's strength for a one-off fix"),
+    ("Ask: what happens when next month's export arrives?", "Every formula is pasted, filled down and pasted as values again: fine once, costly every month (2.7.3)"),
+], reset=f"Reset: 1, State in @F1:@F2; Ctrl+Z on {{State@1}} (or retype it as lagos with a trailing space)",
+    dv=[("@F1", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": len(d)}), ("@F2", _cols271)])]
+
+d = B("2.7.2")
+I["2.7.2"] = [LV("Workload what-if: who does the repeat work?", [
+    [SP("Rows in each file"), None, None, None, IN(len(d), "#,##0")],
+    [SP("Files each month"), None, None, None, IN(1, "int")],
+    [SP("Columns to clean"), None, None, None, IN(2, "int")],
+    [None],
+    [H("", span=4), None, None, None, H("Excel formulas"), H("Power Query", span=2)],
+    [C("Formula cells to fill each month", span=4), None, None, None, OUT("=@F1*@F2*@F3", "#,##0"), OUT("=0", "int", span=2)],
+    [C("Steps you build", span=4), None, None, None, OUT("=@F3", "int"), OUT('=2+(@F2>1)', "int", span=2)],
+    [C("Clicks each month (paste, fill down per column, paste values, delete helpers)", span=4), None, None, None,
+     OUT("=@F2*(3+@F3)", "#,##0"), OUT("=1", "int", span=2)],
+    [C("Helper columns left in the sheet", span=4), None, None, None, OUT("=@F3", "int"), OUT("=0", "int", span=2)],
+], [
+    ("Read the table", f"{len(d)} rows, 1 file: Excel needs {len(d) * 2} formula cells and 5 clicks; Power Query 1 click (Refresh)"),
+    ("Change @F1 to 5000", "10,000 formula cells for Excel; Power Query is unchanged: the steps do not care how many rows come in"),
+    ("Change @F2 to 36 (one file per branch)", "180 clicks for Excel; Power Query adds one step (From Folder) and still needs 1 click"),
+    ("Do it in the editor on tAuto: Trim > Capitalize Each Word > Close & Load. Then type '  ngozi EZE ' under tAuto > Refresh All",
+     "Ngozi Eze appears clean: no formula was extended"),
+], reset="Reset: delete the new tAuto row, the loaded sheet and its query; 8, 1, 2 in @F1:@F3".replace("8,", f"{len(d)},"),
+    heights={8: 30})]
+
+d = B("2.7.3")
+import math as _m
+
+
+def _be(man, build, ref):
+    return "never" if man <= ref else math_ceil(build / (man - ref))
+
+
+def math_ceil(x):
+    return int(_m.ceil(x - 1e-9))
+
+
+_g273 = [[SP("Manual cleaning, minutes each month"), None, None, None, IN(20, "int")],
+         [SP("Power Query: minutes to build once"), None, None, None, IN(45, "int")],
+         [SP("Power Query: minutes to refresh each month"), None, None, None, IN(1, "int")],
+         [SP("The class's guess: Power Query is cheaper from month"), None, None, None, IN(None, "int")],
+         [None],
+         [SP("Break-even month"), None, None, None, OUT('=IF(@F1<=@F3,"never",ROUNDUP(@F2/(@F1-@F3),0))', "int")],
+         [SP("Guess"), None, None, None, OUT('=IF(@F4="","",IF(@F4=@F6,"✔ spot on",IF(ISNUMBER(@F6),"✘ off by "&ABS(@F4-@F6)&" month(s)","✘ it never pays back")))', span=3, ans="")],
+         [SP("Hours saved in the first year"), None, None, None, OUT("=ROUND((12*@F1-(@F2+12*@F3))/60,1)", "0.0")],
+         [None],
+         [H("Month"), H("Manual (total min)", span=2), None, H("Power Query (total min)", span=2), None, H("Cheaper")]]
+for mth in range(1, 13):
+    r = len(_g273) + 1
+    _g273.append([C(mth, "int"), OUT(f"=@$F$1*@B{r}", "int", span=2), None, OUT(f"=@$F$2+@$F$3*@B{r}", "int", span=2), None,
+                  OUT(f'=IF(@C{r}>@E{r},"Power Query",IF(@C{r}=@E{r},"tie","Excel"))')])
+I["2.7.3"] = [LV("Predict the break-even, then change the job", _g273, [
+    ("Before anything else, the class guesses the month Power Query becomes cheaper; type it in @F4", "@F7 marks the guess"),
+    ("Read @F6 and the highlighted month", f"Month {_be(20, 45, 1)}: from then on every month is time saved (about 3 hours in year 1, @F8)"),
+    ("Change @F1 to 5 (a tiny monthly fix)", f"Month {_be(5, 45, 1)}: for a 5-minute job Power Query barely pays back in a year"),
+    ("Set @F1 back to 20; change @F2 to 120 (a complex query)", f"Month {_be(20, 120, 1)}: still worth it for a report that runs for years"),
+    ("Change @F3 to 20", "never: if a refresh takes as long as doing it by hand, automation buys nothing"),
+], reset="Reset: 20, 45, 1 in @F1:@F3; delete @F4",
+    cf=[("@B11:@G22", "=$B11=$F$6", "pick"), ("@F7", '=LEFT(@F7,1)="✔"', "good"), ("@F7", '=LEFT(@F7,1)="✘"', "bad")])]
+
+_drug = [("Paracetamol 500mg (pack)", 120, 850), ("Amoxicillin 500mg (pack)", 85, 2400), ("ORS sachet", 240, 300),
+         ("Insulin pen", 60, 6500), ("Vitamin C 1000mg", 150, 1200), ("Artemether-lumefantrine", 95, 3800)]
+_typed = 3
+_g274 = [[H("Product (Wuse pharmacy, March)", span=3), None, None, H("Units"), H("Price"), H("Sales")]]
+for i, (p, u, pr) in enumerate(_drug, 2):
+    sales = OUT(u * pr, "naira") if i - 2 == _typed else OUT(f"=@E{i}*@F{i}", "naira")
+    _g274.append([C(p, span=3), None, None, IN(u, "int"), C(pr, "naira"), sales])
+_n274 = len(_drug) + 1
+_tot = sum(u * pr for _, u, pr in _drug)
+_g274 += [[C("Total reported", span=3), None, None, None, None, OUT(f"=SUM(@G2:@G{_n274})", "naira")],
+          [None],
+          [SP("Audit: Units × Price recomputed"), None, None, None, OUT(f"=SUMPRODUCT(@E2:@E{_n274},@F2:@F{_n274})", "naira")],
+          [SP("Can every naira be explained?"), None, None, None,
+           OUT(f'=IF(@G{_n274 + 1}=@F{_n274 + 3},"✔ every naira is explained","✘ ₦"&TEXT(ABS(@G{_n274 + 1}-@F{_n274 + 3}),"#,##0")&" cannot be explained: a typed number")', span=4)]]
+I["2.7.4"] = [LV("Audit trail: find the typed number", _g274, [
+    ("Ask: all six Sales cells look the same. Which one was typed?", f"Take votes. The total is ₦{_tot:,} and @F{_n274 + 4} says ✔: a typed number hides until something changes"),
+    ("Press Ctrl+` (Show Formulas). Press it again to switch back", f"Five Sales cells show =E×F; {_drug[_typed][0]} shows a bare number: no trail to follow"),
+    (f"Change {_drug[_typed][0]} units @E{_typed + 2} to 75", f"Its Sales does not move; the audit line turns ✘ ₦{15 * _drug[_typed][2]:,}. In a meeting, nobody can prove where the old number came from"),
+    ("Contrast Power Query: open any query from 2.6 and read Applied Steps", "Every change is a named step you can click and replay: that is auditability"),
+], reset=f"Reset: {_drug[_typed][1]} in @E{_typed + 2}",
+    cf=[(f"@F{_n274 + 4}", f'=LEFT(@F{_n274 + 4},1)="✔"', "good"), (f"@F{_n274 + 4}", f'=LEFT(@F{_n274 + 4},1)="✘"', "bad")])]
+
+_q275 = [("Fix one misspelt name before a meeting in 5 minutes", "Excel", "a one-off: a formula or a retype is fastest"),
+         ("The same bank export arrives every Monday", "Power Query", "it repeats: build once, Refresh weekly"),
+         ("36 branch files in a folder must become one table", "Power Query", "many files: Get Data > From Folder"),
+         ("Quick check: how many City cells end with a space?", "Excel", "a quick check: COUNTIF or a filter"),
+         ("A 2-million-row transaction log", "Power Query", "too big for a sheet (1,048,576 rows); load to the Data Model"),
+         ("Clean a 15-row guest list once for tonight's event", "Excel", "small and one-off"),
+         ("The auditor asks how last quarter's total was produced", "Power Query", "Applied Steps show every step"),
+         ("Unpivot 12 month columns in every monthly report", "Power Query", "Unpivot Other Columns repeats on Refresh")]
+_g275 = [[H("Situation", span=4), None, None, None, H("Tool", span=2), None, H("Why", span=2)]]
+for i, (q, a, why) in enumerate(_q275, 2):
+    _g275.append([C(q, span=4), None, None, None, IN(None, span=2), None,
+                  OUT(f'=IF(@F{i}="","",IF(@F{i}="{a}","✔ {why}","✘ think again"))', span=2)])
+_n275 = len(_q275) + 1
+_g275 += [[None], [SP("Score"), None, None, None, OUT(f'=COUNTIF(@H2:@H{_n275},"✔*")&" / {len(_q275)}"', ans=f"0 / {len(_q275)}")]]
+I["2.7.5"] = [LV("Excel or Power Query? Class vote", _g275, [
+    ("Read a situation; the class votes; pick the winning answer in column F", "✔ shows the reason; ✘ means discuss once more"),
+    ("After all 8, read the score", "The pattern: one-off and small → Excel; repeats, many files or must be proved → Power Query"),
+    ("Ask the class for a situation from their own work and vote on it", "Most real jobs repeat, which is why Power Query is worth the build time"),
+], reset=f"Reset: select @F2:@F{_n275} and press Delete", dv=[(f"@F2:@F{_n275}", ["Excel", "Power Query"])],
+    cf=[(f"@H2:@H{_n275}", '=LEFT(@H2,1)="✔"', "good"), (f"@H2:@H{_n275}", '=LEFT(@H2,1)="✘"', "bad")], heights={i: 30 for i in range(2, _n275 + 1)})]
+
+d = B("2.7.6")
+_g276 = [[SP("Power Query also replaces double spaces"), None, None, None, IN("No")],
+         [None],
+         [H("Source (· = space)", span=3), None, None, H("Excel: PROPER(TRIM())", span=2), None, H("Power Query", span=2), None, H("Same?")]]
+for i in range(1, len(d) + 1):
+    r = len(_g276) + 1
+    x = f"INDEX(tSame[Customer],{i})"
+    pq = _pqtrim(x)
+    _g276.append([OUT(f'=SUBSTITUTE({x}," ","·")', span=3), None, None,
+                  OUT(f'=SUBSTITUTE(PROPER(TRIM({x}))," ","·")', span=2), None,
+                  OUT(f'=SUBSTITUTE(PROPER(IF(@$F$1="Yes",SUBSTITUTE({pq},"  "," "),{pq}))," ","·")', span=2), None,
+                  OUT(f'=IF(@E{r}=@G{r},"✔","✘")')])
+_a, _b = 4, 3 + len(d)
+_n2 = [x for x in d.Customer if "  " in x.strip()]
+_g276 += [[None],
+          [SP("Rows that match"), None, None, None, OUT(f'=COUNTIF(@I{_a}:@I{_b},"✔")&" / {len(d)}"')],
+          [SP("Rows in tSame now"), None, None, None, OUT("=ROWS(tSame)", "int")],
+          [SP("Rows still raw in Excel until someone fills the formula down"), None, None, None, OUT(f"=@F{_b + 3}-{len(d)}", "int")],
+          [SP("Rows still raw in Power Query after Refresh All"), None, None, None, OUT("=0", "int")]]
+I["2.7.6"] = [LV("Same data, both tools: do they agree?", _g276, [
+    ("Read the Same? column", f"{len(d) - len(_n2)} / {len(d)}: '{_n2[0].strip()}' differs. Text.Trim keeps an inner double space; Excel's TRIM squeezes it"),
+    ("Change @F1 to Yes", f"{len(d)} / {len(d)}: one extra step (Replace Values '  ' with ' ') and the tools agree"),
+    ("Type '  ngozi EZE ' under tSame", f"@F{_b + 4} shows 1: the Excel formulas above stop at {len(d)} rows. Power Query would clean it on Refresh All"),
+    ("Do the Power Query way for real: tSame > From Table/Range > Trim > Clean > Capitalize Each Word > Close & Load", "Compare the loaded column with column E above"),
+], reset="Reset: No in @F1; delete the new tSame row; delete the loaded sheet and its query",
+    dv=[("@F1", ["Yes", "No"])], cf=[(f"@I{_a}:@I{_b}", f'=@I{_a}="✔"', "good"), (f"@I{_a}:@I{_b}", f'=@I{_a}="✘"', "bad"),
+                                     (f"@F{_b + 4}", f"=@F{_b + 4}>0", "bad")])]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
