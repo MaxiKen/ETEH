@@ -1255,4 +1255,509 @@ I["1.5.17"] = [LV("Show the Developer tab and add a real checkbox", [
 ], reset="Reset: right-click the checkbox > Cut (deletes it); type FALSE in @F2")]
 
 
+# ============================================================================================================== 1.6
+_try = ["2025-03-02", "2/3/2025", "3 March", "08035551201", "0803 555 1201", "1,500", "15%", "'2025"]
+_isdate = 'IFERROR(OR(LEFT(CELL("format",@D{i}),1)="D",AND(@D{i}>=36526,@D{i}<=54789,@D{i}=INT(@D{i}))),FALSE)'
+_read = ('=IF(@D{i}="","",IF(ISTEXT(@D{i}),"Text: sits on the left, cannot be added",IF(ISLOGICAL(@D{i}),"Logical",IF(' + _isdate + ','
+         '"Date: a number underneath ("&TEXT(@D{i},"0")&")",IF(LEFT(CELL("format",@D{i}),1)="P","Percentage: stored as "&@D{i},'
+         '"Number: sits on the right, shown as "&TEXT(@D{i},"0"))))))')
+I["1.6.1"] = [LV("Type it and see how Excel reads it", [
+    [H("Try typing", span=2), None, H("Type here"), H("Excel read it as", span=5)]] + [
+    [C(t, span=2), None, IN(None), OUT(_read.format(i=i), span=5, ans="")] for i, t in enumerate(_try, 2)],
+    [("Type the first suggestion, 2025-03-02, in @D2 exactly as written", "'Date: a number underneath (45718)'. It sits on the right"),
+     ("Type 2/3/2025 in @D3", "A date too, but is it 2 March or 3 February? It depends on the laptop's region: that is why we type yyyy-mm-dd"),
+     ("Type 08035551201 in @D5", "Number 8035551201: the leading 0 is gone. Phone numbers must be text"),
+     ("Type 0803 555 1201 in @D6 and '2025 in @D9", "Both Text: spaces and the apostrophe keep them as text"),
+     ("Ask students for any entry they are unsure about and type it in a spare row", "The read-out settles every argument"),
+     ("Point at the alignment of @D2:@D9", "Numbers and dates on the right, text on the left: a quick visual check")],
+    reset="Reset: select @D2:@D9 > Home > Clear > Clear All, then format them as General")]
+
+_types = [("a number", '=IF(@D{i}="","",IF(AND(ISNUMBER(@D{i}),NOT(' + _isdate + ')),"✔","✘"))'),
+          ("text", '=IF(@D{i}="","",IF(ISTEXT(@D{i}),"✔","✘"))'),
+          ("a date", '=IF(@D{i}="","",IF(AND(ISNUMBER(@D{i}),' + _isdate + '),"✔","✘"))'),
+          ("a logical (TRUE / FALSE)", '=IF(@D{i}="","",IF(ISLOGICAL(@D{i}),"✔","✘"))'),
+          ("an error", '=IF(ISERROR(@D{i}),"✔",IF(@D{i}="","","✘"))'),
+          ("a blank", '=IF(ISBLANK(@D{i}),"✔ (it is empty)","✘")')]
+I["1.6.2"] = [LV("Type challenge: make Excel produce each data type", [
+    [H("Make a cell that holds…", span=2), None, H("Type here"), H("Check")]] + [
+    [C(t, span=2), None, IN(None), CHK(f.format(i=i)) if "CELL" not in f else OUT(f.format(i=i), ans="")]
+    for i, (t, f) in enumerate(_types, 2)] + [
+    [SP("Types produced"), None, None, None, OUT('=COUNTIF(@E2:@E7,"✔*")&" / 6"', ans="1 / 6")]],
+    [("Ask the class for something to type in @D2 that is a number", "✔. Then text in @D3 (any word)"),
+     ("@D4 needs a date: someone types 2025-06-12", "✔ date"),
+     ("@D5 needs a logical: type TRUE, or =5>3", "✔: TRUE and FALSE are their own type"),
+     ("@D6 needs an error: ask how. Type =1/0", "#DIV/0! and ✔: errors are values too, and 1.7.12 explains each one"),
+     ("Point at @D7: already ✔ while it is empty", "Blank is a type. Type a space in @D7: ✘. A space is text, not blank, a common hidden problem"),
+     ("Read @F8", "6 / 6: number, text, date, logical, error, blank")],
+    reset="Reset: select @D2:@D7 > Home > Clear > Clear All",
+    cf=[("@E2:@E7", '=LEFT(@E2,1)="✔"', "good"), ("@E2:@E7", '=LEFT(@E2,1)="✘"', "bad")])]
+
+d = B("1.6.3")
+_valid = ["Abeokuta", "Abuja", "Enugu", "Ibadan", "Ilorin", "Kaduna", "Kano", "Lagos", "Onitsha"]
+_bad3 = [(row_of(d, d.City == c), c) for c in d.City if c not in _valid]
+_g163 = [[H("Allowed cities")]] + [[C(c)] for c in _valid]
+_g163[1] += [None, SP("Cities not in the allowed list"), None, None, None,
+             OUT(f"=SUMPRODUCT(--(COUNTIF(@B2:@B{len(_valid) + 1},{{City:}})=0))", "int", ans=len(_bad3))]
+_g163[2] += [None, SP("Customers in Lagos"), None, None, None, OUT('=COUNTIF({City:},"Lagos")', "int")]
+_g163[3] += [None, SP("Customers in Kaduna"), None, None, None, OUT('=COUNTIF({City:},"Kaduna")', "int")]
+I["1.6.3"] = [LV("Typo counter: edit, replace and clear", _g163, [
+    ("Read the counter in @H2", f"{len(_bad3)} cities are not in the allowed list: {', '.join(c for _, c in _bad3)}"),
+    (f"Click {{City@{_bad3[0][0]}}} ({_bad3[0][1]}), press F2, delete the extra s, Enter",
+     "F2 edits inside the cell. The counter drops by one; Lagos customers go from 1 to 2"),
+    (f"Click {{City@{_bad3[1][0]}}} ({_bad3[1][1]}) and just type Kaduna, Enter", "Typing replaces the whole cell. Counter 0 turns green; Kaduna 1"),
+    ("Click {Area@12}, press Delete", "The text goes but the border stays: Delete clears contents only"),
+    ("Press Ctrl+Z, then Home > Clear > Clear All on {Area@12}", "Text and border both gone. Ctrl+Z again to restore"),
+], reset=f"Reset: type {_bad3[0][1]} in {{City@{_bad3[0][0]}}} and {_bad3[1][1]} in {{City@{_bad3[1][0]}}}; Ctrl+Z any Area change",
+    cf=[("@H2", "=@H2=0", "good"), ("@H2", "=@H2>0", "bad")])]
+
+d = B("1.6.4")
+_rent3 = int(d.AnnualRent[2])
+I["1.6.4"] = [LV("Hide vs delete: watch four formulas react", [
+    [H("Formula", span=4), None, None, None, H("Live")],
+    [C("SUM of AnnualRent", span=4), None, None, None, OUT("=SUM({AnnualRent:})", "naira")],
+    [C("SUBTOTAL(109, …) of AnnualRent: skips hidden rows", span=4), None, None, None, OUT("=SUBTOTAL(109,{AnnualRent:})", "naira")],
+    [C("COUNTA of ListingID", span=4), None, None, None, OUT("=COUNTA({ListingID:})", "int")],
+    [C(f"One cell: the third listing's rent ({d.ListingID[2]})", span=4), None, None, None, OUT("={AnnualRent@3}", "naira")],
+], [
+    ("Read the four results", f"{ng(d.AnnualRent.sum())}, the same, {len(d)}, {ng(_rent3)}"),
+    (f"Right-click the row number of {d.ListingID[2]} > Hide", f"SUM stays; SUBTOTAL drops by {ng(_rent3)}; the single-cell link still shows {ng(_rent3)}. Hidden data still exists"),
+    ("Select the rows either side > right-click > Unhide", "Back to the start"),
+    (f"Select {d.ListingID[2]}'s row number and press Ctrl+- (delete)", f"SUM and SUBTOTAL drop by {ng(_rent3)}, COUNTA shows {len(d) - 1}, and the single-cell link shows #REF!: its cell is gone"),
+    ("Press Ctrl+Z. Then select the same row and press Ctrl+Shift+= (insert)", "A blank row appears; SUM's range grows to include it: inserting inside a range is safe"),
+    ("Double-click the right border of column header {Area} (Area)", "The column fits its longest area name"),
+], reset="Reset: Ctrl+Z until the inserted row is gone and all rows are visible")]
+
+d = B("1.6.5")
+_v1 = int(d.Qty[0] * d.UnitPrice[0])
+I["1.6.5"] = [LV("Paste the value, then change the data", [
+    [H("", span=3), None, None, H("Holds"), H("Value")],
+    [C("Formula: first order Qty × UnitPrice", span=3), None, None, OUT('=IF(ISFORMULA(@F2),"formula","value")', ans="formula"),
+     OUT("={Qty@1}*{UnitPrice@1}", "naira")],
+    [C("Paste Special > Values here →", span=3), None, None, OUT('=IF(@F3="","",IF(ISFORMULA(@F3),"formula","value only"))', ans=""),
+     IN(None, "naira")],
+    [C("Do they still agree?", span=3), None, None, None, OUT('=IF(@F3="","",IF(@F2=@F3,"Yes","No: the pasted copy is stale"))', span=3, ans="")],
+    [None],
+    [C("Paste Special > Multiply: copy this 1.1 →", span=3), None, None, None, IN(1.1, "dec2")],
+], [
+    ("Click @F2, Ctrl+C. Click @F3, right-click > Paste Values (the 123 icon)", f"@F3 shows {ng(_v1)}; @E3 says 'value only'"),
+    (f"Change {{Qty@1}} from {int(d.Qty[0])} to 5", f"@F2 becomes {ng(5 * int(d.UnitPrice[0]))}; @F3 stays {ng(_v1)}: 'No: the pasted copy is stale'"),
+    ("Press Ctrl+Z. Ask: 'When would you WANT a frozen value?'", "When sending a final report, or before deleting the data a formula points at"),
+    ("Copy @F6 (1.1). Select {UnitPrice:} > right-click > Paste Special > Multiply > OK", "Every price rises 10% in one move, with no helper column"),
+    ("Press Ctrl+Z", "Prices back to normal"),
+], reset="Reset: delete @F3; Ctrl+Z any price or Qty change")]
+
+_fill = [("Mon", None), ("Q1", None), ("INV-0001", None), (5, 10), ("Lagos", None)]
+_g166 = [[H("Example 1"), H("Example 2"), H("Fill →"), H("→"), H("Last cell"), H("Class predicts it"), H("Check")]]
+for i, (a, b) in enumerate(_fill, 2):
+    _g166.append([IN(a), IN(b) if b is not None else C(None), C(None), C(None), C(None), IN(None),
+                  CHK(f'=IF(OR(@F{i}="",@G{i}=""),"",IF(@F{i}=@G{i},"✔ the class was right","✘ Excel did "&@F{i}))')])
+I["1.6.6"] = [LV("Predict, then drag: what will AutoFill put in the last cell?", _g166, [
+    ("For each row ask: 'If I drag this right as far as @F2, what lands in that last cell?' Type the class prediction in column G",
+     "Typical guesses: Thu, Q4, INV-0004, 25, 'Lagos 2'"),
+    ("Select @B2 and drag its fill handle (the small square, bottom-right) to @F2", "Tue, Wed, Thu, Fri: four cells, so Fri. Many guessed Thu: count the cells"),
+    ("Drag Q1 from @B3 to @F3", "Q2, Q3, Q4, then Q1 again: quarters wrap round"),
+    ("Drag INV-0001 from @B4 to @F4", "INV-0005: a number at the end keeps counting"),
+    ("Select @B5:@C5 (5 and 10) together and drag to @F5", "15, 20, 25: two examples set the step"),
+    ("Drag Lagos from @B6 to @F6", "Lagos in every cell: no pattern, so AutoFill copies. Hold Ctrl while dragging a number to switch between copy and series"),
+], reset="Reset: select @C2:@G6 and press Delete, then type 10 back in @C5",
+    cf=[("@H2:@H6", '=LEFT(@H2,1)="✔"', "good"), ("@H2:@H6", '=LEFT(@H2,1)="✘"', "bad")])]
+
+d = B("1.6.7")
+_names = list(d.Name[:4])
+_g167 = [[H("Name (source)", span=2), None, H("Flash Fill (Ctrl+E)"), H("Formula"), H("Still agree?")]]
+for i, n in enumerate(_names, 2):
+    _g167.append([IN(n, span=2), None, C(None), OUT(f'=LEFT(@B{i},FIND(" ",@B{i})-1)'),
+                  CHK(f'=IF(@D{i}="","",IF(@D{i}=@E{i},"✔","✘ stale"))')])
+I["1.6.7"] = [LV("Flash Fill vs a formula: change a name", _g167, [
+    (f"Type {_names[0].split()[0]} in @D2, then click @D3 and press Ctrl+E", "Flash Fill fills the other first names; column F says ✔"),
+    ("Point at column E", "A formula does the same job: =LEFT(name, FIND(\" \", name)-1)"),
+    ("Change @B3 to 'Zainab Ige'", "The formula says Zainab; the Flash Fill cell still says the old name: ✘ stale. Flash Fill typed values, once"),
+    ("Ask: 'Which would you use on next month's list?'", "Flash Fill for a one-off clean-up; a formula when the data will change"),
+], reset=f"Reset: type '{_names[1]}' back in @B3; select @D2:@D5 and press Delete",
+    cf=[("@F2:@F5", '=LEFT(@F2,1)="✔"', "good"), ("@F2:@F5", '=LEFT(@F2,1)="✘"', "bad")])]
+
+_looks = [("Number, 1000 separator", "#,##0"), ("Currency ₦", "₦#,##0"), ("Millions (custom)", '₦0.0,,"m"'),
+          ("Scientific", "0.00E+00"), ("Leave General", "General")]
+_g168 = [[H("Apply this with Ctrl+1", span=2), None, H("The cell"), H("Value underneath"), H("Same as the first?")]]
+for i, (lab, _) in enumerate(_looks, 2):
+    _g168.append([C(lab, span=2), None, IN(6300000), OUT(f"=@D{i}*1", "0"), CHK(f'=IF(@D{i}=@$D$2,"✔ same value","✘ changed")')])
+I["1.6.8"] = [LV("Five looks, one value", _g168 + [[None],
+              [SP("Typed as text: '6,300,000 naira'", 2), None, IN("6,300,000 naira"), OUT('=IF(ISNUMBER(@D8),"number","TEXT: SUM will skip it")', span=3)]], [
+    ("Select @D2, press Ctrl+1 > Number > 0 decimals, tick 'Use 1000 separator'", "6,300,000. Column E still shows 6300000; F says ✔ same value"),
+    ("@D3: Ctrl+1 > Currency, symbol ₦, 0 decimals", "₦6,300,000"),
+    ("@D4: Ctrl+1 > Custom, type ₦0.0,,\"m\"", "₦6.3m: each comma after the 0 divides the display by 1,000. The value is still 6300000"),
+    ("@D5: Ctrl+1 > Scientific", "6.30E+06"),
+    ("Point at @D8 (typed with the word naira)", "It is text: no format can make it add up. Format numbers; never type units into them"),
+], reset="Reset: select @D2:@D6 > Ctrl+1 > General", cf=[("@F2:@F6", '=LEFT(@F2,1)="✔"', "good")])]
+
+I["1.6.9"] = [LV("The % trap: same keystrokes, two results", [
+    [H("", span=3), None, None, H("Cell formatted as %"), H("Cell left General")],
+    [C("Room rate", span=3), None, None, C(63000, "naira"), C(63000, "naira")],
+    [C("Type 10 here for a 10% discount", span=3), None, None, IN(None, "pct0"), IN(None)],
+    [C("Price after discount = rate × (1 − discount)", span=3), None, None, OUT("=@E2*(1-@E3)", "naira"), OUT("=@F2*(1-@F3)", "naira")],
+    [None],
+    [C("Type 45718 here (date-formatted)", span=3), None, None, IN(None, "date")],
+], [
+    ("Type 10 in @E3 (already formatted as %)", f"It becomes 10%; the price is {ng(63000 * 0.9)}"),
+    ("Type 10 in @F3 (General)", f"It stays 10, meaning 1000%; the price is {ng(63000 * (1 - 10))}: a negative price"),
+    ("Fix @F3: type 10% (with the sign) or 0.1", f"{ng(63000 * 0.9)}. Format first, or type the % sign"),
+    ("Type 45718 in @E6", "2025-03-02: a date is a formatted number, and the format decides what you see"),
+], reset="Reset: select @E3:@F3 and @E6 and press Delete",
+    cf=[("@E4:@F4", "=@E4<0", "bad"), ("@E4:@F4", "=@E4>0", "good")])]
+
+_mt = [("EMP-305", "Bolaji Agu", 298000), ("EMP-301", "Precious Ekanem", 366000), ("EMP-303", "Precious Okeke", 406000),
+       ("EMP-302", "Mfon Adeola", 587000)]
+_g1610 = [[dict(v="Merged title (Merge & Center)", role="label", span=3), None, None, None,
+           dict(v="Centred title (Center Across Selection)", role="label", across=3)],
+          [H("StaffID"), H("Name"), H("Salary"), None, H("StaffID"), H("Name"), H("Salary")]]
+for a, b, c in _mt:
+    _g1610.append([C(a), C(b), C(c, "naira"), None, C(a), C(b), C(c, "naira")])
+I["1.6.10"] = [LV("The merge trap: try to sort both lists", _g1610, [
+    ("Click @B1, then @F1. Read the Name Box and the formula bar", "@B1 is one merged cell covering three; @F1 holds the text and @G1:@H1 are still separate cells"),
+    ("Select @B1:@D6 (title + list) > Data > Sort A to Z", "Excel refuses: 'To do this, all the merged cells need to be the same size'"),
+    ("Select @F1:@H6 > Data > Sort > by Salary, Largest to Smallest", "It sorts. The title still looks centred, and nothing is merged"),
+    ("Click @F1 > Ctrl+1 > Alignment", "Horizontal: Center Across Selection. Same look, none of the problems"),
+], reset="Reset: Ctrl+Z the sort")]
+
+d = B("1.6.11")
+_dist = {m: int((d.Total >= m).sum()) for m in (70, 60, 75)}
+_kl = d.loc[d.Total.idxmin()]
+_klk = row_of(d, d.MatricNo == _kl.MatricNo)
+I["1.6.11"] = [LV("A rule that follows a number: move the distinction mark", [
+    [SP("Distinction mark (totals at or above turn green)"), None, None, None, IN(70, "int")],
+    [SP("Students at or above it"), None, None, None, OUT('=COUNTIF({Total:},">="&@F1)', "int")],
+], [
+    ("Look at the Total column", f"{_dist[70]} totals are already green: a live conditional format (Home > Conditional Formatting > Manage Rules shows it)"),
+    ("Type 60 in @F1", f"{_dist[60]} green at once. The rule reads the mark from @F1, so nobody re-colours anything"),
+    ("Type 75", f"Only {_dist[75]}"),
+    (f"Type 70 back. Do the topic's own step (Less Than 50, red). Then change {{Total@{_klk}}} ({_kl.Name}, {int(_kl.Total)}) to 72",
+     "Red disappears and green appears on that cell: formatting follows the data"),
+], reset=f"Reset: type 70 in @F1 and {int(_kl.Total)} in {{Total@{_klk}}}; Home > Conditional Formatting > Clear Rules from Selected Cells for the red rule only",
+    cf=[("{Total:}", "={Total@1}>=@$F$1", "good")])]
+
+d = B("1.6.12")
+_fq = [(d.TicketID.iloc[-1], "Priority", d.Priority.iloc[-1]), (d.TicketID.iloc[-3], "Channel", d.Channel.iloc[-3]),
+       (d.TicketID.iloc[-4], "Category", d.Category.iloc[-4])]
+I["1.6.12"] = [LV("Where am I? Answer without scrolling up", [
+    [H("Question", span=4), None, None, None, H("Class answer", span=2), None, H("Check")]] + [
+    [C(f"{c} of ticket {t}?", span=4), None, None, None, IN(None, span=2), None, CHK(tick(f"@F{i}", a))] for i, (t, c, a) in enumerate(_fq, 2)],
+    [(f"Scroll so that only the last tickets show (header off screen). Ask question 1", "Students hesitate: which column is Priority?"),
+     ("Click {TicketID@1} > View > Freeze Panes > Freeze Panes. Scroll down again", "The header stays on screen; question 1 is answered at once. Type it in @F2"),
+     ("Answer questions 2 and 3 the same way", "✔ ✔"),
+     ("View > Split, then View > Split again", "Four panes you can scroll separately, then gone"),
+     ("View > Freeze Panes > Unfreeze Panes", "Back to normal (the next topic needs the sheet unfrozen)")],
+    reset="Reset: delete @F2:@F4; make sure the panes are unfrozen",
+    cf=[("@H2:@H4", '=LEFT(@H2,1)="✔"', "good"), ("@H2:@H4", '=LEFT(@H2,1)="✘"', "bad")])]
+
+I["1.6.13"] = [LV("Predict the pages, then fix them", [
+    [H("", span=4), None, None, None, H("Class guess"), H("Print preview says")],
+    [C("Pages before any setting (this delivery list)", span=4), None, None, None, IN(None, "int"), IN(None, "int")],
+    [C("Pages after Width: 1 page", span=4), None, None, None, IN(None, "int"), IN(None, "int")],
+], [
+    ("Select the 41 rows of the delivery list (header + 40). Ask: 'How many pages will this print on?' Type the guess in @F2",
+     "Most guess 1"),
+    ("Page Layout > Print Area > Set Print Area. Then Ctrl+P", "Two or more pages: the last columns fall onto their own page. Type the real number in @G2"),
+    ("Esc. Page Layout > Width: 1 page; Orientation: Landscape. Ctrl+P again", "All 10 columns on one page wide. Type the number in @G3"),
+    ("Page Layout > Print Titles > Rows to repeat at top: the header row. Ctrl+P and page down", "Every page starts with the header"),
+], reset="Reset: Page Layout > Print Area > Clear Print Area; Width: Automatic; delete @F2:@G3")]
+
+d = B("1.6.14")
+_allowed = ["North-Central", "North-East", "North-West", "South-East", "South-South", "South-West"]
+_codes = int((d.Zone.fillna("").str.len() == 2).sum())
+_blanks = int(d.Zone.isna().sum())
+_g1614 = [[H("Allowed zones")]] + [[C(z)] for z in _allowed]
+_g1614[1] += [None, SP("Zone codes left (SW, SE ...)"), None, None, None, OUT("=SUMPRODUCT(--(LEN({Zone:})=2))", "int")]
+_g1614[2] += [None, SP("Blank zones left"), None, None, None, OUT("=COUNTBLANK({Zone:})", "int")]
+_g1614[3] += [None, SP("Not an allowed spelling"), None, None, None,
+              OUT(f"=SUMPRODUCT(--(COUNTIF(@B2:@B7,{{Zone:}})=0))", "int", ans=_codes + _blanks)]
+_blank_rows = [(row_of(d, d.Vendor == v), s) for v, s in zip(d.Vendor[d.Zone.isna()], d.State[d.Zone.isna()])]
+_zone_of = {"Kaduna": "North-West", "Oyo": "South-West"}
+I["1.6.14"] = [LV("Clean-up scoreboard: get every counter to 0", _g1614, [
+    ("Read the scoreboard", f"{_codes} codes, {_blanks} blanks, {_codes + _blanks} cells not allowed"),
+    ("Select {Zone:} > Ctrl+H: Find SW, Replace with South-West, tick Options > 'Match entire cell contents' > Replace All",
+     f"'{int((d.Zone == 'SW').sum())} replacements'; the codes counter drops"),
+    ("Repeat for SE → South-East, NW → North-West, SS → South-South", "Codes left: 0 (green)"),
+    ("Select {Zone:} > F5 > Special > Blanks > OK", f"The {_blanks} empty cells are selected together"),
+    ("Type the right zone in each: " + "; ".join(f"{{Zone@{k}}} ({s}) {_zone_of.get(s, '?')}" for k, s in _blank_rows),
+     "Blanks 0; 'not allowed' 0. All green"),
+    ("Select {Zone:} > Data > Data Validation > List > Source: select @B2:@B7 > OK. Try typing 'SW' in a zone cell",
+     "Refused: the list stops the problem coming back"),
+], reset="Reset: Ctrl+Z back through the changes (or retype the codes and clear the two blanks); Data Validation > Clear All",
+    cf=[("@H2:@H4", "=@H2=0", "good"), ("@H2:@H4", "=@H2>0", "bad")])]
+
+
+# ============================================================================================================== 1.7
+d = B("1.7.1")
+_ops = ["*", "+", "-", "/"]
+_k171 = 1
+I["1.7.1"] = [LV("Build a formula from its parts", [
+    [SP("Pick an order"), None, None, None, IN(d.OrderID[0]), None, N("Each order's Qty and UnitPrice come from the table above")],
+    [SP("Pick an operator"), None, None, None, IN("*")],
+    [SP("Qty  (operator)  UnitPrice"), None, None, None,
+     OUT('=INDEX({Qty:},MATCH(@F1,{OrderID:},0))&"  "&@F2&"  "&TEXT(INDEX({UnitPrice:},MATCH(@F1,{OrderID:},0)),"#,##0")', span=3)],
+    [SP("Result"), None, None, None,
+     OUT('=CHOOSE(MATCH(@F2,{"*","+","-","/"},0),INDEX({Qty:},MATCH(@F1,{OrderID:},0))*INDEX({UnitPrice:},MATCH(@F1,{OrderID:},0)),'
+         'INDEX({Qty:},MATCH(@F1,{OrderID:},0))+INDEX({UnitPrice:},MATCH(@F1,{OrderID:},0)),'
+         'INDEX({Qty:},MATCH(@F1,{OrderID:},0))-INDEX({UnitPrice:},MATCH(@F1,{OrderID:},0)),'
+         'INDEX({Qty:},MATCH(@F1,{OrderID:},0))/INDEX({UnitPrice:},MATCH(@F1,{OrderID:},0)))', "#,##0.####")],
+    [None],
+    [SP("Type any formula here →"), None, None, None, IN(None)],
+    [SP("What is inside that cell"), None, None, None,
+     OUT('=IF(@F6="","",IFERROR(FORMULATEXT(@F6),"A typed value, not a formula: "&@F6))', span=3, ans="")],
+], [
+    ("Read @F3 and @F4", f"{int(d.Qty[0])}  *  {int(d.UnitPrice[0]):,} gives {ng(d.Qty[0] * d.UnitPrice[0])}: a formula is cells plus an operator"),
+    ("Change @F2 to +", f"{int(d.Qty[0] + d.UnitPrice[0]):,}: the formula still works, but the answer is meaningless. Choose the operator that matches the question"),
+    ("Put * back and pick another order in @F1", "The line value follows the order: one formula, any row"),
+    ("Type 240000 in @F6", "@F7: 'A typed value, not a formula'. It looks the same as a formula result"),
+    (f"Now click @F6 and type ={{Qty@{_k171}}}*{{UnitPrice@{_k171}}} (click the cells instead of typing their names)",
+     f"@F7 shows the formula text. Same {ng(d.Qty[0] * d.UnitPrice[0])}, but this one will update"),
+], reset=f"Reset: type {d.OrderID[0]} in @F1, * in @F2; delete @F6", dv=[("@F1", "{OrderID:}"), ("@F2", _ops)])]
+
+d = B("1.7.2")
+_fn = ["SUM", "AVERAGE", "MIN", "MAX", "COUNT"]
+_vals = {"SUM": d.Bill.sum(), "AVERAGE": d.Bill.mean(), "MIN": d.Bill.min(), "MAX": d.Bill.max(), "COUNT": len(d)}
+I["1.7.2"] = [LV("One range, five functions: pick a name", [
+    [SP("Function name"), None, None, None, IN("SUM")],
+    [SP("The formula you would type"), None, None, None, OUT('="="&@F1&"("&"{Bill:}"&")"', span=2)],
+    [SP("Result on the 20 bills"), None, None, None,
+     OUT('=CHOOSE(MATCH(@F1,{"SUM","AVERAGE","MIN","MAX","COUNT"},0),SUM({Bill:}),AVERAGE({Bill:}),MIN({Bill:}),MAX({Bill:}),COUNT({Bill:}))', "#,##0")],
+    [SP("Without a function: the + formula you would need"), None, None, None,
+     OUT('=IF(@F1="SUM","{Bill@1}+{Bill@2}+ … +{Bill@20}  (20 cells)",IF(@F1="AVERAGE","(… 20 cells …)/20","no simple + version"))', span=4)],
+], [
+    ("Read @F2:@F3", f"=SUM(...) gives {ng(_vals['SUM'])}: one name, one range"),
+    ("Change @F1 to AVERAGE, then MIN, then MAX", f"{ng(_vals['AVERAGE'])}, {ng(_vals['MIN'])}, {ng(_vals['MAX'])}: same range, different question"),
+    ("Pick COUNT", "20: how many bills, not how much"),
+    ("Point at @F4 for MAX", "No simple + version: functions do jobs that arithmetic cannot"),
+    ("In a spare cell type =SUM( and stop", "The tooltip shows SUM(number1, [number2], …): the arguments the function needs"),
+], reset="Reset: type SUM in @F1", dv=[("@F1", _fn)])]
+
+d = B("1.7.3")
+_plus = "=" + "+".join(f"{{Revenue@{k}}}" for k in range(1, len(d) + 1))
+_k3 = 5
+I["1.7.3"] = [LV("Insert a booking: which total notices?", [
+    [H("", span=3), None, None, H("Total"), H("Formula inside", span=3)],
+    [C("Formula: every cell added with +", span=3), None, None, OUT(_plus, "naira"),
+     C("=F…+F…+F…  (10 separate references)", span=3, text=True)],
+    [C("Function: =SUM(range)", span=3), None, None, OUT("=SUM({Revenue:})", "naira"), C("=SUM(first:last)", span=3, text=True)],
+    [C("Difference", span=3), None, None, OUT("=@E3-@E2", "naira")],
+], [
+    ("Read @E2 and @E3", f"Both {ng(d.Revenue.sum())}: the same answer today"),
+    (f"Select the row number of {d.BookingID[_k3 - 1]} and press Ctrl+Shift+= to insert a row above it",
+     "A blank row inside the bookings"),
+    ("Type a new booking in it: AP-5011, Suite, 2, 150000, and 300000 under Revenue",
+     f"SUM grows to {ng(d.Revenue.sum() + 300000)}; the + formula stays {ng(d.Revenue.sum())}. Difference ₦300,000 turns red"),
+    ("Click @E2 and press F2", "The coloured boxes skip the new row: the + formula never heard of it"),
+    (f"Ctrl+Z twice. Now delete the row of {d.BookingID[1]} (Ctrl+-)", "SUM simply shrinks; the + formula shows #REF!: one of its cells is gone"),
+], reset="Reset: Ctrl+Z until the 10 original bookings are back",
+    cf=[("@E4", "=@E4<>0", "bad")])]
+
+_eq = [("5+3", "Text"), ("=5+3", "Calculation"), ("+5+3", "Calculation"), ("'=5+3", "Text"), ("= 5 + 3", "Calculation")]
+_g174 = [[H("Type exactly", span=2), None, H("Class predicts"), H("Type it here"), H("Excel did", span=2), None, H("Check")]]
+for i, (t, a) in enumerate(_eq, 2):
+    _g174.append([C(t, span=2, text=True), None, IN(None), IN(None),
+                  OUT(f'=IF(@E{i}="","",IF(ISFORMULA(@E{i}),"Calculation = "&@E{i},"Text: "&@E{i}))', span=2, ans=""), None,
+                  OUT(f'=IF(OR(@D{i}="",@E{i}=""),"",IF(LEFT(@F{i},4)=LEFT(@D{i},4),"✔","✘"))', wrap=False, ans="")])
+I["1.7.4"] = [LV("Text or calculation? Predict, then type", _g174, [
+    ("For each row ask: 'Will Excel calculate this, or keep it as text?' Pick in column D", "Most get 5+3 and =5+3 right"),
+    ("Type each entry in column E exactly as shown in column B", "5+3 stays text; =5+3 gives 8"),
+    ("Look at @E4 (+5+3) in the formula bar", "Excel added the = for you: =+5+3. A leading + also starts a formula"),
+    ("Look at @E5 ('=5+3)", "The apostrophe forces text: a way to show a formula without running it"),
+    ("@E6 (= 5 + 3)", "Spaces inside are fine; only the first character matters"),
+], reset="Reset: select @D2:@E6 and press Delete", dv=[("@D2:@D6", ["Text", "Calculation"])],
+    cf=[("@H2:@H6", '=@H2="✔"', "good"), ("@H2:@H6", '=@H2="✘"', "bad")])]
+
+_bod = [("=2+3*4", 2 + 3 * 4), ("=(2+3)*4", (2 + 3) * 4), ("=10-4/2", 10 - 4 / 2), ("=2^3*2", 2 ** 3 * 2), ("=-2^2", 4)]
+_g175 = [[H("Formula", span=2), None, H("Class predicts"), H("Excel says"), H("Check")]]
+for i, (f, v) in enumerate(_bod, 2):
+    _g175.append([C(f, span=2, text=True), None, IN(None), OUT(f, ans=v), CHK(f'=IF(@D{i}="","",IF(@D{i}=@E{i},"✔","✘"))')])
+_g175 += [[None],
+          [SP("Target: make 20 using only 2, 3 and 4 →", 2), None, IN(None),
+           OUT('=IF(@D8="","",IF(AND(@D8=20,ISNUMBER(FIND("2",FORMULATEXT(@D8))),ISNUMBER(FIND("3",FORMULATEXT(@D8))),'
+               'ISNUMBER(FIND("4",FORMULATEXT(@D8)))),"✔ hit: "&FORMULATEXT(@D8),"✘ "&@D8&", try again"))', span=3, ans="")]]
+I["1.7.5"] = [LV("BODMAS: predict before you press Enter", _g175, [
+    ("Cover column E. Read the first formula and ask for a prediction; type it in @D2", "Many say 20; Excel says 14: × before +"),
+    ("Do the rest one at a time", "20 (brackets first), 8 (÷ before −), 16 (power first)"),
+    ("Last row, =-2^2 (@E6)", "Excel says 4: the minus sign is applied before the power. Write =-(2^2) for −4"),
+    ("Ask a student to type a formula in @D8 that makes 20 from 2, 3 and 4", "For example =(2+3)*4. The check needs 20 and all three digits"),
+], reset="Reset: select @D2:@D6 and @D8 and press Delete",
+    cf=[("@F2:@F6", '=@F2="✔"', "good"), ("@F2:@F6", '=@F2="✘"', "bad")])]
+
+d = B("1.7.6")
+_trap = {3: "price", 4: "cost"}
+_g176 = [[H("Product", span=2), None, H("Profit per unit"), H("Formula inside", span=3)]]
+for k in range(1, 6):
+    if k == 3:
+        f = f"={{UnitPrice@{k}}}-{int(d.UnitCost[k - 1])}"
+    elif k == 4:
+        f = f"={int(d.UnitPrice[k - 1])}-{{UnitCost@{k}}}"
+    else:
+        f = f"={{UnitPrice@{k}}}-{{UnitCost@{k}}}"
+    _g176.append([C(d.Product[k - 1], span=2), None, OUT(f, "naira"), C("(press Ctrl+` to see)", span=3)])
+_g176 += [[SP("Total of these five", 2), None, OUT("=SUM(@D2:@D6)", "naira")],
+          [SP("Same total straight from the table", 2), None,
+           OUT("=SUMPRODUCT({UnitPrice@1}:{UnitPrice@5}-{UnitCost@1}:{UnitCost@5})", "naira")]]
+_p6 = d.head(5)
+I["1.7.6"] = [LV("Two of these formulas have a number typed in. Find them", _g176, [
+    ("Read @D2:@D6 and both totals", f"All look right; both totals are {ng((_p6.UnitPrice - _p6.UnitCost).sum())}"),
+    (f"Change {{UnitCost@3}} ({d.Product[2]}) from {int(d.UnitCost[2]):,} to 30000",
+     f"The table total drops by {ng(30000 - d.UnitCost[2])}; @D4 does not move. @D8 and @D7 disagree (red)"),
+    (f"Change {{UnitPrice@4}} ({d.Product[3]}) from {int(d.UnitPrice[3]):,} to 20000", "@D5 does not move either"),
+    ("Press Ctrl+` (the key left of 1) to show formulas", f"@D4 holds ...-{int(d.UnitCost[2])} and @D5 holds {int(d.UnitPrice[3])}-...: typed numbers go stale"),
+    ("Fix both by clicking the cells instead of typing numbers. Ctrl+` again", "The totals agree again (green)"),
+], reset=f"Reset: type {int(d.UnitCost[2])} in {{UnitCost@3}} and {int(d.UnitPrice[3])} in {{UnitPrice@4}}",
+    cf=[("@D7:@D8", "=@D$7<>@D$8", "bad"), ("@D7:@D8", "=@D$7=@D$8", "good")])]
+
+d = B("1.7.7")
+_g177 = [[SP("VAT rate (one cell)", 3), None, None, IN(0.075, "pct")],
+         [H("Product"), H("Price"), None, None, H("VAT with $  (=Price*@$E$1)", tok=True), H("VAT without $  (copied)"), H("Formula in that cell", span=2)]]
+for j in range(5):
+    gi = 3 + j
+    _g177.append([C(d.Product[j]), OUT(f"={{UnitPrice@{j + 1}}}", "naira"), None, None,
+                  OUT(f"=@C{gi}*@$E$1", "naira"), OUT(f"=@C{gi}*@E{1 + j}", "naira"),
+                  C(f"=@C{gi}*@E{1 + j}", tok=True, span=2)])
+I["1.7.7"] = [LV("Copy a VAT formula down, with and without $", _g177, [
+    ("Point at @F3:@F7 and @G3:@G7", f"With $: every row has VAT. Without $: only {d.Product[0]} is right; the rest show ₦0"),
+    ("Read column H", "Without $ the rate reference slid down one row per row (@E1, @E2, @E3 …), onto empty cells"),
+    ("Change the rate in @E1 to 10%", "The whole $ column updates; the copied column still has one correct cell"),
+    ("Click @G3, click on @E1 inside the formula bar and press F4", "It becomes @$E$1. Copy @G3 down to @G7: all rows correct now"),
+    ("Press F4 again two more times on that reference", "@E$1 (row locked), then @$E1 (column locked): mixed references"),
+], reset="Reset: type 7.5% in @E1; Ctrl+Z the copy (column G must again show one right row and four ₦0)",
+    ok_empty=["E2", "E3", "E4", "E5"])]
+
+d = B("1.7.8")
+I["1.7.8"] = [LV("Payroll calculator: pick a staff member", [
+    [SP("Staff member"), None, None, None, IN(d.Name[0])],
+    [SP("Pay rise to test"), None, None, None, IN(0, "pct0")],
+    [SP("Working days this month"), None, None, None, IN(22, "int")],
+    [None],
+    [SP("Monthly salary after the rise  (salary × (1 + rise))"), None, None, None,
+     OUT("=INDEX({MonthlySalary:},MATCH(@F1,{Name:},0))*(1+@F2)", "naira")],
+    [SP("Annual salary  (× 12)"), None, None, None, OUT("=@F5*12", "naira")],
+    [SP("Bonus  (× bonus %)"), None, None, None, OUT("=@F5*INDEX({Bonus:},MATCH(@F1,{Name:},0))", "naira")],
+    [SP("Daily rate  (÷ working days)"), None, None, None, OUT("=@F5/@F3", "naira")],
+    [SP("Change from the old salary  (−)"), None, None, None, OUT("=@F5-INDEX({MonthlySalary:},MATCH(@F1,{Name:},0))", "naira")],
+], [
+    ("Read @F5:@F9", f"{d.Name[0]}: {ng(d.MonthlySalary[0])} a month, {ng(d.MonthlySalary[0] * 12)} a year, bonus {ng(d.MonthlySalary[0] * d.Bonus[0])}, {ng(d.MonthlySalary[0] / 22)} a day"),
+    ("Type 10% in @F2", f"Every line moves; the change is {ng(d.MonthlySalary[0] * 0.1)}. All four operators are at work"),
+    ("Type 20 in @F3", f"Only the daily rate changes: {ng(d.MonthlySalary[0] * 1.1 / 20)}"),
+    ("Type 0 in @F3", "#DIV/0!: dividing by zero is impossible (more in 1.7.12)"),
+    ("Pick another name in @F1", "Same formulas, new person"),
+], reset=f"Reset: {d.Name[0]} in @F1, 0% in @F2, 22 in @F3", dv=[("@F1", "{Name:}")])]
+
+d = B("1.7.9")
+_kano = d[d.City == "Kano"].RainfallMm
+_kz = row_of(d, (d.City == "Kano") & (d.RainfallMm == 0))
+_fx = '=IF(@F1="Both",{f}({{RainfallMm:}}),{f}IFS({{RainfallMm:}},{{City:}},@F1))'
+I["1.7.9"] = [LV("Pick a city, then break COUNT", [
+    [SP("City"), None, None, None, IN("Both")],
+    [SP("SUM"), None, None, None, OUT('=IF(@F1="Both",SUM({RainfallMm:}),SUMIFS({RainfallMm:},{City:},@F1))', "#,##0")],
+    [SP("AVERAGE"), None, None, None, OUT(_fx.format(f="AVERAGE"), "#,##0.0")],
+    [SP("MIN"), None, None, None, OUT(_fx.format(f="MIN"), "#,##0")],
+    [SP("MAX"), None, None, None, OUT(_fx.format(f="MAX"), "#,##0")],
+    [SP("COUNT  (numbers only)"), None, None, None, OUT('=IF(@F1="Both",COUNT({RainfallMm:}),COUNTIFS({City:},@F1,{RainfallMm:},">=0"))', "int")],
+    [SP("COUNTA  (anything not empty)"), None, None, None, OUT('=IF(@F1="Both",COUNTA({RainfallMm:}),COUNTIFS({City:},@F1,{RainfallMm:},"<>"))', "int")],
+], [
+    ("Read the results for Both", f"Total {d.RainfallMm.sum():,} mm, average {d.RainfallMm.mean():.1f}, MIN 0, MAX {d.RainfallMm.max()}, 24 numbers"),
+    ("Pick Kano in @F1", f"Average {_kano.mean():.1f}, MIN 0: Kano has {int((_kano == 0).sum())} dry months. 0 is a number, so it counts"),
+    (f"Type dry over {{RainfallMm@{_kz}}} (a Kano 0)", f"COUNT drops to 11 while COUNTA stays 12; the Kano average rises to {_kano.sum() / (len(_kano) - 1):.1f}: text is skipped"),
+    ("Delete that cell instead (blank)", "Same effect: a blank is not a zero. Missing months make the average look wetter"),
+    ("Pick Lagos", f"Average {d[d.City == 'Lagos'].RainfallMm.mean():.1f}: more than double Kano's"),
+], reset=f"Reset: type 0 in {{RainfallMm@{_kz}}}, Both in @F1", dv=[("@F1", ["Both", "Lagos", "Kano"])])]
+
+d = B("1.7.10")
+_st = "Benue"
+_avg = d[d.State == _st].YieldTonnes.mean()
+I["1.7.10"] = [LV("Fill the fx boxes, the checker marks it", [
+    [SP("State to average"), None, None, None, IN(_st)],
+    [SP("Build it here with fx: AVERAGEIF →"), None, None, None, IN(None, "dec2")],
+    [SP("Checker"), None, None, None,
+     OUT('=IF(@F2="","",IF(NOT(ISFORMULA(@F2)),"✘ that was typed, not built",IF(ROUND(@F2,2)=ROUND(AVERAGEIF({State:},@F1,{YieldTonnes:}),2),'
+         '"✔ correct: "&FORMULATEXT(@F2),"✘ check the three boxes")))', span=4, ans="")],
+], [
+    ("Click @F2 > fx (left of the formula bar) > search 'average if' > AVERAGEIF > OK", "The Function Arguments box opens with three boxes"),
+    ("Range: select {State:}. Criteria: click @F1. Average_range: select {YieldTonnes:}. OK",
+     f"{_avg:.2f} tonnes; the checker says ✔ and shows the formula fx wrote"),
+    ("Change @F1 to Ogun", f"{d[d.State == 'Ogun'].YieldTonnes.mean():.2f}: it was built with a cell, so it updates"),
+    ("Click @F2 and press fx again", "The same box reopens with your entries: an easy way to edit a long formula"),
+], reset=f"Reset: delete @F2, type {_st} in @F1", dv=[("@F1", sorted(d.State.unique()))],
+    cf=[("@F3", '=LEFT(@F3,1)="✔"', "good"), ("@F3", '=LEFT(@F3,1)="✘"', "bad")])]
+
+d = B("1.7.11")
+_bills = [int(x) for x in d.Bill[:8]]
+_gap = 4                                # 0-based position left empty: a meter not read this month
+_g1711 = [[H("Meter"), H("Bill")]]
+for j in range(8):
+    _g1711.append([C(d.MeterNo[j]), C(_bills[j], "naira") if j != _gap else HL(None, "naira")])
+_g1711 += [[L("Alt+= here →"), IN(None, "naira"), None, OUT('=IF(@C10="","",IF(@C10=SUM(@C2:@C9),"✔ all 8 rows","✘ AutoSum stopped at the gap: only "&TEXT(@C10,"#,##0")))', span=4, ans="")]]
+_below = sum(_bills[_gap + 1:])
+I["1.7.11"] = [LV("AutoSum guesses the range: watch it guess wrong", _g1711, [
+    ("Click @C10 and press Alt+=", f"Excel proposes a range: only the cells below the gap ({d.MeterNo[_gap]} has no reading)"),
+    ("Press Enter", f"{ng(_below)} and ✘: AutoSum stops at the first empty cell"),
+    (f"Type 0 in @C{2 + _gap}", f"Still {ng(_below)}: the formula keeps its old range. Click @C10, press F2 to see"),
+    ("Delete @C10. Select @C2:@C10 and press Alt+=", f"✔ {ng(sum(_bills))}: select the range first and AutoSum cannot guess wrong"),
+    ("Home > AutoSum drop-down > Max in a spare cell", "The same trick gives AVERAGE, COUNT, MAX and MIN"),
+], reset=f"Reset: delete @C10 and @C{2 + _gap}",
+    cf=[("@E10", '=LEFT(@E10,1)="✔"', "good"), ("@E10", '=LEFT(@E10,1)="✘"', "bad")])]
+
+d = B("1.7.12")
+_err = ('"#NULL!: two ranges that do not meet","#DIV/0!: dividing by zero or by an empty cell","#VALUE!: text where a number is needed",'
+        '"#REF!: the cell it pointed at was deleted","#NAME?: a misspelt function or name","#NUM!: an impossible number",'
+        '"#N/A: the value was not found","getting data","#SPILL!: something blocks the answer","","","","#CALC!: an empty result"')
+_dec = '=IF(@E{i}="","",IF(NOT(ISERROR(@E{i})),"No error",IFERROR(INDEX({{' + _err + '}},ERROR.TYPE(@E{i})),"another error")))'
+_make = [("Divide by zero", "=10/0"), ("Misspell a function", "=SUMM(5)"), ("Add text to a number", '="abc"+1'),
+         ("Square root of a negative", "=SQRT(-4)"), ("Look up a city that is not there", '=MATCH("Zaria",{"Kano","Lagos"},0)')]
+_g1712 = [[H("Make this error", span=2), None, H("Type"), H("Here"), H("Excel's message decoded", span=4)]]
+for i, (lab, f) in enumerate(_make, 2):
+    _g1712.append([C(lab, span=2), None, C(f, text=True), IN(None), OUT(_dec.format(i=i), span=4, ans="")])
+_g1712 += [[None],
+           [SP("Speed of delivery (km/h)", 2), None, IN(d.DeliveryID[3]),
+            OUT('=INDEX({Km:},MATCH(@D8,{DeliveryID:},0))/(INDEX({ActualMins:},MATCH(@D8,{DeliveryID:},0))/60)', "dec1", ans="#DIV/0!"),
+            OUT(_dec.format(i=8), span=4, ans="#DIV/0!: dividing by zero or by an empty cell")]]
+I["1.7.12"] = [LV("Error factory: make each error, then read it", _g1712, [
+    ("Type the five formulas from column D into @E2:@E6, one at a time", "Each error appears; column F explains it in plain words"),
+    ("Point at @E8: delivery DL-7004", "#DIV/0!: its ActualMins is 0"),
+    (f"Pick {d.DeliveryID[6]} in @D8", "#VALUE!: someone typed n/a in ActualMins"),
+    ("Pick DL-7001", f"{d.Km[0] / (d.ActualMins[0] / 60):.1f} km/h: no error"),
+    ("Fix the data: type 45 for DL-7004's ActualMins, then pick it again", f"{d.Km[3] / 0.75:.1f} km/h. Fix the cause first; hide errors with IFERROR only when they are expected"),
+], reset=f"Reset: delete @E2:@E6, type 0 back in DL-7004's ActualMins, pick {d.DeliveryID[3]} in @D8",
+    dv=[("@D8", "{DeliveryID:}")])]
+
+d = B("1.7.13")
+_q = [int(x) for x in d.Qty[:8]]
+_p = [int(x) for x in d.UnitPrice[:8]]
+_hole = 4
+_g1713 = [[H("Order"), H("UnitPrice"), H("Qty"), H("Sales")]]
+for j in range(8):
+    _g1713.append([C(d.OrderID[j]), C(_p[j], "naira"), HL(None) if j == _hole else C(_q[j]), C(None, "naira")])
+_g1713 += [[SP("Sales cells filled", 3), None, None, OUT('=COUNT(@E2:@E9)&" of 8"')]]
+I["1.7.13"] = [LV("Double-click the fill handle: where does it stop?", _g1713, [
+    ("Click @E2, type =@C2*@D2, Enter. Click @E2 again", f"{ng(_p[0] * _q[0])}"),
+    ("Double-click the small square at the bottom-right of @E2", f"It fills down and stops at {d.OrderID[_hole - 1]}: the red Qty cell next to it is empty. @E10 says {_hole} of 8"),
+    ("Ask: 'Would you have noticed in a list of 5,000 rows?'", "Always press Ctrl+Down after filling to check it reached the end"),
+    (f"Type {_q[_hole]} in the red cell. Select @E2:@E{1 + _hole} and double-click the fill handle again", "8 of 8"),
+    ("Click @E9 and press F2", "=@C9*@D9: each copy points at its own row (relative references)"),
+], reset="Reset: delete @E2:@E9 and the red Qty cell")]
+
+r14, u14, h14 = B("1.7.14", 1), B("1.7.14", 2), B("1.7.14", 3)
+_m0 = 1 - r14.UnitCost.sum() / r14.UnitPrice.sum()
+I["1.7.14"] = [LV("Three sectors, three dials", [
+    [H("Sector", span=2), None, H("Dial"), H("Set to"), H("Live result", span=2), None, H("Status")],
+    [C("Retail", span=2), None, C("Discount on every price"), IN(0, "pct0"),
+     OUT("=1-SUM({1:UnitCost:})/(SUM({1:UnitPrice:})*(1-@E2))", "pct", span=2), None,
+     CHK('=IF(@F2<0.1,"✘ margin below 10%","✔ healthy margin")')],
+    [C("University", span=2), None, C("Pass mark"), IN(50, "int"),
+     OUT('=COUNTIF({2:Total:},">="&@E3)/COUNT({2:Total:})', "pct", span=2), None, CHK('=IF(@F3<0.75,"✘ under 75% pass","✔ 75%+ pass")')],
+    [C("Hospital", span=2), None, C("New admissions today"), IN(0, "int"),
+     OUT("=(SUM({3:Occupied:})+@E4)/SUM({3:Beds:})", "pct", span=2), None, CHK('=IF(@F4>0.85,"✘ over 85%: crowding","✔ room to spare")')],
+], [
+    ("Read @F2:@F4", f"Margin {pc(_m0, 1)}, pass rate {pc((u14.Total >= 50).mean(), 1)}, occupancy {pc(h14.Occupied.sum() / h14.Beds.sum(), 1)}"),
+    ("Ask: 'How big a discount before the margin falls under 10%?' Try 5% in @E2, then 10%",
+     f"5% → {pc(1 - r14.UnitCost.sum() / (r14.UnitPrice.sum() * 0.95), 1)}; 10% → {pc(1 - r14.UnitCost.sum() / (r14.UnitPrice.sum() * 0.9), 1)} (red)"),
+    ("Pass mark 55 in @E3", f"{pc((u14.Total >= 55).mean(), 1)}: red. The same scores look very different under a stricter rule"),
+    ("Admissions: type 2, then 3 in @E4", f"{pc((h14.Occupied.sum() + 2) / h14.Beds.sum(), 1)} then {pc((h14.Occupied.sum() + 3) / h14.Beds.sum(), 1)}: the 85% line is crossed"),
+    ("Ask: 'What is the same in all three?'", "Each is a sum or count divided by another: the same few formulas work in any sector"),
+], reset="Reset: 0% in @E2, 50 in @E3, 0 in @E4",
+    cf=[("@H2:@H4", '=LEFT(@H2,1)="✔"', "good"), ("@H2:@H4", '=LEFT(@H2,1)="✘"', "bad")])]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}

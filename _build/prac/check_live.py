@@ -22,6 +22,8 @@ for code, spec in mod.LIVE.items():
                 filled[f"{col}{gi}"] = cell.get("role", "cell")
                 for x in range(1, cell.get("span", 1)):
                     filled[f"{chr(66 + cj + x)}{gi}"] = "merged"
+                for x in range(1, cell.get("across", 1)):        # Center Across Selection: real, separate cells
+                    filled[f"{chr(66 + cj + x)}{gi}"] = "across"
         texts = []
         for row in lv.get("grid") or []:
             for cell in row:
@@ -32,8 +34,10 @@ for code, spec in mod.LIVE.items():
         if isinstance(lv.get("reset"), str):
             texts.append(lv["reset"])
         for t in texts:
-            for m in re.finditer(r"@([A-Z]{1,2})(\d+)", t):
+            for m in re.finditer(r"@\$?([A-Z]{1,2})\$?(\d+)", t):
                 ref = m.group(1) + m.group(2)
+                if ref in (lv.get("ok_empty") or []):          # deliberately empty (e.g. a reference that slid)
+                    continue
                 if ref not in filled:
                     print(f"{code} block {k}: @{ref} is empty  <- {t[:90]}")
                     bad += 1

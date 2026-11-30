@@ -450,7 +450,7 @@ class _Render:
 
     def _lv_tok(self, s, r0, h, ns):
         """@C3 = column C, row 3 of the interactive grid. Then the usual data-block tokens ({Field:}, ~1 ...)."""
-        s = re.sub(r"@([A-Z]{1,2})(\d+)", lambda m: f"{m.group(1)}{r0 + int(m.group(2))}", s)
+        s = re.sub(r"@(\$?)([A-Z]{1,2})(\$?)(\d+)", lambda m: f"{m.group(1)}{m.group(2)}{m.group(3)}{r0 + int(m.group(4))}", s)
         return self.resolve(s, h, ns) if self._pos or "~" in s else s
 
     def live(self, ws, sh, t, lv, r, h, ns, k=0):
@@ -482,7 +482,10 @@ class _Render:
                     cell.pop("span", None)
                 if cell.get("span"):
                     st.setdefault("text_wrap", True)
-                if isinstance(v, str) and v.startswith("="):
+                as_text = bool(cell.get("tok") or cell.get("text"))   # show a formula as text, e.g. "=@C4*@E2"
+                if cell.get("tok") and isinstance(v, str):
+                    v = self._lv_tok(v, r0, h, ns)
+                if isinstance(v, str) and v.startswith("=") and not as_text:
                     f = self._lv_tok(v, r0, h, ns)
                     key = f"{t['code']}~L{k}:{gi}:{cj}"
                     val = cell.get("ans", self.values.get(key))
@@ -496,7 +499,16 @@ class _Render:
                         ws.write_formula(r, c, f, self.nf(kind, **st), _cached(val))
                     self._need(c, val if val is not None else 0, kind)
                 elif cell.get("span"):
-                    ws.merge_range(r, c, r, c + cell["span"] - 1, v, self.nf(kind, **st))
+                    if as_text:
+                        ws.merge_range(r, c, r, c + cell["span"] - 1, "", self.nf(kind, **st))
+                        ws.write_string(r, c, str(v), self.nf(kind, **st))
+                    else:
+                        ws.merge_range(r, c, r, c + cell["span"] - 1, v, self.nf(kind, **st))
+                elif cell.get("across"):                       # Center Across Selection: no merged cells
+                    st.update(align="center_across")
+                    self.write_value(ws, r, c, v, kind, **st)
+                    for x in range(1, cell["across"]):
+                        ws.write_blank(r, c + x, None, self.nf(kind, **st))
                 else:
                     self.write_value(ws, r, c, v, kind, **st)
                     if not (isinstance(v, str) and role in ("note", "label", "head")):
@@ -527,7 +539,9 @@ class _Render:
             do, see = self._lv_tok(do, r0, h, ns), self._lv_tok(see, r0, h, ns)
             n = max(self.rows_for(do, 46), self.rows_for(see, 115))
             ws.merge_range(r, 1, r, 4, f"{i}.  {do}", self.f(text_wrap=True, bg_color=LLIVE, valign="top"))
-            ws.merge_range(r, 5, r, LAST, see, self.f(text_wrap=True, italic=True, bg_color=GREY, font_color="#333333", valign="top"))
+            sf = self.f(text_wrap=True, italic=True, bg_color=GREY, font_color="#333333", valign="top")
+            ws.merge_range(r, 5, r, LAST, "", sf)
+            ws.write_string(r, 5, see, sf)                 # always text, even when it starts with "="
             ws.set_row(r, 15 * n + 2)
             r += 1
         return r + 1
