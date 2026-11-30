@@ -54,7 +54,22 @@ ETEH_Bootcamp_Pack/
 ## Tutor Practicals (00): the quick version for class
 Four small workbooks, one per teaching week, for when class time is short. They are deliberately simpler than the
 Section Examples: **one example per slide topic**, in the same order as the slides (1.1.1 … 4.14.5), so the tutor
-can show each idea in a minute or two and move on.
+can show each idea in a minute or two and move on. They are **tutor-only**: a demo script with no learner questions,
+exercises or handout text (learner exercises stay in `01_Section_Examples`). Each topic shows only what it needs, so
+talk-only topics stay short.
+
+Next to the workbooks, **`Week1_Data` … `Week4_Data`** hold the real files the **PRACTICAL** blocks import. Copy the
+whole `00_Tutor_Practicals` folder to the class laptop so the files sit beside the workbooks.
+
+| Folder | Files | Used in |
+|---|---|---|
+| `Week1_Data` | `staff_hr_export.csv`; `sales_by_month\` (three monthly POS CSVs); `formats\supermart_q1` as .xlsx, .csv and .xls; `branch_report_untidy.xlsx` (merged headings, subtotals, mixed dates …) | 1.3.3, 1.3.4, 1.5.4, 1.9.1 |
+| `Week2_Data` | `hotel_bookings.xlsx` + `_2003.xls`, `orders.csv`, `admissions.txt` (pipes), `customers.csv` (quoted commas), `customers_bank.csv` (leading zeros, dd/mm dates), `eu_prices.csv` (; and comma decimals), `naira_prices.csv` (UTF-8 ₦ and Yoruba diacritics), `patients.xlsx`, `momo_week.csv`, `abuja_weather.txt` (tabs), `orders_jan_feb.xlsx` (two sheets), `Agents\` + `Agents_new\` (folder import and refresh), `fuel_prices.csv`, `store_directory.html`, `market_bulletin.pdf`, `bank_statement.pdf`, `supermart_sales_2025.csv` (2,400 orders, a full year) | 2.1.3-2.1.8, 2.3.1-2.3.7, 2.4.1, 2.4.2, 2.4.4, 2.10.5 |
+| `Week3_Data` | `shop.db` (SQLite), `shop_setup.sql`, `orders.csv`, `visits.csv` | 3.2.2, 3.3.3, 3.3.5, 3.3.6, 3.3.8, 3.10.2, 3.10.3 |
+| `Week4_Data` | `benchmark_alos_2024.pdf`, `shop.db` (a copy for the AI-SQL check) | 4.11.5, 4.14.2 |
+
+Every file is built from the same data as the sheet, so what the import shows matches the rows on the topic. The
+Start_Here tab of each workbook lists its files and the topics that use them.
 
 | Workbook | Sheets (modules) | Topics | Calculated tasks |
 |---|---|---|---|
@@ -63,9 +78,15 @@ can show each idea in a minute or two and move on.
 | `ETEH_Week3_Practicals.xlsx` | 11 (3.1-3.10) | 124 | 73 |
 | `ETEH_Week4_Practicals.xlsx` | 14 (4.1-4.14) | 118 | 100 |
 
-Every topic has a teal band with its number and title, then reads top to bottom as **concept → data → conclusion**:
+Every topic has a teal band with its number and title, then reads top to bottom as **concept → data → conclusion**,
+showing only the parts that topic needs:
 - **CONCEPT** first: the term in bold and a one-line explanation (two or three terms where the topic compares them),
   followed by a one- or two-line **note**;
+- a green **PRACTICAL** block where the topic is about a real file (importing CSV, TXT, PDF, web pages, folders,
+  workbooks, databases). It names the file in the WeekN_Data folder and gives numbered steps in the tutor's routine:
+  insert a new sheet, import the file onto it and show it, delete the sheet (and its query), then explain from the
+  topic's rows on the week sheet. Steps that change a file (adding a file to a folder, editing a price, inserting an
+  order) end by putting it back, so the next class starts clean;
 - **THE DATA**, only where the topic needs a table: one line saying what the table is (what each row is, which
   columns matter, and which later topics reuse it). Talk-only topics have no table;
 - a **dataset**, only where the topic needs one. The data is realistic and varied, with enough rows and columns to
@@ -95,13 +116,14 @@ Every topic has a teal band with its number and title, then reads top to bottom 
 - **CONCLUSION** last: what the table's result means, linked back to the concept (for example 1.1.5 summarises 40
   raw admissions into a ward table and concludes that Mahogany's long stays are why we analyse data). Its numbers are
   the same values as the answer cells, so the conclusion always matches the table;
-- three short rows to back the point up: **WHY IT MATTERS** (the real-world reason), **COMMON MISTAKE** (what
-  learners usually get wrong) and **TIP** (a shortcut or habit).
+- **WHY IT MATTERS**, **COMMON MISTAKE** and **TIP** rows only where a topic genuinely has one worth saying: a real
+  trap, a concrete shortcut, or a consequence the conclusion does not already give. Most topics have one such row or
+  none (W1 120, W2 185, W3 136, W4 126 rows across 528 topics).
 
-Each module sheet opens with a **KEY POINTS** box: three to five lines that recap the module.
+Each module sheet ends with a **KEY POINTS** box: three to five lines that recap the module.
 
 Talk-only topics have the concept and an **IN PRACTICE** line instead of a table. Power Query, PivotTable and Data Model steps are always done live, so no
-PivotTables or queries are stored in the files. Week 3 includes a setup script that creates the `shop.db` used by the
+PivotTables or queries are stored in the files. `Week3_Data` holds `shop.db` and the setup script that creates it, used by the
 SQL topics (customers, products, stores and 30 orders); every expected SQL result was produced by actually running the
 query. Every number quoted in a note or a "You should see" line is calculated from the same data, so the text always
 matches the table. The newer Excel chart types

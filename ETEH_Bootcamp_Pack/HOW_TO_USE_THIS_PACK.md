@@ -15,7 +15,7 @@
 | Item | What it is | Who uses it | When |
 |---|---|---|---|
 | `ETEH_Week1_Slides_Foundations.pptx` … `ETEH_Week5_Slides_Capstone_Career.pptx` | The lessons, module by module | Everyone | First, for every module |
-| `00_Tutor_Practicals` | Quick class demos: one example per slide topic, realistic data (Weeks 1-4) | Tutor | **In class, when time is short** |
+| `00_Tutor_Practicals` | Quick class demos: one example per slide topic, realistic data, plus `WeekN_Data` folders of real files to import (Weeks 1-4) | Tutor | **In class, when time is short** |
 | `01_Section_Examples` | Class workbook: one sheet per module, tutor examples and student questions | Tutor and students | **During and after each module** |
 | `02_Assignments` | Graded assignment (Weeks 1-4) | Students | **At the end of each week** |
 | `03_Instructor_Projects` | Assignment answer keys, capstone solutions, project answer keys | **Tutors only** | Marking and class demos |
@@ -33,13 +33,17 @@
 
 ## Short on time? The 00 folder (Tutor Practicals, Weeks 1-4)
 `00_Tutor_Practicals › ETEH_WeekN_Practicals.xlsx` follows the slides one for one (same topic numbers, same order).
-For each topic: read the **CONCEPT** (term and meaning), then **THE DATA** line that says what the table shows, type the formula into the **yellow TYPE HERE** cell
-and compare with the grey **Answer**. For mouse work, follow **Do → You should see**. Stuck? Click the **+** in the
-left margin to open the finished formula or the finished result. Finish with the **CONCLUSION**, which ties the
-result back to the concept (talk-only topics have an **IN PRACTICE** line instead). Every topic without a table, and
-most topics with one, has a teaching diagram; every topic ends with **WHY IT MATTERS**, **COMMON MISTAKE** and **TIP** rows; each sheet starts with a **KEY
-POINTS** recap. Summarising topics show more than one summary table. Use it in class to demonstrate quickly. Students
-then practise on their own in `01_Section_Examples` (the YOUR TURN questions).
+It is a tutor-only demo script: no learner questions or exercises. Copy the whole `00_Tutor_Practicals` folder to the
+class laptop, because the **`WeekN_Data`** folder next to each workbook holds the real files the topics import.
+For each topic: read the **CONCEPT** (term and meaning). Where there is a green **PRACTICAL** block, follow its numbered
+steps: insert a new sheet, import the named file onto it (CSV, TXT, PDF, web page, folder, workbook or database),
+show the result, delete the sheet and its query, then explain from the topic's rows on the week sheet. Where there is
+a table, **THE DATA** line says what it shows; type the formula into the **yellow TYPE HERE** cell and compare with
+the grey **Answer**. For mouse work, follow **Do → You should see**. Short of time? Click the **+** in the left
+margin to open the finished formula or the finished result. Finish with the **CONCLUSION** (talk-only topics have an
+**IN PRACTICE** line instead). **WHY IT MATTERS**, **COMMON MISTAKE** and **TIP** rows appear only where a topic has one
+worth saying; each sheet ends with a **KEY POINTS** recap. Learner exercises stay in `01_Section_Examples` (the YOUR
+TURN questions).
 
 ---
 
