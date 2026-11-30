@@ -615,10 +615,11 @@ X37 = {
         mistake="Using it for small differences; areas are hard to compare precisely.",
         tip="Keep to two levels (zone → store)."),
     "3.7.21": dict(
-        pic_end=P.hist(list(B.SCORES.Total), "What you should see: scores in bands of 10", bins=list(range(30, 101, 10))),
+        pic_end=P.hist(list(B.SCORES.Total), "What you should see: ≤50, then bands of 10", bins=[x + 0.5 for x in B._HB],
+                       highlight=list(B._bins.index).index(B._topbin)),
         why="A histogram shows the shape of results: where most learners sit and how spread out they are.",
         mistake="Bins that are too wide or too narrow, hiding the shape.",
-        tip="Format Axis > Bin width = 10 for exam scores."),
+        tip="Format Axis > Bin width = 10 and Underflow bin = 50 for exam scores."),
     "3.7.22": dict(
         pic_end=P.box(list(B.LOS.LOS), "What you should see: length of stay", xlabel="days"),
         why=f"The box shows the typical stay ({B._md:.0f} days) and flags {len(B._out)} unusually long stays as dots.",

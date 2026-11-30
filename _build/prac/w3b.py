@@ -48,8 +48,12 @@ _sp = R.pivot_table(index="Store", columns="Mon", values="Sales", aggfunc="sum")
 SPARK = [["Store", *MN, "Trend"]] + [[k, *[int(v) for v in r], None] for k, r in _sp.iterrows()]
 _up = [k for k, r in _sp.iterrows() if r.iloc[-1] > r.iloc[0]]
 SCORES = UNIV[["MatricNo", "Faculty", "Total"]]
-_bins = pd.cut(SCORES.Total, range(30, 101, 10), right=False).value_counts().sort_index()
+# Excel histogram with Bin width 10 and Underflow bin 50: bars <=50, (50,60], (60,70], (70,80] (right-closed, like Excel)
+_HB = [40, 50, 60, 70, 80]
+_bins = pd.cut(SCORES.Total, _HB, right=True, include_lowest=True).value_counts().sort_index()
 _topbin = _bins.idxmax()
+assert int((_bins == _bins.max()).sum()) == 1
+_tl, _tr = int(_topbin.left), int(_topbin.right)
 LOS = HOSP[["PatientID", "Ward", "LOS"]]
 _q1, _md, _q3 = (float(LOS.LOS.quantile(q)) for q in (0.25, 0.5, 0.75))
 _out = LOS.LOS[LOS.LOS > _q3 + 1.5 * (_q3 - _q1)]
@@ -109,10 +113,10 @@ m37 = M("3.7 Chart Types", "Module 3.7 Chart Types", [
     ch("3.7.20", "Treemap Chart", "Nested rectangles sized by value: stores inside zones.", [blk(_tm)],
        steps=[("Select B~h:D~n > Insert > Treemap", f"One box per store, grouped by zone; {TOPZ} is the biggest block")]),
     ch("3.7.21", "Histogram Chart", "How values are spread: counts per bin. 50 students' total marks:", [blk(SCORES)],
-       steps=[("Select D~h:D~n > Insert > Histogram > double-click the axis > Bin width 10",
-               f"The tallest bar is {_topbin.left}-{_topbin.right - 1} with {_bins.max()} students")],
-       tasks=[(f'Excel twin: scores {_topbin.left}-{_topbin.right - 1} =COUNTIFS(D~1:D~n,">={_topbin.left}",D~1:D~n,"<{_topbin.right}")',
-               f'=COUNTIFS(D~1:D~n,">={_topbin.left}",D~1:D~n,"<{_topbin.right}")', "int")]),
+       steps=[("Select D~h:D~n > Insert > Histogram > double-click the axis > Bin width 10; tick Underflow bin: 50",
+               f"Bars ≤50, (50, 60], (60, 70], (70, 80]; the tallest is ({_tl}, {_tr}] with {_bins.max()} students")],
+       tasks=[(f'Excel twin: scores {_tl + 1}-{_tr} =COUNTIFS(D~1:D~n,">{_tl}",D~1:D~n,"<={_tr}")',
+               f'=COUNTIFS(D~1:D~n,">{_tl}",D~1:D~n,"<={_tr}")', "int")]),
     ch("3.7.22", "Box and Whisker Chart", "Median, quartiles and outliers in one picture: length of stay of 60 patients.", [blk(LOS)],
        steps=[("Select D~h:D~n > Insert > Box and Whisker",
                f"A box from about {_q1:g} to {_q3:g} days, median {_md:g}" + (f"; dots above the whisker for the {len(_out)} longest stays" if len(_out) else ""))],

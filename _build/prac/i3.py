@@ -1982,4 +1982,265 @@ I["3.6.24"] = [LV("Where does it live? The quick reference as a quiz", _g3624, [
 ], reset=f"Reset: select @F2:@F{_n3624} and press Delete", dv=[(f"@F2:@F{_n3624}", _places)], cf=_CHK(f"@H2:@H{_n3624}"))]
 
 
+# ============================================================================================================== 3.7 part 1
+_Z7 = B("3.7.1")                                     # Zone, Sales (2025)
+_zt = int(_Z7.Sales.sum())
+_ORD3 = ["Largest first", "Smallest first", "A→Z"]
+_srtv = lambda k, n: f'CHOOSE(MATCH(@$F$2,{_arr(_ORD3)},0),LARGE({{Sales:}},{k}),SMALL({{Sales:}},{k}),INDEX({{Sales:}},MATCH({k},COUNTIF({{Zone:}},"<="&{{Zone:}}),0)))'
+_ZA = _Z7.sort_values("Zone").reset_index(drop=True)
+
+# ---------------------------------------------------------------- 3.7.1 chart linter, with a live title
+_g371 = [[SP("Title (type it)"), None, None, None, IN("Sales by zone", span=8)],
+         [SP("Order of the bars"), None, None, None, IN("A→Z", span=2)],
+         [SP("Legend showing (one series)?"), None, None, None, IN("Yes")],
+         [SP("3-D effect?"), None, None, None, IN("No")],
+         [None],
+         [SP("Title says the finding?"), None, None, None,
+          CHK('=IF(SUMPRODUCT(--ISNUMBER(SEARCH({"%","half","more","most","lead","top","bigg","small","fell","rose","grew","than"},@F1)))+SUMPRODUCT(--ISNUMBER(FIND({0,1,2,3,4,5,6,7,8,9},@F1)))>0,'
+              '"✔ it states a finding","✘ it only names the data: say what the reader should see")', ans="✘ it only names the data: say what the reader should see")],
+         [SP("Bars sorted?"), None, None, None, CHK('=IF(@F2="A→Z","✘ sorted by name, not by value: the eye has to hunt","✔ sorted by value")')],
+         [SP("Clutter"), None, None, None, CHK('=IF(OR(@F3="Yes",@F4="Yes"),"✘ remove "&IF(@F3="Yes","the legend","")&IF(AND(@F3="Yes",@F4="Yes")," and ","")&IF(@F4="Yes","3-D",""),"✔ clean")')],
+         [SP("Score"), None, None, None, OUT('=COUNTIF(@F6:@F8,"✔*")&" / 3"', ans="0 / 3")],
+         [None],
+         [H("Zone", span=4), None, None, None, H("Sales", span=2)]]
+_a71 = len(_g371) + 1
+for k in range(1, 6):
+    _g371.append([OUT(f"=INDEX({{Zone:}},MATCH(@F{len(_g371) + 1},{{Sales:}},0))", span=4, ans=_ZA.Zone.iloc[k - 1]), None, None, None,
+                  OUT("=" + _srtv(k, 5), "#,##0", span=2, ans=int(_ZA.Sales.iloc[k - 1]), dyn=True)])
+_b71 = len(_g371)
+_sw = _Z7.Sales.iloc[0] / _zt
+I["3.7.1"] = [LV("Chart linter: one message, sorted, no clutter", _g371, [
+    ("Read the score", "0 / 3: the title only names the data, the bars are sorted by name, and there is a legend"),
+    ("Change @F3 and @F4 to Yes", "✘ remove the legend and 3-D: one series needs no legend, and 3-D distorts the bars"),
+    ("Set them back to No. Change @F2 to Largest first", "✔ sorted: the chart reorders itself"),
+    (f"Ask the class for a title that says the finding. Type e.g. South-West brings in {_sw:.0%} of sales in @F1", "✔ 3 / 3: the chart title updates too"),
+], reset="Reset: Sales by zone in @F1; A→Z in @F2; Yes in @F3; No in @F4", dv=[("@F2", _ORD3), ("@F3:@F4", ["Yes", "No"])], cf=_CHK("@F6:@F8"),
+    chart=dict(type="column", cats=f"@B{_a71}:@B{_b71}", vals=[f"@F{_a71}:@F{_b71}"], title_ref="@F1", labels=False, y_fmt="#,##0", height=250))]
+
+# ---------------------------------------------------------------- 3.7.2 name the part
+_parts7 = ["Chart title", "Chart area", "Plot area", "Value axis", "Category axis", "Gridlines", "Legend", "Data labels"]
+_rows372 = [("The whole box, edge to edge", "Chart area", "Click the white edge to select it"),
+            ("The inner box where the bars are drawn", "Plot area", "Resize it to make room for labels"),
+            ("The numbers up the side (0, 2m, 4m …)", "Value axis", "Start it at 0 for columns"),
+            ("The zone names along the bottom", "Category axis", "Long names? Use a bar chart"),
+            ("Faint lines across the plot", "Gridlines", "Help reading values; keep them light"),
+            ("The key that names each series", "Legend", "Only needed with 2+ series"),
+            ("The number printed on each bar", "Data labels", "Replace gridlines when exact values matter"),
+            ("The sentence at the top", "Chart title", "Write the finding, not just the topic")]
+_g372, _n372 = quiz(_rows372, head=("Description", "Part", "Check", "Tip"))
+I["3.7.2"] = [LV("Name the part: chart anatomy", _g372, [
+    ("Read each description. The class names the part in column F", "A tick or the right name, and a tip"),
+    ("Click the chart above > Format > Current Selection drop-down", "The same names, so you can select any part exactly"),
+    ("Ask: 'Which two parts compete for the same job?'", "Gridlines and data labels both help read values: keep one"),
+], reset=f"Reset: select @F2:@F{_n372} and press Delete", dv=[(f"@F2:@F{_n372}", _parts7)], cf=_CHK(f"@H2:@H{_n372}"))]
+
+# ---------------------------------------------------------------- 3.7.3 chart area or plot area?
+_rows373 = [("Move the chart to another spot on the sheet", "Chart area", "Drag the whole box by its edge"),
+            ("Give the bars more room inside the box", "Plot area", "Drag the plot area's handles"),
+            ("Put a light fill behind the whole chart", "Chart area", "Format Chart Area > Fill"),
+            ("Shade only behind the bars", "Plot area", "Format Plot Area > Fill"),
+            ("Make the chart exactly 15 cm wide", "Chart area", "Format > Size"),
+            ("Make room on the left for long axis labels", "Plot area", "Shrink the plot area, not the chart")]
+_g373, _n373 = quiz(_rows373, head=("You want to …", "Select which?", "Check", "How"))
+I["3.7.3"] = [LV("Chart area or plot area? Pick the right one to click", _g373, [
+    ("Read each job. The class says Chart area or Plot area", "A tick or the right one, and how"),
+    ("On the PRACTICAL chart: click the white edge, then between the bars", "8 handles around the box (chart area), then an inner box (plot area)"),
+    ("Ask: 'You dragged and the whole chart moved, but you wanted the bars wider. What did you click?'", "The chart area: click inside, between the bars, to get the plot area"),
+], reset=f"Reset: select @F2:@F{_n373} and press Delete", dv=[(f"@F2:@F{_n373}", ["Chart area", "Plot area"])], cf=_CHK(f"@H2:@H{_n373}"))]
+
+# ---------------------------------------------------------------- 3.7.4 the truncated axis
+_hi, _lo = _Z7.iloc[0], _Z7.iloc[-1]
+_g374 = [[SP("Value axis minimum"), None, None, None, IN(0, "#,##0", span=2)],
+         [None],
+         [H("Zone", span=3), None, None, H("Sales", span=2), None, H("Bar as drawn (from the axis minimum)", span=6)]]
+_a74 = len(_g374) + 1
+for k in range(1, 6):
+    r = len(_g374) + 1
+    v = int(_Z7.Sales.iloc[k - 1])
+    _g374.append([C(_Z7.Zone.iloc[k - 1], span=3), None, None, OUT(f"={{Sales@{k}}}", "#,##0", span=2, ans=v), None,
+                  BAR(f'=REPT("█",MAX(0,ROUND(30*(@E{r}-@$F$1)/(MAX({{Sales:}})-@$F$1),0)))', span=6, ans="█" * int(30 * v / _Z7.Sales.max() + 0.5))])
+_b74 = len(_g374)
+_g374 += [[None],
+          [SP(f"Real ratio: {_hi.Zone} ÷ {_lo.Zone}"), None, None, None, OUT(f"={{Sales@1}}/{{Sales@5}}", "dec1", ans=float(_hi.Sales / _lo.Sales))],
+          [SP("Ratio the bars suggest"), None, None, None, OUT(f'=IF({{Sales@5}}<=@F1,"∞ (the bar vanished)",TEXT(({{Sales@1}}-@F1)/({{Sales@5}}-@F1),"0.0"))', ans=f"{_hi.Sales / _lo.Sales:.1f}")],
+          [SP("Fair?"), None, None, None, CHK('=IF(@F1=0,"✔ bars start at 0: lengths tell the truth","✘ truncated: the bars exaggerate the gaps")')]]
+_m1 = 1000000
+I["3.7.4"] = [LV("The truncated axis: how a minimum can lie", _g374, [
+    ("Read the bars from 0", f"{_hi.Zone} is {_hi.Sales / _lo.Sales:.1f}× {_lo.Zone}, and the bars agree"),
+    ("Type 1000000 in @F1", f"The bars now suggest {(_hi.Sales - _m1) / (_lo.Sales - _m1):.1f}×: ✘ the gap looks far bigger than it is"),
+    ("Type 1100000 in @F1", f"{_lo.Zone}'s bar all but disappears: the small zone looks like nothing"),
+    ("Ask: 'When is a non-zero minimum OK?'", "On line charts of values that never go near 0 (e.g. a share price): lines show change, not size"),
+], reset="Reset: 0 in @F1", cf=_CHK(f"@F{_b74 + 4}"))]
+
+# ---------------------------------------------------------------- 3.7.5 gridlines: how many is too many?
+_mx = int(_Z7.Sales.max())
+_g375 = [[SP("Major unit (gap between gridlines)"), None, None, None, IN(2000000, "#,##0", span=2)],
+         [SP("Data labels on?"), None, None, None, IN("No")],
+         [None],
+         [SP("Axis maximum (rounded up)"), None, None, None, OUT(f"=CEILING(MAX({{Sales:}}),@F1)", "#,##0", span=2, ans=12000000)],
+         [SP("Gridlines drawn"), None, None, None, OUT("=@F4/@F1", "int", ans=6)],
+         [SP("Verdict"), None, None, None,
+          CHK('=IF(@F2="Yes","✘ labels AND gridlines: delete the gridlines",IF(@F5>10,"✘ too many lines: a busy background",IF(@F5<3,"✘ too few to read values","✔ light and readable")))')]]
+I["3.7.5"] = [LV("Gridlines: how many is too many?", _g375, [
+    ("Read the verdict", f"6 gridlines up to ₦12m: ✔ light and readable"),
+    ("Type 500000 in @F1", f"{-(-_mx // 500000)} lines: ✘ a busy background that fights the bars"),
+    ("Type 2000000 in @F1. Change @F2 to Yes", "✘ labels give the exact values, so the gridlines are now clutter"),
+    ("Do it on the PRACTICAL chart: click a gridline > Delete", "Cleaner chart"),
+], reset="Reset: 2,000,000 in @F1; No in @F2", dv=[("@F2", ["Yes", "No"])], cf=_CHK("@F6"))]
+
+# ---------------------------------------------------------------- 3.7.6 legend: needed or not?
+_g376 = [[SP("Series in the chart"), None, None, None, IN(2, "int")],
+         [SP("Series named in the title?"), None, None, None, IN("No")],
+         [SP("Lines labelled at their ends?"), None, None, None, IN("No")],
+         [None],
+         [SP("Legend needed?"), None, None, None,
+          CHK('=IF(@F1=1,"✘ no: one series, say it in the title and delete the legend",IF(@F3="Yes","✔ no legend needed: the labels do its job",IF(@F2="Yes","✔ the title can carry it, e.g. 2025 (teal) vs 2024 (gold)","✔ yes: keep it, at the bottom or top")))')],
+         [None],
+         [H("Month", span=2), None, H("2024", span=2), None, H("2025", span=2)]]
+_a76 = len(_g376) + 1
+for m in range(1, 7):
+    _g376.append([C(_MON6[m - 1], span=2), None, OUT(f"={_msum(2024, m)}", "#,##0", span=2, ans=int(_mt.loc[m, 2024])), None, OUT(f"={_msum(2025, m)}", "#,##0", span=2, ans=int(_mt.loc[m, 2025]))])
+_b76 = len(_g376)
+I["3.7.6"] = [LV("The legend: needed or not?", _g376, [
+    ("Read the verdict for this chart", "2 series: ✔ keep the legend (bottom or top)"),
+    ("Change @F1 to 1", "✘ no: with one series the legend just repeats the title"),
+    ("Change @F1 to 2 and @F3 to Yes", "Label each line at its end instead: the eye does not travel to a key"),
+    ("Ask: 'Where should a legend go?'", "Bottom or top, close to the data, in the same order as the series"),
+], reset="Reset: 2 in @F1; No in @F2:@F3", dv=[("@F2:@F3", ["Yes", "No"])], cf=_CHK("@F5"),
+    chart=dict(type="line", cats=f"@B{_a76}:@B{_b76}", vals=[f"@D{_a76}:@D{_b76}", f"@F{_a76}:@F{_b76}"], names=["2024", "2025"], title="Monthly sales, 2024 vs 2025",
+               y_fmt="#,##0", legend=True, height=250))]
+
+# ---------------------------------------------------------------- 3.7.7 data labels: readable numbers
+_lf = [("Full", "#,##0"), ("Thousands (k)", '#,##0,"k"'), ("Millions (m)", '0.0,,"m"')]
+_g377 = [[SP("Label format"), None, None, None, IN("Full", span=2)],
+         [None],
+         [H("Zone", span=4), None, None, None, H("Label", span=3), None, None, H("Characters", span=2)]]
+_a77 = len(_g377) + 1
+for k in range(1, 6):
+    r = len(_g377) + 1
+    v = int(_Z7.Sales.iloc[k - 1])
+    _g377.append([C(_Z7.Zone.iloc[k - 1], span=4), None, None, None,
+                  OUT(f"=TEXT({{Sales@{k}}},CHOOSE(MATCH(@$F$1,{_arr([f[0] for f in _lf])},0),{','.join(_x(f[1]) for f in _lf)}))", span=3, ans=f"{v:,}"), None, None,
+                  OUT(f"=LEN(@F{r})", "int", span=2, ans=len(f"{v:,}"))])
+_b77 = len(_g377)
+_g377 += [[None], [SP("Labels short enough (≤ 6 characters)?"), None, None, None, CHK(f'=IF(MAX(@I{_a77}:@I{_b77})<=6,"✔ easy to read on the bars","✘ long labels crowd the chart")', ans="✘ long labels crowd the chart")]]
+I["3.7.7"] = [LV("Data labels: make the numbers readable", _g377, [
+    ("Read the labels", f"{_Z7.Sales.iloc[0]:,}: 10 characters on a narrow bar. ✘"),
+    ("Change @F1 to Millions (m)", f"{_Z7.Sales.iloc[0] / 1e6:.1f}m: ✔ short, and still accurate enough to compare"),
+    ("Change @F1 to Thousands (k)", f"{_Z7.Sales.iloc[0] / 1e3:,.0f}k: in between. Pick the shortest that keeps the differences visible"),
+    ("Ask: 'Where do you set this on a real chart?'", 'Format Data Labels > Number > Custom: 0.0,,"m"'),
+], reset="Reset: Full in @F1", dv=[("@F1", [f[0] for f in _lf])], cf=_CHK(f"@F{_b77 + 2}"))]
+
+# ---------------------------------------------------------------- 3.7.8 title and annotation builder
+_ms = B("3.7.8")
+_pk = int(_ms.Sales.idxmax())
+_g378 = [[SP("Annotate month"), None, None, None, IN(_ms.Month.iloc[_pk], span=2)],
+         [None],
+         [SP("Title (the finding)"), None, None, None,
+          OUT('="Sales peaked in "&INDEX({Month:},MATCH(MAX({Sales:}),{Sales:},0))&" at ₦"&TEXT(MAX({Sales:})/1000000,"0.0")&"m"', span=8,
+              ans=f"Sales peaked in {_ms.Month.iloc[_pk]} at ₦{_ms.Sales.max() / 1e6:.1f}m")],
+         [SP("Subtitle (what and when)"), None, None, None, OUT('="SuperMart sales, "&INDEX({Month:},1)&"–"&INDEX({Month:},ROWS({Month:}))&" 2025, ₦"', span=8, ans="SuperMart sales, Jan–Jun 2025, ₦")],
+         [SP("Annotation on the point"), None, None, None,
+          OUT('=@F1&": ₦"&TEXT(INDEX({Sales:},MATCH(@F1,{Month:},0)),"#,##0")&" (rank "&RANK(INDEX({Sales:},MATCH(@F1,{Month:},0)),{Sales:})&" of "&ROWS({Sales:})&")"', span=8,
+              ans=f"{_ms.Month.iloc[_pk]}: ₦{int(_ms.Sales.max()):,} (rank 1 of 6)")],
+         [None],
+         [H("Month", span=2), None, H("Sales", span=2), None, H("Labelled", span=3)]]
+_a78 = len(_g378) + 1
+for k in range(1, 7):
+    r = len(_g378) + 1
+    _g378.append([C(_ms.Month.iloc[k - 1], span=2), None, OUT(f"={{Sales@{k}}}", "#,##0", span=2, ans=int(_ms.Sales.iloc[k - 1])), None,
+                  OUT(f'=IF(@B{r}=@$F$1,"◀ label here","")', span=3, ans="◀ label here" if k - 1 == _pk else "")])
+_b78 = len(_g378)
+_low = _ms.iloc[int(_ms.Sales.idxmin())]
+I["3.7.8"] = [LV("Titles and annotations: say the finding", _g378, [
+    ("Read @F3:@F5", "A title that states the finding, a subtitle for what and when, and one labelled point. The chart title is live"),
+    (f"Change @F1 to {_low.Month}", f"The label moves to the low point: ₦{int(_low.Sales):,} (rank 6 of 6)"),
+    ("Ask: 'Why label one point, not all six?'", "The annotation points the eye at the one fact you want remembered"),
+    ("Do it on the PRACTICAL chart: click the Jan point twice > + > Data Label", "Only Jan is labelled"),
+], reset=f"Reset: {_ms.Month.iloc[_pk]} in @F1", dv=[("@F1", list(_ms.Month))], cf=[(f"@F{_a78}:@F{_b78}", f'=@F{_a78}<>""', "good")],
+    chart=dict(type="line", cats=f"@B{_a78}:@B{_b78}", vals=[f"@D{_a78}:@D{_b78}"], title_ref="@F3", y_fmt="#,##0", height=250))]
+
+# ---------------------------------------------------------------- 3.7.9 pick the chart for the question
+_types = ["Column", "Bar", "Line", "Pie", "Scatter", "Histogram", "Waterfall", "Combo"]
+_rows379 = [("How did sales move month by month?", "Line", "Change over time"),
+            ("Which of 5 zones sells most?", "Column", "Compare a few items"),
+            ("Rank 12 products with long names", "Bar", "Horizontal bars fit long labels"),
+            ("What share of the total is each of 4 zones?", "Pie", "Parts of one whole, few slices"),
+            ("Does more ad spend mean more sales?", "Scatter", "Two numbers per item"),
+            ("How are exam marks spread?", "Histogram", "Counts per bin"),
+            ("How did revenue turn into profit?", "Waterfall", "Steps up and down to a total"),
+            ("Sales (₦) and margin (%) on one chart", "Combo", "Two scales: secondary axis")]
+_g379, _n379 = quiz(_rows379, head=("The question", "Chart type", "Check", "Because"))
+I["3.7.9"] = [LV("Pick the chart for the question", _g379, [
+    ("Read each question. The class picks the chart type in column F", "A tick or the right type, and why"),
+    ("Ask: 'Which word in the question gives it away?'", "'move/over time' → line; 'share' → pie; 'spread' → histogram; 'does … mean' → scatter"),
+    ("Ask: 'Pie for 12 products?'", "No: too many slices. Use a sorted bar chart"),
+], reset=f"Reset: select @F2:@F{_n379} and press Delete", dv=[(f"@F2:@F{_n379}", _types)], cf=_CHK(f"@H2:@H{_n379}"))]
+
+# ---------------------------------------------------------------- 3.7.10 column chart: sort it live
+_g3710 = [[SP("Highlight zone"), None, None, None, IN("South-East", span=2)],
+          [SP("Sort"), None, None, None, IN("A→Z", span=2)],
+          [None],
+          [H("Zone", span=4), None, None, None, H("Sales", span=2), None, H("Highlighted", span=2), None, H("Rest", span=2)]]
+_a710 = len(_g3710) + 1
+for k in range(1, 6):
+    r = len(_g3710) + 1
+    _hv = int(_ZA.Sales.iloc[k - 1]) if _ZA.Zone.iloc[k - 1] == "South-East" else 0
+    _g3710.append([OUT(f"=INDEX({{Zone:}},MATCH(@F{r},{{Sales:}},0))", span=4, ans=_ZA.Zone.iloc[k - 1]), None, None, None,
+                   OUT("=" + _srtv(k, 5), "#,##0", span=2, ans=int(_ZA.Sales.iloc[k - 1]), dyn=True), None,
+                   OUT(f'=IF(@B{r}=@$F$1,@F{r},0)', "#,##0", span=2, ans=_hv), None, OUT(f"=@F{r}-@H{r}", "#,##0", span=2, ans=int(_ZA.Sales.iloc[k - 1]) - _hv)])
+_b710 = len(_g3710)
+_g3710 += [[None], [SP("Rank of the highlighted zone"), None, None, None, OUT(f"=RANK(INDEX({{Sales:}},MATCH(@F1,{{Zone:}},0)),{{Sales:}})&\" of 5\"", ans="2 of 5")]]
+I["3.7.10"] = [LV("Column chart: sort it and highlight one bar", _g3710, [
+    ("Read the chart", "Zones A→Z; the gold bar is the highlighted zone (column H), the rest are teal (column J)"),
+    ("Change @F2 to Largest first", "The bars descend: rank is visible at a glance"),
+    ("Change @F1 to North-West", "The gold moves: one colour for the story, grey-ish for the rest"),
+    ("Ask: 'Why highlight with colour, not with 3-D or patterns?'", "Colour draws the eye to one bar without distorting lengths"),
+], reset="Reset: South-East in @F1; A→Z in @F2", dv=[("@F1", list(_Z7.Zone)), ("@F2", _ORD3)],
+    chart=dict(type="column", subtype="stacked", cats=f"@B{_a710}:@B{_b710}", vals=[f"@J{_a710}:@J{_b710}", f"@H{_a710}:@H{_b710}"], names=["Other zones", "Highlighted"],
+               title="Sales by zone, 2025", y_fmt="#,##0", height=250, colors=["#2E8B8B", "#D4A017"]))]
+
+# ---------------------------------------------------------------- 3.7.11 bar chart: top N + Others
+_pr = B("3.7.11")
+_g3711 = [[SP("Show the top"), None, None, None, IN(5, "int"), None, SP("products", 2)],
+          [None],
+          [H("Product", span=4), None, None, None, H("Sales", span=2), None, H("Share", span=2)]]
+_a711 = len(_g3711) + 1
+for k in range(1, len(_pr) + 1):
+    r = len(_g3711) + 1
+    _g3711.append([OUT(f'=IF({k}>@$F$1,"",INDEX({{Product:}},MATCH(LARGE({{Sales:}},{k}),{{Sales:}},0)))', span=4, ans=_pr.Product.iloc[k - 1] if k <= 5 else ""), None, None, None,
+                   OUT(f'=IF({k}>@$F$1,"",LARGE({{Sales:}},{k}))', "#,##0", span=2, ans=int(_pr.Sales.iloc[k - 1]) if k <= 5 else ""), None,
+                   OUT(f'=IF(@F{r}="","",@F{r}/SUM({{Sales:}}))', "pct", span=2, ans=float(_pr.Sales.iloc[k - 1] / _pr.Sales.sum()) if k <= 5 else "")])
+_b711 = len(_g3711)
+_oth = int(_pr.Sales.iloc[5:].sum())
+_g3711 += [[C("Others", span=4), None, None, None, OUT(f"=SUM({{Sales:}})-SUM(@F{_a711}:@F{_b711})", "#,##0", span=2, ans=_oth), None,
+            OUT(f"=@F{_b711 + 1}/SUM({{Sales:}})", "pct", span=2, ans=float(_oth / _pr.Sales.sum()))]]
+I["3.7.11"] = [LV("Bar chart: top N products, the rest as Others", _g3711, [
+    ("Read the top 5", f"{_pr.Product.iloc[0]} alone is {_pr.Sales.iloc[0] / _pr.Sales.sum():.0%}; the other {len(_pr) - 5} products together are {_oth / _pr.Sales.sum():.0%}"),
+    ("Change @F1 to 3", f"Three bars and a bigger Others ({_pr.Sales.iloc[3:].sum() / _pr.Sales.sum():.0%})"),
+    ("Change @F1 to 12", "Every product: long labels fit because the bars are horizontal"),
+    ("Look at the chart order", "Excel draws bar charts bottom-up: the biggest is at the bottom. Fix it with Categories in reverse order"),
+], reset="Reset: 5 in @F1", chart=dict(type="bar", cats=f"@B{_a711}:@B{_b711}", vals=[f"@F{_a711}:@F{_b711}"], title="Top products by sales", y_fmt="#,##0", height=300))]
+
+# ---------------------------------------------------------------- 3.7.12 line chart with a target line
+_g3712 = [[SP("Monthly target"), None, None, None, IN(3000000, "#,##0", span=2)],
+          [None],
+          [H("Month", span=2), None, H("Sales", span=2), None, H("Target", span=2), None, H("Hit?", span=2)]]
+_a712 = len(_g3712) + 1
+for k in range(1, 7):
+    r = len(_g3712) + 1
+    _g3712.append([C(_ms.Month.iloc[k - 1], span=2), None, OUT(f"={{Sales@{k}}}", "#,##0", span=2, ans=int(_ms.Sales.iloc[k - 1])), None,
+                   OUT("=@$F$1", "#,##0", span=2, ans=3000000), None, CHK(f'=IF(@D{r}>=@F{r},"✔","✘")', ans="✔" if _ms.Sales.iloc[k - 1] >= 3e6 else "✘")])
+_b712 = len(_g3712)
+_g3712 += [[None], [SP("Months on target"), None, None, None, OUT(f'=COUNTIF(@H{_a712}:@H{_b712},"✔")&" of 6"', ans=f"{int((_ms.Sales >= 3e6).sum())} of 6")]]
+I["3.7.12"] = [LV("Line chart with a target line", _g3712, [
+    ("Read the chart", f"{int((_ms.Sales >= 3e6).sum())} of 6 months above the ₦3m line"),
+    ("Type 2000000 in @F1", f"{int((_ms.Sales >= 2e6).sum())} of 6: the flat target line moves; the sales line does not"),
+    ("Type 4000000 in @F1", f"{int((_ms.Sales >= 4e6).sum())} of 6: only the peaks"),
+    ("Ask: 'Why a line chart and not columns here?'", "Months are in order: a line shows the up-and-down pattern over time"),
+], reset="Reset: 3,000,000 in @F1", cf=_CHK(f"@H{_a712}:@H{_b712}"),
+    chart=dict(type="line", cats=f"@B{_a712}:@B{_b712}", vals=[f"@D{_a712}:@D{_b712}", f"@F{_a712}:@F{_b712}"], names=["Sales", "Target"], title="Monthly sales vs target, 2025",
+               y_fmt="#,##0", legend=True, height=250))]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}

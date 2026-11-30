@@ -463,7 +463,7 @@ T37 = {
     "3.7.21": dict(
         concept=("Histogram", "shows how values are spread: a count of values in each bin."),
         about="Total marks of 50 students.",
-        link="{a0} students scored 50-59, the tallest bar. The histogram shows the shape of results, which an average "
+        link="{a0} students scored 51-60, the tallest bar (Excel bins include their right edge). The histogram shows the shape of results, which an average "
              "alone cannot."),
     "3.7.22": dict(
         concept=("Box and whisker chart", "median, quartiles and outliers in one picture."),
