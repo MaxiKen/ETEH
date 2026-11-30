@@ -2029,4 +2029,214 @@ I["4.10.7"] = [LV("Document the macro: write its header", _g4107, [
 ], reset="Reset: formats in @F2; delete @F3:@F5", cf=_CHK("@F9:@F11"), ok_empty=["@F3", "@F4", "@F5"], heights={6: 34})]
 
 
+# ============================================================================================================== 4.11
+# ---------------------------------------------------------------- 4.11.1 can the AI do it alone? guess, then reveal
+_tasks = ["Draft a SUMIFS formula", "Tell you last month's total sales", "Explain what a formula does", "Decide whether to close a store",
+          "Summarise numbers you give it", "Guarantee its formula is right"]
+_tk = {"Draft a SUMIFS formula": ("Yes", "It drafts it well", "You: test it on data you can check by hand"),
+       "Tell you last month's total sales": ("No", "It cannot see your data, so any number is invented", "You: calculate it in Excel"),
+       "Explain what a formula does": ("Yes", "Usually clear and useful", "You: confirm with Evaluate Formula"),
+       "Decide whether to close a store": ("No", "It can list factors, but the decision and the blame are human", "You and your manager"),
+       "Summarise numbers you give it": ("Yes", "Good drafts, but it may change or add numbers", "You: check every number against the source"),
+       "Guarantee its formula is right": ("No", "It can sound sure and still be wrong", "You: nobody else will")}
+_g4111 = [[SP("Task"), None, None, None, IN(_tasks[1], span=5)],
+          [SP("Your guess: can the AI do it alone?"), None, None, None, IN(None)],
+          [SP("Reveal"), None, None, None, IN("No")],
+          [None],
+          [SP("Can it?"), None, None, None, OUT(f'=IF(@F3="Yes",CHOOSE(MATCH(@F1,{{{",".join(_x(t) for t in _tasks)}}},0),{",".join(_x(_tk[t][0]) for t in _tasks)}),"?")', ans="?")],
+          [SP("Why"), None, None, None, OUT(f'=IF(@F3="Yes",CHOOSE(MATCH(@F1,{{{",".join(_x(t) for t in _tasks)}}},0),{",".join(_x(_tk[t][1]) for t in _tasks)}),"")', span=8, ans="")],
+          [SP("Who checks"), None, None, None, OUT(f'=IF(@F3="Yes",CHOOSE(MATCH(@F1,{{{",".join(_x(t) for t in _tasks)}}},0),{",".join(_x(_tk[t][2]) for t in _tasks)}),"")', span=8, ans="")],
+          [SP("Your guess was"), None, None, None, CHK('=IF(OR(@F2="",@F3<>"Yes"),"",IF(@F2=@F5,"✔ right","✘ not quite: read the why"))', span=4, ans="")]]
+I["4.11.1"] = [LV("What a co-pilot can and cannot do: guess first", _g4111, [
+    ("Read the task. The class votes Yes/No; type the majority in @F2", "Their guess"),
+    ("Change @F3 to Yes", "✘ No: it cannot see your data. Any figure it gives is made up"),
+    ("Change @F3 to No; pick another task in @F1; vote again, then reveal", "Work through all six"),
+    ("Ask: 'What do all the Yes answers have in common?'", "Drafting and explaining. Checking and deciding stay with you"),
+], reset=f"Reset: {_tasks[1]} in @F1; delete @F2; No in @F3", dv=[("@F1", _tasks), ("@F2", ["Yes", "No"]), ("@F3", ["Yes", "No"])], cf=_CHK("@F8"), ok_empty=["@F2"])]
+
+# ---------------------------------------------------------------- 4.11.2 prompt builder: what goes wrong without each part
+_pp2 = [("Role", "You are an Excel 2021 analyst.", "It may answer for Google Sheets or Python"),
+        ("Context", "Table tSales has columns OrderDate, Store, Sales.", "It invents column names like Region or Amount"),
+        ("Task", "Write one formula for total Sales for Ogui in March 2025.", "It cannot answer: nothing was asked"),
+        ("Format", "Give the formula only, then one line explaining it.", "A long essay you have to dig through"),
+        ("Constraints", "No Microsoft 365-only functions.", "It may use GROUPBY or LAMBDA, which Excel 2021 lacks")]
+_g4112 = [[H("Part", span=2), None, H("Include?"), H("Text", span=6), None, None, None, None, None, H("Without it", span=4)]]
+_inc0 = ["No", "No", "Yes", "No", "No"]
+for k, (nm, tx, risk) in enumerate(_pp2):
+    r = len(_g4112) + 1
+    _g4112.append([C(nm, span=2), None, IN(_inc0[k]), C(tx, span=6, wrap=True), None, None, None, None, None,
+                   CHK(f'=IF(@D{r}="Yes","✔",{_x("✘ " + risk)})', span=4)])
+_g4112 += [[None],
+           [SP("Prompt to paste"), None, None, None,
+            OUT("=TRIM(" + "&".join(f'IF(@D{k + 2}="Yes",@E{k + 2}&" ","")' for k in range(5)) + ")", span=9, wrap=True, ans=_pp2[2][1])],
+           [SP("Parts included"), None, None, None, OUT('=COUNTIF(@D2:@D6,"Yes")&" / 5"', ans="1 / 5")]]
+I["4.11.2"] = [LV("Prompt structure: build it part by part", _g4112, [
+    ("Read the prompt: only the task", "1 / 5: five ways the answer can go wrong are listed on the right"),
+    ("Change @D3 (Context) to Yes", "✔ now it knows the real column names"),
+    ("Change @D6 (Constraints) to Yes", "✔ no Microsoft 365-only functions"),
+    ("Turn on Role and Format", "5 / 5: copy the prompt from the Prompt to paste cell into any AI tool"),
+], reset="Reset: No, No, Yes, No, No in @D2:@D6", dv=[("@D2:@D6", ["Yes", "No"])], cf=_CHK("@K2:@K6"), heights={k: 30 for k in range(1, 6)} | {7: 48})]
+
+# ---------------------------------------------------------------- 4.11.3 safe to paste? a privacy linter
+_rec = "Adaeze Okafor, 08031234567, adaeze.okafor@gmail.com, Lekki, ₦240,000"
+_sch = "Table tSales: OrderDate (date), Store (text), Category (text), Qty (whole number), Sales (₦)"
+_g4113 = [[SP("Text you are about to paste"), None, None, None, IN(_rec, span=9, wrap=True)],
+          [None],
+          [SP("No email addresses"), None, None, None, CHK('=IF(ISNUMBER(SEARCH("@",@F1)),"✘ an email address: personal data","✔")', ans="✘ an email address: personal data")],
+          [SP("No phone numbers"), None, None, None,
+           CHK('=IF(SUMPRODUCT(--ISNUMBER(SEARCH({"080","081","070","090","091","+234"},@F1)))>0,"✘ looks like a phone number","✔")', ans="✘ looks like a phone number")],
+          [SP("Describes columns and types"), None, None, None, CHK('=IF(AND(ISNUMBER(SEARCH("(",@F1)),ISNUMBER(SEARCH("table",@F1))),"✔ a schema: names and types, no records","✘ this is a record, not a schema")',
+                                                                 ans="✘ this is a record, not a schema")],
+          [None],
+          [SP("Verdict"), None, None, None, OUT('=IF(COUNTIF(@F3:@F5,"✘*")=0,"Safe to paste","Do NOT paste")', ans="Do NOT paste")]]
+I["4.11.3"] = [LV("Schema prompts: is this safe to paste?", _g4113, [
+    ("Read the verdict", "Do NOT paste: a name, a phone number and an email"),
+    ("Ask: 'What does the AI actually need to write the formula?'", "Only the table and column names, and their types"),
+    (f"Replace @F1 with: {_sch}", "✔ ✔ ✔ Safe to paste"),
+    ("Ask: 'The name is gone but the phone number stays. Safe?'", "No: one phone number identifies a person"),
+], reset="Reset: paste the customer record back into @F1", cf=_CHK("@F3:@F5") + [("@F7", '@F7="Do NOT paste"', "bad"), ("@F7", '@F7="Safe to paste"', "good")], heights={0: 32})]
+
+# ---------------------------------------------------------------- 4.11.4 test the AI's formula on data you can check
+_O4 = _topic("4.11.4")["data"][0]["rows"]
+_O4 = pd.DataFrame(_O4[1:], columns=_O4[0])
+_o4 = lambda s, m: int(_O4[(_O4.Store == s) & (pd.to_datetime(_O4.OrderDate).dt.month == m)].Sales.sum())
+_vers = ["A: SUMIFS with store and dates", "B: SUMIFS with store only", "C: COUNTIFS instead of SUMIFS"]
+_stores4 = sorted(_O4.Store.unique())
+_m4 = '(MATCH(@F2,{"Jan","Feb","Mar"},0))'
+_g4114 = [[SP("Store"), None, None, None, IN("Ogui", span=2)],
+          [SP("Month (2025)"), None, None, None, IN("Mar")],
+          [SP("AI's formula"), None, None, None, IN(_vers[1], span=5)],
+          [None],
+          [SP("AI's answer"), None, None, None,
+           OUT(f'=CHOOSE(MATCH(LEFT(@F3,1),{{"A","B","C"}},0),SUMIFS({{Sales:}},{{Store:}},@F1,{{OrderDate:}},">="&DATE(2025,{_m4},1),{{OrderDate:}},"<"&DATE(2025,{_m4}+1,1)),SUMIFS({{Sales:}},{{Store:}},@F1),COUNTIFS({{Store:}},@F1,{{OrderDate:}},">="&DATE(2025,{_m4},1),{{OrderDate:}},"<"&DATE(2025,{_m4}+1,1)))',
+               "#,##0", ans=int(_O4[_O4.Store == "Ogui"].Sales.sum()))],
+          [SP("Orders that match (to add by hand)"), None, None, None, OUT(f'=COUNTIFS({{Store:}},@F1,{{OrderDate:}},">="&DATE(2025,{_m4},1),{{OrderDate:}},"<"&DATE(2025,{_m4}+1,1))', "int", ans=2)],
+          [SP("Your hand total (₦)"), None, None, None, IN(None, "#,##0")],
+          [SP("Test"), None, None, None, CHK('=IF(@F7="","add the orders up by hand first",IF(@F7=@F5,"✔ the formula passes this test","✘ AI says "&TEXT(@F5,"#,##0")&", you say "&TEXT(@F7,"#,##0")&": find out who is wrong"))', span=8,
+                                         ans="add the orders up by hand first")]]
+I["4.11.4"] = [LV("AI formulas: test on data you can check by hand", _g4114, [
+    ("Ask the class to find the Ogui March orders in the table above and add them. Type their total in @F7", f"₦{_o4('Ogui', 3):,} (275,500 + 9,800)"),
+    ("Read the test", f"✘ the AI's version B says ₦{int(_O4[_O4.Store == 'Ogui'].Sales.sum()):,}: it forgot the dates"),
+    ("Change @F3 to version C", "✘ 2: it counted the orders instead of adding the sales"),
+    ("Change @F3 to version A", "✔ passes. Now change the store or month and test once more"),
+], reset=f"Reset: Ogui in @F1; Mar in @F2; {_vers[1]} in @F3; delete @F7", dv=[("@F1", _stores4), ("@F2", ["Jan", "Feb", "Mar"]), ("@F3", _vers)], cf=_CHK("@F8"), ok_empty=["@F7"])]
+
+# ---------------------------------------------------------------- 4.11.5 AI's SQL: reconcile one number with Excel
+_O5 = _O4[pd.to_datetime(_O4.OrderDate).dt.month == 3].reset_index(drop=True)
+_g4115 = [[SP("Store"), None, None, None, IN("Ogui", span=2)],
+          [SP("From"), None, None, None, IN(dt.date(2025, 3, 1), "date")],
+          [SP("To"), None, None, None, IN(dt.date(2025, 3, 31), "date")],
+          [None],
+          [SP("SQL to run on a copy"), None, None, None,
+           OUT('="SELECT store, SUM(sales) AS total FROM orders WHERE store = \'"&@F1&"\' AND order_date BETWEEN \'"&TEXT(@F2,"yyyy-mm-dd")&"\' AND \'"&TEXT(@F3,"yyyy-mm-dd")&"\' GROUP BY store;"', span=9, wrap=True,
+               ans="SELECT store, SUM(sales) AS total FROM orders WHERE store = 'Ogui' AND order_date BETWEEN '2025-03-01' AND '2025-03-31' GROUP BY store;")],
+          [SP("The SQL returned (type)"), None, None, None, IN(275500, "#,##0")],
+          [SP("Excel check (SUMIFS on the orders below)"), None, None, None, OUT("", "#,##0", ans=_o4("Ogui", 3))],
+          [SP("Reconcile"), None, None, None, CHK('=IF(@F6=@F7,"✔ SQL and Excel agree","✘ off by "&TEXT(@F7-@F6,"#,##0")&": find the missing rows before you trust either")', span=8)],
+          [None],
+          [H("order_date", span=2), None, H("store", span=2), None, H("sales", span=2)]]
+_a4115 = len(_g4115) + 1
+for _, rw in _O5.iterrows():
+    _g4115.append([C(pd.Timestamp(rw.OrderDate).date(), "date", span=2), None, C(rw.Store, span=2), None, C(int(rw.Sales), "#,##0", span=2)])
+_b4115 = len(_g4115)
+_g4115[6][4]["v"] = f'=SUMIFS(@F{_a4115}:@F{_b4115},@D{_a4115}:@D{_b4115},@F1,@B{_a4115}:@B{_b4115},">="&@F2,@B{_a4115}:@B{_b4115},"<="&@F3)'
+I["4.11.5"] = [LV("AI's SQL: reconcile one number with Excel", _g4115, [
+    ("Read the SQL the AI wrote", "Readable: the store, the dates, a SUM and a GROUP BY"),
+    ("Read the reconcile line", "✘ the SQL gave 275,500, Excel 285,300: the 9,800 order on 18 March (in the list below) is missing"),
+    ("Ask: 'Why might SQL miss it?'", "e.g. order_date stored as text in one row, or a time part on a datetime with BETWEEN. Run SELECT * for that store and month to see"),
+    ("Type 285300 in @F6", "✔ agree: now the SQL can be reused"),
+], reset="Reset: Ogui in @F1; 2025-03-01 and 2025-03-31 in @F2:@F3; 275500 in @F6", dv=[("@F1", sorted(_O5.Store.unique()))], cf=_CHK("@F8"), heights={4: 34})]
+
+# ---------------------------------------------------------------- 4.11.6 check the AI's explanation against the formula
+_lk = [("Lekki", "South-West"), ("Ogui", "South-East"), ("Garki", "North-Central"), ("Trans-Amadi", "South-South")]
+_claims = [("MATCH(F2, B2:B50, 0) finds the row where the store name is", "Correct", "0 means exact match"),
+           ("INDEX then returns the zone from that row", "Correct", "INDEX picks the value at that position"),
+           ("If the store is not listed, MATCH picks the closest name", "Wrong", "With 0 it returns #N/A; no guessing"),
+           ("IFERROR turns that #N/A into 'not found'", "Correct", "That is the job of IFERROR"),
+           ("The formula is case-sensitive: 'ogui' will not match", "Wrong", "MATCH ignores case")]
+_g4116, _n4116 = quiz(_claims, head=("The AI's explanation says", "Correct or wrong?", "Check", "Why"))
+_r4116 = len(_g4116) + 2
+_g4116 += [[None], [SP("Test it: look up a store"), None, None, None, IN("ogui", span=2)],
+           [SP("IFERROR(INDEX(zone, MATCH(store, stores, 0)), \"not found\")"), None, None, None,
+            OUT(f'=IFERROR(INDEX({{{",".join(_x(z) for _, z in _lk)}}},MATCH(@F{_r4116},{{{",".join(_x(s) for s, _ in _lk)}}},0)),"not found")', span=3, ans="South-East")],
+           [SP("Stores in the lookup"), None, None, None, C(", ".join(s for s, _ in _lk), span=8)]]
+I["4.11.6"] = [LV("Explaining formulas: check the AI's explanation", _g4116, [
+    ("Read each claim. The class marks it Correct or Wrong", "A tick or the correction"),
+    (f"Test the case claim: the lookup @F{_r4116} already says ogui in lower case", "South-East: ✘ the AI was wrong, MATCH ignores case"),
+    (f"Type Ikeja in @F{_r4116}", "not found: ✘ no closest match, just IFERROR's message"),
+    ("Ask: 'How do you check an explanation without trusting it?'", "Test each claim on a case where you know the answer"),
+], reset=f"Reset: select @F2:@F{_n4116} and press Delete; ogui in @F{_r4116}", dv=[(f"@F2:@F{_n4116}", ["Correct", "Wrong"])], cf=_CHK(f"@H2:@H{_n4116}"))]
+
+# ---------------------------------------------------------------- 4.11.7 fact-check the AI's summary
+_ai = "Q2 sales rose 53% to ₦10.7m, driven by North-West, which grew 216% thanks to a new marketing campaign. South-South fell 91%."
+_g4117 = [[SP("Facts you gave it"), None, None, None, C("Q2 sales ₦10,741,110, up 35% on Q1. South-South fell 91%. North-West grew 261%.", span=9, wrap=True)],
+          [SP("AI's summary (edit it)"), None, None, None, IN(_ai, span=9, wrap=True)],
+          [None],
+          [SP("Growth is 35%"), None, None, None, CHK('=IF(ISNUMBER(SEARCH("35%",@F2)),"✔","✘ the growth figure is wrong (check for 53%: digits swapped)")', span=8, ans="✘ the growth figure is wrong (check for 53%: digits swapped)")],
+          [SP("North-West is 261%"), None, None, None, CHK('=IF(ISNUMBER(SEARCH("261%",@F2)),"✔","✘ North-West figure is wrong")', span=8, ans="✘ North-West figure is wrong")],
+          [SP("South-South is 91%"), None, None, None, CHK('=IF(ISNUMBER(SEARCH("91%",@F2)),"✔","✘ South-South figure missing or wrong")', span=8, ans="✔")],
+          [SP("No invented causes"), None, None, None,
+           CHK('=IF(SUMPRODUCT(--ISNUMBER(SEARCH({"thanks to","because","due to","campaign","driven by"},@F2)))>0,"✘ a cause you never gave it: delete it or prove it","✔")', span=8,
+               ans="✘ a cause you never gave it: delete it or prove it")],
+          [None],
+          [SP("Errors left"), None, None, None, OUT('=COUNTIF(@F4:@F7,"✘*")', "int", ans=3)]]
+I["4.11.7"] = [LV("AI narrative: check every number it writes", _g4117, [
+    ("Read the AI's summary aloud. Ask: 'Would you send this?'", "Most say yes: it sounds professional"),
+    ("Read the checks", "3 errors: 53% (swapped digits), 216% (swapped digits), and a 'marketing campaign' it made up"),
+    ("Ask the class to dictate a fixed version. Type it in @F2", "0 errors left"),
+    ("Ask: 'Which error is the most dangerous?'", "The invented cause: someone may fund another campaign because of it"),
+], reset="Reset: paste the AI's original summary back into @F2", cf=_CHK("@F4:@F7"), heights={0: 30, 1: 46})]
+
+# ---------------------------------------------------------------- 4.11.8 redact before you paste
+_g4118 = [[H("Field", span=2), None, H("Real value (never paste)", span=4), None, None, None, H("What you paste instead", span=6)],
+          [C("Name", span=2), None, IN("Adaeze Okafor", span=4), None, None, None, OUT('="Customer C-"&TEXT(LEN(@D2)*7+3,"000")', span=6, ans=f"Customer C-{len('Adaeze Okafor') * 7 + 3:03d}")],
+          [C("Phone", span=2), None, IN("08031234567", span=4), None, None, None, OUT('=IF(LEN(@D3)<7,"(too short)",LEFT(@D3,3)&REPT("*",LEN(@D3)-7)&RIGHT(@D3,4))', span=6, ans="080****4567")],
+          [C("Email", span=2), None, IN("adaeze.okafor@gmail.com", span=4), None, None, None, OUT('="(removed)"', span=6, ans="(removed)")],
+          [C("Sales (₦)", span=2), None, IN(240000, "naira", span=4), None, None, None, OUT('=TEXT(ROUND(@D5,-4),"₦#,##0")&" (rounded)"', span=6, ans="₦240,000 (rounded)")],
+          [None],
+          [SP("Line you may paste"), None, None, None, OUT('=@H2&", phone "&@H3&", email "&@H4&", sales "&@H5', span=9, ans=f"Customer C-{len('Adaeze Okafor') * 7 + 3:03d}, phone 080****4567, email (removed), sales ₦240,000 (rounded)")],
+          [SP("Name leaked?"), None, None, None, CHK('=IF(ISNUMBER(SEARCH(LEFT(@D2,FIND(" ",@D2&" ")-1),@F7)),"✘ the name is still in the line","✔ no name")')],
+          [SP("Full phone leaked?"), None, None, None, CHK('=IF(ISNUMBER(SEARCH(@D3,@F7)),"✘ the full phone number is in the line","✔ masked")')]]
+I["4.11.8"] = [LV("Confidential data: redact before you paste", _g4118, [
+    ("Ask: 'Can we paste this customer into ChatGPT to analyse?'", "Not as it is: name, phone and email are personal data (NDPA 2023)"),
+    ("Read the line you may paste", "An ID, a masked phone, no email, rounded sales: still useful for the analysis"),
+    ("Type a learner's (made-up) name and phone in @D2:@D3", "The redacted line updates; both checks stay ✔"),
+    ("Ask: 'Even redacted, which data should never go in at all?'", "Patient records, student records, salaries and passwords: use an approved internal tool or none"),
+], reset="Reset: Adaeze Okafor, 08031234567, adaeze.okafor@gmail.com, 240000 in @D2:@D5", cf=_CHK("@F8:@F9"))]
+
+# ---------------------------------------------------------------- 4.11.9 does that function exist in Excel 2021?
+_f21 = ["SUMIFS", "COUNTIFS", "AVERAGEIFS", "XLOOKUP", "FILTER", "SORT", "UNIQUE", "SEQUENCE", "LET", "TEXTJOIN", "IFS", "SWITCH", "MAXIFS", "MINIFS", "XMATCH", "RANDARRAY",
+        "INDEX", "MATCH", "VLOOKUP", "SUMPRODUCT", "IFERROR", "CONCAT", "FORECAST.LINEAR", "FORECAST.ETS"]
+_f365 = ["LAMBDA", "TEXTSPLIT", "TEXTBEFORE", "TEXTAFTER", "VSTACK", "HSTACK", "GROUPBY", "PIVOTBY", "TAKE", "DROP", "CHOOSECOLS", "TOCOL", "MAP", "REDUCE", "IMAGE"]
+_g4119 = [[SP("Function the AI used (no brackets)"), None, None, None, IN("TEXTSPLIT", span=3)],
+          [None],
+          [SP("In Excel 2021?"), None, None, None,
+           CHK(f'=IF(ISNUMBER(MATCH(UPPER(TRIM(@F1)),{{{",".join(_x(f) for f in _f21)}}},0)),"✔ yes: safe for this course",IF(ISNUMBER(MATCH(UPPER(TRIM(@F1)),{{{",".join(_x(f) for f in _f365)}}},0)),"✘ Microsoft 365 only: #NAME? in Excel 2021","✘ not in either list: the AI may have invented it. Check Microsoft\'s function list"))',
+               span=9, ans="✘ Microsoft 365 only: #NAME? in Excel 2021")],
+          [SP("What to do"), None, None, None, OUT('=IF(LEFT(@F3,1)="✔","Test it on known data","Ask again: \'Use only Excel 2021 functions\', or rewrite it yourself")', span=9, ans="Ask again: 'Use only Excel 2021 functions', or rewrite it yourself")]]
+I["4.11.9"] = [LV("AI limitations: does that function even exist?", _g4119, [
+    ("Read TEXTSPLIT", "✘ Microsoft 365 only: in Excel 2021 the cell shows #NAME?"),
+    ("Type XLOOKUP in @F1", "✔ yes"),
+    ("Type SUMIFSX in @F1", "✘ not in either list: a typical invented function"),
+    ("Type GROUPBY in @F1", "✘ 365 only. Ask: 'How would the AI know which Excel you have?' Only if your prompt says so (4.11.2)"),
+], reset="Reset: TEXTSPLIT in @F1", cf=_CHK("@F3"))]
+
+# ---------------------------------------------------------------- 4.11.10 the AI-assisted workflow: no step skipped
+_wf = [("1. Draft with AI", "Done", "(nothing to show)"), ("2. Test on known data", "Skipped", "An untested formula goes into a report"),
+       ("3. Control total ties", "Skipped", "Missing rows go unnoticed (4.12.3)"), ("4. Log what the AI did", "Skipped", "Nobody can check or repeat the work")]
+_g41110 = [[H("Step", span=4), None, None, None, H("Status", span=2), None, H("Risk if skipped", span=6)]]
+for k, (nm, stt, risk) in enumerate(_wf):
+    r = len(_g41110) + 1
+    _g41110.append([C(nm, span=4), None, None, None, IN(stt, span=2), None, CHK(f'=IF(@F{r}="Done","✔",{_x("✘ " + risk)})', span=6)])
+_g41110 += [[None],
+            [SP("Progress"), None, None, None, BAR('=REPT("█",COUNTIF(@F2:@F5,"Done")*5)&REPT("·",(4-COUNTIF(@F2:@F5,"Done"))*5)', span=4, ans="█" * 5 + "·" * 15)],
+            [SP("Ready to share?"), None, None, None, CHK('=IF(COUNTIF(@F2:@F5,"Done")=4,"✔ drafted by AI, checked by you","✘ "&COUNTIF(@F2:@F5,"Skipped")&" step(s) skipped: not yet")', span=6)]]
+I["4.11.10"] = [LV("An AI-assisted workflow: no step skipped", _g41110, [
+    ("Read: drafted with AI, nothing else", "✘ 3 steps skipped: the most common way AI work goes wrong"),
+    ("Ask: 'Which step takes longest?' Then change @F3 to Done", "Testing: usually longer than the draft. That is normal"),
+    ("Change @F4 and @F5 to Done", "✔ ready to share"),
+    ("Ask: 'If the AI saves 20 minutes and the checks take 10, was it worth it?'", "Yes: and the 10 minutes are what make it safe"),
+], reset="Reset: Done, Skipped, Skipped, Skipped in @F2:@F5", dv=[("@F2:@F5", ["Done", "Skipped"])], cf=_CHK("@H2:@H5") + _CHK("@F8"))]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
