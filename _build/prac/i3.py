@@ -2578,4 +2578,362 @@ I["3.7.23"] = [LV("Sparklines: each store's own scale, or one shared scale?", _g
 ], reset="Reset: Each store's own in @F1", dv=[("@F1", ["Each store's own", "Same for all"])], cf=_CHK(f"@J{_a723}:@J{_b723}"))]
 
 
+# ============================================================================================================== 3.8
+_SL = B("3.8.9")
+_TMx = B("3.8.11")
+_TMx["m"] = pd.to_datetime(_TMx.OrderDate).dt.month
+_K8 = B("3.8.7")
+
+# ---------------------------------------------------------------- 3.8.1 dashboard or report?
+_rows381 = [("Fits on one screen, no scrolling", "Dashboard", "Answers a few questions at a glance"),
+            ("Forty pages of tables for the auditors", "Report", "Detail for reference, not a glance"),
+            ("KPI cards with a comparison to target", "Dashboard", "Number + context = instant reading"),
+            ("Every transaction listed for the month", "Report", "Detail belongs in a report or a drill-down"),
+            ("Slicers so each manager sees their zone", "Dashboard", "Interactive filtering"),
+            ("Monthly narrative explaining each variance", "Report", "Words and depth, read slowly")]
+_g381, _n381 = quiz(_rows381, head=("Feature", "Dashboard or Report?", "Check", "Why"))
+I["3.8.1"] = [LV("Dashboard or report?", _g381, [
+    ("Read each feature. The class says Dashboard or Report", "A tick or the right answer, and why"),
+    ("Ask: 'What is the 5-second test?'", "Show the dashboard for 5 seconds: can someone say the main message? If not, simplify"),
+    ("Ask: 'Where does the detail go, then?'", "Behind it: a drill-down (3.8.13) or a separate report sheet"),
+], reset=f"Reset: select @F2:@F{_n381} and press Delete", dv=[(f"@F2:@F{_n381}", ["Dashboard", "Report"])], cf=_CHK(f"@H2:@H{_n381}"))]
+
+# ---------------------------------------------------------------- 3.8.2 design linter
+_g382 = [[SP("Most important KPI placed"), None, None, None, IN("Bottom-right", span=2)],
+         [SP("Colours used for data"), None, None, None, IN(7, "int")],
+         [SP("3-D charts"), None, None, None, IN(1, "int")],
+         [SP("Two zone charts share one scale?"), None, None, None, IN("No")],
+         [SP("Charts on the screen"), None, None, None, IN(9, "int")],
+         [None],
+         [SP("Reading order"), None, None, None, CHK('=IF(@F1="Top-left","✔ top-left, where the eye starts","✘ move it top-left: people read a screen like a page")')],
+         [SP("Colour"), None, None, None, CHK('=IF(@F2<=3,"✔ calm","✘ "&@F2&" colours: use grey + one brand colour (+ red/green for good/bad)")')],
+         [SP("3-D"), None, None, None, CHK('=IF(@F3=0,"✔ flat","✘ 3-D distorts sizes: make it flat")')],
+         [SP("Scales"), None, None, None, CHK('=IF(@F4="Yes","✔ comparable","✘ different scales make small look big: fix both axes the same")')],
+         [SP("Amount"), None, None, None, CHK('=IF(@F5<=6,"✔ focused","✘ "&@F5&" charts: keep 4-6 that answer the questions")')],
+         [None],
+         [SP("Score"), None, None, None, OUT('=COUNTIF(@F7:@F11,"✔*")&" / 5"', ans="0 / 5")]]
+I["3.8.2"] = [LV("Design linter: score a dashboard", _g382, [
+    ("Read the score", "0 / 5: a cluttered first draft"),
+    ("Change @F1 to Top-left and @F3 to 0", "2 / 5: placement and flat charts are quick wins"),
+    ("Type 3 in @F2 and 5 in @F5; change @F4 to Yes", "5 / 5: fewer colours, fewer charts, one scale"),
+    ("Ask: 'Which fix makes the biggest difference?'", "Usually removing things: fewer charts and colours let the message stand out"),
+], reset="Reset: Bottom-right in @F1; 7 in @F2; 1 in @F3; No in @F4; 9 in @F5", dv=[("@F1", ["Top-left", "Top-right", "Bottom-left", "Bottom-right"]), ("@F4", ["Yes", "No"])],
+    cf=_CHK("@F7:@F11"))]
+
+# ---------------------------------------------------------------- 3.8.3 audience planner
+_aud = ["CEO", "Zone manager", "Finance", "Store staff"]
+_plan = {"Question": ["Are we growing and on target?", "Which of my stores needs help?", "Do the numbers tie and margins hold?", "Did we hit today's target?"],
+         "Decision": ["Where to invest next quarter", "Where to send stock and staff", "Approve the month-end figures", "Push a promotion this afternoon"],
+         "Key KPI": ["Sales vs target, growth on last year", "Sales by store, return rate", "Gross margin, reconciliation to source", "Today's sales vs daily target"],
+         "Refresh": ["Monthly", "Weekly", "Monthly, after close", "Daily"],
+         "Detail": ["Lowest: 4 cards, 2 charts", "Medium: store table with drill-down", "High: tables that tie to the ledger", "Lowest: one number and a bar"]}
+_g383 = [[SP("Audience"), None, None, None, IN("CEO", span=2)], [None]]
+for i, (k, v) in enumerate(_plan.items()):
+    _g383.append([SP(k), None, None, None, OUT(f"=INDEX({_arr(v)},MATCH(@F1,{_arr(_aud)},0))", span=8, ans=v[0])])
+_g383 += [[None], [SP("Questions you plan to answer"), None, None, None, IN(3, "int")],
+          [SP("Focused?"), None, None, None, CHK(f'=IF(@F{len(_g383) + 2}<=5,"✔ a few clear questions","✘ too many: split into two dashboards or cut")')]]
+_qrow = len(_g383) - 1
+I["3.8.3"] = [LV("Plan first: audience → question → decision", _g383, [
+    ("Read the plan for the CEO", "A monthly, low-detail view: growth and target"),
+    ("Change @F1 to Zone manager, then Store staff", "Different question, decision, refresh and detail: one dashboard rarely suits everyone"),
+    (f"Type 9 in @F{_qrow}", "✘ too many questions: a dashboard answers a few well"),
+    ("Ask: 'Which line do people skip, and why does it matter most?'", "The decision: if no decision changes, the dashboard is decoration"),
+], reset=f"Reset: CEO in @F1; 3 in @F{_qrow}", dv=[("@F1", _aud)], cf=_CHK(f"@F{_qrow + 1}"))]
+
+# ---------------------------------------------------------------- 3.8.4 the grid calculator
+_g384 = [[SP("Dashboard columns (B:Q = 16)"), None, None, None, IN(16, "int")],
+         [SP("Gap between cards (columns)"), None, None, None, IN(1, "int")],
+         [SP("KPI cards in row 1"), None, None, None, IN(4, "int")],
+         [None],
+         [SP("Card width (columns)"), None, None, None, OUT("=(@F1-(@F3-1)*@F2)/@F3", "0.00", ans=3.25)],
+         [SP("Fits the grid exactly?"), None, None, None, CHK('=IF(@F5=INT(@F5),"✔ whole columns: cards line up","✘ "&TEXT(@F5,"0.00")&" columns: change the gap or the number of cards")')],
+         [SP("Cards sit in"), None, None, None,
+          OUT('=IF(@F5<>INT(@F5),"(not a whole number)",TEXTJOIN(", ",TRUE,IF(SEQUENCE(@F3)<=@F3,CHAR(65+1+(SEQUENCE(@F3)-1)*(@F5+@F2))&":"&CHAR(65+(SEQUENCE(@F3)-1)*(@F5+@F2)+@F5),"")))',
+              span=8, ans="(not a whole number)", dyn=True)]]
+I["3.8.4"] = [LV("Grid calculator: cards that line up", _g384, [
+    ("Read the result", "4 cards, gap 1: 3.25 columns each. ✘ the cards will not line up"),
+    ("Change @F2 to 0", "4 columns each: B:E, F:I, J:M, N:Q. ✔"),
+    ("Change @F2 to 1 and @F3 to 3", "(16-2)/3 = 4.67 ✘. Try 17 columns in @F1: 5 each, B:F, H:L, N:R"),
+    ("Do it: select columns B:Q > width 3; hold Alt while dragging a chart", "Charts snap to the cell grid"),
+], reset="Reset: 16 in @F1; 1 in @F2; 4 in @F3", cf=_CHK("@F6"))]
+
+# ---------------------------------------------------------------- 3.8.5 which colour?
+_cols5 = ["Grey", "Brand teal", "Red", "Green"]
+_rows385 = [("Last year's bars, for context", "Grey", "Context should recede"),
+            ("This year's sales line", "Brand teal", "The data you want seen"),
+            ("A KPI 12% below target", "Red", "Red means bad, only bad"),
+            ("A KPI above target", "Green", "Green means good"),
+            ("Axis labels and gridlines", "Grey", "Support, not story"),
+            ("The one zone you are talking about", "Brand teal", "Highlight one; grey the rest"),
+            ("A decorative banner across the top", "Grey", "Never spend red/green on decoration")]
+_g385, _n385 = quiz(_rows385, head=("Element", "Colour", "Check", "Rule"))
+I["3.8.5"] = [LV("Colour system: grey, one brand colour, red/green for meaning", _g385, [
+    ("Read each element. The class picks the colour in column F", "A tick or the right colour, and the rule"),
+    ("Ask: 'Why not use red for the brand?'", "Then every chart looks like bad news: keep red and green for good and bad only"),
+    ("Ask: 'About 1 in 12 men cannot tell red from green. What else marks good and bad?'", "▲▼ arrows, + and − signs, or words: never colour alone (3.8.16)"),
+], reset=f"Reset: select @F2:@F{_n385} and press Delete", dv=[(f"@F2:@F{_n385}", _cols5)], cf=_CHK(f"@H2:@H{_n385}"))]
+
+# ---------------------------------------------------------------- 3.8.6 type hierarchy check
+_g386 = [[SP("Title size (pt)"), None, None, None, IN(18, "int")],
+         [SP("KPI number size (pt)"), None, None, None, IN(14, "int")],
+         [SP("Label size (pt)"), None, None, None, IN(14, "int")],
+         [SP("Fonts used"), None, None, None, IN(3, "int")],
+         [None],
+         [SP("KPI number stands out?"), None, None, None, CHK('=IF(@F2>=@F1,"✔ the number is the biggest thing","✘ the KPI number should be the largest text (24 bold)")')],
+         [SP("Labels quieter than titles?"), None, None, None, CHK('=IF(@F3<@F1,IF(@F3>=9,"✔ readable and quiet","✘ under 9 pt is hard to read"),"✘ labels as big as the title: no hierarchy")')],
+         [SP("Fonts"), None, None, None, CHK('=IF(@F4<=2,"✔ consistent","✘ "&@F4&" fonts: use 1 or 2")')],
+         [SP("Steps from label to KPI"), None, None, None, OUT('=@F3&" → "&@F1&" → "&@F2&" pt"', span=4, ans="14 → 18 → 14 pt")]]
+I["3.8.6"] = [LV("Type hierarchy: what the eye reads first", _g386, [
+    ("Read the checks", "✘ ✘ ✘: the KPI is small, labels are as loud as the title, too many fonts"),
+    ("Type 24 in @F2", "✔ the number is now the biggest thing on the card"),
+    ("Type 10 in @F3 and 1 in @F4", "✔ ✔: labels 10 → title 18 → KPI 24: a clear hierarchy"),
+    ("Type 7 in @F3", "✘ too small: 9-10 pt is the floor for labels"),
+], reset="Reset: 18 in @F1; 14 in @F2; 14 in @F3; 3 in @F4", cf=_CHK("@F6:@F8"))]
+
+# ---------------------------------------------------------------- 3.8.7 KPI cards for any month range
+_g387 = [[SP("From"), None, None, None, IN("Jan", span=2)],
+         [SP("To"), None, None, None, IN("Jun", span=2)],
+         [None],
+         [H("Month", span=2), None, H("In range?", span=2)]]
+_a387 = len(_g387) + 1
+for k in range(1, 7):
+    r = len(_g387) + 1
+    _g387.append([C(_K8.Month.iloc[k - 1], span=2), None,
+                  OUT(f'=IF(AND({k}>=MATCH(@$F$1,{{Month:}},0),{k}<=MATCH(@$F$2,{{Month:}},0)),1,0)', "int", span=2, ans=1)])
+_b387 = len(_g387)
+_rg = f"@D{_a387}:@D{_b387}"
+_sH, _tH, _oH = int(_K8.Sales.sum()), int(_K8.Target.sum()), int(_K8.Orders.sum())
+_g387 += [[None],
+          [H("Sales", span=3), None, None, H("vs target", span=3), None, None, H("Orders", span=2), None, H("Avg order", span=3)],
+          [OUT(f'="₦"&TEXT(SUMPRODUCT({_rg},{{Sales:}})/1000000,"0.0")&"m"', span=3, ans=f"₦{_sH / 1e6:.1f}m"), None, None,
+           OUT(f'=IF(SUMPRODUCT({_rg})=0,"",IF(SUMPRODUCT({_rg},{{Sales:}})>=SUMPRODUCT({_rg},{{Target:}}),"▲ ","▼ ")&TEXT(SUMPRODUCT({_rg},{{Sales:}})/SUMPRODUCT({_rg},{{Target:}})-1,"+0%;-0%"))', span=3,
+               ans=("▲ " if _sH >= _tH else "▼ ") + f"{_sH / _tH - 1:+.0%}"), None, None,
+           OUT(f"=SUMPRODUCT({_rg},{{Orders:}})", "#,##0", span=2, ans=_oH), None,
+           OUT(f'=IF(@H{_b387 + 3}=0,"","₦"&TEXT(SUMPRODUCT({_rg},{{Sales:}})/@H{_b387 + 3},"#,##0"))', span=3, ans=f"₦{_sH / _oH:,.0f}")],
+          [N("Card label", span=3), None, None, OUT(f'="vs ₦"&TEXT(SUMPRODUCT({_rg},{{Target:}})/1000000,"0.0")&"m target"', span=3, ans=f"vs ₦{_tH / 1e6:.1f}m target"), None, None, N("orders", span=2), None, N("per order", span=3)]]
+_cr = _b387 + 3
+_q2 = _K8.iloc[3:6]
+_f3 = _K8.iloc[1:3]
+I["3.8.7"] = [LV("KPI cards: big number, label, comparison", _g387, [
+    ("Read the four cards", f"₦{_sH / 1e6:.1f}m, ▼ {_sH / _tH - 1:+.0%} vs target (just short, so the card is red), {_oH} orders, ₦{_sH / _oH:,.0f} per order"),
+    ("Change @F1 to Apr", f"Q2 only: ₦{_q2.Sales.sum() / 1e6:.1f}m, ▲ {_q2.Sales.sum() / _q2.Target.sum() - 1:+.0%} vs target: the card turns green"),
+    ("Change @F1 to Feb and @F2 to Mar", f"▼ {_f3.Sales.sum() / _f3.Target.sum() - 1:+.0%}: the weak months on their own"),
+    ("Ask: 'What makes a number a card and not just a number?'", "The label and the comparison: ₦3.6m means nothing until it says vs ₦6.0m target"),
+    ("Do it: Insert > Shapes > Rectangle > formula bar: = then click a card cell", "The shape shows the live number"),
+], reset="Reset: Jan in @F1; Jun in @F2", dv=[("@F1:@F2", list(_K8.Month))],
+    cf=[(f"@E{_cr}", f'=LEFT(@E{_cr},1)="▲"', "good"), (f"@E{_cr}", f'=LEFT(@E{_cr},1)="▼"', "bad")])]
+
+# ---------------------------------------------------------------- 3.8.8 which chart for which KPI?
+_ct8 = ["Line", "Column + target line", "Doughnut", "Sorted bar", "Card only"]
+_rows388 = [("Sales month by month (trend)", "Line", "Time on the x-axis"),
+            ("Each month against its target", "Column + target line", "Bars for actuals, a line for the goal"),
+            ("Share of sales by channel (3 parts)", "Doughnut", "Parts of one whole, total in the hole"),
+            ("Eight stores ranked", "Sorted bar", "Ranking with readable labels"),
+            ("Return rate this month", "Card only", "One number + comparison: no chart needed"),
+            ("Orders per month (trend)", "Line", "Another trend over time")]
+_g388, _n388 = quiz(_rows388, head=("KPI", "Chart", "Check", "Why"))
+I["3.8.8"] = [LV("Which chart for which KPI?", _g388, [
+    ("Read each KPI. The class picks the chart in column F", "A tick or the right chart, and why"),
+    ("Ask: 'When is no chart the best chart?'", "A single number with its comparison: a card says it faster"),
+    ("Ask: 'Doughnut for 8 stores?'", "No: too many parts. Use a sorted bar"),
+], reset=f"Reset: select @F2:@F{_n388} and press Delete", dv=[(f"@F2:@F{_n388}", _ct8)], cf=_CHK(f"@H2:@H{_n388}"))]
+
+# ---------------------------------------------------------------- 3.8.9 slicer simulator
+_zl, _cl = ["(All)"] + sorted(_SL.Zone.unique()), ["(All)"] + sorted(_SL.Category.unique())
+_cz = '((@$F$1="(All)")+(tSlice[Zone]=@$F$1)>0)'
+_cc8 = '((@$F$2="(All)")+(tSlice[Category]=@$F$2)>0)'
+_g389 = [[SP("Slicer: Zone"), None, None, None, IN("(All)", span=2)],
+         [SP("Slicer: Category"), None, None, None, IN("(All)", span=2)],
+         [None],
+         [SP("Orders showing"), None, None, None, OUT(f"=SUMPRODUCT({_cz}*{_cc8})", "int", ans=len(_SL))],
+         [SP("Sales showing"), None, None, None, OUT(f"=SUMPRODUCT({_cz}*{_cc8}*tSlice[Sales])", "#,##0", span=2, ans=int(_SL.Sales.sum()))],
+         [SP("Biggest order showing"), None, None, None, OUT(f"=MAX(IF({_cz}*{_cc8},tSlice[Sales]))", "#,##0", span=2, ans=int(_SL.Sales.max()), dyn=True)],
+         [SP("Status"), None, None, None, CHK('=IF(@F4=0,"✘ no data: this combination is empty (slicers grey such buttons out)","✔ "&@F4&" order(s)")')]]
+_nw = _SL[_SL.Zone == "North-West"]
+_swe = _SL[(_SL.Zone == "South-West") & (_SL.Category == "Electronics")]
+I["3.8.9"] = [LV("Slicer simulator: click a button, the numbers follow", _g389, [
+    ("Read the totals", f"(All): {len(_SL)} orders, ₦{int(_SL.Sales.sum()):,}"),
+    ("Change @F1 to North-West", f"Only {len(_nw)} order shows, as in the PRACTICAL above"),
+    ("Change @F1 to South-West and @F2 to Electronics", f"{len(_swe)} orders, ₦{int(_swe.Sales.sum()):,}: two slicers combine with AND"),
+    ("Change @F1 to North-West and @F2 to Fashion", "✘ no data: in a real slicer that button is greyed out"),
+], reset="Reset: (All) in @F1:@F2", dv=[("@F1", _zl), ("@F2", _cl)], cf=_CHK("@F7"))]
+
+# ---------------------------------------------------------------- 3.8.10 report connections
+_cats = sorted(_SL.Category.unique())
+_tops = list(_SL.groupby("Store").Sales.sum().sort_values(ascending=False).index[:4])
+_g3810 = [[SP("Zone slicer"), None, None, None, IN("South-West", span=2)],
+          [SP("Connected to PivotTable 2?"), None, None, None, IN("No")],
+          [None],
+          [H("PivotTable 1: stores (connected)", span=4), None, None, None, H("Sales", span=2), None, H("PivotTable 2: by category", span=3), None, None, H("Sales", span=2)]]
+_a810 = len(_g3810) + 1
+_sw10 = _SL[_SL.Zone == "South-West"]
+for k in range(4):
+    r = len(_g3810) + 1
+    st, ca = _tops[k], _cats[k]
+    _st10 = sorted(_sw10.Store.unique())
+    _g3810.append([OUT(f'=IFERROR(INDEX(SORT(UNIQUE(FILTER(tSlice[Store],tSlice[Zone]=@$F$1))),{k + 1}),"")', span=4, ans=_st10[k] if k < len(_st10) else "", dyn=True), None, None, None,
+                   OUT(f'=IF(@B{r}="","",SUMIFS(tSlice[Sales],tSlice[Store],@B{r},tSlice[Zone],@$F$1))', "#,##0", span=2, ans=int(_sw10.Sales[_sw10.Store == _st10[k]].sum()) if k < len(_st10) else ""), None,
+                   C(ca, span=3), None, None,
+                   OUT(f'=IF(@$F$2="Yes",SUMIFS(tSlice[Sales],tSlice[Category],@H{r},tSlice[Zone],@$F$1),SUMIFS(tSlice[Sales],tSlice[Category],@H{r}))', "#,##0", span=2,
+                       ans=int(_SL.Sales[_SL.Category == ca].sum()))])
+_b810 = len(_g3810)
+_g3810 += [[None], [SP("Both tell the same story?"), None, None, None,
+                    CHK(f'=IF(@F2="Yes","✔ both follow the slicer","✘ PivotTable 2 still shows every zone: Report Connections > tick it")')]]
+I["3.8.10"] = [LV("Report Connections: one slicer, two PivotTables", _g3810, [
+    ("Read both tables", "PivotTable 1 shows South-West only; PivotTable 2 still shows every zone: ✘ the two disagree"),
+    ("Change @F2 to Yes", f"Both follow the slicer: South-West Electronics ₦{int(_sw10.Sales[_sw10.Category == 'Electronics'].sum()):,}"),
+    ("Change @F1 to South-East", "Both update together"),
+    ("Ask: 'Why is a half-connected dashboard dangerous?'", "The reader assumes every chart is filtered; one that is not tells a different story silently"),
+    ("Do it: right-click the slicer > Report Connections > tick both PivotTables", "Both follow the slicer"),
+], reset="Reset: South-West in @F1; No in @F2", dv=[("@F1", _zl[1:]), ("@F2", ["Yes", "No"])], cf=_CHK(f"@F{_b810 + 2}"))]
+
+# ---------------------------------------------------------------- 3.8.11 timeline simulator
+_tml = ["JAN", "FEB", "MAR"]
+_g3811 = [[SP("Timeline from"), None, None, None, IN("FEB", span=2)],
+          [SP("Timeline to"), None, None, None, IN("FEB", span=2)],
+          [None],
+          [SP("Start date"), None, None, None, OUT(f"=DATE(2025,MATCH(@F1,{_arr(_tml)},0),1)", "date", span=2, ans=pd.Timestamp(2025, 2, 1).date())],
+          [SP("End date"), None, None, None, OUT(f"=DATE(2025,MATCH(@F2,{_arr(_tml)},0)+1,0)", "date", span=2, ans=pd.Timestamp(2025, 2, 28).date())],
+          [SP("Orders"), None, None, None, OUT('=COUNTIFS(tTime[OrderDate],">="&@F4,tTime[OrderDate],"<="&@F5)', "int", ans=int((_TMx.m == 2).sum()))],
+          [SP("Sales"), None, None, None, OUT('=SUMIFS(tTime[Sales],tTime[OrderDate],">="&@F4,tTime[OrderDate],"<="&@F5)', "#,##0", span=2, ans=int(_TMx.Sales[_TMx.m == 2].sum()))],
+          [SP("Valid range?"), None, None, None, CHK('=IF(@F4<=@F5,"✔ "&TEXT(@F4,"d mmm")&" – "&TEXT(@F5,"d mmm"),"✘ the end is before the start: drag the right handle")')]]
+_q1t = _TMx[_TMx.m <= 3]
+I["3.8.11"] = [LV("Timeline: drag a date range", _g3811, [
+    ("Read FEB", f"₦{int(_TMx.Sales[_TMx.m == 2].sum()):,} from {int((_TMx.m == 2).sum())} orders: the PRACTICAL above"),
+    ("Change @F1 to JAN and @F2 to MAR", f"The whole quarter: {len(_q1t)} orders, ₦{int(_q1t.Sales.sum()):,}"),
+    ("Change @F1 to MAR and @F2 to JAN", "✘ the end is before the start: a timeline cannot do that, which is why it is safer than typed dates"),
+    ("Ask: 'Slicer on a Month column, or a Timeline?'", "Timeline for real dates: it handles days, months, quarters and years from one field"),
+], reset="Reset: FEB in @F1:@F2", dv=[("@F1:@F2", _tml)], cf=_CHK("@F8"))]
+
+# ---------------------------------------------------------------- 3.8.12 report filter or slicer?
+_g3812 = [[SP("Screen space"), None, None, None, IN("Plenty", span=2)],
+          [SP("Users"), None, None, None, IN("Managers who click", span=3)],
+          [SP("Must the current filter be visible?"), None, None, None, IN("Yes")],
+          [SP("Drives several PivotTables?"), None, None, None, IN("Yes")],
+          [None],
+          [SP("Points for a slicer"), None, None, None, OUT('=(@F1="Plenty")+(@F2="Managers who click")+(@F3="Yes")+(@F4="Yes")', "int", ans=4)],
+          [SP("Use"), None, None, None, OUT('=IF(@F6>=3,"Slicer: visible, clickable, can drive several PivotTables",IF(@F6=2,"Either: a slicer for the main field, filters for the rest","Report Filter: compact, set once by an analyst"))', span=8,
+                                             ans="Slicer: visible, clickable, can drive several PivotTables")]]
+I["3.8.12"] = [LV("Report Filter or slicer? A quick decision", _g3812, [
+    ("Read the recommendation", "4 points: a slicer"),
+    ("Change @F1 to Tight and @F2 to Analysts only", "2 points: either. Slicers for the main field, Report Filters for the rest"),
+    ("Change @F3 and @F4 to No", "Report Filter: compact, set once"),
+    ("Ask: 'What does a Report Filter hide that a slicer shows?'", "Which items are selected: a filter shows '(Multiple Items)'; a slicer lights up each button"),
+], reset="Reset: Plenty in @F1; Managers who click in @F2; Yes in @F3:@F4",
+    dv=[("@F1", ["Plenty", "Tight"]), ("@F2", ["Managers who click", "Analysts only"]), ("@F3:@F4", ["Yes", "No"])])]
+
+# ---------------------------------------------------------------- 3.8.13 drill-down
+_g3813 = [[SP("Double-click the total for zone"), None, None, None, IN("South-West", span=2)],
+          [SP("Expand to store level?"), None, None, None, IN("No")],
+          [None],
+          [SP("Rows on the new sheet"), None, None, None, OUT("=COUNTIF(tSlice[Zone],@F1)", "int", ans=len(_sw10))],
+          [SP("Their total"), None, None, None, OUT("=SUMIFS(tSlice[Sales],tSlice[Zone],@F1)", "#,##0", span=2, ans=int(_sw10.Sales.sum()))],
+          [SP("Order IDs"), None, None, None, OUT('=TEXTJOIN(", ",TRUE,IF(tSlice[Zone]=@F1,tSlice[OrderID],""))', span=8, ans=", ".join(_sw10.OrderID), dyn=True)],
+          [None],
+          [H("Store (when expanded)", span=4), None, None, None, H("Sales", span=2)]]
+_a813 = len(_g3813) + 1
+_stz = _SL.groupby(["Zone", "Store"]).Sales.sum()
+_allst = sorted(_SL.Store.unique())
+_sws = sorted(_sw10.Store.unique())
+for k in range(1, 4):
+    r = len(_g3813) + 1
+    _g3813.append([OUT(f'=IF(@$F$2="No",IF({k}=1,"(collapsed: click +)",""),IFERROR(INDEX(SORT(UNIQUE(FILTER(tSlice[Store],tSlice[Zone]=@$F$1))),{k}),""))', span=4,
+                       ans="(collapsed: click +)" if k == 1 else "", dyn=True), None, None, None,
+                   OUT(f'=IF(OR(@B{r}="",@$F$2="No"),"",SUMIFS(tSlice[Sales],tSlice[Store],@B{r},tSlice[Zone],@$F$1))', "#,##0", span=2, ans="")])
+_b813 = len(_g3813)
+I["3.8.13"] = [LV("Drill-down: double-click a number to see the rows", _g3813, [
+    ("Read @F4:@F6", f"South-West: {len(_sw10)} orders, ₦{int(_sw10.Sales.sum()):,}: what double-clicking the total would put on a new sheet"),
+    ("Change @F2 to Yes", f"+ expands to the stores: {', '.join(_sws)}"),
+    ("Change @F1 to North-Central", "Fewer rows; the stores list follows"),
+    ("Ask: 'The drill-down sheet: keep it or delete it?'", "Delete it after reading: it is a static copy and will not refresh"),
+], reset="Reset: South-West in @F1; No in @F2", dv=[("@F1", sorted(_SL.Zone.unique())), ("@F2", ["Yes", "No"])])]
+
+# ---------------------------------------------------------------- 3.8.14 assembly checklist
+_items14 = ["New sheet named Dashboard", "Gridlines and headings hidden", "KPI cards in row 1, linked to cells", "PivotCharts cut and pasted in (still live)",
+            "Slicers connected to every PivotTable", "Source PivotTables moved to a hidden Calc sheet"]
+_g3814 = [[H("Step", span=6), None, None, None, None, None, H("Done?")]]
+for it in _items14:
+    _g3814.append([C(it, span=6), None, None, None, None, None, IN("No")])
+_z14 = len(_g3814)
+_g3814 += [[None],
+           [SP("Progress"), None, None, None, OUT(f'=REPT("█",COUNTIF(@H2:@H{_z14},"Yes")*3)&REPT("░",(ROWS(@H2:@H{_z14})-COUNTIF(@H2:@H{_z14},"Yes"))*3)&"  "&COUNTIF(@H2:@H{_z14},"Yes")&" / "&ROWS(@H2:@H{_z14})', span=8,
+                                                     ans="░" * 18 + f"  0 / {len(_items14)}")],
+           [SP("Next step"), None, None, None, OUT(f'=IFERROR(INDEX(@B2:@B{_z14},MATCH("No",@H2:@H{_z14},0)),"✔ ready for QA (3.8.17)")', span=8, ans=_items14[0])]]
+I["3.8.14"] = [LV("Assembly checklist: build the sheet in order", _g3814, [
+    ("Read Next step", f"{_items14[0]}: the list says what to do next"),
+    ("Change the first three Done? cells to Yes", "Progress fills; Next step moves on"),
+    ("Set all six to Yes", "✔ ready for QA: then run the 3.8.17 checks"),
+    ("Ask: 'Why cut and paste the PivotCharts rather than copy?'", "A cut chart stays linked to its PivotTable; copies multiply and confuse"),
+], reset=f"Reset: No in @H2:@H{_z14}", dv=[(f"@H2:@H{_z14}", ["Yes", "No"])], cf=[(f"@H2:@H{_z14}", '=@H2="Yes"', "good")])]
+
+# ---------------------------------------------------------------- 3.8.15 will it fit on one page?
+_g3815 = [[SP("Columns used"), None, None, None, IN(16, "int")],
+          [SP("Column width (characters)"), None, None, None, IN(8.43, "dec2")],
+          [SP("Orientation"), None, None, None, IN("Portrait", span=2)],
+          [None],
+          [SP("Dashboard width (inches)"), None, None, None, OUT("=@F1*(@F2*7+5)/96", "dec1", ans=16 * (8.43 * 7 + 5) / 96)],
+          [SP("Printable width (A4, narrow margins)"), None, None, None, OUT('=IF(@F3="Landscape",11.69,8.27)-2*0.25', "dec2", ans=8.27 - 0.5)],
+          [SP("Scale needed to fit 1 page wide"), None, None, None, OUT("=MIN(1,@F6/@F5)", "pct0", ans=min(1, (8.27 - 0.5) / (16 * (8.43 * 7 + 5) / 96)))],
+          [SP("Readable when printed?"), None, None, None, CHK('=IF(@F7>=0.8,"✔ "&TEXT(@F7,"0%")&" scale","✘ "&TEXT(@F7,"0%")&": 10 pt labels print at "&TEXT(10*@F7,"0.0")&" pt. Use Landscape or narrower columns")')]]
+_wd = lambda n, w: n * (w * 7 + 5) / 96
+I["3.8.15"] = [LV("Page setup: will it fit on one page?", _g3815, [
+    ("Read the result", f"{_wd(16, 8.43):.1f} inches on a {8.27 - 0.5:.2f}-inch page: {min(1, 7.77 / _wd(16, 8.43)):.0%} scale ✘"),
+    ("Change @F3 to Landscape", f"{min(1, 11.19 / _wd(16, 8.43)):.0%} ✔: a wide dashboard wants a wide page"),
+    ("Change @F3 back to Portrait; type 3 in @F2 (the 3.8.4 grid)", f"{_wd(16, 3):.1f} inches: fits at 100% even in Portrait ✔"),
+    ("Type 40 in @F1", f"{_wd(40, 3):.1f} inches: {7.77 / _wd(40, 3):.0%} ✘ again. More columns cost print size"),
+    ("Do it: Page Layout > Print Area > Set; Landscape; Width 1 page; File > Export > PDF", "A one-page PDF"),
+], reset="Reset: 16 in @F1; 8.43 in @F2; Portrait in @F3", dv=[("@F3", ["Portrait", "Landscape"])], cf=_CHK("@F8"))]
+
+# ---------------------------------------------------------------- 3.8.16 contrast checker + alt text
+_lum = lambda c: f'(0.2126*IF({c}/255<=0.03928,{c}/255/12.92,(({c}/255+0.055)/1.055)^2.4)'
+_L = lambda r: (f'(0.2126*IF(@F{r}/255<=0.03928,@F{r}/255/12.92,((@F{r}/255+0.055)/1.055)^2.4)+0.7152*IF(@H{r}/255<=0.03928,@H{r}/255/12.92,((@H{r}/255+0.055)/1.055)^2.4)'
+                f'+0.0722*IF(@J{r}/255<=0.03928,@J{r}/255/12.92,((@J{r}/255+0.055)/1.055)^2.4))')
+
+
+def _rl(rgb):
+    f = lambda c: c / 255 / 12.92 if c / 255 <= 0.03928 else ((c / 255 + 0.055) / 1.055) ** 2.4
+    return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2])
+
+
+_t0, _b0c = (170, 170, 170), (255, 255, 255)
+_cr0 = (max(_rl(_t0), _rl(_b0c)) + 0.05) / (min(_rl(_t0), _rl(_b0c)) + 0.05)
+_g3816 = [[SP("Colour"), None, None, None, H("Red"), None, H("Green"), None, H("Blue")],
+          [SP("Text"), None, None, None, IN(_t0[0], "int"), None, IN(_t0[1], "int"), None, IN(_t0[2], "int")],
+          [SP("Background"), None, None, None, IN(_b0c[0], "int"), None, IN(_b0c[1], "int"), None, IN(_b0c[2], "int")],
+          [None],
+          [SP("Contrast ratio"), None, None, None, OUT(f"=(MAX({_L(2)},{_L(3)})+0.05)/(MIN({_L(2)},{_L(3)})+0.05)", "0.0", ans=_cr0)],
+          [SP("Normal text (needs 4.5)"), None, None, None, CHK('=IF(@F5>=4.5,"✔ passes","✘ fails: darken the text")')],
+          [SP("Large text and charts (needs 3)"), None, None, None, CHK('=IF(@F5>=3,"✔ passes","✘ fails")')],
+          [None],
+          [SP("Alt text: chart type"), None, None, None, IN("Column chart", span=3)],
+          [SP("Alt text: the finding"), None, None, None, IN("South-West highest at ₦10,250,700", span=6)],
+          [SP("Alt text"), None, None, None, OUT('=@F9&": "&@F10', span=8, ans="Column chart: South-West highest at ₦10,250,700")],
+          [SP("Says the finding?"), None, None, None, CHK('=IF(LEN(@F10)<10,"✘ too short: say what the chart shows","✔ a screen reader can describe it")')]]
+I["3.8.16"] = [LV("Accessibility: contrast you can measure, alt text that says the finding", _g3816, [
+    ("Read the contrast for light grey text on white", f"{_cr0:.1f}: ✘ fails for normal text. Pale grey labels are the most common accessibility fault"),
+    ("Type 89 in @F2, @H2 and @J2 (dark grey)", f"{(_rl((255, 255, 255)) + 0.05) / (_rl((89, 89, 89)) + 0.05):.1f}: ✔ passes"),
+    ("Type 46, 139, 139 in the Text row (the brand teal)", f"{(1.05) / (_rl((46, 139, 139)) + 0.05):.1f}: OK for large text and bars, but check it for small labels"),
+    ("Clear @F10", "✘ too short: alt text must say what the chart shows, not just 'chart'"),
+    ("Do it: right-click a chart > Edit Alt Text; then Review > Check Accessibility", "A list of issues to fix"),
+], reset=f"Reset: {_t0[0]} in @F2, @H2, @J2; 255 in @F3, @H3, @J3; Column chart in @F9; South-West highest at ₦10,250,700 in @F10", ok_empty=["@F10"],
+    cf=_CHK("@F6:@F7") + _CHK("@F12"))]
+
+# ---------------------------------------------------------------- 3.8.17 QA: break it, then catch it
+_g3817 = [[SP("Sales card shows"), None, None, None, IN(_sH, "#,##0", span=2)],
+          [SP("Orders card shows"), None, None, None, IN(_oH, "#,##0", span=2)],
+          [SP("AOV card shows"), None, None, None, IN(round(_sH / _oH), "#,##0", span=2)],
+          [None],
+          [SP("Sales ties to source?"), None, None, None, CHK('=IF(@F1=SUM({Sales:}),"✔ = SUM of the source","✘ off by ₦"&TEXT(ABS(@F1-SUM({Sales:})),"#,##0"))')],
+          [SP("Orders ties to source?"), None, None, None, CHK('=IF(@F2=SUM({Orders:}),"✔","✘ off by "&ABS(@F2-SUM({Orders:})))')],
+          [SP("AOV = Sales ÷ Orders?"), None, None, None, CHK('=IF(ABS(@F3-@F1/@F2)<1,"✔ consistent","✘ should be ₦"&TEXT(@F1/@F2,"#,##0"))')],
+          [SP("Verdict"), None, None, None, OUT('=IF(COUNTIF(@F5:@F7,"✔*")=3,"✔ send it","✘ fix "&(3-COUNTIF(@F5:@F7,"✔*"))&" check(s) first")', span=4, ans="✔ send it")]]
+_jun = int(_K8.Sales.iloc[-1])
+I["3.8.17"] = [LV("QA: break the cards, then catch the errors", _g3817, [
+    ("Read the checks", f"All ✔: ₦{_sH:,}, {_oH} orders, AOV ₦{round(_sH / _oH):,}"),
+    (f"Ask a learner to type {_sH - _jun:,} in @F1 (June missing)", f"✘ off by ₦{_jun:,}, and the AOV check fails too: one error shows up twice"),
+    (f"Set @F1 back to {_sH:,}. Type {_oH - 16} in @F2", "✘ orders off by 16 and AOV inconsistent: a slicer was left on June"),
+    ("Ask: 'Which check catches a slicer left on?'", "Tie every card back to the source total, with all slicers cleared"),
+], reset=f"Reset: {_sH:,} in @F1; {_oH} in @F2; {round(_sH / _oH):,} in @F3", cf=_CHK("@F5:@F8"))]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
