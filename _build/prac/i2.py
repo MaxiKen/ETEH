@@ -3122,4 +3122,343 @@ I["2.8.61"] = [LV("SORTBY: sort by a column you do not show, and by two levels",
     dv=[("@F1", _c61), ("@F2", ["Descending", "Ascending"]), ("@F3", ["(none)"] + _c61), ("@F4", ["Descending", "Ascending"]), ("@F5", ["No", "Yes"])])]
 
 
+# ---------------------------------------------------------------- 2.9 The M language
+_x = lambda s: '"' + str(s).replace('"', '""') + '"'           # Excel string literal
+_arr = lambda xs: "{" + ",".join(_x(v) for v in xs) + "}"
+_LET = ['let', '    Source = Excel.CurrentWorkbook(){[Name="tM"]}[Content],',
+        '    Typed = Table.TransformColumnTypes(Source, {{"LOS", Int64.Type}, {"Bill", Int64.Type}}),',
+        '    Long = Table.SelectRows(Typed, each [LOS] > 7)', 'in', '    Long']
+
+_clk = [("Remove Columns (Notes)", "Table.RemoveColumns", 'Table.RemoveColumns(Source, {"Notes"})'),
+        ("Filter LOS: greater than 7", "Table.SelectRows", 'Table.SelectRows(Typed, each [LOS] > 7)'),
+        ("Data Type: Whole Number", "Table.TransformColumnTypes", 'Table.TransformColumnTypes(Source, {{"LOS", Int64.Type}})'),
+        ("Format > Trim (Ward)", "Table.TransformColumns", 'Table.TransformColumns(Typed, {{"Ward", Text.Trim, type text}})'),
+        ("Sort Descending (LOS)", "Table.Sort", 'Table.Sort(Long, {{"LOS", Order.Descending}})'),
+        ("Group By Ward (count rows)", "Table.Group", 'Table.Group(Long, {"Ward"}, {{"Patients", each Table.RowCount(_), Int64.Type}})')]
+_g291 = [[H("You click…", span=3), None, None, H("Class guess: the M function", span=3), None, None, H("✔ / ✘")]]
+_c291 = []
+for c, f, m in _clk:
+    r = len(_g291) + 1
+    _c291.append(r)
+    _g291.append([C(c, span=3), None, None, IN(None, span=3), None, None, OUT(f'=IF(@E{r}="","",IF(@E{r}="{f}","✔","✘"))', ans="")])
+    _g291.append([C("   M it writes:"), OUT(f'=IF(@E{r}="","?",{_x(m)})', span=6, ans="?")])
+_g291 += [[None], [SP("Score"), None, None, None, OUT("=" + "+".join(f'(@H{r}="✔")' for r in _c291) + f'&" / {len(_clk)}"', ans=f"0 / {len(_clk)}")]]
+I["2.9.1"] = [LV("Match the click to the M it writes", _g291, [
+    ("The class matches each click to a function. Pick their answer in each yellow cell", "✔ / ✘, and the real line of M appears underneath"),
+    ("Read the revealed lines", "Family.Action names: the click Sort writes Table.Sort, the click Group By writes Table.Group"),
+    ("Point at the first argument of each line (Source, Typed, Long)", "Every step names the step it builds on: that is the chain in 2.9.5"),
+    ("Point at the Trim line", "A Text function (Text.Trim) inside a Table function: Power Query applies it to every row of Ward"),
+], reset=f"Reset: delete the guesses in {', '.join('@E' + str(r) for r in _c291)}", dv=[(f"@E{r}", sorted(f for _, f, _ in _clk)) for r in _c291],
+    cf=[(f"@H2:@H{_c291[-1]}", '=@H2="✔"', "good"), (f"@H2:@H{_c291[-1]}", '=@H2="✘"', "bad")], ok_empty=[f"E{r}" for r in _c291])]
+
+_mf = ["Text.Upper", "Text.Lower", "Text.Proper", "Text.Trim", "Table.SelectRows", "Table.Group", "List.Sum", "Date.Year"]
+_cities = ["Lagos", "lagos", "LAGOS", "Lagos", "Abuja", "abuja"]
+_g292 = [[SP("Type an M function name"), None, None, None, IN("text.upper", text=True, span=2)],
+         [SP("Power Query says"), None, None, None,
+          OUT(f'=IF(SUMPRODUCT(--EXACT(@F1,{_arr(_mf)}))>0,"✔ valid: "&@F1,IF(ISNUMBER(MATCH(@F1,{_arr(_mf)},0)),"✘ Expression.Error: The name \'"&@F1&"\' wasn\'t recognized. Did you mean "&INDEX({_arr(_mf)},MATCH(@F1,{_arr(_mf)},0))&"?","✘ not one of the functions in this demo"))',
+              span=4, wrap=True, ans="✘ Expression.Error: The name 'text.upper' wasn't recognized. Did you mean Text.Upper?")],
+         [None],
+         [SP("Value A"), None, None, None, IN("Lagos", text=True)],
+         [SP("Value B"), None, None, None, IN("lagos", text=True)],
+         [SP("Excel: =A=B", text=True), None, None, None, OUT("=@F4=@F5")],
+         [SP("M: A = B"), None, None, None, OUT('=IF(EXACT(@F4,@F5),"true","false")', ans="false")],
+         [None],
+         [H("City as typed", span=2), None, H("Excel counts"), H("M counts"), H("After Text.Proper", span=2)]]
+_a292 = len(_g292) + 1
+for j, cty in enumerate(_cities):
+    r = len(_g292) + 1
+    _g292.append([IN(cty, text=True, span=2), None, OUT(f"=COUNTIF(@$B${_a292}:@$B${_a292 + 5},@B{r})", "int"),
+                  OUT(f"=SUMPRODUCT(--EXACT(@$B${_a292}:@$B${_a292 + 5},@B{r}))", "int", ans=_cities.count(cty)), OUT(f"=PROPER(@B{r})", span=2)])
+_b292 = len(_g292)
+_rg = f"@$B${_a292}:@$B${_b292}"
+_g292 += [[None],
+          [SP("Groups: Excel pivot / COUNTIF"), None, None, None, OUT(f"=SUMPRODUCT(1/COUNTIF({_rg},{_rg}))", "int", dyn=True, ans=len({c.lower() for c in _cities}))],
+          [SP("Groups: Power Query Group By"), None, None, None,
+           OUT(f"=SUMPRODUCT(1/MMULT(--EXACT({_rg},TRANSPOSE({_rg})),ROW({_rg})^0))", "int", dyn=True, ans=len(set(_cities)))],
+          [SP("Groups after Text.Proper"), None, None, None,
+           OUT(f"=SUMPRODUCT(1/MMULT(--EXACT(PROPER({_rg}),TRANSPOSE(PROPER({_rg}))),ROW({_rg})^0))", "int", dyn=True, ans=len({c.title() for c in _cities}))]]
+I["2.9.2"] = [LV("Case-sensitivity tester", _g292, [
+    ("Read @F2", "text.upper is an error in M; Power Query even suggests Text.Upper"),
+    ("Type Text.Upper in @F1, then TEXT.UPPER", "✔ valid, then ✘: only the exact case works"),
+    ("Read @F6:@F7", "Excel says TRUE; M says false. 'Lagos' and 'lagos' are different values in M"),
+    ("Read the city counts and the three group totals",
+     f"Excel sees {sum(c.lower() == 'lagos' for c in _cities)} Lagos and {len({c.lower() for c in _cities})} groups; Group By in Power Query makes {len(set(_cities))} groups"),
+    ("Point at 'Groups after Text.Proper'", "Standardise case first (Transform > Format), then group or merge"),
+], reset=f"Reset: text.upper in @F1; Lagos and lagos in @F4:@F5; the six cities in @B{_a292}:@B{_b292}",
+    cf=[("@F2", '=LEFT(@F2,1)="✔"', "good"), ("@F2", '=LEFT(@F2,1)="✘"', "bad")])]
+
+_vers = ["Version A", "Version B", "Version C", "Version D", "Version E", "Version F"]
+_bug = {"Version A": (2, "a missing comma at the end: M reads Source and Typed as one step", {2: _LET[1][:-1]}),
+        "Version B": (4, "a comma after the last step: it promises another step, but 'in' comes next", {4: _LET[3] + ","}),
+        "Version C": (4, "Expression.Error: The name 'table.SelectRows' wasn't recognized", {4: _LET[3].replace("Table.", "table.")}),
+        "Version D": (6, "Expression.Error: The name 'Filtered' wasn't recognized: 'in' must name a step that exists", {6: "    Filtered"}),
+        "Version E": (3, "Expression.Error: The name 'source' wasn't recognized: step names are case-sensitive too", {3: _LET[2].replace("(Source", "(source")}),
+        "Version F": (0, "nothing: this is the correct query", {})}
+_g293 = [[SP("Version"), None, None, None, IN("Version A", span=2)],
+         [SP("Class vote: which line is broken? (0 = none)"), None, None, None, IN(None, "int")],
+         [SP("Verdict"), None, None, None,
+          OUT('=IF(@F2="","?",IF(@F2=' + f"CHOOSE(MATCH(@F1,{_arr(_vers)},0)," + ",".join(str(_bug[v][0]) for v in _vers) + '),"✔ line "&@F2&": "&'
+              + f"CHOOSE(MATCH(@F1,{_arr(_vers)},0)," + ",".join(_x(_bug[v][1]) for v in _vers) + '),"✘ not line "&@F2&": look again"))', span=4, wrap=True, ans="?")],
+         [None],
+         [H("Line"), H("Code", span=7)]]
+_a293 = len(_g293) + 1
+for i, ln in enumerate(_LET, 1):
+    alts = [_bug[v][2].get(i, ln) for v in _vers]
+    _g293.append([C(i), OUT(f"=CHOOSE(MATCH(@$F$1,{_arr(_vers)},0)," + ",".join(_x(a) for a in alts) + ")", span=7, ans=alts[0])])
+_b293 = len(_g293)
+_wl = f"CHOOSE(MATCH(@$F$1,{_arr(_vers)},0)," + ",".join(str(_bug[v][0]) for v in _vers) + ")"
+I["2.9.3"] = [LV("Find the bug: six versions of the same query", _g293, [
+    ("Version A. Compare with the correct code above; the class votes a line number into @F2", "Line 2: the comma is missing. ✔ lights the broken line"),
+    ("Pick Version B, clear @F2, vote again", "Line 4: a comma after the last step"),
+    ("Versions C, D and E", "C: table.SelectRows (case). D: in names a step that does not exist. E: source is not Source"),
+    ("Version F", "Vote 0: nothing is broken. The class has now seen every common M syntax error"),
+], reset="Reset: Version A in @F1; delete @F2",
+    dv=[("@F1", _vers), ("@F2", {"validate": "integer", "criteria": "between", "minimum": 0, "maximum": len(_LET)})],
+    cf=[(f"@C{_a293}:@C{_b293}", f'=AND(LEFT(@$F$3,1)="✔",@$B{_a293}={_wl})', "good"),
+        ("@F3", '=LEFT(@F3,1)="✔"', "good"), ("@F3", '=LEFT(@F3,1)="✘"', "bad")], ok_empty=["F2"])]
+
+_ty = ["text", "Int64.Type (whole number)", "number (decimal)", "date", "logical"]
+_smp = [("08031234567", "text", "A phone number is a label: as a number the leading 0 disappears"),
+        ("MSH-2001", "text", "Letters and a dash: only text can hold it"),
+        ("7", "Int64.Type (whole number)", "Days in hospital: whole numbers you can add"),
+        ("235000.50", "number (decimal)", "Money with kobo needs decimals"),
+        ("14/03/2025", "date", "As a date, Date.Year and date maths work"),
+        ("true", "logical", "true / false values are logical"),
+        ("00123", "text", "A code with leading zeros stays text, like a phone number")]
+_g294 = [[H("Value in the column", span=2), None, H("Class guess: M type", span=2), None, H("✔ / ✘"), H("Why", span=3)]]
+for v, a, why in _smp:
+    r = len(_g294) + 1
+    _g294.append([C(v, span=2, text=True), None, IN(None, span=2), None, OUT(f'=IF(@D{r}="","",IF(@D{r}={_x(a)},"✔","✘"))', ans=""),
+                  OUT(f'=IF(@D{r}="","?",{_x(why)})', span=3, wrap=True, ans="?")])
+_n294 = len(_g294)
+_g294 += [[None], [SP("Score"), None, None, None, OUT(f'=COUNTIF(@F2:@F{_n294},"✔")&" / {len(_smp)}"', ans=f"0 / {len(_smp)}")],
+          [SP("08031234567 loaded as Int64.Type shows"), None, None, None, OUT('=VALUE("08031234567")', "0")]]
+I["2.9.4"] = [LV("Type detective: which M type should each column get?", _g294, [
+    ("The class picks a type for each value in column D", "✔ / ✘ and the reason appear"),
+    ("Discuss any ✘ on the phone or 00123 rows", "Numbers you never add up (phones, codes, IDs) stay text"),
+    (f"Point at @F{_n294 + 3}", "8031234567: the leading 0 is gone for good once the column is typed as a number"),
+    ("In Power Query, click the type icon (ABC/123) on a column header", "The same five choices; the icon is the quickest way to set the type"),
+], reset=f"Reset: delete @D2:@D{_n294}", dv=[(f"@D2:@D{_n294}", _ty)],
+    cf=[(f"@F2:@F{_n294}", '=@F2="✔"', "good"), (f"@F2:@F{_n294}", '=@F2="✘"', "bad")])]
+
+d = B("2.9.5")
+_ops = [">", ">=", "<", "<=", "="]
+_opf = {">": lambda a, b: a > b, ">=": lambda a, b: a >= b, "<": lambda a, b: a < b, "<=": lambda a, b: a <= b, "=": lambda a, b: a == b}
+_k95 = lambda op, v: int(sum(_opf[op](x, v) for x in d.LOS))
+_keep = f"CHOOSE(MATCH(@F1,{_arr(_ops)},0),{{LOS:}}>@F2,{{LOS:}}>=@F2,{{LOS:}}<@F2,{{LOS:}}<=@F2,{{LOS:}}=@F2)"
+_g295 = [[SP("Operator"), None, None, None, IN(">", text=True)],
+         [SP("LOS value"), None, None, None, IN(7, "int")],
+         [SP("Class prediction: rows kept"), None, None, None, IN(None, "int")],
+         [None],
+         [SP("Rows kept (Excel check)"), None, None, None, OUT('=IF(@F3="","?",COUNTIF({LOS:},@F1&@F2))', "int", ans="?")],
+         [SP("Prediction"), None, None, None, OUT('=IF(@F3="","",IF(@F3=@F5,"✔ right","✘ off by "&ABS(@F3-@F5)))', ans="")],
+         [SP("Patients kept"), None, None, None, OUT(f'=IF(@F3="","?",TEXTJOIN(", ",TRUE,IF({_keep},{{PatientID:}},"")))', span=4, wrap=True, dyn=True, ans="?")],
+         [None],
+         [H("M to paste into the Advanced Editor", span=8)]]
+_a295 = len(_g295) + 1
+for i, ln in enumerate(_LET):
+    if i == 3:
+        _g295.append([OUT('="    Long = Table.SelectRows(Typed, each [LOS] "&@F1&" "&@F2&")"', span=8)])
+    else:
+        _g295.append([C(ln, span=8)])
+_b295 = len(_g295)
+I["2.9.5"] = [LV("Predict, then prove it in Power Query", _g295, [
+    ("The class predicts how many admissions have LOS > 7. Type it in @F3", f"{_k95('>', 7)} rows: MSH-2011 and MSH-2014, the fractures"),
+    ("Change @F2 to 5, clear @F3 and predict again", f"{_k95('>', 5)} rows. Line 4 of the code changes with it"),
+    ("Change @F1 to >= and @F2 to 7", f"{_k95('>=', 7)} rows: the 7-day stays come back in"),
+    (f"Data > Get Data > From Other Sources > Blank Query > Home > Advanced Editor. Copy @B{_a295}:@B{_b295}, paste over everything, Done",
+     "The same row count as the Excel check: each step used the step before it"),
+    ("Close & Load to a new sheet, show it, then delete the sheet and the query", "The workbook is back to normal"),
+], reset="Reset: > in @F1; 7 in @F2; delete @F3", dv=[("@F1", _ops)],
+    cf=[("@F6", '=LEFT(@F6,1)="✔"', "good"), ("@F6", '=LEFT(@F6,1)="✘"', "bad")], ok_empty=["F3"])]
+
+_ln6 = "Table.SelectRows(Typed, each [LOS] > 5)"
+_chk6 = [("Ends with the closing )", '=IF(RIGHT(TRIM(@$F$1),1)=")","✔","✘ the line must end with )")'),
+         ("Function name in exact case", '=IF(ISNUMBER(FIND("Table.SelectRows",@$F$1)),"✔","✘ M is case-sensitive: Table.SelectRows")'),
+         ("Brackets ( ) balance", '=IF(LEN(SUBSTITUTE(@$F$1,"(",""))=LEN(SUBSTITUTE(@$F$1,")","")),"✔","✘ "&(LEN(@$F$1)-LEN(SUBSTITUTE(@$F$1,"(","")))&" ( but "&(LEN(@$F$1)-LEN(SUBSTITUTE(@$F$1,")","")))&" )")'),
+         ("Column name in [square brackets]", '=IF(AND(ISNUMBER(FIND("[",@$F$1)),ISNUMBER(FIND("]",@$F$1))),"✔","✘ write the column as [LOS]")'),
+         ("each, in lower case", '=IF(ISNUMBER(FIND("each ",@$F$1)),"✔","✘ each (lower case) starts the row test")'),
+         ("Builds on the previous step, Typed", '=IF(ISNUMBER(FIND("(Typed,",SUBSTITUTE(@$F$1," ",""))),"✔","✘ the first argument must be Typed")')]
+_g296 = [[SP("Formula-bar line (after the =)"), None, None, None, IN(_ln6, text=True, span=4)],
+         [None],
+         [H("Check", span=4), None, None, None, H("Result", span=4)]]
+for lab, f in _chk6:
+    _g296.append([C(lab, span=4), None, None, None, OUT(f, span=4)])
+_g296 += [[None],
+          [SP("Verdict"), None, None, None, OUT(f'=IF(COUNTIF(@F4:@F9,"✔")=6,"✔ press Enter: the step runs","✘ fix "&(6-COUNTIF(@F4:@F9,"✔"))&" problem(s) first")', span=4)],
+          [SP("Rows it keeps (number after >)"), None, None, None,
+           OUT('=IF(LEFT(@F11,1)<>"✔","–",IFERROR(COUNTIF(tM[LOS],">"&VALUE(TRIM(SUBSTITUTE(MID(@F1,FIND(">",@F1)+1,20),")","")))),"–"))', ans=_k95(">", 5))]]
+I["2.9.6"] = [LV("Formula-bar linter: check an edit before pressing Enter", _g296, [
+    ("Read the checks", f"All ✔: the edit from 7 to 5 keeps {_k95('>', 5)} rows of tM, as the step above says"),
+    ("Delete the last ) in @F1", "✘ twice: it no longer ends with ), and 2 ( but 1 ). Power Query would refuse it"),
+    ("Type table.selectrows(Typed, each [LOS] > 5)", "✘ case: M will not recognise the name"),
+    ("Type Table.SelectRows(Typed, each [LOS] > 3)", f"✔, {_k95('>', 3)} rows"),
+    ("In Power Query, click the Long step and make the same edit in the formula bar", "Same row count, and no other step changes"),
+], reset=f"Reset: type {_ln6} in @F1", cf=[("@F4:@F9", '=@F4="✔"', "good"), ("@F4:@F9", '=LEFT(@F4,1)="✘"', "bad"),
+                                            ("@F11", '=LEFT(@F11,1)="✔"', "good"), ("@F11", '=LEFT(@F11,1)="✘"', "bad")])]
+
+_rn = ["Applied Steps > Rename", "Typed by hand on one line"]
+_nm7 = 'IF(ISNUMBER(FIND(" ",@$F$2)),"#"""&@$F$2&"""",@$F$2)'
+_g297 = [[SP("Comment for the filter step"), None, None, None, IN("keep stays over a week", text=True, span=4)],
+         [SP("Rename step Long to"), None, None, None, IN("Long", text=True, span=2)],
+         [SP("How was it renamed?"), None, None, None, IN(_rn[0], span=3)],
+         [None],
+         [H("Advanced Editor", span=8)],
+         [C(_LET[0], span=8)], [C(_LET[1], span=8)], [C(_LET[2], span=8)],
+         [OUT('=IF(@F1="","","    // "&@F1)', span=8)],
+         [OUT(f'="    "&{_nm7}&" = Table.SelectRows(Typed, each [LOS] > 7)"', span=8)],
+         [C("in", span=8)],
+         [OUT(f'="    "&IF(@F3="{_rn[0]}",{_nm7},"Long")', span=8)],
+         [None],
+         [SP("Done"), None, None, None,
+          OUT(f'=IF(OR(@F3="{_rn[0]}",@F2="Long"),"✔ the query runs: {_k95(">", 7)} rows","✘ Expression.Error: The name \'Long\' wasn\'t recognized")', span=4, wrap=True)]]
+I["2.9.7"] = [LV("Advanced Editor: comments, and renaming a step safely", _g297, [
+    ("Read lines @B9 and @B10", "// starts a comment. Power Query ignores it; the next person reads WHY the step exists"),
+    ("Type Long Stays in @F2", "#\"Long Stays\" in BOTH places: names with spaces are wrapped in #\"…\", and Rename updates every reference"),
+    ("Change @F3 to Typed by hand on one line", "✘ the in line still says Long, which no longer exists"),
+    ("Open the 2.9.5 query > Advanced Editor. Type the comment line above the Long step, Done", "The comment is saved; the result is unchanged"),
+], reset=f"Reset: keep stays over a week in @F1; Long in @F2; {_rn[0]} in @F3", dv=[("@F3", _rn)],
+    cf=[("@F14", '=LEFT(@F14,1)="✔"', "good"), ("@F14", '=LEFT(@F14,1)="✘"', "bad")])]
+
+_tr = [("TRIM", "Text", "Text.Trim", 'Text.Trim("  Iroko ") = "Iroko"'),
+       ("PROPER", "Text", "Text.Proper", 'Text.Proper("ADAEZE OKAFOR") = "Adaeze Okafor"'),
+       ("LEFT", "Text", "Text.Start", 'Text.Start("MSH-2001", 3) = "MSH"'),
+       ("LEN", "Text", "Text.Length", 'Text.Length("Iroko") = 5'),
+       ("SUM", "List", "List.Sum", "List.Sum({7, 6, 6, 7, 7}) = 33"),
+       ("MAX", "List", "List.Max", "List.Max({7, 6, 6, 7, 7}) = 7"),
+       ("AVERAGE", "List", "List.Average", "List.Average({7, 6, 6, 7, 7}) = 6.6"),
+       ("ROUND", "Number", "Number.Round", "Number.Round(5.66, 1) = 5.7"),
+       ("YEAR", "Date", "Date.Year", "Date.Year(#date(2025, 3, 14)) = 2025"),
+       ("IF", "(keyword)", "if … then … else", 'if [LOS] > 7 then "Long" else "Short"'),
+       ("VLOOKUP", "Table", "Table.NestedJoin (Merge Queries)", 'Table.NestedJoin(Orders, {"ProductID"}, Products, {"ProductID"}, "P", JoinKind.LeftOuter)')]
+_xf = [t[0] for t in _tr]
+_pk = lambda j: f"INDEX({_arr([t[j] for t in _tr])},MATCH(@F1,{_arr(_xf)},0))"
+_st8 = [7, 6, 6, 7, 7]
+_g298 = [[SP("Excel function"), None, None, None, IN("TRIM", span=2)],
+         [SP("Class guess: which M family?"), None, None, None, IN(None, span=2)],
+         [SP("Family"), None, None, None, OUT(f'=IF(@F2="","?",IF(@F2={_pk(1)},"✔ ","✘ ")&{_pk(1)})', span=2, ans="?")],
+         [SP("M twin"), None, None, None, OUT(f'=IF(@F2="","?",{_pk(2)})', span=3, ans="?")],
+         [SP("Example"), None, None, None, OUT(f'=IF(@F2="","?",{_pk(3)})', span=4, wrap=True, ans="?")],
+         [None],
+         [C("Five stays"), IN(_st8[0], "int"), IN(_st8[1], "int"), IN(_st8[2], "int"), IN(_st8[3], "int"), IN(_st8[4], "int")],
+         [H("M expression", span=5), None, None, None, None, H("Result", span=2)]]
+_lst = '"{"&@C7&", "&@D7&", "&@E7&", "&@F7&", "&@G7&"})"'
+for fn, xl in [("List.Sum", "SUM"), ("List.Max", "MAX"), ("List.Count", "COUNT"), ("List.Average", "AVERAGE")]:
+    _g298.append([OUT(f'="= {fn}("&{_lst}', span=5), None, None, None, None, OUT(f"={xl}(@C7:@G7)", span=2)])
+I["2.9.8"] = [LV("Excel → M translator, and live List functions", _g298, [
+    ("TRIM in @F1. The class guesses the family in @F2", "Text: Text.Trim. The family says what the function works on"),
+    ("Pick SUM, then guess", "List, not Number: M adds up a LIST of values, List.Sum"),
+    ("Pick IF, then VLOOKUP", "if … then … else is a lower-case keyword, not a function; VLOOKUP's twin is a Merge (Table.NestedJoin)"),
+    ("Change one stay in @C7:@G7 to 16", "The M expressions and results update together"),
+    ("In Power Query: New Source > Blank Query, paste one expression from @B9:@B12 into the formula bar, Enter", "The same result as column G"),
+], reset="Reset: TRIM in @F1; delete @F2; 7, 6, 6, 7, 7 in @C7:@G7", dv=[("@F1", _xf), ("@F2", ["Text", "Number", "List", "Date", "Table", "(keyword)"])],
+    cf=[("@F3", '=LEFT(@F3,1)="✔"', "good"), ("@F3", '=LEFT(@F3,1)="✘"', "bad")], ok_empty=["F2"])]
+
+_bk = "(IF(ABS(@F5*10^@F6-TRUNC(@F5*10^@F6))=0.5,(TRUNC(@F5*10^@F6)+IF(MOD(TRUNC(@F5*10^@F6),2)=0,0,SIGN(@F5)))/10^@F6,ROUND(@F5,@F6)))"
+_g299 = [[SP("Text"), None, None, None, IN("MSH-2001", text=True, span=2)],
+         [SP("Position"), None, None, None, IN(1, "int")],
+         [SP("How many characters"), None, None, None, IN(3, "int")],
+         [SP("Find"), None, None, None, IN("-", text=True)],
+         [SP("Number"), None, None, None, IN(2.5)],
+         [SP("Decimals"), None, None, None, IN(0, "int")],
+         [None],
+         [H("M expression", span=2), None, H("M gives"), H("Excel formula", span=2), None, H("Excel gives"), H("Same?")]]
+_rows9 = [('"Text.Middle("""&@F1&""", "&@F2&", "&@F3&")"', '=IFERROR(MID(@F1,@F2+1,@F3),"error")', '"=MID("""&@F1&""", "&@F2&", "&@F3&")"', '=IFERROR(MID(@F1,@F2,@F3),"error: #VALUE!")'),
+          ('"Text.Start("""&@F1&""", "&@F3&")"', "=LEFT(@F1,@F3)", '"=LEFT("""&@F1&""", "&@F3&")"', "=LEFT(@F1,@F3)"),
+          ('"Text.PositionOf("""&@F1&""", """&@F4&""")"', "=IFERROR(FIND(@F4,@F1)-1,-1)", '"=FIND("""&@F4&""", """&@F1&""")"', '=IFERROR(FIND(@F4,@F1),"error: #VALUE!")'),
+          ('"Number.Round("&@F5&", "&@F6&")"', "=" + _bk, '"=ROUND("&@F5&", "&@F6&")"', "=ROUND(@F5,@F6)"),
+          ('"Text.Length("""&@F1&""")"', "=LEN(@F1)", '"=LEN("""&@F1&""")"', "=LEN(@F1)")]
+_a299 = len(_g299) + 1
+for me, mr, xe, xr in _rows9:
+    r = len(_g299) + 1
+    _g299.append([OUT("=" + me, span=2), None, OUT(mr), OUT("=" + xe, span=2), None, OUT(xr),
+                  OUT(f'=IF(@D{r}=@G{r},"✔ same","⚠ differs")')])
+_b299 = len(_g299)
+I["2.9.9"] = [LV("Same idea, different answer: M vs Excel side by side", _g299, [
+    ("Read the Text.Middle row", "M gives SH-, Excel gives MSH: M counts positions from 0, Excel from 1"),
+    ("Change @F2 to 0", "M gives MSH; Excel's MID gives an error, because it has no position 0"),
+    ("Read the PositionOf row, then type / in @F4", "3 vs 4 (0-based again). Not found: M gives −1, Excel gives #VALUE!"),
+    ("Read the Number.Round row: 2.5 to 0 decimals", "M gives 2, Excel gives 3: M rounds a half to the EVEN number (banker's rounding)"),
+    ("Change @F5 to 3.5, then 5.66 with @F6 = 1", "4 and 4; 5.7 and 5.7. Only exact halves differ. Number.Round(x, 0, RoundingMode.AwayFromZero) matches Excel"),
+], reset="Reset: MSH-2001, 1, 3, -, 2.5, 0 in @F1:@F6",
+    cf=[(f"@H{_a299}:@H{_b299}", f'=LEFT(@H{_a299},1)="⚠"', "bad"), (f"@H{_a299}:@H{_b299}", f'=LEFT(@H{_a299},1)="✔"', "good")])]
+
+_m = B("2.9.5")
+_gcol = 'IF(@$F$2="Ward",tM[Ward],tM[Diagnosis])'
+def _grp(th, by):
+    s = _m[_m.LOS > th]
+    return list(dict.fromkeys(s[by])), s[by].value_counts()
+_gv, _gc = _grp(5, "Ward")
+_rmv = ["(none)", "Bill", "Diagnosis"]
+_g2910 = [[SP("Keep LOS above"), None, None, None, IN(5, "int")],
+          [SP("Group by"), None, None, None, IN("Ward", span=2)],
+          [SP("Remove a column first"), None, None, None, IN("(none)", span=2)],
+          [None],
+          [H("Step = Table function (previous step, …)", span=5), None, None, None, None, H("Rows out"), H("Columns out")],
+          [C('Source = Excel.CurrentWorkbook(){[Name="tM"]}[Content]', span=5), None, None, None, None, OUT("=COUNTA(tM[PatientID])", "int"), C(5)],
+          [OUT('="Filtered = Table.SelectRows(Source, each [LOS] > "&@F1&")"', span=5), None, None, None, None,
+           OUT('=COUNTIF(tM[LOS],">"&@F1)', "int", ans=int((_m.LOS > 5).sum())), C(5)],
+          [OUT('=IF(@F3="(none)","Removed = Filtered","Removed = Table.RemoveColumns(Filtered, {"""&@F3&"""})")', span=5), None, None, None, None,
+           OUT("=@G7", "int", ans=int((_m.LOS > 5).sum())), OUT('=5-(@F3<>"(none)")', "int")],
+          [OUT('="Grouped = Table.Group(Removed, {"""&@F2&"""}, {{""Patients"", each Table.RowCount(_), Int64.Type}})"', span=5, wrap=True), None, None, None, None,
+           OUT('=IF(@F3=@F2,"✘ error",IF(@G8=0,0,ROWS(UNIQUE(FILTER(' + _gcol + ',tM[LOS]>@F1)))))', "int", dyn=True, ans=len(_gv)),
+           OUT('=IF(@F3=@F2,"–",2)', "int")],
+          [None],
+          [SP("Result of Grouped"), None, None, None,
+           OUT('=IF(@F3=@F2,"✘ Expression.Error: The column \'"&@F2&"\' of the table wasn\'t found","✔ a new table, one row per "&LOWER(@F2))', span=4, wrap=True)],
+          [H("Group", span=2), None, H("Patients")]]
+_a2910 = len(_g2910) + 1
+for k in range(1, 8):
+    v = _gv[k - 1] if k <= len(_gv) else ""
+    _g2910.append([OUT(f'=IF(LEFT(@$F$11,1)<>"✔","",IFERROR(INDEX(UNIQUE(FILTER({_gcol},tM[LOS]>@$F$1)),{k}),""))', span=2, dyn=True, ans=v), None,
+                   OUT(f'=IF(@B{_a2910 + k - 1}="","",COUNTIFS({_gcol},@B{_a2910 + k - 1},tM[LOS],">"&@$F$1))', "int", dyn=True, ans=int(_gc[v]) if v else "")])
+_d7 = _grp(5, "Diagnosis")[0]
+I["2.9.10"] = [LV("Table in, table out: a four-step pipeline on tM", _g2910, [
+    ("Read the pipeline", f"15 → {int((_m.LOS > 5).sum())} → {int((_m.LOS > 5).sum())} rows → {len(_gv)} wards. Each step takes the table from the step before and returns a new table"),
+    ("Change @F1 to 7", f"{int((_m.LOS > 7).sum())} rows → {len(_grp(7, 'Ward')[0])} group: only Mahogany has stays over a week"),
+    ("Back to 5. Change @F2 to Diagnosis", f"{len(_d7)} diagnoses; Hypertension has the most stays over 5 days"),
+    ("Now set @F3 to Diagnosis as well", "✘ Group By cannot find Diagnosis: the step before removed it. Step ORDER matters"),
+    ("Set @F3 to Bill", "✔ again: Columns out drops to 4 and the grouping still works"),
+], reset="Reset: 5 in @F1; Ward in @F2; (none) in @F3", dv=[("@F2", ["Ward", "Diagnosis"]), ("@F3", _rmv)],
+    cf=[("@F11", '=LEFT(@F11,1)="✔"', "good"), ("@F11", '=LEFT(@F11,1)="✘"', "bad")])]
+assert _grp(5, "Diagnosis")[1].idxmax() == "Hypertension" and len(_grp(7, "Ward")[0]) == 1
+
+d = B("2.9.11")
+_kc = ["lower case (if then else)", "Capitalised (If Then Else)"]
+_kw = lambda w: f'IF(@$F$4="{_kc[0]}","{w}","{w.capitalize()}")'
+_expr = ('=' + _kw("if") + '&" [LOS] > "&@F1&" "&' + _kw("then") + '&" ""Long"" "&' + _kw("else") +
+         '&IF(@F2="Yes"," "&' + _kw("if") + '&" [LOS] >= "&@F3&" "&' + _kw("then") + '&" ""Medium"" "&' + _kw("else") + ',"")&" ""Short"""')
+_g2911 = [[SP("Long if LOS is above"), None, None, None, IN(7, "int")],
+          [SP("Add a Medium band?"), None, None, None, IN("No")],
+          [SP("Medium from LOS"), None, None, None, IN(5, "int")],
+          [SP("Keyword case"), None, None, None, IN(_kc[0], span=3)],
+          [None],
+          [SP("Custom Column dialog: paste this"), None, None, None, OUT(_expr, span=4, wrap=True)],
+          [SP("Formula bar shows"), None, None, None, OUT('="= Table.AddColumn(Source, ""Stay"", each "&@F6&")"', span=4, wrap=True)],
+          [SP("Will it run?"), None, None, None, OUT(f'=IF(@F4="{_kc[0]}","✔ yes","✘ no: M keywords are lower case; If is read as a name")', span=4)],
+          [None],
+          [H("PatientID", span=2), None, H("LOS"), H("Stay (preview)", span=2), None, H("Long"), H("Medium"), H("Short")]]
+_a2911 = len(_g2911) + 1
+_lc = lambda th, mid=None: ["Long" if x > th else ("Medium" if mid is not None and x >= mid else "Short") for x in d.LOS]
+for k in range(1, len(d) + 1):
+    r = len(_g2911) + 1
+    row = [OUT(f"=INDEX({{PatientID:}},{k})", span=2), None, OUT(f"=INDEX({{LOS:}},{k})", "int"),
+           OUT(f'=IF(@D{r}>@$F$1,"Long",IF(AND(@$F$2="Yes",@D{r}>=@$F$3),"Medium","Short"))', span=2), None]
+    if k == 1:
+        row += [OUT(f'=COUNTIF(@E{_a2911}:@E{_a2911 + len(d) - 1},"Long")', "int"), OUT(f'=COUNTIF(@E{_a2911}:@E{_a2911 + len(d) - 1},"Medium")', "int"),
+                OUT(f'=COUNTIF(@E{_a2911}:@E{_a2911 + len(d) - 1},"Short")', "int")]
+    _g2911.append(row)
+_b2911 = _a2911 + len(d) - 1
+_l7, _l75, _l76 = _lc(7), _lc(7, 5), _lc(7, 6)
+I["2.9.11"] = [LV("Custom-column builder: preview it here, paste it there", _g2911, [
+    ("Read @F6 and the preview", f"{_l7.count('Long')} Long, {_l7.count('Short')} Short: the M formula from the slide"),
+    ("Change @F2 to Yes", f"else if adds a middle band: {_l75.count('Long')} Long, {_l75.count('Medium')} Medium, {_l75.count('Short')} Short"),
+    ("Change @F3 to 6", f"{_l76.count('Medium')} Medium: one number moves the band edge"),
+    ("Change @F4 to Capitalised", "✘ If, Then and Else are not M keywords"),
+    ("Back to lower case. Load tM into Power Query > Add Column > Custom Column, name it Stay, paste @F6, OK", "The new column matches the preview row for row; then delete the query"),
+], reset="Reset: 7 in @F1; No in @F2; 5 in @F3; lower case in @F4", dv=[("@F2", ["No", "Yes"]), ("@F4", _kc)],
+    cf=[(f"@E{_a2911}:@E{_b2911}", f'=@E{_a2911}="Long"', "bad"), (f"@E{_a2911}:@E{_b2911}", f'=@E{_a2911}="Medium"', "pick"),
+        ("@F8", '=LEFT(@F8,1)="✔"', "good"), ("@F8", '=LEFT(@F8,1)="✘"', "bad")])]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
