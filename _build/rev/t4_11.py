@@ -51,7 +51,7 @@ TOPICS = [
       how=["List each table with its columns and types.", "Add the keys (which column joins to which).", "Say the dialect: SQLite, SQL Server, etc."],
       tip="Generate the schema from the database itself so it's exact.",
       trap="Pasting sample rows that contain names, emails or phone numbers.",
-      case="Schema prompt for supermart_online.db.",
+      case="Schema prompt for SuperMart_Online.db.",
       steps=["Read each table's columns.", "Write the keys.", "Leave out every data row."],
       table=[["Table", "Columns", "Rows (not pasted)"], ["transactions", "15", "11,000"],
              ["customers", "16", "2,500"], ["deliveries", "13", "10,430"],

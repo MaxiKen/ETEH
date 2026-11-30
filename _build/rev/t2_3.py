@@ -1,7 +1,7 @@
 from revlib import T
 
-RAWX = "SuperMart_Online_RAW_Export.xlsx"
-PIPE = "Lifecare_Admissions_2023_pipe.txt"
+RAWX = "SuperMart_Online_Export_RAW.xlsx"
+PIPE = "Lifecare_Admissions_2023_Pipe_Delimited.txt"
 FOLDER = "SuperMart_Monthly_Sales_2025"
 
 TOPICS = [
@@ -40,8 +40,8 @@ TOPICS = [
       tip="Check the automatic Changed Type step; it guesses from the first 200 rows only.",
       trap="Accepting every automatic type without looking, so an ID column becomes a number.",
       who="SuperMart Retail",
-      case="The analyst imports the January file, 2025-01_SuperMart_Sales.csv, from " + FOLDER + ".",
-      steps=["From Text/CSV › 2025-01_SuperMart_Sales.csv.",
+      case="The analyst imports the January file, SuperMart_Sales_2025_01.csv, from " + FOLDER + ".",
+      steps=["From Text/CSV › SuperMart_Sales_2025_01.csv.",
              "Check the preview, then click Transform Data.",
              "Read the two automatic steps in Applied Steps."],
       table=[["What you check", "What you should see"],
@@ -118,9 +118,9 @@ TOPICS = [
              "Filter Extension = .csv, then Combine Files.",
              "Check total rows and total sales against the POS control."],
       table=[["File", "Rows", "Sales"],
-             ["2025-01_SuperMart_Sales.csv", "155", "₦44.0m"],
-             ["2025-02_SuperMart_Sales.csv", "107", "₦20.3m"],
-             ["2025-11_SuperMart_Sales.csv", "459", "₦118.4m"],
+             ["SuperMart_Sales_2025_01.csv", "155", "₦44.0m"],
+             ["SuperMart_Sales_2025_02.csv", "107", "₦20.3m"],
+             ["SuperMart_Sales_2025_11.csv", "459", "₦118.4m"],
              ["All 12 files combined", "3,312", "₦733.2m"]],
       split=4.70,
       so="12 files became one 3,312-row table that matches the POS total of ₦733,215,255. Source.Name traces each row."),
@@ -170,7 +170,7 @@ TOPICS = [
       table=[["Query", "Source step uses"],
              ["Monthly sales folder", "pFolderPath & \"SuperMart_Monthly_Sales_2025\""],
              ["Lifecare pipe file", "pFolderPath & \"" + PIPE + "\""],
-             ["EU store targets", "pFolderPath & \"SuperMart_Store_Targets_EU_semicolon.csv\""]],
+             ["EU store targets", "pFolderPath & \"SuperMart_Store_Targets_EU_Semicolon.csv\""]],
       split=4.20,
       so="Moving the files now means changing one value. All three queries follow automatically."),
 
@@ -187,7 +187,7 @@ TOPICS = [
       trap="Assuming the refresh worked because no error appeared.",
       who="SuperMart Retail",
       case="The December file arrives late. The folder query was built with 11 files. The analyst drops "
-           "2025-12_SuperMart_Sales.csv into " + FOLDER + " and refreshes.",
+           "SuperMart_Sales_2025_12.csv into " + FOLDER + " and refreshes.",
       steps=["Before: note rows and sales with 11 files.",
              "Copy the December file into the folder; Refresh All.",
              "Compare the new totals with the POS control."],

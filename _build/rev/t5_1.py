@@ -1,6 +1,6 @@
 from revlib import T
 
-TRY = "ETEH_Capstone_Section_Examples.xlsx  ›  sheet 'P.1 Project Lifecycle'"
+TRY = "ETEH_Week5_Section_Examples.xlsx  ›  sheet 'P.1 Project Lifecycle'"
 
 
 def O(tag, **k):
@@ -74,7 +74,7 @@ TOPICS = [
       split=4.70),
 
     O("P.1.5",
-      tryit="ETEH_Capstone_Section_Examples.xlsx  ›  sheet 'P.3 Capstone1 SuperMart'",
+      tryit="ETEH_Week5_Section_Examples.xlsx  ›  sheet 'P.3 Capstone1 SuperMart'",
       what="**Modelling** builds the layer that does the maths: a **star schema** (one fact table of sales linked "
            "to dimension tables like Store and Date), a marked date table, and **explicit measures** written in DAX.",
       like="Like a well-arranged kitchen: ingredients in one place, recipes in another, so any cook gets the same dish.",

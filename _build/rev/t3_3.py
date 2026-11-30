@@ -1,7 +1,7 @@
 from revlib import T
 
 ON = "SuperMart Online"
-TRY = "ETEH_Week3_Section_Examples.xlsx  ›  sheet '3.3 ODBC Connections'  ·  supermart_online.db"
+TRY = "ETEH_Week3_Section_Examples.xlsx  ›  sheet '3.3 ODBC Connections'  ·  SuperMart_Online.db"
 
 
 def O(tag, **k):
@@ -21,11 +21,11 @@ TOPICS = [
            "Choose the connection and the data to load."],
       tip="Use ODBC when Excel has no built-in connector for your database.",
       trap="Thinking the data is copied permanently; the connection reads it again on every refresh.",
-      case="The analyst wants SuperMart Online data from supermart_online.db inside Excel.",
+      case="The analyst wants SuperMart Online data from SuperMart_Online.db inside Excel.",
       steps=["Excel (the application) asks for data via ODBC.", "The SQLite3 ODBC driver translates the request.",
-             "supermart_online.db answers; the result lands in Excel."],
+             "SuperMart_Online.db answers; the result lands in Excel."],
       table=[["Layer", "Role", "In this example"], ["Application", "Asks for data", "Excel / Power Query"],
-             ["ODBC driver", "Translates", "SQLite3 ODBC Driver"], ["Database", "Stores and answers", "supermart_online.db"]],
+             ["ODBC driver", "Translates", "SQLite3 ODBC Driver"], ["Database", "Stores and answers", "SuperMart_Online.db"]],
       so="Excel never needs to understand SQLite itself; the driver does the translating.",
       split=4.20),
 
@@ -58,7 +58,7 @@ TOPICS = [
       trap="Sharing a workbook that depends on a DSN only your PC has.",
       case="The analyst's report must work on the whole team's computers.",
       steps=["Choose (None) as the DSN in From ODBC.",
-             "Paste: Driver={SQLite3 ODBC Driver};Database=…\\supermart_online.db;",
+             "Paste: Driver={SQLite3 ODBC Driver};Database=…\\SuperMart_Online.db;",
              "Build the path from the pFolderPath parameter."],
       table=[["Connection", "Stored where", "Works on a colleague's PC?"], ["DSN", "Windows on your computer", "Only if they create the same DSN"],
              ["DSN-less", "Inside the workbook", "Yes, if the driver is installed"]],
@@ -76,7 +76,7 @@ TOPICS = [
       tip="Paste tested SQL from DB Browser into Advanced options.",
       trap="Loading every table 'just in case'.",
       case="The analyst loads the 2025 zone scorecard (query 3.2.17) into Excel.",
-      steps=["Connect DSN-less to supermart_online.db.", "Advanced options: paste the 3.2.17 SQL.",
+      steps=["Connect DSN-less to SuperMart_Online.db.", "Advanced options: paste the 3.2.17 SQL.",
              "Load To > Table on a new sheet."],
       table=[["Step", "Choice", "Result"], ["Connector", "From ODBC (DSN-less)", "Connected"],
              ["Advanced options", "3.2.17 SQL", "Only the summary is fetched"],

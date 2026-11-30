@@ -187,7 +187,7 @@ TOPICS = [
       who="SuperMart Online",
       case="SuperMart Online uses 8 couriers. The operations head asks which are fastest and which are most often late "
            "(more than 5 days), using the 8,286 delivered orders.",
-      steps=["Open SuperMart_Online_deliveries.csv and keep delivery_status = Delivered.",
+      steps=["Open SuperMart_Online_Deliveries.csv and keep delivery_status = Delivered.",
              "Add a column: delivered_date − shipped_date.",
              "Average it, and work out the % above 5 days, for each courier."],
       table=[["Courier", "Avg days", "Over 5 days"],

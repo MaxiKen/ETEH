@@ -409,7 +409,7 @@ TOPICS = [
       tip="Put the unit in the name: Sales_NGN, Length_of_Stay_Days.",
       trap="Leaving system names like 'transaction_id' or 'AMT1' that nobody understands.",
       who="SuperMart Online",
-      case="The Transactions sheet of SuperMart_Online_RAW_Export.xlsx uses lower-case system names. The analyst "
+      case="The Transactions sheet of SuperMart_Online_Export_RAW.xlsx uses lower-case system names. The analyst "
            "makes them report-ready.",
       steps=["Home › Choose Columns: keep the columns the report needs.",
              "Rename each header to a clear name.",

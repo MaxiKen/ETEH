@@ -1,7 +1,7 @@
 from revlib import T
 
-TRY = "ETEH_Capstone_Section_Examples.xlsx  ›  sheet 'P.7 Executive Defence'"
-SOL1 = "03_Instructor_Projects  ›  Capstone1_SuperMart_Stores_SOLUTION.xlsx  ›  '7 Memo & Defence'"
+TRY = "ETEH_Week5_Section_Examples.xlsx  ›  sheet 'P.7 Executive Defence'"
+SOL1 = "03_Instructor_Projects  ›  ETEH_Capstone1_Solution.xlsx  ›  '7 Memo & Defence'"
 
 
 def O(tag, **k):

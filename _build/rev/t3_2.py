@@ -20,7 +20,7 @@ TOPICS = [
       how=["Open the database in a SQL tool.", "Write a SELECT statement.", "Run it and read the result grid."],
       tip="Start every query by writing the business question as a comment (-- …).",
       trap="Thinking SQL changes the data; SELECT only reads it.",
-      case="The analyst asks supermart_online.db a first question: how many order lines are there, and what are "
+      case="The analyst asks SuperMart_Online.db a first question: how many order lines are there, and what are "
            "they worth?",
       steps=["Type: SELECT COUNT(*), SUM(total_price) FROM transactions;", "Run the query.",
              "Read the one-row answer."],
@@ -54,8 +54,8 @@ TOPICS = [
       tip="Keep a backup copy of the .db file before you experiment.",
       trap="Expecting server features like user logins; SQLite has none.",
       case="The bootcamp databases are SQLite files in Week3_Data_Files.",
-      steps=["Look at the files and their sizes.", "Open supermart_online.db.", "Count its tables."],
-      table=[["File", "Size", "Main table"], ["supermart_online.db", "5.4 MB", "transactions: 11,000 rows"],
+      steps=["Look at the files and their sizes.", "Open SuperMart_Online.db.", "Count its tables."],
+      table=[["File", "Size", "Main table"], ["SuperMart_Online.db", "5.4 MB", "transactions: 11,000 rows"],
              ["lifecare_hospital.db", "17.1 MB", "admissions: 54,860 rows"]],
       so="Two complete databases fit in about 22 MB, and each opens with no installation or password.",
       split=4.20),
@@ -71,7 +71,7 @@ TOPICS = [
       tip="Beginners: start with DB Browser for SQLite.",
       trap="Editing data in the Browse Data tab by accident; changes save when you click Write Changes.",
       case="A new analyst sets up DB Browser for SQLite to run the bootcamp queries.",
-      steps=["Open supermart_online.db.", "Open ETEH_Week3_SQL_Examples.sql in the Execute SQL tab.",
+      steps=["Open SuperMart_Online.db.", "Open ETEH_Week3_SQL_Examples.sql in the Execute SQL tab.",
              "Run the first query (3.1.3)."],
       table=[["Tool", "Strength", "Use it for"], ["DB Browser for SQLite", "Visual, beginner-friendly", "Learning, exploring"],
              ["sqlite3 command line", "Fast, scriptable", "Repeat jobs"], ["Excel via ODBC", "Results land in Excel", "Reports (3.3)"]],

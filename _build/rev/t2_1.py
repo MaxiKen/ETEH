@@ -2,9 +2,9 @@ from revlib import T
 
 W2 = "Week2_Data_Files"
 DIRTY = "SuperMart_Sales_2025_DIRTY.csv"
-PIPE = "Lifecare_Admissions_2023_pipe.txt"
-EU = "SuperMart_Store_Targets_EU_semicolon.csv"
-RAWX = "SuperMart_Online_RAW_Export.xlsx"
+PIPE = "Lifecare_Admissions_2023_Pipe_Delimited.txt"
+EU = "SuperMart_Store_Targets_EU_Semicolon.csv"
+RAWX = "SuperMart_Online_Export_RAW.xlsx"
 
 TOPICS = [
     T("2.1.1",
@@ -98,9 +98,9 @@ TOPICS = [
       tip="Set phone numbers and ID codes to Text before the data loads.",
       trap="Letting Excel turn phone numbers like 07083197857 into 7083197857.",
       who="SuperMart Online",
-      case="SuperMart_Online_customers.csv holds 2,500 customers with phone numbers like 07083197857. The "
+      case="SuperMart_Online_Customers.csv holds 2,500 customers with phone numbers like 07083197857. The "
            "analyst imports it and checks the phone column.",
-      steps=["From Text/CSV › choose SuperMart_Online_customers.csv.",
+      steps=["From Text/CSV › choose SuperMart_Online_Customers.csv.",
              "Check: File Origin 65001 UTF-8, Delimiter Comma.",
              "Transform Data › set phone_number to Text › Close & Load."],
       table=[["Setting", "If wrong", "Correct choice"],
@@ -143,7 +143,7 @@ TOPICS = [
       tip="Let Power Query handle quotes; never 'fix' them by hand in Notepad.",
       trap="Splitting on every comma, so one product name becomes three columns and every column shifts.",
       who="SuperMart Retail",
-      case="Row 6683 in 2025-01_SuperMart_Sales.csv sells a 'Linden 10\" Round Wall Clock, Black'. The name holds "
+      case="Row 6683 in SuperMart_Sales_2025_01.csv sells a 'Linden 10\" Round Wall Clock, Black'. The name holds "
            "both a comma and an inch mark.",
       steps=["Open the file in Notepad and find Row_ID 6683.",
              "See the name stored as \"Linden 10\"\" Round Wall Clock, Black\".",

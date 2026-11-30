@@ -1,6 +1,6 @@
 from revlib import T
 
-TRY = "ETEH_Capstone_Section_Examples.xlsx  ›  sheet 'P.6 Workbook QA'"
+TRY = "ETEH_Week5_Section_Examples.xlsx  ›  sheet 'P.6 Workbook QA'"
 
 
 def O(tag, **k):
