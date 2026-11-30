@@ -2239,4 +2239,150 @@ I["4.11.10"] = [LV("An AI-assisted workflow: no step skipped", _g41110, [
 ], reset="Reset: Done, Skipped, Skipped, Skipped in @F2:@F5", dv=[("@F2:@F5", ["Done", "Skipped"])], cf=_CHK("@H2:@H5") + _CHK("@F8"))]
 
 
+# ============================================================================================================== 4.12
+_S12 = [("Lekki", "South-West", 4384550), ("Bodija", "South-West", 3310450), ("Ogui", "South-East", 3018700), ("Ikeja", "South-West", 2555700),
+        ("Sabon Gari", "North-West", 1894500), ("Wuse", "North-Central", 1727200), ("Trans-Amadi", "South-South", 1155800), ("Garki", "North-Central", 652260)]
+_tot12 = sum(v for _, _, v in _S12)
+
+# ---------------------------------------------------------------- 4.12.1 real or hallucination?
+_rh = ["Real", "Hallucination"]
+_rows4121 = [("'AVERAGEIFS averages the cells that meet several conditions.'", "Real", "A real Excel function"),
+             ("'Use =SUMWHERE(Sales, Store=\"Ogui\") to total Ogui.'", "Hallucination", "No such function: it sounds plausible"),
+             ("'Your tSales table has a Region column.'", "Hallucination", "It has Store, not Region: it guessed"),
+             ("'Q2 sales were up 35% on Q1.' (you gave it the numbers)", "Real", "Matches what you supplied"),
+             ("'According to the NBS 2024 Retail Report, Lagos sales grew 12%.'", "Hallucination", "A confident source you cannot find: assume invented"),
+             ("'XLOOKUP is available in Excel 2021.'", "Real", "Yes, since Excel 2021")]
+_g4121, _n4121 = quiz(_rows4121, head=("The AI said", "Real or hallucination?", "Check", "Why"))
+I["4.12.1"] = [LV("Hallucination: real or made up?", _g4121, [
+    ("Read each AI statement in a confident voice. The class votes Real or Hallucination", "A tick, or the right answer and why"),
+    ("Ask: 'Which ones sounded the most sure?'", "All of them: confidence tells you nothing about truth"),
+    ("Ask: 'How do you check the NBS claim?'", "Find the report yourself. No source found = treat it as invented"),
+], reset=f"Reset: select @F2:@F{_n4121} and press Delete", dv=[(f"@F2:@F{_n4121}", _rh)], cf=_CHK(f"@H2:@H{_n4121}"))]
+
+# ---------------------------------------------------------------- 4.12.2 recalculate, reconcile: find the missing row
+_g4122 = [[SP("The AI says total sales are (₦)"), None, None, None, IN(18046900, "#,##0")],
+          [None],
+          [SP("Recalculate: SUM of the table"), None, None, None, OUT("=SUM({Sales:})", "#,##0", ans=_tot12)],
+          [SP("Gap"), None, None, None, OUT("=@F3-@F1", "+#,##0;-#,##0;0", ans=_tot12 - 18046900)],
+          [SP("A row exactly equal to the gap"), None, None, None, OUT('=IF(@F4=0,"(no gap)",IFERROR(INDEX({Store:},MATCH(ABS(@F4),{Sales:},0)),"no single row: look for two, or a typo"))', span=6, ans="Garki")],
+          [SP("Verdict"), None, None, None, CHK('=IF(@F4=0,"✔ the AI total ties","✘ "&IF(@F4>0,"short","over")&" by ₦"&TEXT(ABS(@F4),"#,##0")&IF(ISNUMBER(MATCH(ABS(@F4),{Sales:},0)),": it skipped "&@F5,""))', span=8)]]
+I["4.12.2"] = [LV("Verify: recalculate and find the gap", _g4122, [
+    ("Ask: 'The AI says ₦18,046,900. Do we trust it?' Read the recalculation", f"₦{_tot12:,}: ✘ short by ₦652,260"),
+    ("Read the matching row", "Garki: exactly the gap. The AI dropped the last row"),
+    ("Type 18699160 in @F1 (a different AI run)", f"Gap {_tot12 - 18699160:+,}: ✔ ties"),
+    ("Type 17543360 in @F1", f"Short by ₦{_tot12 - 17543360:,}: Trans-Amadi this time. Same tool, different mistake"),
+], reset="Reset: 18046900 in @F1", cf=_CHK("@F6"))]
+
+# ---------------------------------------------------------------- 4.12.3 control total by zone: fill the AI's gaps
+_zs = ["North-Central", "North-West", "South-East", "South-South", "South-West"]
+_aiz = {"North-Central": 2379460, "North-West": 1894500, "South-East": 3018700, "South-South": None, "South-West": 10250700}
+_srcz = {z: sum(v for _, zz, v in _S12 if zz == z) for z in _zs}
+_g4123 = [[H("Zone", span=2), None, H("Source (SUMIFS)", span=2), None, H("AI's summary (type)", span=2), None, H("Difference", span=2)]]
+for z in _zs:
+    r = len(_g4123) + 1
+    _g4123.append([C(z, span=2), None, OUT(f"=SUMIFS({{Sales:}},{{Zone:}},@B{r})", "#,##0", span=2, ans=_srcz[z]), None, IN(_aiz[z], "#,##0", span=2), None,
+                   OUT(f'=IF(@F{r}="","missing",@F{r}-@D{r})', "+#,##0;-#,##0;0", span=2, ans="missing" if _aiz[z] is None else _aiz[z] - _srcz[z])])
+_g4123 += [[C("Total", span=2), None, OUT("=SUM(@D2:@D6)", "#,##0", span=2, ans=_tot12), None, OUT("=SUM(@F2:@F6)", "#,##0", span=2, ans=sum(v for v in _aiz.values() if v)), None,
+            OUT("=@F7-@D7", "+#,##0;-#,##0;0", span=2, ans=sum(v for v in _aiz.values() if v) - _tot12)],
+           [None],
+           [SP("Control total"), None, None, None, CHK('=IF(@H7=0,"✔ the summary ties to the source","✘ off by ₦"&TEXT(ABS(@H7),"#,##0")&": "&COUNTIF(@H2:@H6,"<>0")&" zone(s) to fix")', span=8)]]
+I["4.12.3"] = [LV("Control totals: every summary must tie to the source", _g4123, [
+    ("Read the totals", f"✘ the AI's summary is short by ₦{_tot12 - sum(v for v in _aiz.values() if v):,}"),
+    ("Read the Difference column", "South-South is missing: the AI dropped a whole zone"),
+    (f"Type {_srcz['South-South']} in @F5", "✔ ties"),
+    ("Type 10250000 in @F6 (a rounding 'tidy-up')", "✘ off by ₦700: even a small difference means something changed"),
+], reset="Reset: delete @F5; 10250700 in @F6", cf=_CHK("@F9") + [("@H2:@H6", '@H2="missing"', "bad")], ok_empty=["@F5"])]
+
+# ---------------------------------------------------------------- 4.12.4 plausible but wrong: blank treated as zero
+_sum7 = sum(v for s, _, v in _S12 if s != "Ogui")
+_g4124 = [[SP("Treat Ogui's blank as"), None, None, None, IN("Zero (what the AI did)", span=3)],
+          [SP("Ogui's real sales, once found (₦)"), None, None, None, IN(None, "#,##0")],
+          [None],
+          [SP("Stores with a number"), None, None, None, OUT("=COUNT({Sales:})", "int", ans=7)],
+          [SP("Average, blank skipped (AVERAGE)"), None, None, None, OUT("=AVERAGE({Sales:})", "#,##0", ans=_sum7 / 7)],
+          [SP("Average, blank as 0 (the AI: SUM ÷ 8)"), None, None, None, OUT("=SUM({Sales:})/8", "#,##0", ans=_sum7 / 8)],
+          [SP("True average (with Ogui's real figure)"), None, None, None, OUT('=IF(@F2="","(find Ogui first)",(SUM({Sales:})+@F2)/8)', "#,##0", ans="(find Ogui first)")],
+          [SP("The number you report"), None, None, None, OUT('=IF(@F2<>"",@F7,IF(LEFT(@F1,4)="Zero",@F6,@F5))', "#,##0", ans=_sum7 / 8)],
+          [SP("Verdict"), None, None, None,
+           CHK('=IF(@F2<>"","✔ the true average, from 8 real numbers",IF(LEFT(@F1,4)="Zero","✘ a zero that is not a zero: the average is "&TEXT(1-@F6/@F5,"0.0%")&" too low","✔ honest: average of 7, and say Ogui is missing"))', span=8)]]
+I["4.12.4"] = [LV("Plausible but wrong: the blank that became zero", _g4124, [
+    ("Ask: 'The AI says the average store made ₦1,960,058. Plausible?'", "Yes: it looks like a normal number. That is the danger"),
+    ("Read the verdict", f"✘ Ogui's blank counted as ₦0: {1 - (_sum7 / 8) / (_sum7 / 7):.1%} too low"),
+    ("Change @F1 to Missing (skip it)", f"₦{_sum7 / 7:,.0f}: honest, with a note that Ogui is missing"),
+    ("Type 3018700 in @F2 (Ogui's figure turned up)", f"₦{(_sum7 + 3018700) / 8:,.0f}: the true average"),
+], reset="Reset: Zero (what the AI did) in @F1; delete @F2", dv=[("@F1", ["Zero (what the AI did)", "Missing (skip it)"])], cf=_CHK("@F9"), ok_empty=["@F2"])]
+
+# ---------------------------------------------------------------- 4.12.5 provenance log: fill every column
+_lg = [(dt.date(2025, 7, 2), "ChatGPT", "SUMIFS for Ogui March", "Changed <= to < on the end date", "Hand total of 2 orders"),
+       (dt.date(2025, 7, 3), "Copilot", "Zone summary of store sales", "Nothing", None),
+       (None, None, None, None, None)]
+_g4125 = [[H("Date", span=2), None, H("Tool", span=2), None, H("Prompt (short)", span=2), None, H("What I changed", span=2), None, H("How I checked", span=2), None, H("Complete", span=2)]]
+for k, row in enumerate(_lg):
+    r = len(_g4125) + 1
+    n_ = sum(v is not None for v in row)
+    _g4125.append([IN(row[0], "date", span=2), None, IN(row[1], span=2), None, IN(row[2], span=2, wrap=True), None, IN(row[3], span=2, wrap=True), None, IN(row[4], span=2, wrap=True), None,
+                   OUT(f'=IF(COUNTA(@B{r}:@J{r})=0,"(unused)",IF(COUNTA(@B{r}:@J{r})=5,"✔ 5 / 5","✘ "&COUNTA(@B{r}:@J{r})&" / 5"))', span=2, ans="(unused)" if n_ == 0 else ("✔ 5 / 5" if n_ == 5 else f"✘ {n_} / 5"))])
+_g4125 += [[None],
+           [SP("Log status"), None, None, None, CHK('=IF(COUNTIF(@L2:@L4,"✘*")=0,"✔ every AI use can be traced and repeated","✘ "&COUNTIF(@L2:@L4,"✘*")&" entry(ies) incomplete: someone reviewing this cannot check it")', span=8)]]
+I["4.12.5"] = [LV("Provenance: log every AI use", _g4125, [
+    ("Read the log", "✘ row 2 says how it was changed but not how it was checked"),
+    ("Ask: 'Why does how I checked matter most?'", "It is the evidence: without it, the reviewer has to redo the work"),
+    ("Type 'Control total vs source' in @J3", "✔ both rows complete"),
+    ("Ask the class for today's AI use (real or invented). Fill row 3", "5 / 5: a log anyone can audit"),
+], reset="Reset: delete @J3 and @B4:@J4", cf=[("@L2:@L4", 'LEFT(@L2,1)="✔"', "good"), ("@L2:@L4", 'LEFT(@L2,1)="✘"', "bad")] + _CHK("@F6"),
+    ok_empty=["@J3", "@B4", "@D4", "@F4", "@H4", "@J4"], heights={1: 30, 2: 30, 3: 30})]
+
+# ---------------------------------------------------------------- 4.12.6 keep, fix or discard?
+_g4126 = [[SP("Ties to the control total?"), None, None, None, IN("No")],
+          [SP("Uses only Excel 2021 functions?"), None, None, None, IN("Yes")],
+          [SP("Can you explain every step?"), None, None, None, IN("Yes")],
+          [SP("Fixable in under 10 minutes?"), None, None, None, IN("Yes")],
+          [None],
+          [SP("Decision"), None, None, None,
+           OUT('=IF(@F3="No","DISCARD",IF(@F2="No",IF(@F4="Yes","FIX","DISCARD"),IF(@F1="No",IF(@F4="Yes","FIX","DISCARD"),"KEEP")))', span=2, ans="FIX")],
+          [SP("Why"), None, None, None,
+           OUT('=IF(@F3="No","You cannot sign off what you cannot explain: start again",IF(AND(@F1="Yes",@F2="Yes"),"Passes the checks: keep it, and log it",IF(@F4="Yes","Fix it, then re-run every check","Faster to write it yourself than to repair it")))', span=9,
+               ans="Fix it, then re-run every check")]]
+I["4.12.6"] = [LV("Keep, fix or discard the AI's output?", _g4126, [
+    ("Read: fails the control total, but explainable and quick to fix", "FIX, then re-run every check"),
+    ("Change @F4 to No", "DISCARD: repairing it costs more than starting fresh"),
+    ("Change @F4 back to Yes; change @F3 to No", "DISCARD: if you cannot explain it, you cannot defend it"),
+    ("Set all four to Yes", "KEEP: and log it (4.12.5)"),
+], reset="Reset: No, Yes, Yes, Yes in @F1:@F4", dv=[("@F1:@F4", ["Yes", "No"])],
+    cf=[("@F6", '@F6="DISCARD"', "bad"), ("@F6", '@F6="KEEP"', "good"), ("@F6", '@F6="FIX"', "pick")])]
+
+# ---------------------------------------------------------------- 4.12.7 is that a defence?
+_rows4127 = [("'The AI said so.'", "No", "The AI is a tool; you are the analyst"),
+             ("'I recalculated it and the control totals tie.'", "Yes", "Evidence you checked"),
+             ("'Everyone in the office uses this tool.'", "No", "Popularity is not verification"),
+             ("'My manager approved the prompt.'", "No", "Approving a prompt is not checking the answer"),
+             ("'I logged the prompt, what I changed and how I checked it.'", "Yes", "A trail someone can audit"),
+             ("'It was only a first draft.'", "No", "Not once it is in a report someone acts on")]
+_g4127, _n4127 = quiz(_rows4127, head=("When the number turns out wrong, you say", "A defence?", "Check", "Why"))
+I["4.12.7"] = [LV("Responsibility: is that a defence?", _g4127, [
+    ("Read each line as if to an angry finance director. The class decides: a defence or not?", "A tick, or the answer and why"),
+    ("Ask: 'What do the two Yes answers have in common?'", "Both are evidence of what you did, not of what the tool did"),
+    ("Ask: 'Who signs the report?'", "You. 'The AI said so' is never a defence"),
+], reset=f"Reset: select @F2:@F{_n4127} and press Delete", dv=[(f"@F2:@F{_n4127}", ["Yes", "No"])], cf=_CHK(f"@H2:@H{_n4127}"))]
+
+# ---------------------------------------------------------------- 4.12.8 checklist: no tick without evidence
+_ck = [("Recalculated key numbers", "Yes", "SUM = ₦18,699,160"), ("Control totals tie", "Yes", None), ("Functions exist in Excel 2021", "Yes", "Only SUMIFS, INDEX, MATCH"),
+       ("No personal data was pasted", None, None), ("AI use logged", None, None)]
+_g4128 = [[H("Check", span=4), None, None, None, H("Done?", span=1), H("Evidence", span=5), None, None, None, None, H("Status", span=3)]]
+for nm, d_, ev in _ck:
+    r = len(_g4128) + 1
+    _g4128.append([C(nm, span=4), None, None, None, IN(d_), IN(ev, span=5), None, None, None, None,
+                   CHK(f'=IF(@F{r}<>"Yes","✘ open",IF(TRIM(@G{r})="","✘ ticked without evidence","✔"))', span=3, ans="✘ open" if d_ != "Yes" else ("✔" if ev else "✘ ticked without evidence"))])
+_g4128 += [[None],
+           [SP("Checks still open"), None, None, None, OUT('=COUNTIF(@L2:@L6,"✘*")', "int", ans=3)],
+           [SP("Progress"), None, None, None, BAR('=REPT("█",COUNTIF(@L2:@L6,"✔")*4)&REPT("·",COUNTIF(@L2:@L6,"✘*")*4)', span=5, ans="█" * 8 + "·" * 12)],
+           [SP("Share it?"), None, None, None, CHK('=IF(@F8=0,"✔ all five done, with evidence","✘ not yet: "&@F8&" open")', span=6)]]
+I["4.12.8"] = [LV("Verification checklist: no tick without evidence", _g4128, [
+    ("Read the checklist", "3 open: two not done, and one ticked with no evidence"),
+    ("Ask: 'Control totals tie: Yes. Evidence?' Type 'Zone summary = source, ₦18,699,160' in @G3", "✔"),
+    ("Change @F5 and @F6 to Yes", "✘ ticked without evidence, twice: a tick alone proves nothing"),
+    ("Add evidence in @G5 and @G6, e.g. 'Schema only, no records' and 'Log row 3'", "✔ all five: share it"),
+], reset="Reset: delete @G3, @F5:@G6", dv=[("@F2:@F6", ["Yes", "No"])], cf=_CHK("@L2:@L6") + _CHK("@F10"), ok_empty=["@G3", "@F5", "@F6", "@G5", "@G6"])]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
