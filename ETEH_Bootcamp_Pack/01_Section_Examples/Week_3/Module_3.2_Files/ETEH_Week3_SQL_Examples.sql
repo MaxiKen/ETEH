@@ -1,4 +1,4 @@
--- ETEH Week 3 - SQL examples (SQLite), edition 3.3: every query shown on the Week 3 slides.
+-- ETEH Week 3 - SQL examples (SQLite): every query shown on the Week 3 slides.
 -- Run each against the database named above it (both databases are in this Module_3.2_Files folder) in DB Browser for SQLite (Execute SQL tab).
 -- The result printed on the slide is what the query returns on these files.
 

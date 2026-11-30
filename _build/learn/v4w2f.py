@@ -336,8 +336,8 @@ def m28b(m, k):
 
     # ------------------------------------------------------------------ 2.8.46 TEXTAFTER
     m.sec("2.8.46", "TEXTAFTER")
-    m.say("=TEXTAFTER(text, delimiter, [instance_num], …) returns the text AFTER a delimiter; instance -1 means the last one. Excel "
-          "365 / 2024 only. In Excel 2021 use MID with FIND: =MID(text, FIND(delimiter, text)+LEN(delimiter), 100).")
+    m.say("=TEXTAFTER(text, delimiter, [instance_num], …) returns the text AFTER a delimiter; instance -1 means the last one. It exists "
+          "only in Microsoft 365 / Excel 2024. In Excel 2021 use MID with FIND: =MID(text, FIND(delimiter, text)+LEN(delimiter), 100).")
     practical(m, "State after the comma, two ways", [
         "Microsoft 365: =TEXTAFTER(\"Uyo, Akwa Ibom\",\", \") returns Akwa Ibom.",
         "Excel 2021: =MID(\"Uyo, Akwa Ibom\",FIND(\", \",\"Uyo, Akwa Ibom\")+2,100).",

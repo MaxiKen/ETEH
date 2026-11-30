@@ -273,7 +273,7 @@ TOPICS_B = [
       [["=VALUE(SUBSTITUTE(SUBSTITUTE(\"₦239,240\", \"₦\", \"\"), \",\", \"\"))", "239240", "A real number"],
        ["Text Sales values in tDirty25", I(DF["sales_text"]), "Cells to convert"],
        ["Their total once converted", N(DF["text_sales_value"]), "Hidden from SUM before"]]),
-    F("2.8.45", "TEXTBEFORE", "=TEXTBEFORE(text, delimiter, [instance_num], …) returns the text before a delimiter (Excel 365/2024).",
+    F("2.8.45", "TEXTBEFORE", "=TEXTBEFORE(text, delimiter, [instance_num], …) returns the text before a delimiter (Microsoft 365 / Excel 2024, not Excel 2021).",
       "Splitting with a formula.",
       [["=TEXTBEFORE(\"Ikeja, Lagos\", \", \")", "Ikeja", "City"], [f"=TEXTBEFORE(\"{P1}\", \"-\")", P1.split("-")[0],
                                                                   "Category code"]]),

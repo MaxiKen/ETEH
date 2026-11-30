@@ -1,8 +1,8 @@
-# Advanced mini-sections: review list (Edition 3.3 numbering)
+# Advanced mini-sections: review list (original topic numbering)
 
-> **Status (Edition 3.4): done.** All 25 "Remove" topics are removed and every file that used them has been updated
-> (see the Edition 3.4 section of `ETEH_Bootcamp_Pack/README.md`). "Your call" and "Keep" topics are unchanged.
-> Topic numbers below are the Edition 3.3 numbers; later topics in each module have moved up to close the gaps.
+> **Status: done.** All 25 "Remove" topics are removed and every file that used them has been updated.
+> "Your call" and "Keep" topics are unchanged.
+> Topic numbers below are the numbers before the removal; later topics in each module have moved up to close the gaps.
 
 Mark each line **K** (keep) or **R** (remove). The modules themselves stay in every case; only mini-sections go.
 My recommendation is in the third column. "Your call" means it is borderline: useful, but not essential for a beginner.

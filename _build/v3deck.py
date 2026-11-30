@@ -254,7 +254,7 @@ def how_slide(deck):
            f"Module_N.n_Files folder next to the workbook). Type in the white answer cell (column I); column J checks it at once; "
            f"answers are only on the Solutions sheet.")
     h = V.card_h(V.W, msg, 15)
-    V.card(cv, V.X0, y, V.W, h, ORANGE, f"PRACTICAL WORK: THE {U().upper()} EXAMPLES WORKBOOK", msg, 15)
+    V.card(cv, V.X0, y, V.W, h, ORANGE, f"PRACTICAL WORK: THE {U().upper()} SECTION EXAMPLES WORKBOOK", msg, 15)
     y += h + 0.22
     cv.text(V.X0, y, V.W, 0.26, ["HOW EACH TOPIC IS PRESENTED (ONLY THE PARTS A TOPIC NEEDS)"], 11.5, NAVY, bold=True)
     y += 0.34

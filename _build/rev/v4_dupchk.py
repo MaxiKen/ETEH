@@ -1,4 +1,4 @@
-"""Edition 4 duplicate check: a question formula may not repeat a worked example or another question.
+"""Duplicate check: a question formula may not repeat a worked example or another question.
 
     python3 _build/rev/v4_dupchk.py <week>
 """
