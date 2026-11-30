@@ -36,7 +36,9 @@
 For each topic: read the **CONCEPT** (term and meaning), then **THE DATA** line that says what the table shows, type the formula into the **yellow TYPE HERE** cell
 and compare with the grey **Answer**. For mouse work, follow **Do → You should see**. Stuck? Click the **+** in the
 left margin to open the finished formula or the finished result. Finish with the **CONCLUSION**, which ties the
-result back to the concept (talk-only topics have an **IN PRACTICE** line instead). Use it in class to demonstrate quickly. Students
+result back to the concept (talk-only topics have an **IN PRACTICE** line instead). Every topic without a table, and
+most topics with one, has a teaching diagram; every topic ends with **WHY IT MATTERS**, **COMMON MISTAKE** and **TIP** rows; each sheet starts with a **KEY
+POINTS** recap. Summarising topics show more than one summary table. Use it in class to demonstrate quickly. Students
 then practise on their own in `01_Section_Examples` (the YOUR TURN questions).
 
 ---

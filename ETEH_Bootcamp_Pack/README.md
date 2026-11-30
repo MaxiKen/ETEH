@@ -84,9 +84,21 @@ Every topic has a teal band with its number and title, then reads top to bottom 
 - **Do / You should see** steps for mouse work (Power Query, PivotTables, charts, Goal Seek, protection …), with the
   finished result grid hidden under the same **+**;
 - a **chart** only where the topic is about a chart;
+- a **teaching diagram** under the concept (and, where useful, under the result): a flow, a before/after grid, a
+  compare panel, a formula anatomy with each argument labelled, a join diagram, a click path, or a statistics picture
+  drawn from the topic's own data (histogram, box plot, normal curve, scatter, waterfall, funnel, treemap). Every talk-only
+  topic has one, so no topic is text only. For the newer chart types the diagram is a "what you should see"
+  preview of the chart the tutor inserts live;
+- **more than one summary** where it helps: for example 1.1.5 summarises the same 40 admissions by ward, by diagnosis
+  and by age band; 2.10.1 shows the same 80 orders by zone, category and month; the KPI topics (3.6.20-3.6.22) split
+  each KPI by year, ward or faculty; 4.7.3 adds the change in naira and in %;
 - **CONCLUSION** last: what the table's result means, linked back to the concept (for example 1.1.5 summarises 40
   raw admissions into a ward table and concludes that Mahogany's long stays are why we analyse data). Its numbers are
-  the same values as the answer cells, so the conclusion always matches the table.
+  the same values as the answer cells, so the conclusion always matches the table;
+- three short rows to back the point up: **WHY IT MATTERS** (the real-world reason), **COMMON MISTAKE** (what
+  learners usually get wrong) and **TIP** (a shortcut or habit).
+
+Each module sheet opens with a **KEY POINTS** box: three to five lines that recap the module.
 
 Talk-only topics have the concept and an **IN PRACTICE** line instead of a table. Power Query, PivotTable and Data Model steps are always done live, so no
 PivotTables or queries are stored in the files. Week 3 includes a setup script that creates the `shop.db` used by the
