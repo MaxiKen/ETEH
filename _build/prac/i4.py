@@ -2526,7 +2526,7 @@ _g4137 += [[None], [SP("States flagged"), None, None, None, OUT(f'=COUNTIF(@L{_a
 I["4.13.7"] = [LV("Fairness: compare rates, not counts", _g4137, [
     ("Ask: 'Kano had 48 approvals, Borno 15. Which state is treated worst?' Then read the rates", "Borno 25%, Kano 32% vs Lagos 65%: both flagged (under 80% of the best)"),
     ("Ask: 'Does a flag prove the rule is unfair?'", "No: it says look closer. Maybe income or documents differ. But you must check before using the rule"),
-    (f"Type 78 in @E{_a4137 + 2} (Kano approvals)", "52% = 80% of Lagos's 65%: the flag just clears. Kano needed 30 more approvals out of 150"),
+    (f"Type 79 in @E{_a4137 + 2} (Kano approvals)", "53%, which is 81% of Lagos's 65%: the flag just clears. Kano needed 31 more approvals out of 150"),
     ("Type 45% in @F1", "Only Borno flagged: whoever picks the threshold decides who counts as treated unfairly"),
 ], reset=f"Reset: 80% in @F1; 156, 70, 48, 66, 15 in @E{_a4137}:@E{_b4137}", cf=_CHK(f"@L{_a4137}:@L{_b4137}"))]
 
@@ -2565,6 +2565,120 @@ I["4.13.9"] = [LV("Governance: who should see what?", _g4139, [
     ("Change @F9 to Yes", "✔ a named owner, least privilege, and a log of who used what"),
     ("Ask: 'Why does the analyst only need aggregated data?'", "Ward reports need counts, not names (4.13.4)"),
 ], reset="Reset: Full records in @F2:@F5; Aggregated only in @F6; No in @F9", dv=[("@F2:@F6", _acc), ("@F9", ["Yes", "No"])], cf=_CHK("@J2:@J6") + _CHK("@F10"))]
+
+
+# ============================================================================================================== 4.14
+# ---------------------------------------------------------------- 4.14.1 is this benchmark fit to compare with?
+_bm = [("A: ALOS, 2024 full year, all patients incl. maternity", "ALOS", "Year", "All patients"),
+       ("B: ALOS, 2024 full year, adults on general wards", "ALOS", "Year", "Adults, general wards"),
+       ("C: ALOS, 2025 Q1, adults on general wards", "ALOS", "Q1 2025", "Adults, general wards"),
+       ("D: Bed occupancy, 2025 Q1, adults on general wards", "Occupancy", "Q1 2025", "Adults, general wards")]
+_bml = [b[0] for b in _bm]
+_pick = lambda k: "{" + ",".join(_x(b[k]) for b in _bm) + "}"
+_bmM = "MATCH(@F2,{" + ",".join(_x(b) for b in _bml) + "},0)"
+_g4141 = [[SP("Ours"), None, None, None, C("ALOS (days) · 2025 Q1 · adults on general wards", span=8)],
+          [SP("Benchmark offered"), None, None, None, IN(_bml[0], span=8)],
+          [None],
+          [SP("Same metric?"), None, None, None, CHK(f'=IF(INDEX({_pick(1)},{_bmM})="ALOS","✔ same definition","✘ a different measure: not comparable at all")', span=8)],
+          [SP("Same period?"), None, None, None, CHK(f'=IF(INDEX({_pick(2)},{_bmM})="Q1 2025","✔ same quarter","✘ a different period: seasons and changes in practice differ")', span=8)],
+          [SP("Same population?"), None, None, None, CHK(f'=IF(INDEX({_pick(3)},{_bmM})="Adults, general wards","✔ same patients","✘ different patients: maternity stays are short and pull the average down")', span=8)],
+          [None],
+          [SP("Fitness"), None, None, None, OUT('=COUNTIF(@F4:@F6,"✔*")&" / 3"', ans="1 / 3")],
+          [SP("Use it?"), None, None, None, CHK('=IF(COUNTIF(@F4:@F6,"✔*")=3,"✔ fit to compare",IF(LEFT(@F4,1)="✘","✘ a different measure: find another benchmark",IF(COUNTIF(@F4:@F6,"✔*")=2,"✘ not as it is: usable with a clear caveat","✘ find a better benchmark")))', span=8)]]
+I["4.14.1"] = [LV("Benchmark fitness: definition, period, population", _g4141, [
+    ("Ask: 'Which benchmark would you compare our ALOS with?' Take a vote, then read A", "1 / 3: the same measure, but a different year and patients"),
+    ("Change @F2 to B", "2 / 3: usable with a caveat about the year"),
+    ("Change @F2 to C", "✔ 3 / 3: a perfect match, and rare in real life"),
+    ("Change @F2 to D", "✘ a different measure: no caveat can fix that"),
+], reset=f"Reset: {_bml[0]} in @F2", dv=[("@F2", _bml)], cf=_CHK("@F4:@F6") + _CHK("@F9"))]
+
+# ---------------------------------------------------------------- 4.14.2 extract from the PDF, then re-add to verify
+_g4142 = [[H("Ward type", span=2), None, H("Typed from the PDF", span=2)],
+          [C("Medical", span=2), None, IN(5.2, "0.0", span=2)],
+          [C("Surgical", span=2), None, IN(8.4, "0.0", span=2)],
+          [C("Maternity", span=2), None, IN(2.5, "0.0", span=2)],
+          [C("Paediatric", span=2), None, IN(3.9, "0.0", span=2)],
+          [None],
+          [SP("Our average of the rows"), None, None, None, OUT("=AVERAGE(@D2:@D5)", "0.00", ans=(5.2 + 8.4 + 2.5 + 3.9) / 4)],
+          [SP("The PDF's own total row says"), None, None, None, C(4.1, "0.0")],
+          [SP("Verify"), None, None, None, CHK('=IF(ROUND(@F7,2)=@F8,"✔ the copy matches the PDF","✘ off by "&TEXT(@F7-@F8,"+0.00;-0.00")&": a figure was mis-typed. Check each against the PDF")', span=8)],
+          [SP("Which row? Read each against the PDF"), None, None, None, C("Medical 5.2 · Surgical 4.8 · Maternity 2.5 · Paediatric 3.9", span=8)]]
+I["4.14.2"] = [LV("Extract and verify: re-add the PDF's figures", _g4142, [
+    ("Read the verify line", "✘ the average is 5.00, the PDF says 4.1: something was typed wrong"),
+    ("Ask the class to compare each row with the PDF line", "Surgical: 8.4 typed, 4.8 in the PDF. Digits swapped"),
+    ("Type 4.8 in @D3", "✔ 4.10: the copy matches"),
+    ("Ask: 'Why check against the PDF's own total, not just re-read?'", "Your eyes repeat the same mistake; the arithmetic does not"),
+], reset="Reset: 8.4 in @D3", cf=_CHK("@F9"))]
+
+# ---------------------------------------------------------------- 4.14.3 put both on the same period (and size)
+_g4143 = [[H("Month (Q1 2025)", span=2), None, H("Our admissions", span=2)],
+          [C("Jan", span=2), None, IN(24, "int", span=2)],
+          [C("Feb", span=2), None, IN(16, "int", span=2)],
+          [C("Mar", span=2), None, IN(20, "int", span=2)],
+          [None],
+          [SP("Benchmark figure"), None, None, None, IN(220, "int")],
+          [SP("The benchmark is per"), None, None, None, IN("year")],
+          [SP("Compare as"), None, None, None, IN("Raw (no conversion)", span=3)],
+          [None],
+          [SP("Ours, per month"), None, None, None, OUT("=AVERAGE(@D2:@D4)", "0.0", ans=20.0)],
+          [SP("Ours, on the benchmark's period"), None, None, None,
+           OUT('=IF(@F8="Raw (no conversion)",SUM(@D2:@D4),@F10*CHOOSE(MATCH(@F7,{"year","quarter","month"},0),12,3,1))', "0", ans=60)],
+          [SP("Gap vs benchmark"), None, None, None, OUT("=@F11/@F6-1", "+0%;-0%", ans=60 / 220 - 1)],
+          [SP("Verdict"), None, None, None, CHK('=IF(@F8="Raw (no conversion)","✘ a quarter against a year: of course we look tiny","✔ like with like: "&TEXT(@F12,"+0%;-0%")&" vs the benchmark")', span=8)]]
+I["4.14.3"] = [LV("Same period before you compare", _g4143, [
+    ("Ask: 'We had 60 admissions; the benchmark hospital has 220. Are we failing?' Read the raw gap", "−73%: ✘ but that is one quarter against a full year"),
+    ("Change @F8 to Converted", f"Annualised 240: {240 / 220 - 1:+.0%}. We are slightly busier, not failing"),
+    ("Change @F7 to quarter and type 55 in @F6", f"Same idea: our quarter is 60 against their 55, {60 / 55 - 1:+.0%}"),
+    ("Ask: 'What else must match besides the period?'", "Size: both are 40-bed hospitals, or compare per bed"),
+], reset="Reset: 24, 16, 20 in @D2:@D4; 220 in @F6; year in @F7; Raw (no conversion) in @F8",
+    dv=[("@F7", ["year", "quarter", "month"]), ("@F8", ["Raw (no conversion)", "Converted"])], cf=_CHK("@F13"))]
+
+# ---------------------------------------------------------------- 4.14.4 missing wards: report the gap and the range
+_g4144 = [[H("Ward", span=2), None, H("ALOS (days)", span=2)],
+          [C("Baobab", span=2), None, IN(None, "0.0", span=2)],
+          [C("Iroko", span=2), None, IN(5.6, "0.0", span=2)],
+          [C("Mahogany", span=2), None, IN(10.6, "0.0", span=2)],
+          [C("Obeche", span=2), None, IN(None, "0.0", span=2)],
+          [None],
+          [SP("If a missing ward is as low as"), None, None, None, IN(2.9, "0.0")],
+          [SP("… or as high as"), None, None, None, IN(10.9, "0.0")],
+          [None],
+          [SP("Missing share"), None, None, None, OUT("=COUNTBLANK(@D2:@D5)/ROWS(@D2:@D5)", "0%", ans=0.5)],
+          [SP("Average of what we have"), None, None, None, OUT('=IF(COUNT(@D2:@D5)=0,"(no data)",AVERAGE(@D2:@D5))', "0.0", ans=8.1)],
+          [SP("Could really be"), None, None, None,
+           OUT('=TEXT((SUM(@D2:@D5)+COUNTBLANK(@D2:@D5)*@F7)/4,"0.0")&" to "&TEXT((SUM(@D2:@D5)+COUNTBLANK(@D2:@D5)*@F8)/4,"0.0")&" days"', span=4, ans="5.5 to 9.5 days")],
+          [SP("Report line"), None, None, None,
+           OUT('="ALOS "&TEXT(@F11,"0.0")&" days from "&COUNT(@D2:@D5)&" of 4 wards ("&TEXT(@F10,"0%")&" missing); could be "&@F12', span=9, ans="ALOS 8.1 days from 2 of 4 wards (50% missing); could be 5.5 to 9.5 days")],
+          [SP("Safe to publish as a single number?"), None, None, None, CHK('=IF(@F10<=0.25,"✔ little missing","✘ too much missing: give the range, not one number")', span=8)]]
+I["4.14.4"] = [LV("Missing data: say how much, and what it could mean", _g4144, [
+    ("Read the average", "8.1 days, from only 2 of 4 wards: ✘ half the hospital is missing"),
+    ("Read 'Could really be'", "5.5 to 9.5 days: the honest answer is a range"),
+    ("Type 4.2 in @D2 (Baobab arrives)", "3 of 4 wards, 25% missing: ✔ the range narrows"),
+    ("Ask: 'Why not just divide by 4 and treat the blanks as 0?'", "That claims two wards discharge patients instantly (the 4.12.4 trap)"),
+], reset="Reset: delete @D2 and @D5; 2.9 in @F7; 10.9 in @F8", cf=_CHK("@F14"), ok_empty=["@D2", "@D5"])]
+
+# ---------------------------------------------------------------- 4.14.5 the decision memo, built from live numbers
+_cav = ["Benchmark is surgical only and a different year", "None needed", "The benchmark is from a private hospital abroad"]
+_dec = ["Audit discharge delays in Mahogany (10.6 days) before setting a target", "Tell the wards to cut ALOS by 43% this quarter", "Do nothing"]
+_g4145 = [[SP("Our ALOS (days)"), None, None, None, IN(6.88, "0.00")],
+          [SP("Discharges behind it"), None, None, None, IN(60, "int")],
+          [SP("Benchmark ALOS (days)"), None, None, None, IN(4.8, "0.0")],
+          [SP("Caveat"), None, None, None, IN(_cav[1], span=8)],
+          [SP("Decision"), None, None, None, IN(_dec[1], span=8)],
+          [None],
+          [SP("Finding"), None, None, None, OUT('="Our ALOS is "&TEXT(@F1,"0.0")&" days ("&@F2&" discharges, Q1 2025)."', span=9, ans="Our ALOS is 6.9 days (60 discharges, Q1 2025).")],
+          [SP("Comparison"), None, None, None, OUT('="Benchmark "&TEXT(@F3,"0.0")&" days: we are "&TEXT(ABS(@F1/@F3-1),"0%")&IF(@F1>@F3," longer."," shorter.")', span=9, ans="Benchmark 4.8 days: we are 43% longer.")],
+          [SP("Caveat"), None, None, None, OUT('=@F4&"."', span=9, ans=_cav[1] + ".")],
+          [SP("Decision"), None, None, None, OUT('=@F5&"."', span=9, ans=_dec[1] + ".")],
+          [None],
+          [SP("Has a caveat"), None, None, None, CHK(f'=IF(@F4={_x(_cav[0])},"✔ the limits are on the table",IF(@F4={_x(_cav[1])},"✘ every benchmark needs one","✘ true maybe, but name the real mismatch (type and year)"))', span=8)],
+          [SP("Decision fits the evidence"), None, None, None, CHK(f'=IF(@F5={_x(_dec[0])},"✔ investigate first, then set a target",IF(@F5={_x(_dec[2])},"✘ a 43% gap needs some action","✘ too strong for an imperfect benchmark"))', span=8)]]
+I["4.14.5"] = [LV("The decision memo: finding, comparison, caveat, decision", _g4145, [
+    ("Read the memo", "✘ no caveat, and a decision far stronger than the evidence"),
+    (f"Change @F4 to: {_cav[0]}", "✔ the reader knows how far to trust the comparison"),
+    (f"Change @F5 to the Mahogany audit", "✔ a proportionate next step"),
+    ("Type 5.1 in @F1", "The memo rewrites itself: 6% longer. Ask: 'Is a 6% gap worth an audit?'"),
+], reset=f"Reset: 6.88, 60, 4.8 in @F1:@F3; {_cav[1]} in @F4; {_dec[1]} in @F5", dv=[("@F4", _cav), ("@F5", _dec)], cf=_CHK("@F12:@F13"))]
 
 
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
