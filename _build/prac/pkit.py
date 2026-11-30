@@ -91,14 +91,37 @@ class _Render:
         return lines
 
     def resolve(self, s, h, ns):
+        """~h header row of block 1, ~k data row k of block 1, ~nK last data row of block K.
+        {Field} column letter of Field in block 1, {K:Field} in block K, {Field:} its whole data range,
+        {Field@k} the cell in data row k. {K:h} / {K:1} / {K:n} header, first and last row numbers of block K."""
+        pos = getattr(self, "_pos", None) or [dict(h=h, c0=1, n=ns[0] if ns else 0, hdr=[])]
+
+        def fld(m):
+            k = int(m.group(1) or 1)
+            name, tail = m.group(2), m.group(3) or ""
+            p = pos[k - 1]
+            if name in ("h", "n") or name.isdigit():
+                return str(p["h"] + 1 + (0 if name == "h" else p["n"] if name == "n" else int(name)))
+            if name not in p["hdr"]:
+                if re.search(r"[,;]", name) or not p["hdr"]:      # array constant such as {1,2,3}: leave it alone
+                    return m.group(0)
+                raise KeyError(f"field {name!r} not in block {k}: {p['hdr']}")
+            col = xl_col_to_name(p["c0"] + p["hdr"].index(name))
+            if tail == ":":
+                return f"{col}{p['h'] + 2}:{col}{p['h'] + 1 + p['n']}"
+            if tail.startswith("@"):
+                return f"{col}{p['h'] + 1 + int(tail[1:])}"
+            return col
+        s = re.sub(r"\{(?:(\d+):)?([A-Za-z_0-9][^{}:@\"]*?)(:|@\d+)?\}", fld, s)
+
         def rep(m):
             t = m.group(1)
             if t == "h":
-                return str(h + 1)
+                return str(pos[0]["h"] + 1)
             if t.startswith("n"):
                 k = int(t[1:] or 1)
-                return str(h + 1 + ns[k - 1])
-            return str(h + 1 + int(t))
+                return str(pos[k - 1]["h"] + 1 + pos[k - 1]["n"])
+            return str(pos[0]["h"] + 1 + int(t))
         return re.sub(r"~(h|n\d?|\d+)", rep, s)
 
     def write_value(self, ws, r, c, v, fmt_kind, **style):
@@ -183,7 +206,7 @@ class _Render:
         ws.set_column("B:E", 13)
         ws.set_column("F:F", 22)
         ws.set_column("G:G", 24)
-        ws.set_column("H:N", 12)
+        ws.set_column("H:Z", 12)
         ws.write_url("B1", "internal:'Start_Here'!A1", self.f(font_color="#0563C1", underline=1), "◄ Start_Here")
         ws.write("B2", m["title"], self.f(bold=True, font_size=18, font_color=NAVY))
         r = 3
@@ -192,8 +215,13 @@ class _Render:
             ws.set_row(r, 15 * self.rows_for(m["intro"], 150))
             r += 1
         r += 1
+        self._w = {}
         for t in m["topics"]:
             r = self.topic(ws, m, t, r) + 1
+        base = {1: 13, 2: 13, 3: 13, 4: 13, 5: 22, 6: 24}
+        for c, w in sorted(self._w.items()):
+            if w > base.get(c, 12):
+                ws.set_column(c, c, min(w, 28))
         ws.set_landscape()
         ws.fit_to_pages(1, 0)
 
@@ -208,25 +236,37 @@ class _Render:
             ws.merge_range(r, 1, r, LAST, t["note"], self.f(text_wrap=True, bg_color=NOTE, font_color="#1A1A1A"))
             ws.set_row(r, 15 * self.rows_for(t["note"], 150) + 2)
             r += 1
-        # ---- data blocks
+        # ---- data blocks: side by side by default; a block with below=True starts a new band underneath
         blocks = t.get("data")
         if blocks and not isinstance(blocks[0], dict):
             blocks = [dict(rows=blocks)]
         blocks = blocks or []
-        ns = [len(b["rows"]) - 1 for b in blocks] or [0]
+        self._pos = []
         h = r
         if blocks:
-            r += 1
-            if any(b.get("caption") for b in blocks):
-                for b in blocks:
-                    if b.get("caption"):
-                        c0 = xl_cell_to_rowcol((b.get("at") or "B") + "1")[1]
-                        ws.write(h, c0, b["caption"], self.f(bold=True, italic=True, font_color=NAVY))
-                h += 1
-                r += 1
+            bands = []
             for b in blocks:
-                self.block(ws, b, h)
-            r = h + 1 + max(ns) + 1
+                if b.get("below") or not bands:
+                    bands.append([])
+                bands[-1].append(b)
+            r0 = r
+            for band in bands:
+                nxt = 1                                   # next free column (B)
+                cap = any(b.get("caption") for b in band)
+                hrow = r0 + (1 if cap else 0)
+                for b in band:
+                    c0 = xl_cell_to_rowcol(b["at"] + "1")[1] if b.get("at") else nxt
+                    b["_c0"] = c0
+                    if b.get("caption"):
+                        ws.write(r0, c0, b["caption"], self.f(bold=True, italic=True, font_color=NAVY))
+                    self.block(ws, b, hrow)
+                    width = max(len(x) for x in b["rows"])
+                    nxt = c0 + width + 1
+                    self._pos.append(dict(h=hrow, c0=c0, n=len(b["rows"]) - 1, hdr=[str(x) for x in b["rows"][0]]))
+                r0 = hrow + 1 + max(len(b["rows"]) - 1 for b in band) + 1
+            h = self._pos[0]["h"]
+            r = r0
+        ns = [p["n"] for p in self._pos] or [0]
         # ---- tasks
         tasks = t.get("tasks") or []
         if tasks:
@@ -258,11 +298,31 @@ class _Render:
             r = self.chart(ws, sh, t["chart"], r, h, ns)
         return r
 
+    def _need(self, c, v, kind):
+        """Track the display width a data column needs so module_sheet can widen it (avoids ##### on dates/money)."""
+        if v is None:
+            return
+        if _is_date(v):
+            w = 16 if (kind == "dt" or (isinstance(v, dt.datetime) and (v.hour or v.minute))) else 10
+        elif isinstance(v, bool):
+            w = 5
+        elif isinstance(v, (int, float)):
+            w = len(_fmt_plain(v, kind or "gen")) + 1
+        else:
+            w = min(len(str(v)), 26)
+        self._w[c] = max(self._w.get(c, 0), w + 1)
+
     def block(self, ws, b, h):
         rows = b["rows"]
-        c0 = xl_cell_to_rowcol((b.get("at") or "B") + "1")[1]
+        c0 = b["_c0"]
         hdr = [str(x) for x in rows[0]]
         fm = b.get("fmts", {})
+        if not b.get("code"):
+            for j, hname in enumerate(hdr):
+                self._need(c0 + j, hname[:16], "gen")
+            for row in rows[1:]:
+                for j, v in enumerate(row):
+                    self._need(c0 + j, v, fm.get(hdr[j], "gen") if j < len(hdr) else "gen")
         hfmt = self.f(bold=True, font_color="white", bg_color=NAVY, border=1, text_wrap=True)
         if b.get("plain_header"):
             hfmt = self.f(border=1, border_color="#BBBBBB")
