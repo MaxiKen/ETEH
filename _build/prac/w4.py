@@ -20,3 +20,7 @@ apply_text(MODULES, p4.P4)
 import keep  # noqa: E402
 
 keep.apply(MODULES, keep.KEEP4)
+
+import i4  # noqa: E402
+
+apply_text(MODULES, i4.LIVE)

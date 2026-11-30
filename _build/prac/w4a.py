@@ -70,7 +70,7 @@ m41 = M("4.1 Descriptive Stats", "Module 4.1 Descriptive Statistics", [
     T("4.1.12", "Reporting Descriptive Statistics Honestly", "Skewed data or outliers: report the median and IQR, and say how many outliers.",
       data=[["Weak", "Honest"], [f"The average rent is {ng(A.mean())}",
                                  f"A typical listing rents for {ng(med)} a year (median; middle half {ng(q1)}-{ng(q3)}); "
-                                 f"{len(outl)} very expensive listing{'s' * (len(outl) != 1)} lift the average to {ng(A.mean())}"]]),
+                                 f"{len(outl)} very expensive listing{'s' * (len(outl) != 1)} lift{'s' * (len(outl) == 1)} the average to {ng(A.mean())}"]]),
 ])
 
 # ------------------------------------------------------------------------------------------- 4.2 scores and products
