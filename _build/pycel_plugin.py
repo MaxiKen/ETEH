@@ -648,3 +648,7 @@ def value(text):
         return "#VALUE!"
     v = v / 100 if pct else v
     return -v if neg else v
+
+
+def rept(text, n):
+    return str(text) * max(int(n), 0)

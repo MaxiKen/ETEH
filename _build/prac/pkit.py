@@ -42,6 +42,9 @@ YELLOW, GREY, NOTE = "#FFF2A8", "#ECECEC", "#EEF6F6"
 ABOUT, LINK = "#F5F5F5", "#FFF6DC"
 WHY, MISTAKE, TIP, LGOLD = "#E8F0FA", "#FCE8E6", "#E9F5E1", "#FBF1D3"
 PRAC, LPRAC = "#2E6B3A", "#F1F8EE"
+LIVE, LLIVE, INPUT = "#5B3A8E", "#F3EEFA", "#DDEBF7"
+CF_STYLES = {"bad": dict(bg_color="#F8CBAD", font_color="#9C0006", bold=True), "good": dict(bg_color="#C6EFCE", font_color="#006100", bold=True),
+             "pick": dict(bg_color="#FFEB9C", font_color="#7F6000", bold=True), "blue": dict(bg_color="#BDD7EE", font_color="#1F3A5F", bold=True)}
 FMTS = {"int": "#,##0", "dec1": "#,##0.0", "dec2": "#,##0.00", "dec3": "0.000", "dec4": "0.0000", "pct": "0.0%",
         "pct0": "0%", "naira": "₦#,##0", "naira2": "₦#,##0.00", "date": "yyyy-mm-dd", "time": "hh:mm", "gen": "General",
         "text": "@", "dt": "yyyy-mm-dd hh:mm", "mon": "mmm yyyy"}
@@ -387,6 +390,8 @@ class _Render:
         # ---- chart
         if t.get("chart"):
             r = self.chart(ws, sh, t["chart"], r, h, ns)
+        for k, lv in enumerate(t.get("live") or []):
+            r = self.live(ws, sh, t, lv, r, h, ns, k)
         if t.get("link"):
             lab = t.get("link_label") or ("CONCLUSION" if (t.get("data") or t.get("tasks")) else "IN PRACTICE")
             r = self.labelled(ws, r, lab, None, self.fill(t["link"], t), LINK)
@@ -422,6 +427,103 @@ class _Render:
         for i, (do, see) in enumerate(steps, 1):
             n = max(self.rows_for(do, 46), self.rows_for(see, 115))
             ws.merge_range(r, 1, r, 4, f"{i}.  {do}", self.f(text_wrap=True, bg_color=LPRAC, valign="top"))
+            ws.merge_range(r, 5, r, LAST, see, self.f(text_wrap=True, italic=True, bg_color=GREY, font_color="#333333", valign="top"))
+            ws.set_row(r, 15 * n + 2)
+            r += 1
+        return r + 1
+
+    # ------------------------------------------------------------------ interactive block
+    LIVE_STYLE = {
+        "head": dict(bold=True, font_color="white", bg_color=NAVY, border=1, text_wrap=True),
+        "label": dict(bold=True, font_color=NAVY),
+        "input": dict(bold=True, font_color="#1F4E9E", bg_color=INPUT, border=2, border_color="#2F75B5"),
+        "out": dict(bold=True, bg_color="#E2F0D9", border=1, border_color="#70AD47"),
+        "typed": dict(bold=True, bg_color="#FCE4D6", border=1, border_color="#C55A11"),
+        "hl": dict(bold=True, bg_color="#FF9999", border=2, border_color="#C00000"),
+        "note": dict(italic=True, font_color="#666666"),
+        "cell": dict(border=1, border_color="#BBBBBB"),
+        "bar": dict(font_name="Consolas", font_color=TEAL, bold=True),
+    }
+
+    def _lv_tok(self, s, r0, h, ns):
+        """@C3 = column C, row 3 of the interactive grid. Then the usual data-block tokens ({Field:}, ~1 ...)."""
+        s = re.sub(r"@([A-Z]{1,2})(\d+)", lambda m: f"{m.group(1)}{r0 + int(m.group(2))}", s)
+        return self.resolve(s, h, ns) if self._pos or "~" in s else s
+
+    def live(self, ws, sh, t, lv, r, h, ns, k=0):
+        """INTERACTIVE block: a small live grid (input cells, typed cells, live formulas, dropdowns, conditional
+        formatting) and numbered tutor steps: what to point at, what to ask, what to change, what the class sees."""
+        ws.merge_range(r, 1, r, LAST, f"INTERACTIVE   ·   {lv['title']}",
+                       self.f(bold=True, font_color="white", bg_color=LIVE, valign="vcenter"))
+        ws.set_row(r, 18)
+        r += 1
+        if lv.get("intro"):
+            ws.merge_range(r, 1, r, LAST, lv["intro"], self.f(italic=True, text_wrap=True, bg_color=LLIVE, font_color="#333333"))
+            ws.set_row(r, 15 * self.rows_for(lv["intro"], 150) + 2)
+            r += 1
+        grid = lv.get("grid") or []
+        r0 = r                               # Excel row number of grid row 1 is r0 + 1 (0-based r0)
+        hide = set(lv.get("hide") or [])
+        for gi, row in enumerate(grid, 1):
+            for cj, cell in enumerate(row):
+                c = 1 + cj
+                if cell is None:
+                    continue
+                if not isinstance(cell, dict):
+                    cell = dict(v=cell)
+                v, role, kind = cell.get("v"), cell.get("role", "cell"), cell.get("fmt", "gen")
+                st = dict(self.LIVE_STYLE[role])
+                if cell.get("wrap"):
+                    st["text_wrap"] = True
+                if cell.get("span", 0) <= 1:
+                    cell.pop("span", None)
+                if cell.get("span"):
+                    st.setdefault("text_wrap", True)
+                if isinstance(v, str) and v.startswith("="):
+                    f = self._lv_tok(v, r0, h, ns)
+                    key = f"{t['code']}~L{k}:{gi}:{cj}"
+                    val = cell.get("ans", self.values.get(key))
+                    if cell.get("span"):
+                        ws.merge_range(r, c, r, c + cell["span"] - 1, None, self.nf(kind, **st))
+                    if self.scratch:
+                        ws.write_formula(r, c, f, self.nf(kind, **st))
+                        if "ans" not in cell:
+                            self.targets.append((key, sh, xl_rowcol_to_cell(r, c), f, 0))
+                    else:
+                        ws.write_formula(r, c, f, self.nf(kind, **st), _cached(val))
+                    self._need(c, val if val is not None else 0, kind)
+                elif cell.get("span"):
+                    ws.merge_range(r, c, r, c + cell["span"] - 1, v, self.nf(kind, **st))
+                else:
+                    self.write_value(ws, r, c, v, kind, **st)
+                    if not (isinstance(v, str) and role in ("note", "label", "head")):
+                        self._need(c, v[:16] if isinstance(v, str) else v, kind)
+            opts = {"level": 1, "hidden": True} if gi in hide else ({"collapsed": True} if gi + 1 in hide and gi not in hide else {})
+            height = lv.get("heights", {}).get(gi)
+            ws.set_row(r, height, None, opts)
+            r += 1
+        for rng, opt in lv.get("dv") or []:
+            rr = self._lv_tok(rng, r0, h, ns)
+            o = dict(opt) if isinstance(opt, dict) else {"validate": "list", "source": list(opt)}
+            for key in ("source", "value", "minimum", "maximum"):
+                if isinstance(o.get(key), str) and o[key].startswith("="):
+                    o[key] = self._lv_tok(o[key], r0, h, ns)
+            ws.data_validation(rr, o)
+        for rng, formula, style in lv.get("cf") or []:
+            ws.conditional_format(self._lv_tok(rng, r0, h, ns),
+                                  {"type": "formula", "criteria": self._lv_tok(formula, r0, h, ns),
+                                   "format": self.wb.add_format(CF_STYLES[style])})
+        if grid:
+            r += 1
+        steps = list(lv.get("steps") or [])
+        if lv.get("reset", True):
+            steps.append((lv["reset"] if isinstance(lv.get("reset"), str) else
+                          "Reset: press Ctrl+Z until the starting values are back (or retype them)",
+                          "The block is ready for the next class"))
+        for i, (do, see) in enumerate(steps, 1):
+            do, see = self._lv_tok(do, r0, h, ns), self._lv_tok(see, r0, h, ns)
+            n = max(self.rows_for(do, 46), self.rows_for(see, 115))
+            ws.merge_range(r, 1, r, 4, f"{i}.  {do}", self.f(text_wrap=True, bg_color=LLIVE, valign="top"))
             ws.merge_range(r, 5, r, LAST, see, self.f(text_wrap=True, italic=True, bg_color=GREY, font_color="#333333", valign="top"))
             ws.set_row(r, 15 * n + 2)
             r += 1
@@ -797,8 +899,11 @@ def build_book(path, week, title, modules, allow_errors=()):
     r2.build()
     _fix_bool_arrays(path)
     n_topics = sum(len(m["topics"]) for m in modules)
-    n_tasks = len(r1.targets)
-    print(f"{os.path.basename(path)}: {len(modules)} sheets, {n_topics} topics, {n_tasks} calculated tasks, {len(fails)} problems")
+    n_live = sum(1 for x in r1.targets if "~L" in x[0])
+    n_tasks = len(r1.targets) - n_live
+    n_blocks = sum(len(t.get("live") or []) for m in modules for t in m["topics"])
+    print(f"{os.path.basename(path)}: {len(modules)} sheets, {n_topics} topics, {n_tasks} calculated tasks, "
+          f"{n_blocks} interactive blocks ({n_live} live formulas), {len(fails)} problems")
     for f in fails:
         print("   PROBLEM", f)
     return vals, fails

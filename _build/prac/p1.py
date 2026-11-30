@@ -13,8 +13,9 @@ _top = STAFF15.loc[STAFF15.MonthlySalary.idxmax()]
 # ---------------------------------------------------------------- 1.3.4 a folder of monthly POS exports
 _r = RETAIL.copy()
 _r["Mon"] = pd.to_datetime(_r.OrderDate).dt.month
-MONTHS = {m: _r[_r.Mon == m][["OrderID", "OrderDate", "Store", "Category", "Qty", "Sales"]] for m in (1, 2, 3)}
-_nq1 = sum(len(d) for d in MONTHS.values())
+MONTHS = {m: _r[_r.Mon == m][["OrderID", "OrderDate", "Store", "Category", "Qty", "Sales"]] for m in (1, 2, 3, 4)}
+_nq1 = sum(len(MONTHS[m]) for m in (1, 2, 3))
+N_APR = len(MONTHS[4])
 
 # ---------------------------------------------------------------- 1.5.4 one table saved in three formats
 Q1 = _r[_r.Mon <= 3][["OrderID", "OrderDate", "Store", "Product", "Qty", "UnitPrice"]].reset_index(drop=True)
@@ -143,8 +144,8 @@ def _untidy(path):
 
 def write(folder):
     K.write_csv(os.path.join(folder, "staff_hr_export.csv"), STAFF15)
-    for m, d in MONTHS.items():
-        K.write_csv(os.path.join(folder, "sales_by_month", f"2025-{m:02d}_sales.csv"), d)
+    for m, d in MONTHS.items():                         # April waits in next_month for the refresh demo (1.3.4)
+        K.write_csv(os.path.join(folder, "sales_by_month" if m < 4 else "next_month", f"2025-{m:02d}_sales.csv"), d)
     fmt = os.path.join(folder, "formats")
     summ = pd.DataFrame({"Store": _stores, "Value": [0] * len(_stores)})
     K.write_xlsx(os.path.join(fmt, "supermart_q1.xlsx"), [

@@ -220,7 +220,7 @@ m13 = M("1.3 Analytics Process", "Module 1.3 The Data Analytics Process", [
       data=[blk(_lag_rain, ["City", "Month", "RainfallMm", "MaxTempC", "Humidity"])],
       chart=dict(type="column", cats="{Month:}", vals=["{RainfallMm:}"], title="Lagos monthly rainfall (mm)")),
     T("1.3.10", "Communicating Findings and Recommendations", f"Finding + evidence + action. Example from 60 orders: "
-      f"'{_ss.index[0]} sold {ng(_ss.iloc[0])}, more than {_ss.iloc[0] / _ss.iloc[-1]:.0f}× {_ss.index[-1]} ({ng(_ss.iloc[-1])}). "
+      f"'{_ss.index[0]} sold {ng(_ss.iloc[0])}, {_ss.iloc[0] / _ss.iloc[-1]:.1f}× {_ss.index[-1]} ({ng(_ss.iloc[-1])}). "
       f"Review {_ss.index[-1]}'s stock range and opening hours.'"),
     T("1.3.11", "Accuracy and Data Quality", f"Check totals before you report. The agent's paper summary says {ng(_reported)}. "
       "Does it agree with the transactions?",
@@ -678,3 +678,7 @@ apply_text(MODULES, p1.P1)
 import keep  # noqa: E402
 
 keep.apply(MODULES, keep.KEEP1)
+
+import i1  # noqa: E402
+
+apply_text(MODULES, i1.LIVE)

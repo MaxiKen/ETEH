@@ -305,7 +305,7 @@ X13 = {
         mistake="Choosing a chart before knowing the message. Decide what the reader should notice first.",
         tip="Write the chart title as the finding ('Rain peaks in June'), not as the topic ('Rainfall')."),
     "1.3.10": dict(
-        pic=P.flow([("Finding", "Bodija sold 6× more than Garki"), ("Evidence", "₦3,310,450 vs ₦596,400"),
+        pic=P.flow([("Finding", "Bodija sold 5.6× Garki"), ("Evidence", "₦3,310,450 vs ₦596,400"),
                     ("Recommendation", "Review Garki's stock and opening hours")], "Communicate: finding → evidence → action"),
         why="A finding nobody acts on is wasted work. The recommendation is what managers remember.",
         mistake="Ending with a chart and no recommendation, leaving the reader to guess what to do.",

@@ -233,7 +233,7 @@ T13 = {
     "1.3.10": dict(
         concept=("Communicating findings", "a finding is reported as FINDING + EVIDENCE + ACTION, in that order, in "
                  "plain words."),
-        link=(f"'{_ss.index[0]} sold {ng(_ss.iloc[0])}, more than {_ss.iloc[0] / _ss.iloc[-1]:.0f}× {_ss.index[-1]} "
+        link=(f"'{_ss.index[0]} sold {ng(_ss.iloc[0])}, {_ss.iloc[0] / _ss.iloc[-1]:.1f}× {_ss.index[-1]} "
               f"({ng(_ss.iloc[-1])}) [finding + evidence]. Review {_ss.index[-1]}'s stock range and opening hours "
               "[action].' A manager can act on that sentence without opening the workbook.")),
     "1.3.11": dict(
