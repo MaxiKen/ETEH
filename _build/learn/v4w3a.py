@@ -418,7 +418,7 @@ def m32(m, k):
     slide(m, "3.2.13")
     practical(m, "Count distinct values", [
         "Run the COUNT(DISTINCT …) query above.",
-        "In Excel 2019, a PivotTable lists each value once: count its rows.",
+        "In Excel, =ROWS(UNIQUE(column)) or a PivotTable lists each value once: count its rows.",
         "For a single value, COUNTIF tells you how often it appears (worked example)."])
     cn = DV.courier_name.value_counts()
     m.worked([("Deliveries by Gokada", '=COUNTIF(tDeliveries[courier_name],"Gokada")', int(cn["Gokada"]), "int", "one of 8 couriers")],

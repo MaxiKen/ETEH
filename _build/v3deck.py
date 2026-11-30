@@ -1,4 +1,4 @@
-"""Edition-3 deck engine shared by every week (config-driven).
+"""Deck engine shared by every week (config-driven).
 
 A week script builds a Config and calls build(cfg). Copy lives in _build/v3/wN_*.py; example tables come from
 the week's data module (wN_data.py). With --preview every slide is also rendered to cfg.preview/NNN.png for QA.
@@ -47,6 +47,7 @@ class Config:
     example_table: str = "tStores25"  # named table quoted on the How This Week Works slide
     unit: str = ""                  # "Capstone": replaces "Week N" in the standard slides (default "Week <week>")
     assessment: str = ""            # replaces the "Assessment: the Week N assignment ..." line
+    extra_sheets: dict = field(default_factory=dict)  # module id -> a second workbook sheet for that module (roadmap + notes)
     preview: Path = field(default_factory=lambda: HERE / "_stage" / "v3_preview")
 
 
@@ -182,9 +183,8 @@ def title_slide(deck):
     n = names(s)
     K.set_runs_text(n["TextBox 5"], WEEK)
     K.set_runs_text(n["TextBox 6"], CFG.title_sub)
-    if CFG.volume:
-        K.set_runs_text(n["TextBox 4"], f"FOUR-WEEK EXCEL DATA ANALYTICS BOOTCAMP  ·  {CFG.volume}")
-    K.set_runs_text(n["TextBox 7"], "Eaglet2EagleHub Limited  ·  Online Tutorial Slides  ·  Edition 3")
+    K.set_runs_text(n["TextBox 4"], f"EXCEL DATA ANALYTICS BOOTCAMP  ·  {CFG.volume or f'Week {CFG.week} of 5'}")
+    K.set_runs_text(n["TextBox 7"], "Eaglet2EagleHub Limited  ·  Online Tutorial Slides  ·  Microsoft Excel 2021")
     notes(s, CFG.title_notes)
     deck.previews.append((Ops(dark_preview([
         (2.5, 1.0, 9, .4, "ETEH Ltd  ·  TRAINING PROGRAMME", 16, ORANGE, True),
@@ -200,7 +200,7 @@ def welcome_slide(deck, n_topics):
     K.set_runs_text(n["TextBox 6"], "#")
     txt = (f"{n_topics} topics across {CFG.modules_text or f'{len(MODULES)} modules'}.\n\nEach topic gets the parts it needs: a standard "
            f"definition, a plain-English explanation, an analogy, and a small example from our datasets where it helps.\n\n"
-           f"Practical work happens in the {U()} examples workbook at the end of each module.")
+           f"Practical work: the {U()} Section Examples workbook, a tutor example and YOUR TURN questions for every topic.")
     tb = n["TextBox 13"]
     tf = tb.text_frame
     paras = txt.split("\n")
@@ -234,7 +234,8 @@ def roadmap_slide(deck):
     s, cv, top = frame(deck, f"{U()} Roadmap", W_, f"{U()} overview", "roadmap")
     rows = [["Module", "Title", "Topics", "Examples sheet"]]
     for m in MODULES:
-        rows.append([m["id"], m["title"], str(len(m["topics"])), m["sheet"]])
+        rows.append([m["id"], m["title"], str(len(m["topics"])),
+                     m["sheet"] + (f" + {CFG.extra_sheets[m['id']]}" if m["id"] in CFG.extra_sheets else "")])
     cv.text(V.X0, top, V.W, 0.26, [CFG.roadmap_label], 11.5, ORANGE, bold=True)
     size = 14 if len(rows) <= 10 else 12.5
     h = cv.table(V.X0, top + 0.32, V.W, rows, size, widths=[1.0, 5.4, 0.9, 2.6])
@@ -247,10 +248,10 @@ def how_slide(deck):
     s, cv, top = frame(deck, HOW(), U().upper(), f"{U()} overview", "how")
     y = top
     wk = "Week_5" if CFG.week == 5 else f"Week_{CFG.week}"
-    msg = (f"After each module, open that module's sheet in **01_Section_Examples › {wk} › {WORKBOOK}**. Each sheet "
+    msg = (f"With each module, open that module's sheet in **01_Section_Examples › {wk} › {WORKBOOK}**. Each sheet "
            f"follows the slides: a TUTOR block for every mini-section (same number as the slide, worked step by step on real data), "
            f"then a YOUR TURN block of questions on the same steps. The gold box names the data (File › Sheet › Table, or the "
-           f"Module_N.n_Files folder next to the workbook). Type in the gold cell (column I); column J checks it at once; "
+           f"Module_N.n_Files folder next to the workbook). Type in the white answer cell (column I); column J checks it at once; "
            f"answers are only on the Solutions sheet.")
     h = V.card_h(V.W, msg, 15)
     V.card(cv, V.X0, y, V.W, h, ORANGE, f"PRACTICAL WORK: THE {U().upper()} EXAMPLES WORKBOOK", msg, 15)
@@ -361,9 +362,10 @@ def takeaways_slide(deck, m):
         y += h + 0.14
     if y > V.BOTTOM + 0.01:
         K.WARN.append(f"OVERFLOW {m['id']} takeaways")
-    notes(s, f"Now switch to Excel: open {WORKBOOK}, sheet '{m['sheet']}'. Go through any worked example "
-             f"together, then let students answer the questions (column F checks each answer). Open the Solutions sheet "
-             f"only after students have tried.")
+    extra = f" (and '{CFG.extra_sheets[m['id']]}')" if m["id"] in CFG.extra_sheets else ""
+    notes(s, f"Module recap. The practical work for this module is on sheet '{m['sheet']}'{extra} of {WORKBOOK}: each "
+             f"mini-section has a TUTOR block (do it live, straight after its slide) and YOUR TURN questions. Students type in "
+             f"column I; column J checks each answer. Open the Solutions sheet only after students have tried.")
 
 
 def summary_slide(deck):

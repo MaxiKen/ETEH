@@ -1,8 +1,8 @@
 """Edition 4 · Week 2 · Module 2.8B: the 61 analytical functions, 31-61 (LEFT … SORTBY).
 
 Each function: definition, practical, worked example on a real cell (Data_Sales25, Data_Dirty25, Data_Adm23, Data_Stores),
-then "same steps" questions on other cells. Excel 365-only functions (TEXTBEFORE, TEXTAFTER, FILTER, UNIQUE, SORT, SORTBY)
-are shown as typed results labelled Excel 365, each beside a live Excel 2019 equivalent; students may answer with either.
+then "same steps" questions on other cells. XLOOKUP, FILTER, UNIQUE, SORT and SORTBY are live (Excel 2021), each beside the
+classic method; TEXTBEFORE / TEXTAFTER (Microsoft 365 / 2024 only) are typed results beside a live LEFT/MID + FIND version.
 New live functions shown in a worked row before use: SEARCH, REPLACE, TODAY, NOW, DATEDIF, EOMONTH, NETWORKDAYS, WORKDAY,
 INDEX, MATCH.
 """
@@ -318,15 +318,15 @@ def m28b(m, k):
 
     # ------------------------------------------------------------------ 2.8.45 TEXTBEFORE
     m.sec("2.8.45", "TEXTBEFORE")
-    m.say("=TEXTBEFORE(text, delimiter, [instance_num], …) returns the text BEFORE a delimiter. It exists only in Excel 365 / 2024. "
-          "In Excel 2019 use LEFT with FIND: =LEFT(text, FIND(delimiter, text)-1).")
+    m.say("=TEXTBEFORE(text, delimiter, [instance_num], …) returns the text BEFORE a delimiter. It exists only in Microsoft 365 / Excel 2024, not in Excel 2021. "
+          "In Excel 2021 use LEFT with FIND: =LEFT(text, FIND(delimiter, text)-1).")
     practical(m, "City before the comma, two ways", [
-        "Excel 365: =TEXTBEFORE(\"Ikeja, Lagos\",\", \") returns Ikeja.",
-        "Excel 2019: =LEFT(\"Ikeja, Lagos\",FIND(\",\",\"Ikeja, Lagos\")-1).",
-        "Worked example below: the 365 row is typed; the 2019 row is live."])
-    m.worked([("City (Excel 365)", '=TEXTBEFORE("Ikeja, Lagos",", ")', "Ikeja", "gen", "Typed result"),
-              ("City (Excel 2019)", '=LEFT("Ikeja, Lagos",FIND(",","Ikeja, Lagos")-1)', "Ikeja", "gen", "Live"),
-              ("Category code (Excel 2019)", f'=LEFT({s("Product_ID", 2)},FIND("-",{s("Product_ID", 2)})-1)', sv("Product_ID", 2)[:3], "gen", "")],
+        "Microsoft 365: =TEXTBEFORE(\"Ikeja, Lagos\",\", \") returns Ikeja.",
+        "Excel 2021: =LEFT(\"Ikeja, Lagos\",FIND(\",\",\"Ikeja, Lagos\")-1).",
+        "Worked example below: the Microsoft 365 row is typed; the Excel 2021 row is live."])
+    m.worked([("City (Microsoft 365)", '=TEXTBEFORE("Ikeja, Lagos",", ")', "Ikeja", "gen", "Typed result"),
+              ("City (Excel 2021)", '=LEFT("Ikeja, Lagos",FIND(",","Ikeja, Lagos")-1)', "Ikeja", "gen", "Live"),
+              ("Category code (Excel 2021)", f'=LEFT({s("Product_ID", 2)},FIND("-",{s("Product_ID", 2)})-1)', sv("Product_ID", 2)[:3], "gen", "")],
              label="Worked example: text before a delimiter")
     for r in [3, 6]:
         sn = stv("Store_Name", r)
@@ -337,14 +337,14 @@ def m28b(m, k):
     # ------------------------------------------------------------------ 2.8.46 TEXTAFTER
     m.sec("2.8.46", "TEXTAFTER")
     m.say("=TEXTAFTER(text, delimiter, [instance_num], …) returns the text AFTER a delimiter; instance -1 means the last one. Excel "
-          "365 / 2024 only. In Excel 2019 use MID with FIND: =MID(text, FIND(delimiter, text)+LEN(delimiter), 100).")
+          "365 / 2024 only. In Excel 2021 use MID with FIND: =MID(text, FIND(delimiter, text)+LEN(delimiter), 100).")
     practical(m, "State after the comma, two ways", [
-        "Excel 365: =TEXTAFTER(\"Uyo, Akwa Ibom\",\", \") returns Akwa Ibom.",
-        "Excel 2019: =MID(\"Uyo, Akwa Ibom\",FIND(\", \",\"Uyo, Akwa Ibom\")+2,100).",
+        "Microsoft 365: =TEXTAFTER(\"Uyo, Akwa Ibom\",\", \") returns Akwa Ibom.",
+        "Excel 2021: =MID(\"Uyo, Akwa Ibom\",FIND(\", \",\"Uyo, Akwa Ibom\")+2,100).",
         "Worked example below."])
-    m.worked([("State (Excel 365)", '=TEXTAFTER("Uyo, Akwa Ibom",", ")', "Akwa Ibom", "gen", "Typed"),
-              ("State (Excel 2019)", '=MID("Uyo, Akwa Ibom",FIND(", ","Uyo, Akwa Ibom")+2,100)', "Akwa Ibom", "gen", "Live"),
-              ("Branch after ' - ' (Excel 2019)", f'=MID({st("Store_Name", 2)},FIND(" - ",{st("Store_Name", 2)})+3,100)',
+    m.worked([("State (Microsoft 365)", '=TEXTAFTER("Uyo, Akwa Ibom",", ")', "Akwa Ibom", "gen", "Typed"),
+              ("State (Excel 2021)", '=MID("Uyo, Akwa Ibom",FIND(", ","Uyo, Akwa Ibom")+2,100)', "Akwa Ibom", "gen", "Live"),
+              ("Branch after ' - ' (Excel 2021)", f'=MID({st("Store_Name", 2)},FIND(" - ",{st("Store_Name", 2)})+3,100)',
                stv("Store_Name", 2).split(" - ")[1], "gen", "")],
              label="Worked example: text after a delimiter")
     for r in [7, 12]:
@@ -521,23 +521,23 @@ def m28b(m, k):
     att = sti.Sales_2025 / sti.Target_2025
     m.sec("2.8.55", "XLOOKUP")
     m.say("=XLOOKUP(lookup_value, lookup_array, return_array, [if_not_found], …) finds a value and returns the matching item: any "
-          "direction, built-in 'not found'. It exists only in Excel 365 / 2021+. In Excel 2019 use INDEX-MATCH (2.8.56-57) or "
+          "direction, built-in 'not found'. It is in Excel 2021 and Microsoft 365. Older versions use INDEX-MATCH (2.8.56-57) or "
           "VLOOKUP with IFERROR.")
     practical(m, "Target of ST09, two ways", [
-        "Excel 365: =XLOOKUP(\"ST09\",tStores[Store_ID],tStores[Target_2025],\"not found\").",
-        "Excel 2019: =IFERROR(VLOOKUP(\"ST09\",tStores,9,FALSE),\"not found\").",
-        "Worked example below: the 365 row is typed, the 2019 row live."])
-    m.worked([("Target (Excel 365)", '=XLOOKUP("ST09",tStores[Store_ID],tStores[Target_2025],"not found")', int(sti.Target_2025["ST09"]), N, "Typed"),
-              ("Target (Excel 2019)", '=IFERROR(VLOOKUP("ST09",tStores,9,FALSE),"not found")', int(sti.Target_2025["ST09"]), N, "Live"),
-              ("ST13 (Excel 2019)", '=IFERROR(VLOOKUP("ST13",tStores,9,FALSE),"not found")', "not found", "gen", "")],
-             label="Worked example: XLOOKUP and its 2019 twin")
+        "Excel 2021: =XLOOKUP(\"ST09\",tStores[Store_ID],tStores[Target_2025],\"not found\").",
+        "Classic method, any version: =IFERROR(VLOOKUP(\"ST09\",tStores,9,FALSE),\"not found\").",
+        "Worked example below: both rows are live."])
+    m.worked([("Target", '=XLOOKUP("ST09",tStores[Store_ID],tStores[Target_2025],"not found")', int(sti.Target_2025["ST09"]), N, "Live"),
+              ("Target (classic method)", '=IFERROR(VLOOKUP("ST09",tStores,9,FALSE),"not found")', int(sti.Target_2025["ST09"]), N, "Live"),
+              ("ST13 (classic method)", '=IFERROR(VLOOKUP("ST13",tStores,9,FALSE),"not found")', "not found", "gen", "")],
+             label="Worked example: XLOOKUP and its VLOOKUP twin")
     for sid in ["ST02", "ST12"]:
         m.num(f"Same steps: attainment of {sid} (Sales_2025 ÷ Target_2025, both looked up).", float(att[sid]),
               "VLOOKUP col 10 ÷ VLOOKUP col 9 (or XLOOKUP).", fmt="pct",
               formula=f'=VLOOKUP("{sid}",tStores,10,FALSE)/VLOOKUP("{sid}",tStores,9,FALSE)', data="tStores")
     short(m, 'Same steps: =IFERROR(VLOOKUP("ST20",tStores,8,FALSE),"not found").', "not found", "No ST20.", "tStores")
-    m.pick("Which version of Excel has XLOOKUP?", ["Excel 365 / 2021+", "Excel 2019", "Excel 2016", "All versions"], "Excel 365 / 2021+",
-           "Use INDEX-MATCH in 2019.")
+    m.pick("Which version of Excel has XLOOKUP?", ["Excel 2021 and Microsoft 365", "Excel 2019", "Excel 2016", "All versions"], "Excel 2021 and Microsoft 365",
+           "Excel 2019 and older use INDEX-MATCH or VLOOKUP.")
 
     # ------------------------------------------------------------------ 2.8.56 INDEX
     m.sec("2.8.56", "INDEX")
@@ -580,18 +580,18 @@ def m28b(m, k):
     # ------------------------------------------------------------------ 2.8.58 FILTER
     ss = ST[ST.Zone == "South-South"]
     m.sec("2.8.58", "FILTER")
-    m.say("=FILTER(array, include, [if_empty]) returns the rows where include is TRUE, SPILLING the result: live extracts (Excel 365 "
-          "/ 2021+). Leave room below: anything blocking the spill gives #SPILL!. In Excel 2019 use Data › Filter or Advanced Filter, "
-          "and COUNTIF / SUMIF to check the extract.")
+    m.say("=FILTER(array, include, [if_empty]) returns the rows where include is TRUE, SPILLING the result: live extracts (Excel 2021 "
+          "and 365). Leave room below: anything blocking the spill gives #SPILL!. Without a formula, use Data › Filter or Advanced "
+          "Filter; check any extract with COUNTIF / SUMIF.")
     practical(m, "The South-South stores", [
-        "Excel 365: =FILTER(tStores[Store_Name],tStores[Zone]=\"South-South\") spills 3 names.",
-        "Excel 2019: on Data_Stores filter Zone = South-South (or Data › Advanced › Copy to another location).",
+        "Excel 2021: =FILTER(tStores[Store_Name],tStores[Zone]=\"South-South\") spills 3 names.",
+        "Classic method, any version: on Data_Stores filter Zone = South-South (or Data › Advanced › Copy to another location).",
         "Check the extract with COUNTIF and SUMIF (worked example)."])
-    m.worked([("South-South stores (Excel 365)", '=TEXTJOIN(", ",TRUE,FILTER(tStores[Store_Name],tStores[Zone]="South-South"))',
-               ", ".join(ss.Store_Name), "gen", "Typed"),
+    m.worked([("South-South stores", '=TEXTJOIN(", ",TRUE,FILTER(tStores[Store_Name],tStores[Zone]="South-South"))',
+               ", ".join(ss.Store_Name), "gen", "Live"),
               ("How many rows the extract has", '=COUNTIF(tStores[Zone],"South-South")', len(ss), "int", "Live"),
               ("Their total sales", '=SUMIF(tStores[Zone],"South-South",tStores[Sales_2025])', int(ss.Sales_2025.sum()), N, "Live")],
-             label="Worked example: FILTER and its 2019 checks")
+             label="Worked example: FILTER, checked with COUNTIF and SUMIF")
     nc = ST[ST.Zone == "North-Central"]
     m.num("Same steps: North-Central stores' total sales.", int(nc.Sales_2025.sum()), '=SUMIF(tStores[Zone],"North-Central",tStores[Sales_2025]).',
           fmt="naira", formula='=SUMIF(tStores[Zone],"North-Central",tStores[Sales_2025])', data="tStores")
@@ -604,36 +604,36 @@ def m28b(m, k):
     # ------------------------------------------------------------------ 2.8.59 UNIQUE
     cnt = S.Customer_ID.value_counts()
     m.sec("2.8.59", "UNIQUE")
-    m.say("=UNIQUE(array, [by_col], [exactly_once]) returns the distinct values (Excel 365 / 2021+): lists and distinct counts. In "
-          "Excel 2019 copy the column › Data › Remove Duplicates, or use a PivotTable (2.10).")
+    m.say("=UNIQUE(array, [by_col], [exactly_once]) returns the distinct values (Excel 2021 and 365): lists and distinct counts. "
+          "Without a formula: copy the column › Data › Remove Duplicates, or use a PivotTable (2.10).")
     practical(m, "Distinct customers", [
-        "Excel 365: =ROWS(UNIQUE(tSales25[Customer_ID])).",
-        "Excel 2019: copy Customer_ID to a new sheet › Data › Remove Duplicates › read the message.",
-        "Customers seen exactly once: UNIQUE(…,,TRUE) in 365; in 2019 COUNTIF each ID and count the 1s (worked example)."])
-    m.worked([("Distinct customers (Excel 365)", "=ROWS(UNIQUE(tSales25[Customer_ID]))", int(S.Customer_ID.nunique()), "int", "Typed"),
-              ("Customers seen exactly once (Excel 365)", "=ROWS(UNIQUE(tSales25[Customer_ID],,TRUE))", int((cnt == 1).sum()), "int", "Typed"),
-              ("Lines of one regular customer (Excel 2019)", '=COUNTIF(tSales25[Customer_ID],"' + cnt.index[2] + '")', int(cnt.iloc[2]), "int",
+        "Excel 2021: =ROWS(UNIQUE(tSales25[Customer_ID])).",
+        "Classic method, any version: copy Customer_ID to a new sheet › Data › Remove Duplicates › read the message.",
+        "Customers seen exactly once: UNIQUE(…,,TRUE). COUNTIF on one ID shows how many lines it has (worked example)."])
+    m.worked([("Distinct customers", "=ROWS(UNIQUE(tSales25[Customer_ID]))", int(S.Customer_ID.nunique()), "int", "Live"),
+              ("Customers seen exactly once", "=ROWS(UNIQUE(tSales25[Customer_ID],,TRUE))", int((cnt == 1).sum()), "int", "Live"),
+              ("Lines of one regular customer (classic method)", '=COUNTIF(tSales25[Customer_ID],"' + cnt.index[2] + '")', int(cnt.iloc[2]), "int",
                "Live")],
-             label="Worked example: UNIQUE and 2019 checks")
-    m.num("Same steps with Remove Duplicates: distinct Store_Name values in tSales25.", int(S.Store_Name.nunique()), "12.", data="tSales25")
-    m.num("Same steps: distinct Ship_Mode values.", int(S.Ship_Mode.nunique()), "Remove Duplicates (365: ROWS(UNIQUE(…))).", data="tSales25")
-    m.num("Same steps: distinct Department values in tAdm23.", int(A.Department.nunique()), "Remove Duplicates on a copy.", data="tAdm23")
-    m.num(f"Same steps (2019): lines of customer {cnt.index[1]}.", int(cnt.iloc[1]), "COUNTIF.",
+             label="Worked example: UNIQUE, checked with COUNTIF")
+    m.num("Same steps: distinct Store_Name values in tSales25.", int(S.Store_Name.nunique()), "12.", data="tSales25")
+    m.num("Same steps: distinct Ship_Mode values.", int(S.Ship_Mode.nunique()), "ROWS(UNIQUE(…)) or Remove Duplicates.", data="tSales25")
+    m.num("Same steps: distinct Department values in tAdm23.", int(A.Department.nunique()), "ROWS(UNIQUE(…)) or Remove Duplicates.", data="tAdm23")
+    m.num(f"Same steps with COUNTIF: lines of customer {cnt.index[1]}.", int(cnt.iloc[1]), "COUNTIF.",
           formula=f'=COUNTIF(tSales25[Customer_ID],"{cnt.index[1]}")', data="tSales25")
 
     # ------------------------------------------------------------------ 2.8.60 SORT
     srt = ST.sort_values("Sales_2025", ascending=False).reset_index(drop=True)
     m.sec("2.8.60", "SORT")
-    m.say("=SORT(array, [sort_index], [sort_order], [by_col]) returns the array sorted; -1 = descending: live rankings (Excel 365 / "
-          "2021+). In Excel 2019 build a ranking with LARGE + INDEX-MATCH: the k-th largest value, then the name in its row.")
+    m.say("=SORT(array, [sort_index], [sort_order], [by_col]) returns the array sorted; -1 = descending: live rankings (Excel 2021 "
+          "and 365). The classic way is LARGE + INDEX-MATCH: the k-th largest value, then the name in its row.")
     practical(m, "Rank stores by Sales_2025", [
-        "Excel 365: =SORT(tStores[[Store_Name]:[Sales_2025]],9,-1).",
-        "Excel 2019: type 1, 2, 3 in K2:K4. Value: =LARGE(tStores[Sales_2025],K2). Name: =INDEX(tStores[Store_Name],MATCH(LARGE(…),tStores[Sales_2025],0)).",
+        "Excel 2021: =SORT(tStores[[Store_Name]:[Sales_2025]],9,-1).",
+        "Classic method, any version: type 1, 2, 3 in K2:K4. Value: =LARGE(tStores[Sales_2025],K2). Name: =INDEX(tStores[Store_Name],MATCH(LARGE(…),tStores[Sales_2025],0)).",
         "Worked example below."])
-    m.worked([("Rank 1 name (Excel 365)", "=INDEX(SORT(tStores[[Store_Name]:[Sales_2025]],9,-1),1,1)", srt.Store_Name[0], "gen", "Typed"),
-              ("Rank 1 name (Excel 2019)", "=INDEX(tStores[Store_Name],MATCH(LARGE(tStores[Sales_2025],1),tStores[Sales_2025],0))",
+    m.worked([("Rank 1 name", "=INDEX(SORT(tStores[[Store_Name]:[Sales_2025]],9,-1),1,1)", srt.Store_Name[0], "gen", "Live"),
+              ("Rank 1 name (classic method)", "=INDEX(tStores[Store_Name],MATCH(LARGE(tStores[Sales_2025],1),tStores[Sales_2025],0))",
                srt.Store_Name[0], "gen", "Live"),
-              ("Rank 2 name (Excel 2019)", "=INDEX(tStores[Store_Name],MATCH(LARGE(tStores[Sales_2025],2),tStores[Sales_2025],0))",
+              ("Rank 2 name (classic method)", "=INDEX(tStores[Store_Name],MATCH(LARGE(tStores[Sales_2025],2),tStores[Sales_2025],0))",
                srt.Store_Name[1], "gen", "")],
              label="Worked example: ranking")
     for kk in [3, 12]:
@@ -647,14 +647,14 @@ def m28b(m, k):
     ab = ST.assign(Att=ST.Sales_2025 / ST.Target_2025).sort_values("Att", ascending=False).reset_index(drop=True)
     m.sec("2.8.61", "SORTBY")
     m.say("=SORTBY(array, by_array1, [sort_order1], …) sorts an array by OTHER arrays or calculations: rank by a measure you do not "
-          "display (Excel 365 / 2021+). In Excel 2019 add a helper column with the measure, then sort or use LARGE + INDEX-MATCH on it.")
+          "display (Excel 2021 and 365). The classic way: add a helper column with the measure, then sort or use LARGE + INDEX-MATCH.")
     practical(m, "Rank stores by attainment", [
-        "Excel 365: =SORTBY(tStores[Store_Name],tStores[Sales_2025]/tStores[Target_2025],-1).",
-        "Excel 2019: add a column Attainment to tStores: =[@Sales_2025]/[@Target_2025]; then Sort Largest to Smallest.",
+        "Excel 2021: =SORTBY(tStores[Store_Name],tStores[Sales_2025]/tStores[Target_2025],-1).",
+        "Classic method, any version: add a column Attainment to tStores: =[@Sales_2025]/[@Target_2025]; then Sort Largest to Smallest.",
         "Ranked by attainment, Ikeja (largest sales) is not first (worked example)."])
-    m.worked([("1st by attainment (Excel 365)", "=INDEX(SORTBY(tStores[Store_Name],tStores[Sales_2025]/tStores[Target_2025],-1),1)",
+    m.worked([("1st by attainment", "=INDEX(SORTBY(tStores[Store_Name],tStores[Sales_2025]/tStores[Target_2025],-1),1)",
                ab.Store_Name[0], "gen", f"{ab.Att[0]:.1%}"),
-              ("Attainment of Lagos - Lekki (Excel 2019)", f"={st('Sales_2025', 3)}/{st('Target_2025', 3)}", float(ab.Att[0]), "pct", "Helper column")],
+              ("Attainment of Lagos - Lekki (classic method)", f"={st('Sales_2025', 3)}/{st('Target_2025', 3)}", float(ab.Att[0]), "pct", "Helper column")],
              label="Worked example: SORTBY and a helper column")
     short(m, "Same steps: 2nd by attainment.", ab.Store_Name[1], f"{ab.Att[1]:.1%}.", "tStores")
     short(m, "Same steps: last by attainment.", ab.Store_Name[11], f"{ab.Att[11]:.1%}.", "tStores")

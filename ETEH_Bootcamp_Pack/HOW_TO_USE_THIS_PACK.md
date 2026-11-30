@@ -1,14 +1,15 @@
-# How to use the ETEH Bootcamp Pack (edition 4)
+# How to use the ETEH Bootcamp Pack
 
 ## Before you start (once)
 1. Unzip the **whole** pack to one place, for example `C:\ETEH\`. Keep the folders exactly as they are. Every workbook
    looks for its files in the folder **next to it**, so never move a workbook out of its `Week_N` folder.
 2. **Software**
-   - **Excel 2019 or later on Windows.** Excel 2021, 2024 and Microsoft 365 work too. Every workbook in the pack opens in
-     Excel 2019 with no "repair" or "can't load some content" message. Power Query is built in (Data › Get Data).
+   - **Excel 2021 on Windows** (Excel 2024 and Microsoft 365 work too). The workbooks use Excel 2021 functions live:
+     XLOOKUP, FILTER, UNIQUE, SORT, SORTBY and SEQUENCE. Every workbook opens with no "repair" or "can't load some
+     content" message. Power Query is built in (Data › Get Data).
    - **Week 3:** DB Browser for SQLite (free). Install the SQLite ODBC driver only if you want to try module 3.3.
-   - Some slides show Microsoft 365 functions (XLOOKUP, FILTER, UNIQUE, SORT, LET). They are labelled as Excel 365 / 2021
-     only. The workbooks never need them: where a slide uses one, the workbook shows the Excel 2019 method as well.
+   - Only two functions on the slides are newer than Excel 2021: TEXTBEFORE and TEXTAFTER (Microsoft 365 / Excel 2024).
+     The workbook shows their result as a typed value and teaches the LEFT/MID + FIND method that works in Excel 2021.
 3. The pack has five slide decks (one per week) and four folders:
 
 | Item | What it is | Who uses it | When |
@@ -125,12 +126,11 @@
 | `Week_5 › Capstone_1_SuperMart_Stores`, `Capstone_2_Kingsway_University`, `Capstone_3_Mercyland_Hospital` | The three worked capstones you demonstrate in class (modules P.3, P.4 and P.5): `ETEH_CapstoneN_Instructor_Brief.pdf`, `ETEH_CapstoneN_Solution.xlsx` and the `Data` folder (Capstone 3 also has `ETEH_Capstone3_Extraction_Queries.sql`). |
 | `Week_5 › Project_Answer_Keys` | `ETEH_ProjectN_Answer_Key.xlsx` for the four student projects, plus `ETEH_Project1_Answer_Key.sql`. |
 
-The capstone solutions use Excel 2019 formulas only:
-- distinct counts use `=ROUND(SUMPRODUCT(1/COUNTIF(range,range)),0)` instead of UNIQUE;
-- the Capstone 2 adviser list is sorted with `SMALL` + `MATCH` + `INDEX` on the `tStudents[Risk_Key]` column instead of
-  SORT/FILTER;
-- the Capstone 3 P90 length of stay is an array formula, for example `{=PERCENTILE.INC(IF(tAdm[ward]=B9,tAdm[los_days]),0.9)}`. If
-  you retype it, press Ctrl+Shift+Enter.
+The capstone solutions use Excel 2021 dynamic-array functions where they are the natural tool:
+- Capstone 1 distinct orders and customers: `=COUNTA(UNIQUE(tClean25[Order_ID]))`;
+- Capstone 2 adviser list (sheet 3, section 3.4): `=SORT(FILTER(tStudents[[Matric_No]:[Lecture_Attendance_Pct]],tStudents[At_Risk]="Yes"),6,1)`
+  spills the at-risk students, lowest exam score first, and resizes when the thresholds change. Keep the cells below it empty;
+- Capstone 3 P90 length of stay by ward: `=PERCENTILE.INC(FILTER(tAdm[los_days],tAdm[ward]=[@ward]),0.9)`.
 
 Do not give students the 03 folder. If you share the pack with students, remove it first.
 

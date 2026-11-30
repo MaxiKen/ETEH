@@ -441,7 +441,7 @@ def m37(m, k):
     m.pick("The end bar is drawn as another step. Fix?", ["Right-click › Set as total", "Delete it", "Change to a line"], "Right-click › Set as total",
            "Total bar.")
     m.mc("Which Excel version first has the Waterfall chart?", ["Excel 2016", "Excel 2007", "Excel 2010", "Only Microsoft 365"], "A",
-         "So Excel 2019 has it.")
+         "So Excel 2021 has it.")
 
     # 3.7.19
     slide(m, "3.7.19")
@@ -474,7 +474,7 @@ def m37(m, k):
                                "To": [b if b else 999 for _, b in bins]}), "tChLOS", "Length of stay bins, 2023 admissions (live COUNTIFS on tAdm23)",
                  fmts={"From": "gen", "To": "gen"},
                  calc={"Admissions": ('=COUNTIFS(tAdm23[LOS_Days],">="&[@From],tAdm23[LOS_Days],"<="&[@To])', "int", cnt)},
-                 label="The chart data: 5-day bins (Excel 2019: Insert › Statistic › Histogram, or this column chart with gap 0)")
+                 label="The chart data: 5-day bins (Insert › Statistic › Histogram, or this column chart with gap 0)")
     m.chart("column", [{"name": "Admissions", "categories": th.ref("Bin"), "values": th.ref("Admissions"), "gap": 0}],
             "Most stays are short; a long right tail (2023)", legend=False)
     m.worked([("Stays of 0–4 days", "=" + th.cell(0, "Admissions"), cnt[0], "int", "tallest bar"),
@@ -484,7 +484,7 @@ def m37(m, k):
           data="tChLOS")
     m.num("Same steps: share of stays of 0–4 days (%, 1 decimal).", round(100 * cnt[0] / len(A), 1), "Bar ÷ total.", fmt="dec1",
           formula=f"=ROUND(100*{th.cell(0, 'Admissions')}/SUM(tChLOS[Admissions]),1)", data="tChLOS")
-    m.mc("Why do histogram bars touch?", ["The axis is a continuous scale", "To save space", "A formatting error", "Excel 2019 cannot add gaps"],
+    m.mc("Why do histogram bars touch?", ["The axis is a continuous scale", "To save space", "A formatting error", "Excel cannot add gaps"],
          "A", "Continuous.")
 
     # 3.7.22

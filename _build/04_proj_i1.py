@@ -159,8 +159,8 @@ def build():
     s.band("2.2", "Control totals - the cleaned extract against the head-office control sheet")
     rows = [("Clean row count", "=ROWS(tClean25)", len(truth), "int"), ("Total Sales (₦)", "=SUM(tClean25[Sales])", truth.Sales.sum(), "naira"),
             ("Total Profit (₦)", "=SUM(tClean25[Profit])", truth.Profit.sum(), "naira"), ("Total Quantity", "=SUM(tClean25[Quantity])", truth.Quantity.sum(), "int"),
-            ("Distinct orders", "=ROUND(SUMPRODUCT(1/COUNTIF(tClean25[Order_ID],tClean25[Order_ID])),0)", truth.Order_ID.nunique(), "int"),
-            ("Distinct customers", "=ROUND(SUMPRODUCT(1/COUNTIF(tClean25[Customer_ID],tClean25[Customer_ID])),0)", truth.Customer_ID.nunique(), "int")]
+            ("Distinct orders", "=COUNTA(UNIQUE(tClean25[Order_ID]))", truth.Order_ID.nunique(), "int"),
+            ("Distinct customers", "=COUNTA(UNIQUE(tClean25[Customer_ID]))", truth.Customer_ID.nunique(), "int")]
     s.grid([], header=["Control", "Expected (control sheet)", "Computed (live)", "Difference", "Status"])
     for lab, fx, val, k in rows:
         r = s.r

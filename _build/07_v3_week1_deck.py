@@ -1,4 +1,4 @@
-"""Edition 3: build the Week 1 deck.
+"""Build the Week 1 deck.
 
     python3 _build/07_v3_week1_deck.py [--preview]
 

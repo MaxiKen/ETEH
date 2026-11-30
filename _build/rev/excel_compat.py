@@ -1,7 +1,7 @@
-"""Excel desktop (2019 / 2021 / 365) compatibility scan of generated .xlsx files.
+"""Excel desktop (Excel 2021 and later) compatibility scan of generated .xlsx files.
 
 Looks for the things that make Excel say "We found a problem with some content ... Do you want us to try to recover?"
-(repair) and for things Excel 2019 cannot calculate.
+(repair) and for things Excel 2021 cannot calculate.
 
     python3 _build/rev/excel_compat.py <file.xlsx> [...]        (no argument = every .xlsx in the pack)
 
@@ -20,8 +20,9 @@ REPAIR-level problems (exit code 1):
   * generated PivotTable, slicer, timeline or external-link parts
   * formulas whose cached value is an untyped empty <v></v>
 WARNING-level (reported, exit code unchanged):
-  * functions that Excel 2019 does not have (shown as #NAME? there)
-  * dynamic-array formulas / xl/metadata.xml (Excel 365 only)
+  * functions that Excel 2021 does not have (shown as #NAME? there). XLOOKUP, XMATCH, FILTER, UNIQUE, SORT, SORTBY,
+    SEQUENCE, RANDARRAY and LET are in Excel 2021, so they are allowed
+  * spilling dynamic-array formulas whose spill range hits a merged range or a table (#SPILL! in Excel)
 """
 from __future__ import annotations
 
@@ -34,7 +35,8 @@ from xml.etree import ElementTree as ET
 NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
       "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
       "rel": "http://schemas.openxmlformats.org/package/2006/relationships"}
-NEW_FUNCS = {"XLOOKUP", "XMATCH", "FILTER", "UNIQUE", "SORT", "SORTBY", "SEQUENCE", "RANDARRAY", "LET", "LAMBDA",
+IN_2021 = {"XLOOKUP", "XMATCH", "FILTER", "UNIQUE", "SORT", "SORTBY", "SEQUENCE", "RANDARRAY", "LET"}
+NEW_FUNCS = {"LAMBDA",
              "TEXTSPLIT", "TEXTBEFORE", "TEXTAFTER", "VSTACK", "HSTACK", "TAKE", "DROP", "CHOOSECOLS", "CHOOSEROWS",
              "TOCOL", "TOROW", "WRAPROWS", "WRAPCOLS", "EXPAND", "MAP", "REDUCE", "SCAN", "BYROW", "BYCOL", "MAKEARRAY",
              "ISOMITTED", "ARRAYTOTEXT", "VALUETOTEXT", "IMAGE", "GROUPBY", "PIVOTBY", "PERCENTOF", "REGEXTEST",
@@ -79,8 +81,6 @@ def scan(path):
     for n in names:
         if n.startswith(("xl/pivotTables/", "xl/pivotCache/", "xl/slicers/", "xl/timelines/", "xl/externalLinks/")):
             errs.append(f"part {n}: generated PivotTable / slicer / external-link XML is not allowed (Excel may repair it)")
-    if "xl/metadata.xml" in names:
-        warns.append("xl/metadata.xml: dynamic-array metadata (written for Excel 365 functions)")
     wb = ET.fromstring(z.read("xl/workbook.xml"))
     rels = {r.get("Id"): r.get("Target") for r in ET.fromstring(z.read("xl/_rels/workbook.xml.rels"))}
     sheets = []
@@ -152,7 +152,7 @@ def scan(path):
                 errs.append(f"{where}: reference to missing sheet {sh!r}: {f[:90]}")
         for fn in set(re.findall(r"(?:_xlfn\.|_xlws\.)*([A-Z][A-Z0-9.]*)\(", s)):
             if fn in NEW_FUNCS:
-                warns.append(f"{where}: {fn} is not in Excel 2019")
+                warns.append(f"{where}: {fn} is not in Excel 2021")
         check_struct(f, where, sname, r, c, False)
 
     for sname, spath in sheets:
@@ -194,8 +194,10 @@ def scan(path):
                 v = cel.find("m:v", NS)
                 if f is not None and v is not None and not (v.text or "") and cel.get("t") is None:
                     errs.append(f"{sname}!{ref}: formula with an untyped empty cached value <v></v>")
-                if cel.get("cm") is not None:
-                    warns.append(f"{sname}!{ref}: dynamic-array formula (Excel 2019 shows it as a legacy array formula)")
+                if cel.get("cm") is not None and f is not None and ":" in (f.get("ref") or ""):
+                    sp = rng(f.get("ref"))
+                    if any(overlap(sp, mr) for mr in merges) or any(overlap(sp, tables[t][2]) for t in tl):
+                        warns.append(f"{sname}!{ref}: spill range {f.get('ref')} hits a merged range or a table (#SPILL!)")
                 if (r, c) in header_cells:
                     nm, cn = header_cells[(r, c)]
                     seen_hdr.add((r, c))
@@ -261,7 +263,7 @@ def main(paths):
     for p in paths:
         errs, warns = scan(p)
         uniq_w = sorted(set(w.split(": ", 1)[1] for w in warns))
-        print(f"{Path(p).name}: {len(errs)} repair problems, {len(warns)} Excel-2019 warnings {uniq_w[:6]}")
+        print(f"{Path(p).name}: {len(errs)} repair problems, {len(warns)} Excel-2021 warnings {uniq_w[:6]}")
         for e in errs[:25]:
             print("   ", e)
         if len(errs) > 25:

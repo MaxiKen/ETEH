@@ -3,7 +3,7 @@
 One mini-section per function: definition, a practical, a worked example on tSales25 / tStores / tDirty25, then
 "same steps" questions with one thing changed (another category, zone, store, column or k). New functions shown in a worked
 row before use: AVERAGEIFS, SUBTOTAL, MEDIAN, MODE.SNGL, LARGE, SMALL, ROUND, ROUNDUP, ROUNDDOWN, ABS, AND, OR, NOT, IFERROR,
-CONCAT, TEXTJOIN. IFS is shown as code with a live nested-IF equivalent (both work in Excel 2019).
+CONCAT, TEXTJOIN. IFS is shown as code with a live nested-IF equivalent.
 """
 from __future__ import annotations
 
@@ -188,18 +188,18 @@ def m28a(m, k):
           "responses, entries. A formula that returns \"\" looks empty but COUNTA counts it.")
     practical(m, "Count records and distinct orders", [
         "=COUNTA(tSales25[Order_ID]): one per sales line.",
-        "Distinct orders: Excel 365 has =COUNTA(UNIQUE(tSales25[Order_ID])). In Excel 2019 copy Order_ID to a new sheet › Data › "
-        "Remove Duplicates and read the count.",
+        "Distinct orders: wrap UNIQUE inside COUNTA, =COUNTA(UNIQUE(tSales25[Order_ID])). UNIQUE keeps each Order_ID once. "
+        "No-formula check: copy Order_ID to a new sheet › Data › Remove Duplicates and read the count.",
         "Worked example below."])
     m.worked([("Sales lines", "=COUNTA(tSales25[Order_ID])", len(S), "int", ""),
-              ("Distinct orders (Excel 365)", "=COUNTA(UNIQUE(tSales25[Order_ID]))", S.Order_ID.nunique(), "int", "2019: Remove Duplicates")],
+              ("Distinct orders", "=COUNTA(UNIQUE(tSales25[Order_ID]))", S.Order_ID.nunique(), "int", "Each order counted once")],
              label="Worked example: COUNTA")
     q(m, "Same steps: filled Customer_Name cells in the dirty file.", xl_counta(DR.Customer_Name), "=COUNTA(tDirty25[Customer_Name])",
       data="tDirty25")
     q(m, "Same steps: filled Note cells in tDeliv25.", xl_counta(__import__("v4w2k").DL.Note), "=COUNTA(tDeliv25[Note])", data="tDeliv25")
     q(m, "Same steps: filled Store_Manager cells in tStores.", 12, "=COUNTA(tStores[Store_Manager])", data="tStores")
-    m.num("Same steps with Remove Duplicates: how many distinct products (Product_ID) were sold in FY2025?", int(S.Product_ID.nunique()),
-          "Copy Product_ID › Remove Duplicates (365: =COUNTA(UNIQUE(tSales25[Product_ID]))).", data="tSales25")
+    m.num("Same steps: how many distinct products (Product_ID) were sold in FY2025?", int(S.Product_ID.nunique()),
+          "COUNTA of UNIQUE on Product_ID, or copy Product_ID › Remove Duplicates.", data="tSales25")
     m.num("Same steps: how many distinct Sub_Category values?", int(S.Sub_Category.nunique()), "Remove Duplicates on a copy.", data="tSales25")
 
     # ------------------------------------------------------------------ 2.8.8 COUNTBLANK
@@ -519,8 +519,8 @@ def m28a(m, k):
     zm = S.groupby("Zone").apply(lambda x: x.Profit.sum() / x.Sales.sum())
     m.sec("2.8.23", "IFS")
     m.say("=IFS(test1, value1, [test2, value2], …) returns the value for the FIRST TRUE test: several bands without nested IFs. "
-          "Test the highest band first and end with TRUE as the catch-all, or no match gives #N/A. IFS works in Excel 2019; the "
-          "same bands can be written as nested IFs, which work in every version.")
+          "Test the highest band first and end with TRUE as the catch-all, or no match gives #N/A. IFS works in Excel 2021; the "
+          "same bands can also be written as nested IFs.")
     m.code('=IFS(B2>=0.15, "Strong", B2>=0.08, "Healthy", TRUE, "Weak")\n'
            '=IF(B2>=0.15, "Strong", IF(B2>=0.08, "Healthy", "Weak"))          // the same, as nested IFs',
            "Margin bands: IFS and its nested-IF twin")
@@ -667,13 +667,13 @@ def m28a(m, k):
     se = ", ".join(ST[ST.Zone == "South-East"].Store_Name)
     m.sec("2.8.30", "TEXTJOIN")
     m.say("=TEXTJOIN(delimiter, ignore_empty, text1, …) joins text with a separator, optionally skipping blanks: a list in one cell. "
-          "In Excel 365 it is often combined with FILTER; in Excel 2019 point it at the range directly.")
+          "Point it at a range directly, or combine it with FILTER so it picks the rows itself.")
     practical(m, "List the South-East stores in one cell", [
         "On Data_Stores the South-East stores are rows 11 to 13 (sort by Zone first if needed).",
         "=TEXTJOIN(\", \",TRUE,Data_Stores!B11:B13).",
-        "Excel 365 version that picks the rows itself: =TEXTJOIN(\", \",TRUE,FILTER(tStores[Store_Name],tStores[Zone]=\"South-East\")) (shown, not live)."])
+        "Let FILTER pick the rows: =TEXTJOIN(\", \",TRUE,FILTER(tStores[Store_Name],tStores[Zone]=\"South-East\")) (live in the worked example)."])
     m.worked([("South-East stores", '=TEXTJOIN(", ",TRUE,Data_Stores!B11:B13)', se, "gen", ""),
-              ("The same in Excel 365", '=TEXTJOIN(", ",TRUE,FILTER(tStores[Store_Name],tStores[Zone]="South-East"))', se, "gen", "")],
+              ("The same, rows picked by FILTER", '=TEXTJOIN(", ",TRUE,FILTER(tStores[Store_Name],tStores[Zone]="South-East"))', se, "gen", "")],
              label="Worked example: TEXTJOIN")
     m.short("Same steps: =TEXTJOIN(\", \",TRUE,Data_Stores!B2:B4). What does it return (the South-West stores)?",
             ", ".join(ST.Store_Name[0:3]), "Rows 2-4.", data="tStores")

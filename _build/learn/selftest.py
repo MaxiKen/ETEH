@@ -124,7 +124,7 @@ def _eval_sheet(xc, ans, mode):
             got = f"ERR {type(e).__name__}"
             xc.graph_todos, xc.range_todos = [], []
         if isinstance(got, str) and got.startswith("ERR") and a.get("dynamic"):
-            skipped += 1          # dynamic-array Solutions formula (FILTER/UNIQUE): pycel cannot spill it; Excel 365 can
+            skipped += 1          # dynamic-array Solutions formula (FILTER/UNIQUE): pycel cannot spill it; Excel 2021 can
             continue
         ok = (got == "✓ Correct") if mode == "right" else (got != "✓ Correct")
         if not ok:

@@ -1,4 +1,4 @@
-"""Edition 3: build the Week 3 deck.
+"""Build the Week 3 deck.
 
     python3 _build/07_v3_week3_deck.py [--preview]
 
@@ -52,14 +52,14 @@ CFG = v3deck.Config(
                 "with a little SQL, combine it in Power Query, model it in a star schema, analyse it with PivotTables and present "
                 "it on dashboards that reconcile.",
     assignment="ETEH_Week3_Assignment.xlsx",
-    volume="Volume 3 of 5",
+    volume="Week 3 of 5",
     modules_text="10 modules (Module 3.6 in two parts)",
     example_table="tTransactions",
 )
 
 def write_sql_examples():
     """ETEH_Week3_SQL_Examples.sql = exactly the SQL panels on the slides (copied to Module_3.2_Files by the Week 3 workbook)."""
-    out = ["-- ETEH Week 3 - SQL examples (SQLite), edition 3.3: every query shown on the Week 3 slides.",
+    out = ["-- ETEH Week 3 - SQL examples (SQLite): every query shown on the Week 3 slides.",
            "-- Run each against the database named above it (both databases are in this Module_3.2_Files folder) in DB Browser for "
            "SQLite (Execute SQL tab).",
            "-- The result printed on the slide is what the query returns on these files.", ""]

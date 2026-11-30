@@ -62,8 +62,8 @@ M_P4 = dict(
         T("P.4.4", "Defining the Progression Measure",
           defn=f"Progression % = students meeting the rule ÷ cohort. The rule: final score of {ST} or more AND attendance of "
                f"{AT}% or more. At risk is everyone else.",
-          fx=[(f'=COUNTIFS(tCV[Final_Score],">="&{ST},tCV[Lecture_Attendance_Pct],">="&{AT})', I(NPROG), "Progressed"),
-              ("=ROWS(tCV)", I(NCV), "Cohort"),
+          fx=[(f'=COUNTIFS(tStudents[Final_Score],">="&{ST},tStudents[Lecture_Attendance_Pct],">="&{AT})', I(NPROG), "Progressed"),
+              ("=ROWS(tStudents)", I(NCV), "Cohort"),
               ("=progressed / cohort", P(PROG), "Progression %")],
           fx_widths=[4.4, 0.9, 1.3], stack=True,
           watch="Fix the definition before calculating. Changing the rule after seeing the result is moving the goalposts."),

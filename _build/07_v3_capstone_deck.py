@@ -1,4 +1,4 @@
-"""Edition 3: build the Capstone deck (Volume 5).
+"""Build the Capstone deck (Volume 5).
 
     python3 _build/07_v3_capstone_deck.py [--preview]
 
@@ -53,7 +53,7 @@ CFG = v3deck.Config(
     assignment="",
     assessment="Assessment: the capstone builds, the four projects (04_Student_Projects › Week_5), "
                "a ten-minute defence and a write-up.",
-    volume="Volume 5 of 5",
+    volume="Week 5 of 5  ·  Capstone",
     modules_text="9 modules",
     example_table="tSM",
 )

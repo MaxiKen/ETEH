@@ -40,11 +40,12 @@ from xlhelp import LAST_COL
 
 PACK_NAME = "ETEH_Bootcamp_Pack"
 
-# Functions Excel 2019 does not have. A worked example may SHOW them (formula as text, result typed), but no live formula
-# in an Edition 4 workbook may use them: Excel 2019 would show #NAME? and xlsxwriter would add dynamic-array metadata.
+# Target: Excel 2021. XLOOKUP, XMATCH, FILTER, UNIQUE, SORT, SORTBY, SEQUENCE, RANDARRAY and LET are written as live
+# formulas. Functions Excel 2021 does NOT have (Microsoft 365 / 2024 only) may be SHOWN in a worked example (formula as
+# text, result typed) but never written live: Excel 2021 would show #NAME?.
 import re as _re
-NEW365 = _re.compile(r"\b(XLOOKUP|XMATCH|FILTER|UNIQUE|SORT|SORTBY|TEXTBEFORE|TEXTAFTER|TEXTSPLIT|SEQUENCE|LET|LAMBDA|VSTACK|"
-                     r"HSTACK|TOCOL|TOROW|TAKE|DROP|CHOOSECOLS|CHOOSEROWS|RANDARRAY)\s*\(")
+NEW365 = _re.compile(r"\b(TEXTBEFORE|TEXTAFTER|TEXTSPLIT|LAMBDA|VSTACK|HSTACK|TOCOL|TOROW|TAKE|DROP|CHOOSECOLS|CHOOSEROWS|"
+                     r"WRAPROWS|WRAPCOLS|EXPAND|GROUPBY|PIVOTBY|REGEXTEST|REGEXEXTRACT|REGEXREPLACE)\s*\(")
 
 
 def is365(fx) -> bool:
@@ -361,7 +362,7 @@ class Mod:
             ws.merge_range(self.r, 1, self.r, 4, lab, X["cellb"])
             shown = fx if isinstance(fx, str) and fx.startswith(("=", "(")) else "(typed, no formula)"
             if is365(fx):
-                note = (note + "  " if note else "") + "[Excel 365 / 2021 only: the result is typed here so the file opens in Excel 2019.]"
+                note = (note + "  " if note else "") + "[Microsoft 365 / Excel 2024 only: Excel 2021 does not have this function, so the result is typed here.]"
             ws.merge_range(self.r, 5, self.r, 7, shown, X["code"])
             rf = self.k.b.nf(kind, bold=True, border=1, border_color="#2E7D32", bg_color=GREEN, text_wrap=True)
             ws.merge_range(self.r, 8, self.r, 9, "", rf)
@@ -426,7 +427,7 @@ class Mod:
 
     def num(self, q, value, why, fmt="int", formula=None, data=None, hint=None, extra=None, tol=None):
         """A number answer. formula = the live formula shown on the Solutions sheet (None = a typed / read value)."""
-        assert not is365(formula), f"Excel-2019-unsafe Solutions formula: {formula}"
+        assert not is365(formula), f"Not in Excel 2021 (Solutions formula): {formula}"
         self._add(dict(kind="num", q=q, value=_py(value), why=why, fmt=fmt, formula=formula, data=data, hint=hint,
                        extra=extra, tol=tol))
 

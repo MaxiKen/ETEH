@@ -3,7 +3,7 @@
 Every cleaning function is shown on a real cell of tDirty25 / tDeliv25 in a worked example; students repeat it on another
 cell (same steps, one thing changed). Functions introduced here, in this order: COUNTBLANK, ISNUMBER, ISTEXT, SUBSTITUTE,
 VALUE, LEN, TRIM, CLEAN, CHAR, PROPER, UPPER, LOWER, VLOOKUP (mapping table), LEFT, MID, RIGHT, DATE, DATEVALUE, YEAR,
-MONTH, DAY, IF, SUMIF, ROWS, TEXT. Excel 365-only XLOOKUP / UNIQUE are shown as typed results with a 2019-safe version.
+MONTH, DAY, IF, SUMIF, ROWS, TEXT. XLOOKUP / UNIQUE are live (Excel 2021).
 """
 from __future__ import annotations
 
@@ -305,13 +305,13 @@ def m25(m, k):
         "PROPER cannot fix a misspelling. For Category, look the spelling up in tCatMap: "
         "VLOOKUP(value, tCatMap, 2, FALSE) finds the value in the first column and returns column 2 (Standard). FALSE = exact match.",
         f"Wrap the value in TRIM so hidden spaces do not stop the match: =VLOOKUP(TRIM({d('Category', rc)}),tCatMap,2,FALSE).",
-        "In Excel 365 the same lookup is =XLOOKUP(TRIM(cell),tCatMap[Variant],tCatMap[Standard]) (shown, not live)."])
+        "XLOOKUP does the same lookup by column name: =XLOOKUP(TRIM(cell),tCatMap[Variant],tCatMap[Standard]) (live in the worked example)."])
     m.worked([("Store name in proper case", f"=PROPER({d('Store_Name', rs)})", proper(dv("Store_Name", rs)), "gen", "Case fixed"),
               ("Store name in capitals", f"=UPPER({d('Store_Name', 180)})", dv("Store_Name", 180).upper(), "gen", "UPPER"),
               ("Category in small letters", f"=LOWER({d('Category', 77)})", dv("Category", 77).lower(), "gen", "LOWER"),
               ("Category via the mapping table", f"=VLOOKUP(TRIM({d('Category', rc)}),tCatMap,2,FALSE)", "Furniture", "gen",
                f"'{dv('Category', rc)}' → Furniture"),
-              ("The same lookup in Excel 365", f"=XLOOKUP(TRIM({d('Category', rc)}),tCatMap[Variant],tCatMap[Standard])",
+              ("The same lookup with XLOOKUP", f"=XLOOKUP(TRIM({d('Category', rc)}),tCatMap[Variant],tCatMap[Standard])",
                "Furniture", "gen", "")],
              label="Worked example: PROPER for case, a mapping table for spelling")
     m.warn("PROPER('port harcourt - gra') gives 'Port Harcourt - Gra', not GRA. Check proper-cased names against the master list.")
@@ -687,12 +687,12 @@ def m25(m, k):
            spans=[4, 4, 4], label="POS control totals vs the cleaned table tSales25")
     practical(m, "Prove the clean table matches the POS", [
         "Each control total is one formula on tSales25. Type them beside the POS figures and subtract: every difference must be 0.",
-        "Distinct orders: Excel 365 has =COUNTA(UNIQUE(tSales25[Order_ID])). In Excel 2019: copy Order_ID to a new sheet › "
-        "Data › Remove Duplicates › read the count.",
+        "Distinct orders: =COUNTA(UNIQUE(tSales25[Order_ID])). UNIQUE lists each Order_ID once and COUNTA counts the list. "
+        "No-formula check: copy Order_ID to a new sheet › Data › Remove Duplicates › read the count.",
         "Sales difference from the POS figure (worked example)."])
     m.worked([("Total Sales minus the POS control", "=SUM(tSales25[Sales])-733215255", int(S25.Sales.sum()) - 733215255, N, "0 = match"),
-              ("Distinct orders (Excel 365)", "=COUNTA(UNIQUE(tSales25[Order_ID]))", int(S25.Order_ID.nunique()), "int",
-               "2019: Remove Duplicates count")],
+              ("Distinct orders", "=COUNTA(UNIQUE(tSales25[Order_ID]))", int(S25.Order_ID.nunique()), "int",
+               "UNIQUE lists, COUNTA counts")],
              label="Worked example: control totals")
     m.warn("Some Sales values were keyed 100 times too large. Totals will not match until they are corrected from the receipts.")
     m.num("Same steps: total Profit minus the POS control 93,439,242.", int(S25.Profit.sum()) - 93439242,

@@ -334,7 +334,7 @@ TOPICS_B = [
       [["=MATCH(\"ST09\", tStores[Store_ID], 0)", "9", "Position"], ["=MATCH(\"ST13\", tStores[Store_ID], 0)", "#N/A", "Not in list"]],
       "Always type the 0: the default 1 assumes sorted data."),
     F("2.8.58", "FILTER", "=FILTER(array, include, [if_empty]) returns the rows where include is TRUE, spilling the result.",
-      "Live extracts that update with the data (Excel 365/2021+).",
+      "Live extracts that update with the data (Excel 2021 and later).",
       [["=FILTER(tStores[[Store_Name]:[Store_Name]], tStores[Zone]=\"South-South\")", " · ".join(SS.Store_Name), "Stores"],
        ["=FILTER(tStores[Sales_2025], tStores[Zone]=\"South-South\")", " · ".join(N(v) for v in SS.Sales_2025), "Their sales"]],
       "Leave room below: if anything blocks the spill range you get #SPILL!.", widths=[2.6, 2.3, 0.9]),

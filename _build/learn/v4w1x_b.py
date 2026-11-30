@@ -73,8 +73,8 @@ def x152(m, k):
                  ("Monthly new features through a subscription", "Microsoft 365"),
                  ("A one-time purchase that never gets new functions", "Excel 2019")]:
         m.pick(f"Which edition? {s}", ["Excel 2016 and later", "Excel 2019", "Excel 2021 / Microsoft 365", "Microsoft 365"], a, f"{a}.")
-    m.tf("All the files in this bootcamp open in Excel 2019 without repair messages.", True,
-         "They use only features Excel 2019 understands.")
+    m.tf("All the files in this bootcamp open in Excel 2021 without repair messages.", True,
+         "They use only features Excel 2021 understands.")
     m.mc("Where do you see your Excel version?", ["File › Account › About Excel", "Home › Styles", "Data › Sort", "View › Zoom"], "A",
          "File › Account.")
 

@@ -5,7 +5,7 @@ Progression for Week 2 (Week 1 skills assumed: SUM, AVERAGE, COUNT, COUNTA, MAX,
     2.5        cleaning in Excel: each cleaning function is shown in a worked example before students use it
     2.6 - 2.7  Power Query transforms; choosing Excel or Power Query
     2.8A/B     the 61 functions: one worked example each, then the same steps with one thing changed
-               (Excel 365-only functions are shown with typed results and a 2019-safe equivalent)
+               (XLOOKUP, FILTER, UNIQUE, SORT, SORTBY live: Excel 2021)
     2.9        M language
     2.10-2.11  PivotTables and PivotCharts on tSM (students build them; the answers are checked with SUMIFS / COUNTIFS)
 """

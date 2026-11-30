@@ -1,5 +1,5 @@
 """Week 4 edition-3 slide copy: Modules 4.3 (correlation) and 4.4 (linear regression).
-Data: tCV (Kingsway), tSal (salary survey), tHotel (Atlantic Pearl bookings). Every number is computed here from w4_data."""
+Data: tStudents (Kingsway), tSalary (salary survey), tHotel (Atlantic Pearl bookings). Every number is computed here from w4_data."""
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -62,23 +62,23 @@ M43 = dict(
           defn="Correlation (r) measures how closely two numeric columns move together in a straight line, from -1 (perfectly "
                "opposite) through 0 (no linear link) to +1 (perfectly together).",
           simple="It measures association only: not cause, not slope, not size of effect.",
-          grid=dict(label=f"Exam score against six factors (tCV, {I(len(CV))} students)", widths=[1.8, 0.8, 1.3], rows=[
+          grid=dict(label=f"Exam score against six factors (tStudents, {I(len(CV))} students)", widths=[1.8, 0.8, 1.3], rows=[
               ["Factor", "r", "Strength"]] + [[SHORT[c], f"{R[c]:+.2f}", rlab(R[c])] for c in sorted(DRIVERS, key=lambda c: -abs(R[c]))]),
           watch="r near 0 means no straight-line link; a curved relationship can still be strong."),
 
         T("4.3.2", "Pearson Correlation",
           defn="Pearson's r is the standard correlation coefficient for two numeric columns: CORREL(array1, array2) or PEARSON.",
           simple=f"Square it to get the share of variation the two columns share: attendance r = {R['Lecture_Attendance_Pct']:.2f}, so r squared = {R['Lecture_Attendance_Pct'] ** 2:.0%}.",
-          fx=[("=CORREL(tCV[Lecture_Attendance_Pct],tCV[Final_Score])", f"{R['Lecture_Attendance_Pct']:.3f}", "Attendance and score"),
-              ("=CORREL(tCV[Study_Hours_Wk],tCV[Final_Score])", f"{R['Study_Hours_Wk']:.3f}", "Study hours and score"),
-              ("=CORREL(tCV[Sleep_Hrs_Night],tCV[Final_Score])", f"{R['Sleep_Hrs_Night']:.3f}", "Sleep and score")],
-          fx_widths=[3.6, 0.8, 1.6],
+          fx=[("=CORREL(tStudents[Lecture_Attendance_Pct],tStudents[Final_Score])", f"{R['Lecture_Attendance_Pct']:.3f}", "Attendance and score"),
+              ("=CORREL(tStudents[Study_Hours_Wk],tStudents[Final_Score])", f"{R['Study_Hours_Wk']:.3f}", "Study hours and score"),
+              ("=CORREL(tStudents[Sleep_Hrs_Night],tStudents[Final_Score])", f"{R['Sleep_Hrs_Night']:.3f}", "Sleep and score")],
+          fx_widths=[4.6, 0.6, 1.2],
           watch="Pearson is pulled by outliers and only sees straight lines; check the scatter (4.3.5)."),
 
         T("4.3.3", "Correlation Matrix",
           defn="A correlation matrix shows r for every pair of columns in a square grid, with 1s on the diagonal.",
           simple="Scan one row for what links to the outcome, and the other cells for factors that overlap each other.",
-          grid=dict(label="Exam score and three drivers (tCV)", widths=[1.5, 0.9, 0.9, 0.9, 0.9], size=11.5, rows=[
+          grid=dict(label="Exam score and three drivers (tStudents)", widths=[1.5, 0.9, 0.9, 0.9, 0.9], size=11.5, rows=[
               ["", "Score", "Attend.", "Hours", "Previous"]] + [
               [n] + [f"{MX.iloc[i, j]:.2f}" for j in range(4)] for i, n in enumerate(["Score", "Attend.", "Hours", "Previous"])]),
           watch="The drivers barely correlate with each other here (all near 0): each adds its own information."),
@@ -95,7 +95,7 @@ M43 = dict(
         T("4.3.5", "Reading Scatterplots Before Trusting r",
           defn="A scatterplot shows every pair of values as a point; it reveals curves, clusters and outliers that r cannot show.",
           simple="Plot first, then calculate: the same r can come from very different pictures.",
-          grid=dict(label="Hours studied against exam score (tCV)", widths=[2.6, 1.6], rows=[
+          grid=dict(label="Hours studied against exam score (tStudents)", widths=[2.6, 1.6], rows=[
               ["Check", "Result"],
               ["r, all students", f"{R['Study_Hours_Wk']:.3f}"],
               [f"r without the {I(HI.sum())} scores of 80+", f"{R_NOHI:.3f}"],
@@ -115,7 +115,7 @@ M43 = dict(
         T("4.3.7", "Confounding Variables",
           defn="A confounder is a third variable linked to both columns that creates, inflates, hides or even reverses the association between them.",
           simple="Test a suspected confounder by comparing like with like: hold it fixed and see if the gap remains.",
-          grid=dict(label="Salary gap, female vs male (tSal, average salary)", widths=[2.8, 1.6], rows=[
+          grid=dict(label="Salary gap, female vs male (tSalary, average salary)", widths=[2.8, 1.6], rows=[
               ["Comparison", "Female vs male"],
               ["All respondents (raw)", f"{Nm(RAW['coef']['F'], 2)} ({P(GM.sal['Female'] / GM.sal['Male'] - 1)})"],
               ["Average experience", f"{GM.exp['Female'] - GM.exp['Male']:+.1f} years"]] + [
@@ -154,7 +154,7 @@ M44 = dict(
           defn="Linear regression fits the straight line (or plane) that best predicts an outcome from one or more inputs, by "
                "minimising the squared prediction errors.",
           simple="It answers 'how much does the outcome change, on average, when an input rises by one unit?'",
-          grid=dict(label="Salary survey (tSal): the question and the answer", widths=[1.5, 3.3], rows=[
+          grid=dict(label="Salary survey (tSalary): the question and the answer", widths=[1.5, 3.3], rows=[
               ["Part", "In this example"],
               ["Outcome (y)", "Annual_Salary_NGN"],
               ["Input (x)", "Years_of_Experience"],
@@ -164,16 +164,16 @@ M44 = dict(
         T("4.4.2", "Simple Linear Regression",
           defn="Simple linear regression uses one input: y = a + b x, where a is the intercept and b the slope.",
           simple="SLOPE, INTERCEPT and RSQ give the three key numbers; a scatter trendline shows the same line.",
-          fx=[("=SLOPE(tSal[Annual_Salary_NGN],tSal[Years_of_Experience])", N(B1), "b: per year of experience"),
-              ("=INTERCEPT(tSal[Annual_Salary_NGN],tSal[Years_of_Experience])", N(A1), "a: predicted at 0 years"),
-              ("=RSQ(tSal[Annual_Salary_NGN],tSal[Years_of_Experience])", f"{S1['r2']:.3f}", "R-squared")],
+          fx=[("=SLOPE(tSalary[Annual_Salary_NGN], tSalary[Years_of_Experience])", N(B1), "b: per year of experience"),
+              ("=INTERCEPT(tSalary[Annual_Salary_NGN], tSalary[Years_of_Experience])", N(A1), "a: predicted at 0 years"),
+              ("=RSQ(tSalary[Annual_Salary_NGN], tSalary[Years_of_Experience])", f"{S1['r2']:.3f}", "R-squared")],
           fx_widths=[3.8, 1.1, 1.6],
           watch="The intercept is a prediction at x = 0; it is only meaningful if x = 0 is in the data (here it is: new entrants)."),
 
         T("4.4.3", "The Regression Equation and Coefficients",
           defn="The regression equation writes the prediction as the intercept plus each coefficient times its input.",
           simple=f"Salary = {N(A1)} + {N(B1)} x Years. The slope is in naira per year of experience.",
-          grid=dict(label="Using the salary equation (tSal)", widths=[1.2, 2.6, 1.3], size=11.5, rows=[
+          grid=dict(label="Using the salary equation (tSalary)", widths=[1.2, 2.6, 1.3], size=11.5, rows=[
               ["Years", "Working", "Predicted salary"]] + [
               [str(x), f"{Nm(A1, 2)} + {Nm(B1, 2)} x {x}", N(A1 + B1 * x)] for x in (0, 5, 10, 20)]),
           watch="Each extra year adds the slope once: from 5 to 10 years the prediction rises by 5 x the slope."),

@@ -1,4 +1,4 @@
-"""Edition 3: build the Week 4 deck.
+"""Build the Week 4 deck.
 
     python3 _build/07_v3_week4_deck.py [--preview]
 
@@ -57,9 +57,10 @@ CFG = v3deck.Config(
     title_notes="Welcome students. Weeks 1-3 built clean data, models and dashboards. This week we describe and model data with "
                 "statistics, forecast and test decisions, communicate the findings, and work responsibly with AI and personal data.",
     assignment="ETEH_Week4_Assignment.xlsx",
-    volume="Volume 4 of 5",
+    volume="Week 4 of 5",
+    extra_sheets={"4.10": "4.10 Audit Case"},
     modules_text="14 modules",
-    example_table="tSal",
+    example_table="tSalary",
 )
 
 if __name__ == "__main__":

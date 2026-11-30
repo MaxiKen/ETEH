@@ -1,4 +1,4 @@
-"""Edition 3: build the Week 2 deck.
+"""Build the Week 2 deck.
 
     python3 _build/07_v3_week2_deck.py [--preview]
 
@@ -44,7 +44,7 @@ CFG = v3deck.Config(
     title_notes="Welcome students. Week 1 built tidy tables by hand; this week we bring data in from outside, clean it "
                 "repeatably with Power Query, and summarise it with functions and PivotTables.",
     assignment="ETEH_Week2_Assignment.xlsx",
-    volume="Volume 2 of 5",
+    volume="Week 2 of 5",
     modules_text="11 modules (Module 2.8 in two parts)",
     example_table="tSales25",
 )

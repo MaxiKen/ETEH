@@ -53,7 +53,7 @@ def m411(m, k):
     it = [(f"the average salary in {f}", f'=AVERAGEIFS({SAL},tSalary[Job_Family],"{f}")', avg(S, Job_Family=f), N) for f in fams]
     run(m, "Turn a structured prompt into a tested formula", [
         "Prompt: Role (Excel analyst) · Context (table tSalary, columns Job_Family and Annual_Salary_NGN) · Task (average salary "
-        "for one job family) · Format (one formula, structured references) · Limits (Excel 2019, no new functions).",
+        "for one job family) · Format (one formula, structured references) · Limits (must work in Excel 2021).",
         "The AI returns =AVERAGEIFS(tSalary[Annual_Salary_NGN],tSalary[Job_Family],\"Software Engineering\").",
         "Paste it into a cell and check it against a filter on Data_Salary (the status bar shows the average).",
         "Change one word in the prompt (the job family) and test again."], it)

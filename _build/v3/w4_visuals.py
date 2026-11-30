@@ -1,5 +1,5 @@
 """Week 4 edition-3.2 visuals for Modules 4.1-4.5: a native PowerPoint chart on nearly every topic, and worked tables that
-show how each answer is reached with actual values from the week's datasets (tOrders, tSal, tCV, tCensus23, tDash25,
+show how each answer is reached with actual values from the week's datasets (tOrders, tSalary, tStudents, tCensus23, tDash25,
 tHotel, tMonthly). Every number is computed here from the same figures the slide copy uses.
 
 attach(modules) overrides the listed keys of each topic: a value of None removes that key (e.g. an fx block folded into a
@@ -69,7 +69,7 @@ SMEAN, SSD = float(A.ST.Sales.mean()), float(A.ST.Sales.std())
 STZ = A.STZ.sort_values("Comp", ascending=False)
 OCC = A.OCC
 OLO, OHI = OCC.mean() - 2 * OCC.std(), OCC.mean() + 2 * OCC.std()
-RATIO = [("Exam score (tCV)", EX.mean() / EX.median()), ("Salary (tSal)", Y.mean() / Y.median()),
+RATIO = [("Exam score (tStudents)", EX.mean() / EX.median()), ("Salary (tSalary)", Y.mean() / Y.median()),
          ("Length of stay (tLOS)", LS.mean() / LS.median()), ("Order value (tOrders)", OV.mean() / OV.median())]
 
 # ---------------------------------------------------------------- 4.3
@@ -114,7 +114,7 @@ VIS = {
                   split=0.48),
 
     "4.1.2": dict(
-        fx=None, grid_note=f"=AVERAGE(tSal[Annual_Salary_NGN]) = {N(A.YM)}",
+        fx=None, grid_note=f"=AVERAGE(tSalary[Annual_Salary_NGN]) = {N(A.YM)}",
         chart=dict(kind="column", cats=[f"#{i}" for i in range(1, 8)] + ["Mean"], series=[("Order value", S7V + [S7_MEAN])],
                    fmt=FK, labels=True, label_fmt=FK, legend=False, point_colors=_cols(S7V + [0], {7}),
                    title=f"7 real orders: one large order lifts the mean to {N(S7_MEAN)}"),
@@ -133,7 +133,7 @@ VIS = {
         split=0.5),
 
     "4.1.5": dict(
-        grid=dict(label="Worked example: salary spread (tSal, all 1,781)", widths=[1.3, 3.0], size=11, rows=[
+        grid=dict(label="Worked example: salary spread (tSalary, all 1,781)", widths=[1.3, 3.0], size=11, rows=[
             ["Measure", "Working"],
             ["Range", f"Max − Min = {_m(YMAX)} − {_m(YMIN)} = {_m(YMAX - YMIN)}"],
             ["Q1", f"=QUARTILE.INC(r,1) = {_m(A.YQ1)}"],
@@ -200,8 +200,8 @@ VIS = {
         grid=dict(label="Share within 1 and 2 SD of the mean", widths=[1.7, 1.1, 1.1], rows=[
             ["Column", "Within 1 SD", "Within 2 SD"],
             ["Normal curve", "68.3%", "95.4%"],
-            ["Exam score (tCV)", P(A.W1), P(A.W2)],
-            ["Salary (tSal)", P(A.SW1), P(((Y - A.YM).abs() <= 2 * A.YSD).mean())]],
+            ["Exam score (tStudents)", P(A.W1), P(A.W2)],
+            ["Salary (tSalary)", P(A.SW1), P(((Y - A.YM).abs() <= 2 * A.YSD).mean())]],
             note=f"=NORM.DIST(75,mean,SD,TRUE) = {P(norm.cdf(75, A.EM, A.ESD))}: the normal share below 75"),
         fx=None,
         chart=dict(kind="column", cats=["Within 1 SD", "Within 2 SD"],

@@ -1,6 +1,6 @@
 """Week 4 edition-3 slide copy: Modules 4.11 (AI co-pilots), 4.12 (verifying AI output), 4.13 (data ethics, PII and PHI) and
 4.14 (internal benchmarks, PDF checks and reconciliation).
-Data: tSal, tDash25, tStores, tLOS, tHotel, tCV, the Week 3 SuperMart Online database, the Kingsway wellbeing survey
+Data: tSalary, tDash25, tStores, tLOS, tHotel, tStudents, the Week 3 SuperMart Online database, the Kingsway wellbeing survey
 (aggregates only), the Week 2 dirty extract and the full SuperMart sales file. Every number is computed here."""
 import sqlite3
 from pathlib import Path
@@ -132,7 +132,7 @@ M411 = dict(
           simple="Use it to draft and explain; never as the source of a number.",
           grid=dict(label="Good use of AI, or not?", widths=[2.4, 0.8, 1.8], rows=[
               ["Task", "Use AI?", "Why"],
-              ["Draft an AVERAGEIFS formula", "Yes", "You can test it on tSal"],
+              ["Draft an AVERAGEIFS formula", "Yes", "You can test it on tSalary"],
               ["Explain a long formula", "Yes", "You can check each part"],
               ["'What was our 2025 revenue?'", "No", "It has not seen your data"],
               ["Summarise patient records", "No", "Personal health data"]]),
@@ -144,9 +144,9 @@ M411 = dict(
           grid=dict(label="Prompt: average salary of female Senior respondents", widths=[1.2, 3.6], size=11.5, rows=[
               ["Part", "What we wrote"],
               ["Role", "You are an Excel analyst helping a Nigerian retail chain."],
-              ["Context", "Table tSal has columns Seniority, Gender, Annual_Salary_NGN."],
+              ["Context", "Table tSalary has columns Seniority, Gender, Annual_Salary_NGN."],
               ["Task", "Write one formula returning the average salary of female Senior respondents."],
-              ["Format / limits", "Formula only, then one sentence. Excel 365, structured references."]]),
+              ["Format / limits", "Formula only, then one sentence. Excel 2021, structured references."]]),
           watch="'Help me with salaries' gets a generic essay; the structured prompt gets a formula you can test."),
 
         T("4.11.3", "Schema Prompts",
@@ -160,9 +160,9 @@ M411 = dict(
         T("4.11.4", "Generating Excel Formulas with AI",
           defn="AI can draft formulas quickly, but each must be tested on data where you know the answer.",
           simple="Test with a filter or a PivotTable: same number, or reject.",
-          fx=[("=AVERAGEIFS(tSal[Annual_Salary_NGN],tSal[Gender],\"Female\",tSal[Seniority],\"Senior\")", N(FS), "Correct"),
-              ("=AVERAGEIF(tSal[Gender],\"Female\",tSal[Annual_Salary_NGN])", N(FALL), "Drops Seniority")],
-          fx_widths=[4.2, 1.1, 1.2], stack=True,
+          fx=[("=AVERAGEIFS(tSalary[Annual_Salary_NGN],tSalary[Gender],\"Female\",tSalary[Seniority],\"Senior\")", N(FS), "Correct"),
+              ("=AVERAGEIF(tSalary[Gender],\"Female\",tSalary[Annual_Salary_NGN])", N(FALL), "Drops Seniority")],
+          fx_widths=[5.4, 0.9, 0.9], stack=True,
           watch="Both answers look reasonable; only the check shows the second one answers a different question."),
 
         T("4.11.5", "Generating SQL with AI",
@@ -212,7 +212,7 @@ M411 = dict(
           grid=dict(label="Common AI mistakes", widths=[1.5, 1.6, 1.7], rows=[
               ["Limitation", "Example", "How to catch it"],
               ["Invented function", "SUMIFSX", "#NAME? error"],
-              ["Invented column", "tSal[Salary]", "#REF! or wrong result"],
+              ["Invented column", "tSalary[Salary]", "#REF! or wrong result"],
               ["Wrong join", "4.11.5", "Control total"],
               ["Made-up statistic", "'22% cancel'", f"Recompute: {P(CR)}"]]),
           watch="'The AI said so' is never evidence."),
@@ -413,7 +413,7 @@ M413 = dict(
           defn="Bias is a systematic difference in how groups are treated or represented; a fairness check compares outcomes "
                "across groups at comparable levels.",
           simple="Compare like with like, and report small groups honestly.",
-          grid=dict(label="Gender pay gap as a fairness test (tSal)", widths=[2.4, 1, 1.4], rows=[
+          grid=dict(label="Gender pay gap as a fairness test (tSalary)", widths=[2.4, 1, 1.4], rows=[
               ["Measure", "Value", "Meaning"],
               ["Raw gap, all levels", P(GAP_ALL), "Headline figure"],
               [f"Largest within-level gap ({GAPS.idxmax()})", P(GAPS.max()), "Investigate"],

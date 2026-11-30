@@ -10,7 +10,7 @@ Progression for Week 4 (Weeks 1-3 skills assumed)
     4.10        auditing, protection and macros on the '4.10 Audit Case' sheet
     4.11 - 4.13 AI co-pilots, verifying AI output with control totals, ethics (small counts, minimisation)
     4.14        internal benchmarks, the PDF bulletin check and the decision memo
-Excel 2019 safety: no live FILTER / UNIQUE / XLOOKUP / SORT / LET / dynamic arrays; FORECAST.ETS is Excel 2016+.
+Target Excel 2021; FORECAST.ETS is Excel 2016+.
 """
 from __future__ import annotations
 

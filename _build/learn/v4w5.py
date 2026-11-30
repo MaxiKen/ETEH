@@ -9,7 +9,7 @@ Progression for Week 5 (Weeks 1-4 skills assumed; no new functions)
     P.7         the executive defence: the evidence behind every answer, computed live
     P.8         portfolio, anonymisation (small-cell suppression) and CV numbers that are defensible
     P.9         interview drills (live Excel test, SQL results checked in Excel) and the roadmap
-Excel 2019 safety: no live FILTER / UNIQUE / XLOOKUP / SORT / LET; no PivotTable or slicer parts written into the file.
+Target Excel 2021; no PivotTable or slicer parts written into the file.
 """
 from __future__ import annotations
 

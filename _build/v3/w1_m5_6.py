@@ -34,8 +34,8 @@ M15 = dict(
               ["Excel 2019", "One-off purchase", "Adds IFS, SWITCH, TEXTJOIN, CONCAT, MAXIFS, MINIFS"],
               ["Excel 2021", "One-off purchase", "Adds XLOOKUP, FILTER, SORT, UNIQUE, LET (dynamic arrays)"],
               ["Microsoft 365", "Subscription", "All of the above plus the newest (TEXTSPLIT, LAMBDA; Copilot as an add-on)"]]),
-          watch="Support for Office 2016 and 2019 ended in October 2025. If a file uses XLOOKUP, check that everyone "
-                "who opens it has Excel 2021 or 365."),
+          watch="Support for Office 2016 and 2019 ended in October 2025. This bootcamp uses Excel 2021 (XLOOKUP, FILTER, "
+                "SORT, UNIQUE). If a file uses them, check that everyone who opens it has Excel 2021 or 365."),
 
         T("1.5.3", "Excel Platforms: Web, Desktop and Mac",
           simple="The same workbook opens on Windows, Mac and in a browser, but not every feature exists everywhere. "

@@ -14,7 +14,7 @@ Data_ sheets of the Week 5 Section Examples workbook (every table starts in cell
     Data_Online      tOnline       SuperMart Online transactions with brand, zone and payment method (11,000)
 
 Weeks 1-4 skills are assumed (no new functions are needed). Every formula appears once in the whole week, and every
-student formula repeats the steps of the tutor's worked example with one thing changed. Excel 2019 safe throughout.
+student formula repeats the steps of the tutor's worked example with one thing changed. Target Excel 2021.
 """
 from __future__ import annotations
 

@@ -10,7 +10,7 @@ Progression for Week 3 (Weeks 1-2 skills assumed)
     3.7        chart anatomy and the 14 chart types (ordinary charts drawn from small live tables)
     3.8 - 3.9  dashboard development and the three blueprints
     3.10       profiling a raw file extract, then PivotTables and a dashboard
-Excel 2019 safety: no live FILTER / UNIQUE / XLOOKUP / SORT / LET; no PivotTable or slicer parts written into the file.
+Target Excel 2021; no PivotTable or slicer parts written into the file.
 """
 from __future__ import annotations
 

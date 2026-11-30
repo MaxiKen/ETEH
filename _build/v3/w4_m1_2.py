@@ -1,5 +1,5 @@
 """Week 4 edition-3 slide copy: Modules 4.1 (descriptive statistics, Analysis ToolPak) and 4.2 (distributions, Pareto, percentiles,
-z-scores). Data: tSal (salary survey), tOrders (SuperMart Online), tCV (Kingsway), tLOS / tCensus23 (Mercyland 2023), tDash25 +
+z-scores). Data: tSalary (salary survey), tOrders (SuperMart Online), tStudents (Kingsway), tLOS / tCensus23 (Mercyland 2023), tDash25 +
 tStores (SuperMart FY2025). Every number is computed here from w4_data."""
 import numpy as np
 import pandas as pd
@@ -89,7 +89,7 @@ M41 = dict(
           defn="Descriptive statistics summarise a column in a few numbers: its centre (a typical value), its spread (how far values "
                "vary) and its shape (balanced or lopsided).",
           simple="They describe what is in the data; they do not explain why.",
-          grid=dict(label=f"Annual salary, ETEH Talent survey (tSal, {I(len(Y))} people)", widths=[1, 1.6, 2], rows=[
+          grid=dict(label=f"Annual salary, ETEH Talent survey (tSalary, {I(len(Y))} people)", widths=[1, 1.6, 2], rows=[
               ["Family", "Measure", "Value"],
               ["Centre", "Median", N(YMED)],
               ["Spread", "Middle 50% (Q1 to Q3)", f"{N(YQ1)} to {N(YQ3)}"],
@@ -102,10 +102,10 @@ M41 = dict(
           simple="It uses every value, so a few very large values pull it up. Mean x count = total, which is why finance uses it.",
           grid=dict(label="Mean and median side by side", widths=[2.2, 1.3, 1.3], rows=[
               ["Data", "Mean", "Median"],
-              [f"Salary (tSal, {I(len(Y))})", N(YM), N(YMED)],
+              [f"Salary (tSalary, {I(len(Y))})", N(YM), N(YMED)],
               [f"Order value (tOrders, {I(len(OV))})", N(OM), N(OMED)],
               ["Order value without the 10 largest", N(TOP10.mean()), N(TOP10.median())]]),
-          fx=[("=AVERAGE(tSal[Annual_Salary_NGN])", N(YM), "Mean salary")], fx_widths=[2.6, 1.1, 1.1],
+          fx=[("=AVERAGE(tSalary[Annual_Salary_NGN])", N(YM), "Mean salary")], fx_widths=[2.6, 1.1, 1.1],
           watch=f"For order values the mean is {OM / OMED:.1f} times the median; quoting it as 'typical' misleads."),
 
         T("4.1.3", "Median",
@@ -124,8 +124,8 @@ M41 = dict(
           simple="It is the only centre that works for categories, such as the commonest seniority or basket size.",
           grid=dict(label="Most common value in four columns", widths=[2.2, 1.4, 1.6], rows=[
               ["Column", "Mode", "How often"],
-              ["Salary (tSal)", N(YMODE), f"{YMODE_N} respondents"],
-              ["Seniority (tSal)", SEN.idxmax(), f"{I(SEN.max())} of {I(len(SAL))}"],
+              ["Salary (tSalary)", N(YMODE), f"{YMODE_N} respondents"],
+              ["Seniority (tSalary)", SEN.idxmax(), f"{I(SEN.max())} of {I(len(SAL))}"],
               ["Order quantity (tOrders)", f"{QMODE} item", f"{I(QMODE_N)} of {I(len(ORD))}"],
               ["Length of stay 2023 (tLOS)", f"{LMODE} days", f"{I((LS == LMODE).sum())} admissions"]]),
           watch="A salary mode on a round number (₦12m) shows people round their answers; it is not a 'typical' pay."),
@@ -133,7 +133,7 @@ M41 = dict(
         T("4.1.5", "Range and Interquartile Range",
           defn="The range is maximum minus minimum. The interquartile range (IQR) is Q3 minus Q1: the spread of the middle 50%.",
           simple="One extreme value changes the range; the IQR ignores extremes, so report it with the median.",
-          grid=dict(label="Salary spread (tSal)", widths=[2, 2.4], rows=[
+          grid=dict(label="Salary spread (tSalary)", widths=[2, 2.4], rows=[
               ["Measure", "Salary"],
               ["Minimum / maximum", f"{N(Y.min())} / {N(Y.max())}"],
               ["Range", N(Y.max() - Y.min())],
@@ -148,8 +148,8 @@ M41 = dict(
           simple="Use STDEV.S for a sample (most business data) and STDEV.P only when you have the whole population.",
           grid=dict(label="Spread around the mean", widths=[2.4, 1.4, 1.4], rows=[
               ["Column", "Mean", "SD (STDEV.S)"],
-              ["Salary (tSal)", N(YM), N(YSD)],
-              ["Exam score (tCV)", F(EX.mean()), F(EX.std())],
+              ["Salary (tSalary)", N(YM), N(YSD)],
+              ["Exam score (tStudents)", F(EX.mean()), F(EX.std())],
               ["Length of stay 2023 (tLOS)", f"{LS.mean():.1f} days", f"{LS.std():.1f} days"]]),
           watch="Variance is in squared units (₦ squared); report the SD to managers, not the variance."),
 
@@ -163,10 +163,10 @@ M41 = dict(
         T("4.1.8", "Percentiles and Quartiles",
           defn="The kth percentile is the value below which k% of the data falls; quartiles are the 25th, 50th and 75th percentiles.",
           simple="Use PERCENTILE.INC(range, 0.9) or QUARTILE.INC(range, 1); HR uses them to set pay bands.",
-          grid=dict(label="Salary percentiles (tSal)", widths=[1.2, 1.8, 2.4], rows=[
+          grid=dict(label="Salary percentiles (tSalary)", widths=[1.2, 1.8, 2.4], rows=[
               ["Percentile", "Salary", "Meaning"]] + [
               [f"P{p}", N(v), {10: "Entry level", 25: "Q1", 50: "Median", 75: "Q3", 90: "Top 10% start here"}[p]] for p, v in PCTS],
-              note=f"=PERCENTILE.INC(tSal[Annual_Salary_NGN],0.9) returns {N(PCTS[-1][1])}"),
+              note=f"=PERCENTILE.INC(tSalary[Annual_Salary_NGN],0.9) returns {N(PCTS[-1][1])}"),
           watch="PERCENTILE.INC and PERCENTILE.EXC give different answers on small data; state which one you used."),
 
         T("4.1.9", "Outliers and the 1.5 x IQR Rule",
@@ -235,7 +235,7 @@ M42 = dict(
         T("4.2.1", "What a Distribution Is",
           defn="A distribution shows how often each value, or range of values, occurs in a column.",
           simple="Count the values in each range; the counts show where most values sit and how far they spread.",
-          grid=dict(label=f"Kingsway exam scores (tCV, {I(len(EX))} students)", widths=[1.3, 1.2, 1.2], rows=[
+          grid=dict(label=f"Kingsway exam scores (tStudents, {I(len(EX))} students)", widths=[1.3, 1.2, 1.2], rows=[
               ["Score", "Students", "Share"]] + [[k, I(v), P(v / len(EX))] for k, v in EBINS.items()]),
           watch="A single average hides the shape; two very different distributions can share the same mean."),
 
@@ -246,9 +246,9 @@ M42 = dict(
           grid=dict(label="How close to normal? Share within 1 and 2 SD of the mean", widths=[2, 1.3, 1.3], rows=[
               ["Column", "Within 1 SD", "Within 2 SD"],
               ["Normal curve", "68.3%", "95.4%"],
-              ["Exam score (tCV)", P(W1), P(W2)],
-              ["Salary (tSal)", P(SW1), P(((Y - YM).abs() <= 2 * YSD).mean())]]),
-          fx=[("=NORM.DIST(75,AVERAGE(tCV[Final_Score]),STDEV.S(tCV[Final_Score]),TRUE)", P(norm.cdf(75, EM, ESD)),
+              ["Exam score (tStudents)", P(W1), P(W2)],
+              ["Salary (tSalary)", P(SW1), P(((Y - YM).abs() <= 2 * YSD).mean())]]),
+          fx=[("=NORM.DIST(75,AVERAGE(tStudents[Final_Score]),STDEV.S(tStudents[Final_Score]),TRUE)", P(norm.cdf(75, EM, ESD)),
                "Normal share below 75")], fx_widths=[3.6, 0.9, 1.4],
           watch=(f"Exam scores are more peaked than normal ({P(W1, 0)} within 1 SD): normal-curve shares would mislead." if W1 > 0.71 else
                  f"Exam scores are close to the 68 / 95 rule ({P(W1, 0)} and {P(W2, 0)}), so normal-curve shares are a fair guide.")),
@@ -261,7 +261,7 @@ M42 = dict(
               ["2 points", str(int(np.ceil((EX.max() - EX.min() + 1) / 2))), "Spiky columns: noise"],
               ["5 points", str(int(np.ceil((EX.max() - EX.min() + 1) / 5))), f"Peak at {EPEAK} ({P(EBINS[EPEAK] / len(EX), 0)}), tails both sides"],
               ["20 points", "3", "Almost one block: shape hidden"]]),
-          steps=["Select tCV[Final_Score]", "Insert › Statistic Chart › Histogram",
+          steps=["Select tStudents[Final_Score]", "Insert › Statistic Chart › Histogram",
                  "Format the horizontal axis › Bin width: 5", "Title the finding, not the variable"],
           split=0.55,
           watch="Very wide bins hide the shape and very narrow ones show noise; try two widths before choosing."),
@@ -280,13 +280,13 @@ M42 = dict(
           defn="A percentile rank (PERCENTRANK.INC) gives the share of values below a given value; banding groups values into ranges "
                "such as quartile bands.",
           simple="'Your salary is at the 75th percentile' is clearer than a raw figure.",
-          grid=dict(label="Salary quartile bands (tSal)", widths=[2.2, 2, 1.1], rows=[
+          grid=dict(label="Salary quartile bands (tSalary)", widths=[2.2, 2, 1.1], rows=[
               ["Band", "Salary range", "People"],
               ["Band 1 (lowest 25%)", f"up to {N(YQ1)}", I(BAND.iloc[0])],
               ["Band 2", f"{Nm(YQ1)} to {Nm(YMED)}", I(BAND.iloc[1])],
               ["Band 3", f"{Nm(YMED)} to {Nm(YQ3)}", I(BAND.iloc[2])],
               ["Band 4 (top 25%)", f"over {N(YQ3)}", I(BAND.iloc[3])]],
-              note=f"=PERCENTRANK.INC(tSal[Annual_Salary_NGN],16000000) returns {P(pct_rank_inc(Y, 16e6))}: the share of salaries below ₦16m"),
+              note=f"=PERCENTRANK.INC(tSalary[Annual_Salary_NGN],16000000) returns {P(pct_rank_inc(Y, 16e6))} (share below ₦16m)"),
           watch="Bands are uneven when many people share a value (₦7m, ₦16m): count each band, do not assume 25%."),
 
         T("4.2.6", "Z-Scores and Standardisation",

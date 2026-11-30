@@ -1,9 +1,9 @@
 """Edition 4 · Week 2 · Modules 2.10 PivotTables and 2.11 PivotCharts.
 
-No PivotTable or PivotChart parts are written into the file (Excel 2019 repair risk). The tutor builds every pivot live on
+No PivotTable or PivotChart parts are written into the file (repair risk). The tutor builds every pivot live on
 tSM (sheet Data_SM); the expected result is shown as a small live table of SUMIFS / COUNTIFS, and students check each pivot
 number they read with a SUMIFS / COUNTIFS / AVERAGEIFS / MAXIFS / MINIFS formula on the Solutions sheet. Charts on the 2.11
-sheet are ordinary charts drawn from those live tables, so the file stays Excel 2019-safe.
+sheet are ordinary charts drawn from those live tables, so the file opens cleanly.
 """
 from __future__ import annotations
 

@@ -115,8 +115,8 @@ def m26(m, k):
            '    // WRONG key:  Table.Distinct(#"Removed Blank Rows", {"Order_ID"})  keeps one line per order', "Right and wrong key")
     m.worked([("Rows after Remove Duplicates (all columns)", "(status bar)", len(S), "int", "3,312 ROWS"),
               ("Does the clean table match the POS control of 3,312?", "=ROWS(tSales25)=3312", "TRUE", "gen", ""),
-              ("Rows if the key were Order_ID only (Excel 365)", "=ROWS(UNIQUE(tSales25[Order_ID]))", orders, "int",
-               "2019: Remove Duplicates on a copy of Order_ID")],
+              ("Rows if the key were Order_ID only", "=ROWS(UNIQUE(tSales25[Order_ID]))", orders, "int",
+               "One row per order: lines are lost")],
              label="Worked example: the key decides the result")
     m.num("With Order_ID as the key, how many real lines would be lost? Subtract the two worked results.", len(S) - orders,
           "3,312 − 1,687.", formula=f"=3312-{orders}")
@@ -775,7 +775,7 @@ def m27(m, k):
     m.num("Same steps for a weekly file (52 weeks): Excel actions in a year.", 15 * 52, "=(2+7+6)*52.", formula="=(2+7+6)*52")
     m.num("Same steps: how many more actions does Excel need than Power Query in a year (monthly file)?", 180 - 9, "=(2+7+6)*12-(2+3+4).",
           formula="=(2+7+6)*12-(2+3+4)")
-    m.num("Control check for both routes: distinct Store_ID values in tSales25 (Excel 365: =COUNTA(UNIQUE(tSales25[Store_ID]))).", 12,
+    m.num("Control check for both routes: distinct Store_ID values in tSales25, counted with COUNTA of UNIQUE.", 12,
           "12 stores in both routes.", data="tSales25")
     m.tf("The Excel route and the Power Query route must end at the same control totals.", True, "Check them whichever tool you use.")
     m.open("In two sentences, tell your manager which route you will use for the monthly POS file and why.",
