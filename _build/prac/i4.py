@@ -2385,4 +2385,186 @@ I["4.12.8"] = [LV("Verification checklist: no tick without evidence", _g4128, [
 ], reset="Reset: delete @G3, @F5:@G6", dv=[("@F2:@F6", ["Yes", "No"])], cf=_CHK("@L2:@L6") + _CHK("@F10"), ok_empty=["@G3", "@F5", "@F6", "@G5", "@G6"])]
 
 
+# ============================================================================================================== 4.13
+_PT = _topic("4.13.2")["data"][0]["rows"]
+_PT = pd.DataFrame(_PT[1:], columns=_PT[0])
+_wards = sorted(_PT.Ward.unique())
+_diags = sorted(_PT.Diagnosis.unique())
+
+# ---------------------------------------------------------------- 4.13.1 what a breach can cost (NDPA 2023)
+_g4131 = [[SP("Organisation's annual gross revenue (₦)"), None, None, None, IN(2000000000, "naira", span=2)],
+          [SP("Type of data controller"), None, None, None, IN("Major importance", span=2)],
+          [SP("Patient records exposed"), None, None, None, IN(30, "int")],
+          [None],
+          [SP("Fine floor for this type"), None, None, None, OUT('=IF(@F2="Major importance",10000000,2000000)', "naira", span=2, ans=10000000)],
+          [SP("2% of revenue"), None, None, None, OUT("=0.02*@F1", "naira", span=2, ans=40000000)],
+          [SP("Maximum fine: the higher of the two"), None, None, None, OUT("=MAX(@F5,@F6)", "naira", span=2, ans=40000000)],
+          [SP("People harmed"), None, None, None, BAR('=REPT("👤",MIN(@F3,40))&IF(@F3>40," +"&TEXT(@F3-40,"#,##0"),"")', span=8, ans="👤" * 30)],
+          [SP("What the fine does not cover"), None, None, None, C("Lost trust, patients who avoid the hospital, staff time, and the harm to each person", span=9, wrap=True)]]
+I["4.13.1"] = [LV("Why ethics: what one breach can cost", _g4131, [
+    ("Ask: 'A hospital leaks 30 patient records. Worst-case fine?' Take guesses, then read @F7", "₦40 million: 2% of ₦2 billion revenue, because that beats the ₦10 million floor"),
+    ("Type 200000000 in @F1 (a smaller clinic)", "₦10 million: the floor applies"),
+    ("Change @F2 to Ordinary; keep the small clinic", "₦4 million (2%) beats the ₦2 million floor"),
+    ("Type 5000 in @F3", "The fine does not change with the count. But 5,000 people's diagnoses are out: the real harm is to them"),
+], reset="Reset: 2000000000 in @F1; Major importance in @F2; 30 in @F3", dv=[("@F2", ["Major importance", "Ordinary"])], heights={8: 30})]
+
+# ---------------------------------------------------------------- 4.13.2 classify each column
+_cls = ["Direct identifier", "Indirect identifier", "Health data (PHI)"]
+_rows4132 = [("PatientID", "Direct identifier", "Links straight to one person in hospital records"),
+             ("Name", "Direct identifier", "Identifies the person on its own"),
+             ("Phone", "Direct identifier", "One number = one person"),
+             ("Age", "Indirect identifier", "Combined with ward, can single someone out"),
+             ("Ward", "Indirect identifier", "Narrows down who it could be"),
+             ("Diagnosis", "Health data (PHI)", "Extra-sensitive once linked to a person")]
+_g4132, _n4132 = quiz(_rows4132, head=("Column of tPatients", "What kind of data?", "Check", "Why"))
+I["4.13.2"] = [LV("Personal data: classify every column", _g4132, [
+    ("Point at each column of tPatients. The class picks the kind of data", "A tick, or the right class and why"),
+    ("Ask: 'Age on its own is harmless. True?'", "Not quite: age plus ward can point to one patient (see 4.13.3)"),
+    ("Ask: 'Which column makes the others dangerous?'", "Diagnosis: once a person is identified, their health is exposed"),
+], reset=f"Reset: select @F2:@F{_n4132} and press Delete", dv=[(f"@F2:@F{_n4132}", _cls)], cf=_CHK(f"@H2:@H{_n4132}"))]
+
+# ---------------------------------------------------------------- 4.13.3 singling out: no names, still identifiable
+_u = lambda cols: int((_PT.assign(band=_PT.Age // 10 * 10).groupby(cols)[cols[0]].transform("size") == 1).sum()) if cols else 0
+_AGE_EX = 'COUNTIFS(tPatients[Age],tPatients[Age]{w})'
+_AGE_BD = 'COUNTIFS(tPatients[Age],">="&FLOOR(tPatients[Age],10),tPatients[Age],"<"&FLOOR(tPatients[Age],10)+10{w})'
+_WW = ',tPatients[Ward],tPatients[Ward]'
+_g4133 = [[SP("Share Age as"), None, None, None, IN("Exact", span=2)],
+          [SP("Share Ward?"), None, None, None, IN("Yes")],
+          [SP("Name, Phone, PatientID"), None, None, None, C("removed", span=2)],
+          [None],
+          [SP("Patients who are the only one with their values"), None, None, None,
+           OUT('=IF(@F1="Exact",SUMPRODUCT(--(IF(@F2="Yes",' + _AGE_EX.format(w=_WW) + ',' + _AGE_EX.format(w="") + ')=1)),'
+               'IF(@F1="10-year band",SUMPRODUCT(--(IF(@F2="Yes",' + _AGE_BD.format(w=_WW) + ',' + _AGE_BD.format(w="") + ')=1)),'
+               'IF(@F2="Yes",SUMPRODUCT(--(COUNTIF(tPatients[Ward],tPatients[Ward])=1)),0)))', "int", ans=_u(["Age", "Ward"]))],
+          [SP("Out of"), None, None, None, OUT("=ROWS(tPatients[Age])", "int", ans=30)],
+          [SP("Singled out"), None, None, None, BAR('=REPT("█",@F5)&REPT("·",@F6-@F5)', span=8, ans="█" * _u(["Age", "Ward"]) + "·" * (30 - _u(["Age", "Ward"])))],
+          [SP("Verdict"), None, None, None, CHK('=IF(@F5=0,"✔ nobody can be singled out from these columns","✘ "&@F5&" patient(s) identifiable without a name: their diagnosis is exposed")', span=8, ans=f"✘ {_u(['Age', 'Ward'])} patient(s) identifiable without a name: their diagnosis is exposed")]]
+I["4.13.3"] = [LV("Health data: no names, still identifiable", _g4133, [
+    ("Ask: 'Names and phones are gone. Safe to share Age, Ward and Diagnosis?' Then read", f"✘ {_u(['Age', 'Ward'])} of 30 patients are the only one of their age in their ward"),
+    ("Change @F1 to 10-year band", f"{_u(['band', 'Ward'])}: much better, still not safe"),
+    ("Change @F2 to No", f"{_u(['band'])}: ✔ nobody stands out"),
+    ("Ask: 'Who could recognise patient 44, Baobab, pneumonia?'", "A neighbour, a colleague, a relative who visited: that is how PHI leaks"),
+], reset="Reset: Exact in @F1; Yes in @F2", dv=[("@F1", ["Exact", "10-year band", "Not shared"]), ("@F2", ["Yes", "No"])], cf=_CHK("@F8"))]
+
+# ---------------------------------------------------------------- 4.13.4 data minimisation: keep only what the question needs
+_qs = ["Cases by ward", "Average age by diagnosis", "Call patients for follow-up"]
+_cols6 = ["PatientID", "Name", "Phone", "Age", "Ward", "Diagnosis"]
+_need = {"Cases by ward": ["Ward", "Diagnosis"], "Average age by diagnosis": ["Age", "Diagnosis"], "Call patients for follow-up": ["PatientID", "Name", "Phone"]}
+_g4134 = [[SP("The question"), None, None, None, IN(_qs[0], span=4)],
+          [None],
+          [H("Column", span=2), None, H("Keep?", span=2), None, H("Needed?", span=2), None, H("Check", span=6)]]
+_a4134 = len(_g4134) + 1
+for c in _cols6:
+    r = len(_g4134) + 1
+    nd = '{' + ','.join(_x("Yes" if c in _need[q] else "No") for q in _qs) + '}'
+    _g4134.append([C(c, span=2), None, IN("Yes", span=2), None, OUT(f'=INDEX({nd},MATCH(@$F$1,{{{",".join(_x(q) for q in _qs)}}},0))', span=2, ans="Yes" if c in _need[_qs[0]] else "No"), None,
+                   CHK(f'=IF(@D{r}=@F{r},"✔",IF(@D{r}="Yes","✘ not needed: delete it","✘ needed: keep it"))', span=6)])
+_b4134 = len(_g4134)
+_g4134 += [[None], [SP("Columns that should not be there"), None, None, None, OUT(f'=COUNTIFS(@D{_a4134}:@D{_b4134},"Yes",@F{_a4134}:@F{_b4134},"No")', "int", ans=4)]]
+I["4.13.4"] = [LV("Data minimisation: keep only what the question needs", _g4134, [
+    ("Read: every column kept for 'Cases by ward'", "✘ 4 columns are not needed, including names and phones"),
+    (f"Ask the class which to delete. Change @D{_a4134}:@D{_b4134} to No as they say", "0: Ward and Diagnosis are enough"),
+    ("Change @F1 to Call patients for follow-up", "Now names and phones ARE needed, and Diagnosis is not: the question decides"),
+], reset=f"Reset: {_qs[0]} in @F1; Yes in @D{_a4134}:@D{_b4134}", dv=[("@F1", _qs), (f"@D{_a4134}:@D{_b4134}", ["Yes", "No"])], cf=_CHK(f"@H{_a4134}:@H{_b4134}"))]
+
+# ---------------------------------------------------------------- 4.13.5 small-count suppression on a ward × diagnosis table
+_g4135 = [[SP("Hide counts below"), None, None, None, IN(5, "int")],
+          [None],
+          [H("Ward", span=1)] + [H(d_) for d_ in _diags]]
+_a4135 = len(_g4135) + 1
+_ct = pd.crosstab(_PT.Ward, _PT.Diagnosis)
+for w in _wards:
+    r = len(_g4135) + 1
+    row = [C(w)]
+    for j, d_ in enumerate(_diags):
+        n_ = int(_ct.loc[w, d_]) if d_ in _ct.columns else 0
+        row.append(OUT(f'=IF(AND(COUNTIFS(tPatients[Ward],@B{r},tPatients[Diagnosis],{_x(d_)})>0,COUNTIFS(tPatients[Ward],@B{r},tPatients[Diagnosis],{_x(d_)})<@$F$1),"<"&@$F$1,COUNTIFS(tPatients[Ward],@B{r},tPatients[Diagnosis],{_x(d_)}))',
+                       ans=(f"<5" if 0 < n_ < 5 else n_)))
+    _g4135.append(row)
+_b4135 = len(_g4135)
+_last = "CDEFGHI"[len(_diags) - 1]
+_nsup = int(((_ct > 0) & (_ct < 5)).sum().sum())
+_g4135 += [[None],
+           [SP("Cells hidden"), None, None, None, OUT(f'=SUMPRODUCT(--(LEFT(@C{_a4135}:@{_last}{_b4135},1)="<"))', "int", ans=_nsup)],
+           [SP("Publishable?"), None, None, None, CHK('=IF(@F1>=5,"✔ no group smaller than "&@F1&" can be singled out","✘ a threshold under 5 can reveal individuals")', span=8)]]
+I["4.13.5"] = [LV("Aggregation: hide the small counts", _g4135, [
+    ("Read the table at threshold 5", f"{_nsup} cells show <5; only Obeche hypertension (11) and diabetes (5) can be published"),
+    ("Ask: 'The one malaria case in Iroko: why hide it?'", "Anyone who knows a malaria patient was in Iroko now knows who it is"),
+    ("Type 1 in @F1", "Every count shows: ✘ the table now reveals individuals"),
+    ("Type 10 in @F1", "Only Obeche hypertension survives: safer, but less useful. The threshold is a trade-off"),
+], reset="Reset: 5 in @F1", cf=[(f"@C{_a4135}:@{_last}{_b4135}", f'LEFT(@C{_a4135},1)="<"', "blue")] + _CHK(f"@F{_b4135 + 3}"))]
+
+# ---------------------------------------------------------------- 4.13.6 purpose and consent
+_pur = ["OK: same purpose", "Ask for consent first", "Not allowed"]
+_rows4136 = [("Use ward counts to plan nurse rotas", "OK: same purpose", "Running the hospital is why the data was collected"),
+             ("Send patients SMS adverts for a pharmacy partner", "Not allowed", "A new purpose they never agreed to; marketing needs consent"),
+             ("Share named records with a university study", "Ask for consent first", "Research is a new purpose: ask first, or fully anonymise"),
+             ("Remind diabetes patients of their next check-up", "OK: same purpose", "Part of their care"),
+             ("Sell the phone list to a loan company", "Not allowed", "No lawful basis at all"),
+             ("Publish ward totals with small counts hidden", "OK: same purpose", "Aggregated and anonymised (4.13.5)")]
+_g4136, _n4136 = quiz(_rows4136, head=("Proposed use of tPatients", "Allowed?", "Check", "Why"))
+I["4.13.6"] = [LV("Consent and purpose: is this use allowed?", _g4136, [
+    ("Read each proposal. The class decides", "A tick, or the right answer and why"),
+    ("Ask: 'The data is already in our system. Why can't we use it for anything?'", "People gave it for their care, not for any purpose: the purpose limits the use"),
+    ("Ask: 'What is a lawful basis?'", "Consent, a contract, a legal duty, vital interests, a public task, or legitimate interest (NDPA s.25)"),
+], reset=f"Reset: select @F2:@F{_n4136} and press Delete", dv=[(f"@F2:@F{_n4136}", _pur)], cf=_CHK(f"@H2:@H{_n4136}"))]
+
+# ---------------------------------------------------------------- 4.13.7 fairness: the four-fifths check
+_LN = [("Lagos", 240, 156), ("Oyo", 120, 70), ("Kano", 150, 48), ("Rivers", 110, 66), ("Borno", 60, 15)]
+_g4137 = [[SP("Flag if a rate is below this share of the best"), None, None, None, IN(0.8, "pct0")],
+          [None],
+          [H("State", span=2), None, H("Applicants", span=1), H("Approved", span=1), H("Rate", span=1), H("÷ best", span=1), H("", span=4), None, None, None, H("Flag", span=3)]]
+_a4137 = len(_g4137) + 1
+_bestr = max(a / n for _, n, a in _LN)
+for st, n_, a_ in _LN:
+    r = len(_g4137) + 1
+    _g4137.append([C(st, span=2), None, C(n_, "int"), IN(a_, "int"), OUT(f"=@E{r}/@D{r}", "0%", ans=a_ / n_), OUT(f"=@F{r}/MAX(@F${_a4137}:@F${_a4137 + 4})", "0%", ans=a_ / n_ / _bestr),
+                   BAR(f'=REPT("█",ROUND(@F{r}*20,0))', span=4, ans="█" * int(a_ / n_ * 20 + .5)), None, None, None,
+                   CHK(f'=IF(@G{r}<@$F$1,"✘ check for bias","✔")', span=3)])
+_b4137 = len(_g4137)
+_g4137 += [[None], [SP("States flagged"), None, None, None, OUT(f'=COUNTIF(@L{_a4137}:@L{_b4137},"✘*")', "int", ans=sum(a / n / _bestr < 0.8 for _, n, a in _LN))]]
+I["4.13.7"] = [LV("Fairness: compare rates, not counts", _g4137, [
+    ("Ask: 'Kano had 48 approvals, Borno 15. Which state is treated worst?' Then read the rates", "Borno 25%, Kano 32% vs Lagos 65%: both flagged (under 80% of the best)"),
+    ("Ask: 'Does a flag prove the rule is unfair?'", "No: it says look closer. Maybe income or documents differ. But you must check before using the rule"),
+    (f"Type 78 in @E{_a4137 + 2} (Kano approvals)", "52% = 80% of Lagos's 65%: the flag just clears. Kano needed 30 more approvals out of 150"),
+    ("Type 45% in @F1", "Only Borno flagged: whoever picks the threshold decides who counts as treated unfairly"),
+], reset=f"Reset: 80% in @F1; 156, 70, 48, 66, 15 in @E{_a4137}:@E{_b4137}", cf=_CHK(f"@L{_a4137}:@L{_b4137}"))]
+
+# ---------------------------------------------------------------- 4.13.8 retention: when must this file be deleted?
+_g4138 = [[SP("Data collected on"), None, None, None, IN(dt.date(2019, 3, 1), "date")],
+          [SP("Keep for (years, from the policy)"), None, None, None, IN(5, "int")],
+          [SP("Today"), None, None, None, IN(dt.date(2025, 7, 4), "date")],
+          [SP("File encrypted with a password?"), None, None, None, IN("No")],
+          [SP("Sent by email as raw records?"), None, None, None, IN("Yes")],
+          [None],
+          [SP("Delete by"), None, None, None, OUT("=EDATE(@F1,12*@F2)", "date", ans=dt.datetime(2024, 3, 1))],
+          [SP("Status"), None, None, None, CHK('=IF(@F3>@F7,"✘ "&TEXT(@F3-@F7,"#,##0")&" days overdue: delete or anonymise now","✔ within the retention period ("&TEXT(@F7-@F3,"#,##0")&" days left)")', span=8)],
+          [SP("Handling"), None, None, None, CHK('=IF(AND(@F4="Yes",@F5="No"),"✔ encrypted, and never emailed raw","✘ "&IF(@F4<>"Yes","not encrypted; ","")&IF(@F5="Yes","raw records went by email",""))', span=8)]]
+I["4.13.8"] = [LV("Retention and secure handling", _g4138, [
+    ("Read the status", "✘ overdue since March 2024: keeping data longer than needed is a breach in itself"),
+    ("Type 7 in @F2 (a longer policy)", "✔ within the period, until 2026"),
+    ("Read the handling line", "✘ not encrypted, and emailed raw"),
+    ("Change @F4 to Yes and @F5 to No", "✔ File > Info > Protect Workbook > Encrypt with Password; share a link with access control instead of an attachment"),
+], reset="Reset: 2019-03-01, 5, 2025-07-04 in @F1:@F3; No in @F4; Yes in @F5", dv=[("@F4:@F5", ["Yes", "No"])], cf=_CHK("@F8:@F9"))]
+
+# ---------------------------------------------------------------- 4.13.9 governance: least-privilege access review
+_acc = ["None", "Aggregated only", "Full records"]
+_ppl = [("Data owner (Head of Records)", "Full records", "Full records"), ("Analyst (ward reports)", "Full records", "Aggregated only"),
+        ("Intern", "Full records", "None"), ("IT administrator", "Full records", "Full records"), ("Marketing officer", "Aggregated only", "None")]
+_g4139 = [[H("Person", span=4), None, None, None, H("Has (type)", span=2), None, H("Needs", span=2), None, H("Review", span=4)]]
+for nm, has, need in _ppl:
+    r = len(_g4139) + 1
+    _g4139.append([C(nm, span=4), None, None, None, IN(has, span=2), None, C(need, span=2), None,
+                   CHK(f'=IF(@F{r}=@H{r},"✔",IF(MATCH(@F{r},{{"None","Aggregated only","Full records"}},0)>MATCH(@H{r},{{"None","Aggregated only","Full records"}},0),"✘ too much: reduce","✘ too little: they cannot do the job"))', span=4)])
+_g4139 += [[None], [SP("Accounts to fix"), None, None, None, OUT('=COUNTIF(@J2:@J6,"✘*")', "int", ans=3)],
+           [SP("Access log kept?"), None, None, None, IN("No")],
+           [SP("Governance"), None, None, None, CHK('=IF(AND(@F8=0,@F9="Yes"),"✔ named owner, least privilege, and a log","✘ not yet")', span=6)]]
+I["4.13.9"] = [LV("Governance: who should see what?", _g4139, [
+    ("Read the review", "3 accounts with more access than the job needs: the intern can see every diagnosis"),
+    ("Ask the class to fix each one. Change @F3, @F4 and @F6", "0 to fix"),
+    ("Change @F9 to Yes", "✔ a named owner, least privilege, and a log of who used what"),
+    ("Ask: 'Why does the analyst only need aggregated data?'", "Ward reports need counts, not names (4.13.4)"),
+], reset="Reset: Full records in @F2:@F5; Aggregated only in @F6; No in @F9", dv=[("@F2:@F6", _acc), ("@F9", ["Yes", "No"])], cf=_CHK("@J2:@J6") + _CHK("@F10"))]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
