@@ -127,12 +127,19 @@ Naming standard:
   answer keys, capstone solutions, project workbooks and keys, attached workbooks). It also checks that no spilling
   formula runs into a merged cell or a table.
 - `check_xml.py`: OK on every rebuilt workbook.
-- `verify_xlsx.py` recalculates every formula and compares it with the value stored in the file:
-  - Capstone 1: 224 match, 0 mismatches. Capstone 2: 64,718 match, 0 mismatches. Capstone 3: 209 match, 0 mismatches.
-  - Week 2 Section Examples: 4,404 match. The 4 flags are checker limits, not errors: `DATE(2025,3,0)` (Excel returns
-    the last day of February) and the `,,` scaling in `TEXT(…,"#,##0,,")`.
-  - The checker cannot calculate FILTER, UNIQUE, SORT, SORTBY, SEQUENCE or FORMULATEXT, so it skips those cells. Excel
-    2021 calculates them when the file opens.
+- `verify_xlsx.py` recalculates every formula on its own and compares the result with the value stored in the file.
+  The Excel 2021 functions (XLOOKUP, FILTER, UNIQUE, SORT, SORTBY, SEQUENCE) are recalculated too, and for a formula
+  that spills, every cell of the spill range is compared, not just the first one:
+  - Week 2 Section Examples: 4,412 match, 0 mismatches. All 11 Excel 2021 formulas match.
+  - Capstone 1: 224 match, 0 mismatches (both COUNTA(UNIQUE) formulas match).
+  - Capstone 2: 79,037 match, 0 mismatches. The adviser list is 14,319 Excel 2021 cells (3 formulas and 14,316
+    spilled cells), and every one matches.
+  - Capstone 3: 213 match, 0 mismatches (all 4 PERCENTILE.INC(FILTER) cells match).
+  - The cells the checker cannot recalculate are FORMULATEXT cells (which only display a formula) and, in Week 2, 22
+    cells using SEARCH, CLEAN, DATEDIF or similar older functions that the checker does not support. None of them are
+    Excel 2021 functions. Excel calculates them when the file opens.
+  - The Capstone 2 adviser list also stores the real spilled values in the file, so viewers that do not recalculate
+    (for example a phone preview) show the list instead of zeros.
 - `selftest.py`: right answers are marked ✓ everywhere the checker can calculate; wrong answers are never marked ✓.
 - `v4_progression.py`: no question uses a function before it has been taught. `v4_dupchk.py`: no question gives away a
   worked example, and no formula repeats within a week.

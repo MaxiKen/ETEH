@@ -225,6 +225,20 @@ def build():
                                      fmt_r, first[0])
     s.ws.write_dynamic_array_formula(r0, 9, r1, 9, '=SORTBY(FILTER(tStudents[Trigger],tStudents[At_Risk]="Yes"),'
                                      'FILTER(tStudents[Final_Score],tStudents[At_Risk]="Yes"),1)', fmt_r, first[7])
+    # store the spilled values (computed here with pandas) the way Excel saves them, instead of xlsxwriter's
+    # placeholder zeros: viewers that do not recalculate show the real list, and verify_xlsx.py compares
+    # its own recalculation of every spilled cell against these independent values
+    for i, rec in enumerate(lst.astype(object).values.tolist()):
+        if i:
+            s.ws.write_number(r0 + i, 1, i + 1, fmt_r)
+        for j, v in enumerate(rec):
+            if i == 0 and j in (0, 7):
+                continue                                     # the two anchor cells keep their formulas
+            v = v.item() if hasattr(v, "item") else v
+            if isinstance(v, str):
+                s.ws.write_string(r0 + i, 2 + j, v, fmt_r)
+            else:
+                s.ws.write_number(r0 + i, 2 + j, v, fmt_r)
     s.r = r1 + 1
     s.ws.set_column(1, 1, 8)
     s.ws.set_column(2, 2, 19)

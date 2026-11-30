@@ -395,3 +395,153 @@ def mode_sngl(*args):
 
 
 mode = mode_sngl
+
+
+# ---------------------------------------------------------------- Excel 2021 dynamic arrays (verification only)
+def _grid(x):
+    """Any argument -> list of row lists."""
+    if isinstance(x, (tuple, list)):
+        return [list(r) if isinstance(r, (tuple, list)) else [r] for r in x]
+    return [[x]]
+
+
+def _key(v):
+    """Excel sort order: numbers < text (case-insensitive) < logicals < blanks."""
+    if v is None or v == "":
+        return (3, 0)
+    if isinstance(v, bool):
+        return (2, v)
+    if isinstance(v, (int, float)):
+        return (0, v)
+    return (1, str(v).lower())
+
+
+def _truthy(v):
+    if isinstance(v, str):
+        return False
+    return bool(v)
+
+
+def filter(array, include, if_empty=None):  # noqa: A001 - Excel's FILTER
+    a, inc = _grid(array), [_truthy(v) for v in _flat(include)]
+    if len(a) == len(inc):                     # vertical filter (the usual case)
+        out = [r for r, k in zip(a, inc) if k]
+    elif len(a) == 1 and len(a[0]) == len(inc):
+        out = [[v for v, k in zip(a[0], inc) if k]]
+        out = out if out[0] else []
+    else:
+        return "#VALUE!"
+    if not out:
+        return if_empty if if_empty is not None else "#CALC!"
+    return tuple(tuple(r) for r in out)
+
+
+def sort(array, sort_index=1, sort_order=1, by_col=False):
+    a = _grid(array)
+    i, desc = int(sort_index or 1) - 1, (sort_order or 1) == -1
+    out = sorted(a, key=lambda r: _key(r[i]), reverse=desc)   # Python's sort is stable, like Excel's
+    return tuple(tuple(r) for r in out)
+
+
+def sortby(array, *by):
+    a = _grid(array)
+    pairs = []
+    for k in range(0, len(by), 2):
+        col = [v for v in _flat(by[k])]
+        order = by[k + 1] if k + 1 < len(by) else 1
+        pairs.append((col, (order or 1) == -1))
+    idx = list(range(len(a)))
+    for col, desc in reversed(pairs):          # stable multi-key sort: last key first
+        idx.sort(key=lambda j: _key(col[j]), reverse=desc)
+    return tuple(tuple(a[j]) for j in idx)
+
+
+def sequence(rows_, cols=1, start=1, step=1):
+    rows_, cols = int(rows_), int(cols or 1)
+    start, step = (1 if start is None else start), (1 if step is None else step)
+    return tuple(tuple(start + step * (r * cols + c) for c in range(cols)) for r in range(rows_))
+
+
+def xmatch(key, look, match_mode=0, search_mode=1):
+    lk = _flat(look)
+    order = range(len(lk)) if (search_mode or 1) >= 0 else range(len(lk) - 1, -1, -1)
+    for i in order:
+        v = lk[i]
+        if (isinstance(v, str) and isinstance(key, str) and v.lower() == key.lower()) or v == key:
+            return i + 1
+    if match_mode in (-1, 1):
+        cand = [(v, i) for i, v in enumerate(lk) if isinstance(v, (int, float)) and not isinstance(v, bool)
+                and ((match_mode == -1 and v <= key) or (match_mode == 1 and v >= key))]
+        if cand:
+            v, i = (max if match_mode == -1 else min)(cand)
+            return i + 1
+    return "#N/A"
+
+
+def xlookup(key, look, ret, if_not_found=None, match_mode=0, search_mode=1):  # noqa: F811 - replaces the simple version
+    lk, rg = _flat(look), _grid(ret)
+    pos = xmatch(key, look, match_mode or 0, search_mode or 1)
+    if pos == "#N/A":
+        return if_not_found if if_not_found is not None else "#N/A"
+    if len(rg) == len(lk):                     # vertical: return the matching row (one value or several columns)
+        row = rg[pos - 1]
+        return row[0] if len(row) == 1 else (tuple(row),)
+    return tuple((r[pos - 1],) for r in rg)    # horizontal lookup array
+
+
+def take_first(x):
+    while isinstance(x, (tuple, list)) and x:
+        x = x[0]
+    return x
+
+
+# ---------------------------------------------------------------- pycel fixes (DATE day 0 / month overflow, TEXT ",," scaling)
+def date(year, month, day):
+    """Excel DATE: months and days roll over in both directions (DATE(2025,3,0) = 28 Feb 2025)."""
+    try:
+        y, m, d = int(year), int(month), int(day)
+    except (TypeError, ValueError):
+        return "#VALUE!"
+    if 0 <= y < 1900:
+        y += 1900
+    y += (m - 1) // 12
+    m = (m - 1) % 12 + 1
+    s = (dt.date(y, m, 1) - dt.date(1899, 12, 30)).days + d - 1
+    return s if s >= 1 else "#NUM!"
+
+
+def text(value, fmt):
+    """Excel TEXT with the trailing-comma thousands scaling ("#,##0,," shows millions), then pycel's TEXT."""
+    from pycel.lib.text import text as _pytext
+    f = str(fmt)
+    parts = f.split('"')
+    n = 0
+    if len(parts) % 2 == 1:                       # balanced quotes: trailing commas of the number part (before any literal)
+        head = parts[0]
+        while head.endswith(","):
+            head, n = head[:-1], n + 1
+        if n:
+            parts[0] = head
+            f = '"'.join(parts)
+    if n and isinstance(value, (int, float)) and not isinstance(value, bool):
+        value = value / 1000 ** n
+    return _pytext(value, f)
+
+
+def spillpack(arr):
+    """Checker only: return a whole (spilled) array as JSON text so every element can be compared with the file."""
+    import json
+
+    def py(v):
+        if isinstance(v, np.generic):
+            v = v.item()
+        if isinstance(v, float) and v.is_integer():
+            return v
+        return v
+    if isinstance(arr, np.ndarray):
+        arr = arr.tolist()
+    if not isinstance(arr, (tuple, list)):
+        arr = ((arr,),)
+    elif arr and not isinstance(arr[0], (tuple, list)):
+        arr = tuple((v,) for v in arr)
+    return json.dumps([[py(v) for v in r] for r in arr], default=str)
