@@ -40,6 +40,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 TEAL, NAVY, GOLD = "#0E6E6E", "#1F3A5F", "#C9A227"
 YELLOW, GREY, NOTE = "#FFF2A8", "#ECECEC", "#EEF6F6"
 ABOUT, LINK = "#F5F5F5", "#FFF6DC"
+WHY, MISTAKE, TIP, LGOLD = "#E8F0FA", "#FCE8E6", "#E9F5E1", "#FBF1D3"
 FMTS = {"int": "#,##0", "dec1": "#,##0.0", "dec2": "#,##0.00", "dec3": "0.000", "dec4": "0.0000", "pct": "0.0%",
         "pct0": "0%", "naira": "₦#,##0", "naira2": "₦#,##0.00", "date": "yyyy-mm-dd", "time": "hh:mm", "gen": "General",
         "text": "@", "dt": "yyyy-mm-dd hh:mm", "mon": "mmm yyyy"}
@@ -51,11 +52,15 @@ def T(code, title, note="", **kw):
     return dict(code=code, title=title, note=note, **kw)
 
 
-def apply_text(modules, text):
-    """Merge a week's explanation text (concept / about / link, keyed by topic code) into its topics.
-    text: a dict, or a module whose dicts named T<digits> are merged."""
+def apply_text(modules, text, prefix="T"):
+    """Merge a week's explanation text (concept / about / link / why / mistake / tip / pic / more, keyed by topic
+    code) into its topics. text: a dict, or a module whose dicts named <prefix><digits> are merged.
+    'more' = extra data blocks appended after the topic's own blocks. A module-level dict KEY maps a module number
+    (e.g. "1.1") to its KEY POINTS list."""
+    keys = {}
     if not isinstance(text, dict):
-        parts = [v for k, v in vars(text).items() if re.fullmatch(r"T\d+", k) and isinstance(v, dict)]
+        keys = getattr(text, "KEY", {})
+        parts = [v for k, v in vars(text).items() if re.fullmatch(prefix + r"\d+", k) and isinstance(v, dict)]
         text = {}
         for part in parts:
             dup = set(part) & set(text)
@@ -65,8 +70,20 @@ def apply_text(modules, text):
     unknown = sorted(set(text) - codes)
     assert not unknown, f"text for unknown topics: {unknown}"
     for m in modules:
+        num = m["sheet"].split()[0]
+        if num in keys:
+            m["key"] = keys[num]
         for t in m["topics"]:
-            t.update(text.get(t["code"], {}))
+            extra = dict(text.get(t["code"], {}))
+            more = extra.pop("more", None)
+            t.update(extra)
+            if more:
+                d = t.get("data") or []
+                if d and not isinstance(d[0], dict):
+                    d = [dict(rows=d)]
+                t["data"] = list(d) + list(more)
+    bad = sorted(set(keys) - {m["sheet"].split()[0] for m in modules})
+    assert not bad, f"key points for unknown modules: {bad}"
     return modules
 
 
@@ -192,6 +209,12 @@ class _Render:
             ("DO / YOU SHOULD SEE", "Steps done with the mouse (sort, filter, Power Query, PivotTables, charts). The grey text says what "
                                     "appears. Some steps also have a hidden finished result under the + button."),
             ("Talk-only topics", "Topics that are discussion only have the concept and an IN PRACTICE line, with no table."),
+            ("Pictures", "Diagrams explain the idea at a glance: flows, before/after pictures, menu click paths, join "
+                         "diagrams, formula anatomy and small charts drawn from the topic's own data."),
+            ("WHY IT MATTERS", "Where the idea is used in real work, and what goes wrong without it."),
+            ("COMMON MISTAKE", "The slip most beginners make, so the tutor can warn about it before it happens."),
+            ("TIP", "A shortcut or habit that makes the task faster or safer (only where there is one)."),
+            ("KEY POINTS", "At the end of every sheet: a short recap of the module to read out before moving on."),
             ("Raw vs summary", "Where a topic is about summarising, the long raw table (data) sits beside its summary (information)."),
             ("Excel version", "Built for Excel 2021."),
         ]
@@ -241,6 +264,16 @@ class _Render:
         self._w = {}
         for t in m["topics"]:
             r = self.topic(ws, m, t, r) + 1
+        if m.get("key"):
+            ws.merge_range(r, 1, r, LAST, f"KEY POINTS · {m['title'].replace('Module ', '')}",
+                           self.f(bold=True, font_size=12, font_color="white", bg_color=NAVY, valign="vcenter"))
+            ws.set_row(r, 20)
+            r += 1
+            for i, k in enumerate(m["key"], 1):
+                ws.write(r, 1, f"{i}", self.f(bold=True, font_color=NAVY, bg_color=LGOLD, align="right"))
+                ws.merge_range(r, 2, r, LAST, k, self.f(text_wrap=True, bg_color=LGOLD))
+                ws.set_row(r, 15 * self.rows_for(k, 138) + 3)
+                r += 1
         base = {1: 13, 2: 13, 3: 13, 4: 13, 5: 22, 6: 24}
         for c, w in sorted(self._w.items()):
             if w > base.get(c, 12):
@@ -265,6 +298,7 @@ class _Render:
             ws.merge_range(r, 1, r, LAST, t["note"], self.f(text_wrap=True, bg_color=NOTE, font_color="#1A1A1A"))
             ws.set_row(r, 15 * self.rows_for(t["note"], 150) + 2)
             r += 1
+        r = self.pictures(ws, r, t.get("pic"))
         if t.get("about"):
             r = self.labelled(ws, r, "THE DATA", None, self.fill(t["about"], t), ABOUT)
         # ---- data blocks: side by side by default; a block with below=True starts a new band underneath
@@ -283,18 +317,27 @@ class _Render:
             r0 = r
             for band in bands:
                 nxt = 1                                   # next free column (B)
-                cap = any(b.get("caption") for b in band)
-                hrow = r0 + (1 if cap else 0)
+                cap = any(b.get("caption") for b in band if not b.get("under"))
+                hrow0 = r0 + (1 if cap else 0)
+                bottom, prev = hrow0, None
                 for b in band:
-                    c0 = xl_cell_to_rowcol(b["at"] + "1")[1] if b.get("at") else nxt
+                    if b.get("under") and prev is not None:   # stacked under the previous block, same columns
+                        c0 = prev["_c0"]
+                        hrow = prev["_end"] + 2 + (1 if b.get("caption") else 0)
+                    else:
+                        c0 = xl_cell_to_rowcol(b["at"] + "1")[1] if b.get("at") else nxt
+                        hrow = hrow0
                     b["_c0"] = c0
                     if b.get("caption"):
-                        ws.write(r0, c0, b["caption"], self.f(bold=True, italic=True, font_color=NAVY))
+                        ws.write(hrow - 1, c0, b["caption"], self.f(bold=True, italic=True, font_color=NAVY))
                     self.block(ws, b, hrow)
+                    b["_end"] = hrow + len(b["rows"]) - 1
                     width = max(len(x) for x in b["rows"])
-                    nxt = c0 + width + 1
+                    nxt = max(nxt, c0 + width + 1)
+                    bottom = max(bottom, b["_end"])
+                    prev = b
                     self._pos.append(dict(h=hrow, c0=c0, n=len(b["rows"]) - 1, hdr=[str(x) for x in b["rows"][0]]))
-                r0 = hrow + 1 + max(len(b["rows"]) - 1 for b in band) + 1
+                r0 = bottom + 2
             h = self._pos[0]["h"]
             r = r0
         ns = [p["n"] for p in self._pos] or [0]
@@ -330,6 +373,25 @@ class _Render:
         if t.get("link"):
             lab = t.get("link_label") or ("CONCLUSION" if (t.get("data") or t.get("tasks")) else "IN PRACTICE")
             r = self.labelled(ws, r, lab, None, self.fill(t["link"], t), LINK)
+        r = self.pictures(ws, r, t.get("pic_end"))
+        for key, lab, bg in (("why", "WHY IT MATTERS", WHY), ("mistake", "COMMON MISTAKE", MISTAKE), ("tip", "TIP", TIP)):
+            if t.get(key):
+                r = self.labelled(ws, r, lab, None, self.fill(t[key], t), bg)
+        return r
+
+    def pictures(self, ws, r, specs):
+        """Insert teaching diagrams (pics.py specs) one under another; each reserves enough default-height rows."""
+        if not specs:
+            return r
+        import pics
+        if isinstance(specs, tuple):
+            specs = [specs]
+        for sp in specs:
+            path, w, h = pics.render(sp)
+            if not self.scratch:
+                ws.insert_image(r, 1, path, {"x_offset": 6, "y_offset": 5, "object_position": 1,
+                                             "description": f"Diagram: {dict(sp[2]).get('title') or (sp[1][1] if len(sp[1]) > 1 and isinstance(sp[1][1], str) else sp[0])}"})
+            r += -(-(h + 12) // 20)
         return r
 
     def labelled(self, ws, r, label, term, text, bg):

@@ -667,3 +667,6 @@ from pkit import apply_text  # noqa: E402
 import t1  # noqa: E402
 
 apply_text(MODULES, t1)
+import x1  # noqa: E402
+
+apply_text(MODULES, x1, prefix="X")
