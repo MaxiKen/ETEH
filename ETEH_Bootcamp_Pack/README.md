@@ -53,21 +53,28 @@ ETEH_Bootcamp_Pack/
 
 ## Tutor Practicals (00): the quick version for class
 Four small workbooks, one per teaching week, for when class time is short. They are deliberately simpler than the
-Section Examples: **one tiny example per slide topic**, in the same order and with the same numbers as the slides
-(1.1.1 … 4.14.5), so the tutor can show each idea in a minute or two and move on.
+Section Examples: **one example per slide topic**, in the same order as the slides (1.1.1 … 4.14.5), so the tutor
+can show each idea in a minute or two and move on.
 
 | Workbook | Sheets (modules) | Topics | Calculated tasks |
 |---|---|---|---|
-| `ETEH_Week1_Practicals.xlsx` | 9 (1.1-1.9) | 111 | 93 |
-| `ETEH_Week2_Practicals.xlsx` | 12 (2.1-2.11) | 175 | 129 |
-| `ETEH_Week3_Practicals.xlsx` | 11 (3.1-3.10) | 124 | 67 |
-| `ETEH_Week4_Practicals.xlsx` | 14 (4.1-4.14) | 118 | 92 |
+| `ETEH_Week1_Practicals.xlsx` | 9 (1.1-1.9) | 111 | 140 |
+| `ETEH_Week2_Practicals.xlsx` | 12 (2.1-2.11) | 175 | 166 |
+| `ETEH_Week3_Practicals.xlsx` | 11 (3.1-3.10) | 124 | 73 |
+| `ETEH_Week4_Practicals.xlsx` | 14 (4.1-4.14) | 118 | 100 |
 
 Every topic has a teal band with its number and title, then only the parts it needs:
 - a one- or two-line **note**;
-- a **small dataset**: 2-8 rows that contain exactly the thing being taught. For data cleaning, each problem gets its
-  own tiny table (extra spaces, numbers stored as text, mixed date formats, duplicates, placeholders such as N/A, and
-  so on);
+- a **dataset**, only where the topic needs one. The data is realistic and varied, with enough rows and columns to
+  look like real work: SuperMart retail orders (80 orders, 14 columns), hospital admissions, university marks, hotel
+  bookings, staff records, market prices, courier deliveries, mobile-money transfers, rainfall, farm yields,
+  electricity bills, help-desk tickets, loans, rents, petrol prices, government permits and more. A topic can have
+  more than one table (for example a lookup list beside the orders).
+  - For data cleaning, each problem gets its own small, targeted table with the problem planted in it (extra spaces,
+    numbers stored as text, mixed date formats, duplicates, placeholders such as N/A, and so on).
+  - For summarising topics (PivotTables, Group By, KPIs), the long **raw data** is shown next to its **summary**, so
+    the difference between data and information is visible. A long table is shown once per sheet as a named table and
+    later topics point back to it;
 - **Do this** rows: the tutor types the formula into the yellow **TYPE HERE** cell, and the grey **Answer** cell shows
   what should appear. Click the **+** in the left margin to open a hidden row holding the finished live formula and
   its text;
@@ -76,8 +83,10 @@ Every topic has a teal band with its number and title, then only the parts it ne
 - a **chart** only where the topic is about a chart.
 
 Purely talk-only topics are just a note. Power Query, PivotTable and Data Model steps are always done live, so no
-PivotTables or queries are stored in the files. Week 3 includes a setup script that creates the tiny `shop.db` used
-by the SQL topics; every expected SQL result was produced by actually running the query. The newer Excel chart types
+PivotTables or queries are stored in the files. Week 3 includes a setup script that creates the `shop.db` used by the
+SQL topics (customers, products, stores and 30 orders); every expected SQL result was produced by actually running the
+query. Every number quoted in a note or a "You should see" line is calculated from the same data, so the text always
+matches the table. The newer Excel chart types
 (waterfall, funnel, treemap, histogram, box and whisker) and sparklines are inserted live from the small table
 provided, which is exactly the click being taught.
 
@@ -167,10 +176,11 @@ Naming standard:
   - Capstone 2: 79,037 match, 0 mismatches. The adviser list is 14,319 Excel 2021 cells (3 formulas and 14,316
     spilled cells), and every one matches.
   - Capstone 3: 213 match, 0 mismatches (all 4 PERCENTILE.INC(FILTER) cells match).
-  - Tutor Practicals: Week 1 95 match, Week 2 145 match (27 Excel 2021 cells incl. 16 spilled cells), Week 3 71
-    match (11 Excel 2021 cells), Week 4 92 match; 0 mismatches in all four. `check_xml.py` OK on all four.
+  - Tutor Practicals: Week 1 142 match, Week 2 205 match (52 Excel 2021 cells incl. 39 spilled cells), Week 3 86
+    match (20 Excel 2021 cells), Week 4 100 match; 0 mismatches in all four. `check_xml.py` OK on all four.
   - The cells the checker cannot recalculate are FORMULATEXT cells (which only display a formula), TODAY/NOW (their
-    value changes every day) and one FORECAST.ETS cell in the Week 4 practicals. Excel calculates them when the file
+    value changes every day), one FORECAST.ETS cell in the Week 4 practicals and two SUMPRODUCT(--EXACT(…)) cells in
+    the Week 2 and Week 3 practicals (their answers were worked out separately). Excel calculates them when the file
     opens (every workbook is set to recalculate fully on load).
   - The Capstone 2 adviser list also stores the real spilled values in the file, so viewers that do not recalculate
     (for example a phone preview) show the list instead of zeros.

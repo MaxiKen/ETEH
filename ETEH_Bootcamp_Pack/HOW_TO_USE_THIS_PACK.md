@@ -15,7 +15,7 @@
 | Item | What it is | Who uses it | When |
 |---|---|---|---|
 | `ETEH_Week1_Slides_Foundations.pptx` … `ETEH_Week5_Slides_Capstone_Career.pptx` | The lessons, module by module | Everyone | First, for every module |
-| `00_Tutor_Practicals` | Quick class demos: one tiny example per slide topic (Weeks 1-4) | Tutor | **In class, when time is short** |
+| `00_Tutor_Practicals` | Quick class demos: one example per slide topic, realistic data (Weeks 1-4) | Tutor | **In class, when time is short** |
 | `01_Section_Examples` | Class workbook: one sheet per module, tutor examples and student questions | Tutor and students | **During and after each module** |
 | `02_Assignments` | Graded assignment (Weeks 1-4) | Students | **At the end of each week** |
 | `03_Instructor_Projects` | Assignment answer keys, capstone solutions, project answer keys | **Tutors only** | Marking and class demos |
@@ -148,7 +148,7 @@ Do not give students the 03 folder. If you share the pack with students, remove 
 
 ## One-week routine at a glance
 ```
-Short on time:     slides  ->  00_Tutor_Practicals/ETEH_WeekN_Practicals.xlsx (one tiny demo per topic)
+Short on time:     slides  ->  00_Tutor_Practicals/ETEH_WeekN_Practicals.xlsx (one quick demo per topic)
 For each module:   slides  ->  01_Section_Examples/Week_N (that module's sheet): TUTOR block -> YOUR TURN -> check column J -> Solutions only after trying
 End of week:       02_Assignments/Week_N  ->  save a copy with your name  ->  submit
 Tutor:             marks with 03_Instructor_Projects/Week_N answer key
