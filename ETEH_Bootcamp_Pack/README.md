@@ -69,7 +69,7 @@ year to date),
 chart linters and live charts for every chart type (waterfall, funnel, histogram bins, box plot, sparklines), dashboard
 builders (KPI cards, slicers, timelines, grid and print calculators, a contrast checker) and a reconcile-the-gap clinic. Week 4 adds
 statistics simulators (drag an outlier, live histograms and bell curves, a correlation guess game, a live trend line
-and forecast), what-if sliders and data tables, a goal-seek stepper, storytelling and slide linters, a formula-audit
+and forecast), what-if inputs and data tables, a goal-seek check, storytelling and slide linters, a formula-audit
 clinic, AI-answer checkers (recalculate, control totals, keep/fix/discard), ethics blocks (singling out, small-count
 suppression, a fairness check, retention) and benchmark fitness and decision-memo builders. The tutor changes the **blue** cell (the
 **red** one is the miswritten value), the **green** live cells react, and numbered steps say what to do, what to ask
