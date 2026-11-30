@@ -1879,4 +1879,154 @@ I["4.9.10"] = [LV("Delivery: when does the answer arrive?", _g4910, [
 ], reset="Reset: 60, 20, 90, 20, 0 in @F2:@F6", cf=_CHK("@F9:@F11"))]
 
 
+# ============================================================================================================== 4.10
+# ---------------------------------------------------------------- 4.10.1 one wrong cell flips the decision
+_bugs = ["No error", "Price typed as 1020", "Units typed as 240", "Fixed costs counted twice", "Cost points at Price"]
+_bugp = {"No error": _pf(), "Price typed as 1020": _pf(P=1020), "Units typed as 240": _pf(U=240), "Fixed costs counted twice": _pf(F=1300000), "Cost points at Price": _pf(C=1200)}
+_g4101 = [[SP("Rule: open a second shop if profit is over (₦)"), None, None, None, IN(400000, "naira")],
+          [SP("Planted error"), None, None, None, IN("Price typed as 1020", span=4)],
+          [None],
+          [H("", span=4), None, None, None, H("Correct model", span=2), None, H("Model with the error", span=2)],
+          [SP("Profit"), None, None, None, OUT("=2400*(1200-750)-650000", _ngf, span=2, ans=430000), None,
+           OUT('=CHOOSE(MATCH(@F2,{"No error","Price typed as 1020","Units typed as 240","Fixed costs counted twice","Cost points at Price"},0),2400*(1200-750)-650000,2400*(1020-750)-650000,240*(1200-750)-650000,2400*(1200-750)-2*650000,2400*(1200-1200)-650000)',
+               _ngf, span=2, ans=_bugp["Price typed as 1020"])],
+          [SP("Decision"), None, None, None, OUT('=IF(@F5>@F1,"Open it","Do not open")', span=2, ans="Open it"), None, OUT('=IF(@H5>@F1,"Open it","Do not open")', span=2, ans="Do not open")],
+          [SP("Audit result"), None, None, None, CHK('=IF(@F6=@H6,IF(@F5=@H5,"✔ no error","✘ wrong number, same decision: still wrong"),"✘ one cell flipped the decision: "&@F6&" became "&@H6)', span=8)]]
+I["4.10.1"] = [LV("Why audit: one wrong cell flips the decision", _g4101, [
+    ("Ask: 'Price typed as 1020 instead of 1200. Small slip, small effect?' Then read", f"Profit {_ng(_bugp['Price typed as 1020'])} instead of ₦430,000: ✘ 'Do not open'"),
+    ("Change @F2 to Units typed as 240", f"{_ng(_bugp['Units typed as 240'])}: one missing zero"),
+    ("Change @F2 to Cost points at Price", f"{_ng(_bugp['Cost points at Price'])}: a reference one row off. The kind of error nobody sees by eye"),
+    ("Change @F2 to No error", "✔ the models agree. Ask: 'Which of these would you have caught before the meeting?'"),
+], reset="Reset: 400000 in @F1; Price typed as 1020 in @F2", dv=[("@F2", _bugs)], cf=_CHK("@F7"))]
+
+# ---------------------------------------------------------------- 4.10.2 trace precedents and dependents: guess first
+_cells = ["Units", "Price", "Cost", "Fixed", "Margin", "Revenue", "Total cost", "Profit"]
+_prec = {"Units": "(none: an input)", "Price": "(none: an input)", "Cost": "(none: an input)", "Fixed": "(none: an input)",
+         "Margin": "Price, Cost", "Revenue": "Units, Price", "Total cost": "Units, Cost, Fixed", "Profit": "Revenue, Total cost"}
+_dep = {"Units": "Revenue, Total cost, Profit", "Price": "Margin, Revenue, Profit", "Cost": "Margin, Total cost, Profit", "Fixed": "Total cost, Profit",
+        "Margin": "(none: nothing uses it)", "Revenue": "Profit", "Total cost": "Profit", "Profit": "(none: the final output)"}
+_ndep = {k: (0 if v.startswith("(") else v.count(",") + 1) for k, v in _dep.items()}
+_mdl = [("Units", "2400"), ("Price", "1200"), ("Cost", "750"), ("Fixed", "650000"), ("Margin", "formula: Price − Cost"), ("Revenue", "formula: Units × Price"),
+        ("Total cost", "formula: Units × Cost + Fixed"), ("Profit", "formula: Revenue − Total cost")]
+_g4102 = [[H("Cell", span=2), None, H("Holds", span=4)]]
+for nm, f_ in _mdl:
+    _g4102.append([C(nm, span=2), None, C(f_, span=4)])
+_r4102 = len(_g4102) + 2
+_g4102 += [[None],
+           [SP("Click on"), None, None, None, IN("Price", span=2)],
+           [SP("Your guess: how many cells depend on it?"), None, None, None, IN(None, "int")],
+           [None],
+           [SP("Trace Precedents (arrows in)"), None, None, None,
+            OUT(f'=CHOOSE(MATCH(@F{_r4102},{{{",".join(_x(c) for c in _cells)}}},0),{",".join(_x(_prec[c]) for c in _cells)})', span=6, ans=_prec["Price"])],
+           [SP("Trace Dependents (arrows out)"), None, None, None,
+            OUT(f'=CHOOSE(MATCH(@F{_r4102},{{{",".join(_x(c) for c in _cells)}}},0),{",".join(_x(_dep[c]) for c in _cells)})', span=6, ans=_dep["Price"])],
+           [SP("Your guess"), None, None, None,
+            CHK(f'=IF(@F{_r4102 + 1}="","",IF(@F{_r4102 + 1}=CHOOSE(MATCH(@F{_r4102},{{{",".join(_x(c) for c in _cells)}}},0),{",".join(str(_ndep[c]) for c in _cells)}),"✔ right","✘ count the arrows out again"))', span=6, ans="")]]
+I["4.10.2"] = [LV("Trace precedents and dependents: guess the arrows", _g4102, [
+    ("Ask: 'If I change Price, how many cells change with it?' Type the class guess in @F" + str(_r4102 + 1), "3: Margin, Revenue and Profit"),
+    (f"Change @F{_r4102} to Margin", "Precedents Price and Cost; ✘ no dependents: Margin is calculated but nothing uses it. A dead cell to remove or connect"),
+    (f"Change @F{_r4102} to Profit", "Arrows in from Revenue and Total cost; nothing out: the final output"),
+    ("Do it: build the model, click Profit > Formulas > Trace Precedents; click again for the next level", "Blue arrows, one level at a time; Remove Arrows to clear"),
+], reset=f"Reset: Price in @F{_r4102}; delete @F{_r4102 + 1}", dv=[(f"@F{_r4102}", _cells)], cf=_CHK(f"@F{_r4102 + 5}"), ok_empty=[f"@F{_r4102 + 1}"])]
+
+# ---------------------------------------------------------------- 4.10.3 Evaluate Formula, one step at a time
+_g4103 = [[SP("Units"), None, None, None, IN(2400, "int")],
+          [SP("Price (₦)"), None, None, None, IN(1200, "naira")],
+          [SP("Cost (₦)"), None, None, None, IN(750, "naira")],
+          [SP("Fixed (₦)"), None, None, None, IN(650000, "naira")],
+          [SP("Evaluate step (0-3)"), None, None, None, IN(0, "int")],
+          [None],
+          [SP("Formula"), None, None, None, C("Profit:  Units*(Price-Cost)-Fixed", span=6)],
+          [SP("Evaluation"), None, None, None,
+           OUT('=CHOOSE(MIN(@F5,3)+1,@F1&"*("&@F2&"-"&@F3&")-"&@F4,@F1&"*"&(@F2-@F3)&"-"&@F4,@F1*(@F2-@F3)&"-"&@F4,TEXT(@F1*(@F2-@F3)-@F4,"#,##0"))', span=8, ans="2400*(1200-750)-650000")],
+          [SP("What Excel just did"), None, None, None,
+           OUT('=CHOOSE(MIN(@F5,3)+1,"Swapped each name for its value","Brackets first: Price − Cost","Then multiply","Then subtract: the result")', span=8, ans="Swapped each name for its value")],
+          [SP("Check"), None, None, None, CHK('=IF(@F5>=3,IF(@F1*(@F2-@F3)-@F4>=0,"✔ result reached","✘ result reached, and it is a loss"),"press on: type the next step")', span=6, ans="press on: type the next step")]]
+I["4.10.3"] = [LV("Evaluate Formula: step through it", _g4103, [
+    ("Read step 0", "2400*(1200-750)-650000: the names swapped for values"),
+    ("Type 1, 2, 3 in @F5 in turn, asking 'What does Excel do next?' each time", "2400*450-650000 → 1080000-650000 → 430,000"),
+    ("Type 1100 in @F3 and step again", "Margin −100 at step 1: the step where it goes wrong is the step you fix"),
+    ("Do it: click the cell > Formulas > Evaluate Formula > Evaluate (repeat); Ctrl+` shows every formula", "The same steps, inside Excel"),
+], reset="Reset: 2400, 1200, 750, 650000, 0 in @F1:@F5", cf=_CHK("@F10"))]
+
+# ---------------------------------------------------------------- 4.10.4 numbers stored as text: SUM skips them
+_dsl = [("Jan", 184000), ("Feb", 176500), ("Mar", "203000"), ("Apr", 191200), ("May", 188000), ("Jun", 215400)]
+_g4104 = [[H("Month", span=2), None, H("Diesel (₦)", span=2), None, H("Stored as", span=2)]]
+for m, v in _dsl:
+    r = len(_g4104) + 1
+    _g4104.append([C(m, span=2), None, IN(v, "int", span=2), None, OUT(f'=IF(ISTEXT(@D{r}),"✘ text",IF(ISNUMBER(@D{r}),"number","(blank)"))', span=2, ans="✘ text" if isinstance(v, str) else "number")])
+_g4104 += [[None],
+           [SP("SUM(…)"), None, None, None, OUT("=SUM(@D2:@D7)", "#,##0", ans=955100)],
+           [SP("SUMPRODUCT(--…) (forces numbers)"), None, None, None, OUT("=SUMPRODUCT(--@D2:@D7)", "#,##0", ans=1158100)],
+           [SP("Cells stored as text"), None, None, None, OUT("=SUMPRODUCT(--ISTEXT(@D2:@D7))", "int", ans=1)],
+           [SP("Watch Window"), None, None, None, CHK('=IF(@F9=@F10,"✔ the totals agree","✘ SUM is short by ₦"&TEXT(@F10-@F9,"#,##0")&": fix the text cell")', span=6)]]
+I["4.10.4"] = [LV("Error checking: the number that is really text", _g4104, [
+    ("Ask: 'Total diesel for six months?' Read SUM", "₦955,100. Looks fine…"),
+    ("Read the SUMPRODUCT line", "₦1,158,100: ✘ March (₦203,000) was typed as text and SUM silently skipped it"),
+    ("Retype 203000 in @D4 as a number", "✔ both totals agree"),
+    ("Type '191200 (with the apostrophe) in @D5", "✘ a new text cell: this is how CSV imports break totals"),
+    ("Do it: click the green triangle > Convert to Number; Formulas > Watch Window > Add Watch", "The total stays in view while you scroll"),
+], reset="Reset: type '203000 (with the apostrophe) in @D4", cf=_CHK("@F12") + [("@F2:@F7", 'LEFT(@F2,1)="✘"', "bad")])]
+
+# ---------------------------------------------------------------- 4.10.5 protection simulator: locked + protected
+_pc = [("Units", "Input"), ("Price", "Input"), ("Cost", "Input"), ("Fixed", "Input"), ("Profit", "Formula")]
+_g4105 = [[SP("Protect Sheet is"), None, None, None, IN("On", span=2)],
+          [None],
+          [H("Cell", span=2), None, H("Holds", span=2), None, H("Locked?", span=2), None, H("Can you type in it?", span=2), None, H("Should you?", span=4)]]
+_a4105 = len(_g4105) + 1
+for nm, kind in _pc:
+    r = len(_g4105) + 1
+    _g4105.append([C(nm, span=2), None, C(kind, span=2), None, IN("Yes", span=2), None,
+                   OUT(f'=IF(AND(@$F$1="On",@F{r}="Yes"),"No (refused)","Yes")', span=2, ans="No (refused)"), None,
+                   CHK(f'=IF(@D{r}="Input",IF(@H{r}="Yes","✔ input open","✘ users cannot enter data"),IF(@H{r}="Yes","✘ the formula can be overwritten","✔ formula safe"))', span=4)])
+_b4105 = len(_g4105)
+_g4105 += [[None], [SP("Score"), None, None, None, OUT(f'=COUNTIF(@J{_a4105}:@J{_b4105},"✔*")&" / 5"', ans="1 / 5")]]
+I["4.10.5"] = [LV("Protection: unlock the inputs, then protect", _g4105, [
+    ("Read: everything Locked (Excel's default), protection On", "1 / 5: the formula is safe, but nobody can type an input"),
+    ("Change @F1 to Off", "Now everything is typeable: ✘ the formula can be overwritten"),
+    (f"Change @F1 back to On; change @F{_a4105}:@F{_a4105 + 3} to No", "5 / 5: inputs open, formula protected"),
+    ("Do it: select the inputs > Ctrl+1 > Protection > untick Locked; Review > Protect Sheet", "Typing in Profit now shows a warning"),
+], reset=f"Reset: On in @F1; Yes in @F{_a4105}:@F{_b4105}", dv=[("@F1", ["On", "Off"]), (f"@F{_a4105}:@F{_b4105}", ["Yes", "No"])], cf=_CHK(f"@J{_a4105}:@J{_b4105}"))]
+
+# ---------------------------------------------------------------- 4.10.6 is a macro worth recording?
+_g4106 = [[SP("Minutes to do the task by hand"), None, None, None, IN(6, "int")],
+          [SP("Times a month"), None, None, None, IN(8, "int")],
+          [SP("Minutes to record and test the macro"), None, None, None, IN(30, "int")],
+          [SP("Save as"), None, None, None, IN(".xlsx")],
+          [None],
+          [SP("Hours saved in a year"), None, None, None, OUT("=(@F1*@F2*12-@F3)/60", "0.0", ans=(6 * 8 * 12 - 30) / 60)],
+          [SP("Pays for itself after (runs)"), None, None, None, OUT("=ROUNDUP(@F3/@F1,0)", "int", ans=5)],
+          [SP("A year of runs"), None, None, None, BAR('=REPT("█",MIN(60,@F2*12/2))', span=8, ans="█" * 48)],
+          [SP("Worth it?"), None, None, None, CHK('=IF(@F6>0,"✔ saves "&TEXT(@F6,"0")&" hours a year","✘ recording takes longer than it saves")')],
+          [SP("File type"), None, None, None, CHK('=IF(@F4=".xlsm","✔ the macro is kept","✘ .xlsx deletes the macro when you save")', span=6)]]
+I["4.10.6"] = [LV("Record a macro: is it worth it?", _g4106, [
+    ("Read: a 6-minute formatting job, 8 times a month", f"{(6 * 8 * 12 - 30) / 60:.1f} hours a year saved; it pays back after 5 runs"),
+    ("Type 1 in @F2 and 120 in @F3 (rare task, slow to record)", f"{(6 * 12 - 120) / 60:.1f} hours: ✘ not worth it"),
+    ("Look at @F10", "✘ .xlsx: Excel warns, and saving there throws the macro away"),
+    ("Change @F4 to .xlsm", "✔ kept"),
+    ("Do it: View > Macros > Record Macro > do the formatting > Stop Recording > run it on fresh data", "One click replaces six minutes"),
+], reset="Reset: 6, 8, 30 in @F1:@F3; .xlsx in @F4", dv=[("@F4", [".xlsx", ".xlsm"])], cf=_CHK("@F9:@F10"))]
+
+# ---------------------------------------------------------------- 4.10.7 write the header comment for a macro
+_g4107 = [[SP("Macro name"), None, None, None, IN("FormatTable", span=3)],
+          [SP("What it does"), None, None, None, IN("formats", span=8)],
+          [SP("Author"), None, None, None, IN(None, span=3)],
+          [SP("Date written"), None, None, None, IN(None, "date")],
+          [SP("Input range it expects"), None, None, None, IN(None, span=4)],
+          [None],
+          [SP("VBA header (paste above Sub)"), None, None, None,
+           OUT('="\' Macro: "&@F1&"  |  Purpose: "&@F2&"  |  Expects: "&IF(@F5="","?",@F5)&"  |  By "&IF(@F3="","?",@F3)&" on "&IF(ISNUMBER(@F4),TEXT(@F4,"yyyy-mm-dd"),"?")', span=9, wrap=True,
+               ans="' Macro: FormatTable  |  Purpose: formats  |  Expects: ?  |  By ? on ?")],
+          [None],
+          [SP("Purpose is a full sentence"), None, None, None, CHK('=IF(LEN(TRIM(@F2))-LEN(SUBSTITUTE(TRIM(@F2)," ",""))+1>=5,"✔","✘ \'formats\' what, how? Use 5+ words")', ans="✘ 'formats' what, how? Use 5+ words")],
+          [SP("Author and date"), None, None, None, CHK('=IF(AND(@F3<>"",ISNUMBER(@F4)),"✔","✘ who to ask, and how old it is")', ans="✘ who to ask, and how old it is")],
+          [SP("Says what it expects"), None, None, None, CHK('=IF(@F5<>"","✔","✘ e.g. Zone table starting at B2: it breaks if the table moves")', ans="✘ e.g. Zone table starting at B2: it breaks if the table moves")]]
+I["4.10.7"] = [LV("Document the macro: write its header", _g4107, [
+    ("Read the header", "✘ 'formats': the next person has to run it to find out what it does"),
+    ("Ask the class for a better purpose. Type it in @F2", "e.g. 'Bolds the header, adds commas and autofits the zone table' ✔"),
+    ("Type a learner's name, today's date and 'Zone table at B2:D7' in @F3:@F5", "3 / 3 green: the header is complete"),
+    ("Do it: Alt+F11 > the module > paste the header above Sub FormatTable()", "Lines starting with ' are comments: VBA ignores them, people read them"),
+], reset="Reset: formats in @F2; delete @F3:@F5", cf=_CHK("@F9:@F11"), ok_empty=["@F3", "@F4", "@F5"], heights={6: 34})]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
