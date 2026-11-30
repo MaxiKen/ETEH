@@ -851,4 +851,221 @@ I["4.4.7"] = [LV("Report-line linter: type a sentence, get it marked", _g447, [
 ], reset=f"Reset: type '{_s0}' in @F1", cf=_CHK("@F3:@F7"))]
 
 
+# ============================================================================================================== 4.5
+_TS = B("4.5.1")
+_sm = _TS.Sales_m.astype(float).values
+_tt = np.arange(1, 37)
+_mn = _TS.MonthNo.astype(int).values
+_bT5, _aT5 = np.polyfit(_tt, _sm, 1)
+_MON12 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+_yr = lambda y: _sm[(y - 2023) * 12:(y - 2022) * 12]
+
+# ---------------------------------------------------------------- 4.5.1 one year against the year before (live chart)
+_g451 = [[SP("Year"), None, None, None, IN(2025, "0")],
+         [None],
+         [H("Month", span=2), None, H("This year", span=2), None, H("Year before", span=2)]]
+_a451 = len(_g451) + 1
+for m in range(1, 13):
+    r = len(_g451) + 1
+    _g451.append([C(_MON12[m - 1], span=2), None,
+                  OUT(f"=SUMIFS(tMonthly[Sales_m],tMonthly[t],(@$F$1-2023)*12+{m})", "0.0", span=2, ans=float(_yr(2025)[m - 1])), None,
+                  OUT(f'=IF(@$F$1=2023,NA(),SUMIFS(tMonthly[Sales_m],tMonthly[t],(@$F$1-2024)*12+{m}))', "0.0", span=2, ans=float(_yr(2024)[m - 1]))])
+_b451 = len(_g451)
+_g451 += [[None],
+          [SP("Year total (₦m)"), None, None, None, OUT(f"=SUM(@D{_a451}:@D{_b451})", "0.0", ans=float(_yr(2025).sum()))],
+          [SP("Growth on the year before"), None, None, None, OUT(f'=IFERROR(@F{_b451 + 2}/SUM(@F{_a451}:@F{_b451})-1,"(no earlier year)")', "+0.0%;-0.0%", ans=float(_yr(2025).sum() / _yr(2024).sum() - 1))],
+          [SP("Equal steps, in time order?"), None, None, None, CHK('=IF(ROWS(tMonthly[t])=MAX(tMonthly[t]),"✔ one value per month, none missing: a proper time series","✘ gaps")')]]
+I["4.5.1"] = [LV("A time series: this year against the year before", _g451, [
+    ("Read 2025", f"₦{_yr(2025).sum():.1f}m, {_yr(2025).sum() / _yr(2024).sum() - 1:+.1%} on 2024; both lines rise to a December peak"),
+    ("Type 2024 in @F1", f"{_yr(2024).sum() / _yr(2023).sum() - 1:+.1%} on 2023: the same shape, a little lower"),
+    ("Ask: 'Name the three things you can see in the chart'", "A rising trend, a December spike every year, and month-to-month noise"),
+    ("Type 2023 in @F1", "No earlier year: the second line disappears (#N/A is not plotted)"),
+], reset="Reset: 2025 in @F1", dv=[("@F1", [2023, 2024, 2025])], cf=_CHK(f"@F{_b451 + 4}"),
+    chart=dict(type="line", cats=f"@B{_a451}:@B{_b451}", vals=[f"@D{_a451}:@D{_b451}", f"@F{_a451}:@F{_b451}"], names=["This year", "Year before"], title="Monthly sales (₦m)", legend=True, height=250))]
+
+# ---------------------------------------------------------------- 4.5.2 trend: the window you choose
+_win = lambda a, b: float(np.polyfit(_tt[a - 1:b], _sm[a - 1:b], 1)[0])
+_g452 = [[SP("From month t"), None, None, None, IN(1, "int")],
+         [SP("To month t"), None, None, None, IN(36, "int")],
+         [None],
+         [SP("From – to"), None, None, None, OUT('=INDEX(tMonthly[Month],@F1)&" – "&INDEX(tMonthly[Month],@F2)', span=4, ans="Jan 2023 – Dec 2025")],
+         [SP("Trend (₦m per month)"), None, None, None, OUT('=IF(@F2-@F1<2,"pick at least 3 months",SLOPE(FILTER(tMonthly[Sales_m],(tMonthly[t]>=@F1)*(tMonthly[t]<=@F2)),FILTER(tMonthly[t],(tMonthly[t]>=@F1)*(tMonthly[t]<=@F2))))',
+                                                         "+0.00;-0.00", ans=_win(1, 36), dyn=True)],
+         [SP("Per year"), None, None, None, OUT('=IF(ISNUMBER(@F5),@F5*12,"")', "+0.0;-0.0", ans=_win(1, 36) * 12)],
+         [SP("Story"), None, None, None, CHK('=IF(NOT(ISNUMBER(@F5)),"✘ too short",IF(@F2-@F1<11,"✘ under a year: the season can fake a trend","✔ "&IF(@F5>0,"rising","falling")&" over a full year or more"))')]]
+I["4.5.2"] = [LV("Trend: it depends on the window", _g452, [
+    ("Read all 36 months", f"+₦{_win(1, 36):.2f}m a month (≈ ₦{_win(1, 36) * 12:.1f}m a year): ✔ the long-run direction"),
+    ("Type 10 in @F1 and 12 in @F2", f"Oct–Dec 2023: {_win(10, 12):+.2f} a month: ✘ the run-up to December, not a trend"),
+    ("Type 12 in @F1 and 14 in @F2", f"Dec 2023–Feb 2024: {_win(12, 14):+.2f}: ✘ 'sales are collapsing!'. Just January after Christmas"),
+    ("Ask: 'What is the shortest honest window for a trend in monthly sales?'", "At least 12 months, so every season is in it once"),
+], reset="Reset: 1 in @F1; 36 in @F2", cf=_CHK("@F7"))]
+
+# ---------------------------------------------------------------- 4.5.3 seasonal index, with and without the trend
+_raw_ix = [float(_sm[_mn == m].mean() / _sm.mean()) for m in range(1, 13)]
+_trend = _aT5 + _bT5 * _tt
+_det_ix = [float((_sm / _trend)[_mn == m].mean()) for m in range(1, 13)]
+_g453 = [[SP("Take the trend out first?"), None, None, None, IN("No")],
+         [None],
+         [H("Month", span=2), None, H("Index", span=2), None, H("", span=7)]]
+_a453 = len(_g453) + 1
+for m in range(1, 13):
+    r = len(_g453) + 1
+    _g453.append([C(_MON12[m - 1], span=2), None,
+                  OUT(f'=IF(@$F$1="No",AVERAGEIFS(tMonthly[Sales_m],tMonthly[MonthNo],{m})/AVERAGE(tMonthly[Sales_m]),SUMPRODUCT((tMonthly[MonthNo]={m})*tMonthly[Sales_m]/(INTERCEPT(tMonthly[Sales_m],tMonthly[t])+SLOPE(tMonthly[Sales_m],tMonthly[t])*tMonthly[t]))/3)',
+                      "0.00", span=2, ans=_raw_ix[m - 1]), None,
+                  BAR(f'=REPT("█",MAX(0,ROUND((@D{r}-0.7)*40,0)))', span=7, ans="█" * max(0, int((_raw_ix[m - 1] - 0.7) * 40 + .5)))])
+_b453 = len(_g453)
+_g453 += [[None],
+          [SP("Strongest month"), None, None, None, OUT(f"=INDEX(@B{_a453}:@B{_b453},MATCH(MAX(@D{_a453}:@D{_b453}),@D{_a453}:@D{_b453},0))", ans="Dec")],
+          [SP("Weakest month"), None, None, None, OUT(f"=INDEX(@B{_a453}:@B{_b453},MATCH(MIN(@D{_a453}:@D{_b453}),@D{_a453}:@D{_b453},0))", ans=_MON12[int(np.argmin(_raw_ix))])]]
+I["4.5.3"] = [LV("Seasonality: a seasonal index for every month", _g453, [
+    ("Read the raw index", f"Dec {_raw_ix[11]:.2f} (≈ {_raw_ix[11] - 1:+.0%} on an average month); weakest {_MON12[int(np.argmin(_raw_ix))]} {min(_raw_ix):.2f}"),
+    ("Ask: 'Is January really that weak, or is it just early in the year?'", "Early months come before a year of growth, so the raw index is biased"),
+    ("Change @F1 to Yes", f"Jan {_raw_ix[0]:.2f} → {_det_ix[0]:.2f}; Dec {_raw_ix[11]:.2f} → {_det_ix[11]:.2f}: with the trend removed, the season is cleaner"),
+    ("Ask: 'How would a shop use this?'", "Stock and staff December at about 1.3× an average month; plan promotions for the weak months"),
+], reset="Reset: No in @F1", dv=[("@F1", ["Yes", "No"])])]
+
+# ---------------------------------------------------------------- 4.5.4 moving average: pick the window (live chart, 2025)
+_ma = lambda t, w: float(_sm[max(0, t - w):t].mean())
+_g454 = [[SP("Window (months)"), None, None, None, IN(3, "int")],
+         [None],
+         [H("Month", span=2), None, H("Actual", span=2), None, H("Moving average", span=3)]]
+_a454 = len(_g454) + 1
+for k in range(12):
+    t = 25 + k
+    r = len(_g454) + 1
+    _g454.append([C(_MON12[k], span=2), None, OUT(f"=INDEX(tMonthly[Sales_m],{t})", "0.0", span=2, ans=float(_sm[t - 1])), None,
+                  OUT(f'=AVERAGEIFS(tMonthly[Sales_m],tMonthly[t],">"&{t}-@$F$1,tMonthly[t],"<="&{t})', "0.0", span=3, ans=_ma(t, 3))])
+_b454 = len(_g454)
+_g454 += [[None],
+          [SP("December: actual vs moving average"), None, None, None, OUT(f'=TEXT(@D{_b454},"0.0")&" vs "&TEXT(@F{_b454},"0.0")', span=3, ans=f"{_sm[35]:.1f} vs {_ma(36, 3):.1f}")],
+          [SP("Lag"), None, None, None, OUT('="the average trails the actual by about "&TEXT((@F1-1)/2,"0.0")&" month(s)"', span=6, ans="the average trails the actual by about 1.0 month(s)")]]
+I["4.5.4"] = [LV("Moving average: choose the window", _g454, [
+    ("Read window 3", f"December: {_sm[35]:.1f} actual vs {_ma(36, 3):.1f} average: the spike is softened"),
+    ("Type 12 in @F1", f"{_ma(36, 12):.1f} in December: a 12-month window removes the season completely and leaves the trend"),
+    ("Type 1 in @F1", "The average equals the actual: no smoothing at all"),
+    ("Ask: 'What does a long window cost?'", "Lag: it reacts late. A 12-month average still shows the old level months after a change"),
+], reset="Reset: 3 in @F1",
+    chart=dict(type="line", cats=f"@B{_a454}:@B{_b454}", vals=[f"@D{_a454}:@D{_b454}", f"@F{_a454}:@F{_b454}"], names=["Actual", "Moving average"], title="2025 sales and moving average (₦m)", legend=True, height=240))]
+
+# ---------------------------------------------------------------- 4.5.5 three forecasts for one month
+_g455 = [[SP("Forecast month t (37 = Jan 2026)"), None, None, None, IN(37, "int")],
+         [None],
+         [SP("Calendar month"), None, None, None, OUT('=INDEX({"Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"},MOD(@F1-1,12)+1)', ans="Jan")],
+         [SP("Straight line (FORECAST.LINEAR)"), None, None, None, OUT("=FORECAST.LINEAR(@F1,tMonthly[Sales_m],tMonthly[t])", "0.0", ans=_aT5 + _bT5 * 37)],
+         [SP("Same month last year × annual growth"), None, None, None,
+          OUT("=INDEX(tMonthly[Sales_m],36-12+MOD(@F1-1,12)+1)*SUMIFS(tMonthly[Sales_m],tMonthly[t],\">=25\")/SUMIFS(tMonthly[Sales_m],tMonthly[t],\">=13\",tMonthly[t],\"<=24\")", "0.0",
+              ans=float(_sm[24] * _yr(2025).sum() / _yr(2024).sum()))],
+         [SP("FORECAST.ETS (trend + season)"), None, None, None, OUT("=FORECAST.ETS(@F1,tMonthly[Sales_m],tMonthly[t])", "0.0", ans="(Excel works it out)")],
+         [None],
+         [SP("Line vs seasonal guess"), None, None, None, CHK('=IF(ABS(@F4-@F5)/@F5>0.05,"✘ the straight line misses the season by "&TEXT(ABS(@F4/@F5-1),"0%"),"✔ close: an ordinary month")')]]
+_sg = lambda t: float(_sm[24 + (t - 1) % 12] * _yr(2025).sum() / _yr(2024).sum())
+I["4.5.5"] = [LV("Three forecasts for the same month", _g455, [
+    ("Read January 2026", f"Line {_aT5 + _bT5 * 37:.1f} vs seasonal guess {_sg(37):.1f}: ✘ the line forgets January's dip after Christmas"),
+    ("Ask: 'Where will ETS land?' Then read @F6", "Near the seasonal guess: ETS learns both the trend and the 12-month pattern"),
+    ("Type 48 in @F1 (Dec 2026)", f"Line {_aT5 + _bT5 * 48:.1f} vs seasonal {_sg(48):.1f}: now the line is far too low for December"),
+    ("Type 44 in @F1 (Aug 2026)", f"Line {_aT5 + _bT5 * 44:.1f} vs seasonal {_sg(44):.1f}: ✔ an ordinary month, where the methods agree"),
+], reset="Reset: 37 in @F1", cf=_CHK("@F8"))]
+
+# ---------------------------------------------------------------- 4.5.6 MAE and MAPE: which method wins?
+_A6 = B("4.5.6")
+_act = _A6.Actual.astype(float).values
+_fc_lin = _A6.Forecast.astype(float).values
+_fc_sn = _sm[18:24] * (1 + 0.10)
+_meths = ["Straight line (given)", "Same month last year + growth", "Last actual (June) repeated"]
+_g456 = [[SP("Method"), None, None, None, IN(_meths[0], span=5)],
+         [SP("Growth for 'last year + growth'"), None, None, None, IN(0.1, "pct0")],
+         [None],
+         [H("Month", span=2), None, H("Actual", span=2), None, H("Forecast", span=2), None, H("Error", span=2)]]
+_a456 = len(_g456) + 1
+for k in range(6):
+    r = len(_g456) + 1
+    _g456.append([OUT(f"=INDEX({{Month:}},{k + 1})", span=2, ans=_A6.Month.iloc[k]), None, OUT(f"=INDEX({{Actual:}},{k + 1})", "0.0", span=2, ans=float(_act[k])), None,
+                  OUT(f'=IF(@$F$1={_x(_meths[0])},INDEX({{Forecast:}},{k + 1}),IF(@$F$1={_x(_meths[1])},INDEX(tMonthly[Sales_m],{19 + k})*(1+@$F$2),INDEX(tMonthly[Sales_m],30)))', "0.0", span=2, ans=float(_fc_lin[k])), None,
+                  OUT(f"=@D{r}-@F{r}", "+0.0;-0.0", span=2, ans=float(_act[k] - _fc_lin[k]))])
+_b456 = len(_g456)
+_mae = lambda f: float(np.abs(_act - f).mean())
+_mape = lambda f: float((np.abs(_act - f) / _act).mean())
+_g456 += [[None],
+          [SP("MAE (₦m)"), None, None, None, OUT(f"=SUMPRODUCT(ABS(@H{_a456}:@H{_b456}))/6", "0.00", ans=_mae(_fc_lin))],
+          [SP("MAPE"), None, None, None, OUT(f"=SUMPRODUCT(ABS(@H{_a456}:@H{_b456})/@D{_a456}:@D{_b456})/6", "0.0%", ans=_mape(_fc_lin))],
+          [SP("Bias (average error)"), None, None, None, OUT(f"=AVERAGE(@H{_a456}:@H{_b456})", "+0.00;-0.00", ans=float((_act - _fc_lin).mean()))],
+          [SP("Verdict"), None, None, None, CHK(f'=IF(@F{_b456 + 3}<=0.05,"✔ under 5% average error",IF(@F{_b456 + 4}>0,"✘ "&TEXT(@F{_b456 + 3},"0%")&" off, mostly too low","✘ "&TEXT(@F{_b456 + 3},"0%")&" off, mostly too high"))')]]
+_fc_rep = np.repeat(_sm[29], 6)
+I["4.5.6"] = [LV("MAE and MAPE: which method wins?", _g456, [
+    ("Read the straight line", f"MAPE {_mape(_fc_lin):.1%}, bias {float((_act - _fc_lin).mean()):+.2f}: ✘ it misses the year-end rise"),
+    (f"Change @F1 to {_meths[1]}", f"MAPE {_mape(_fc_sn):.1%}: ✔ the season is built in"),
+    (f"Change @F1 to {_meths[2]}", f"MAPE {_mape(_fc_rep):.1%}: the naive benchmark. Any method must beat this"),
+    ("Type 15% in @F2 (with method 2)", f"MAPE {_mape(_sm[18:24] * 1.15):.1%}: choosing the growth rate matters as much as the method"),
+], reset=f"Reset: {_meths[0]} in @F1; 10% in @F2", dv=[("@F1", _meths)], cf=_CHK(f"@F{_b456 + 5}"))]
+
+# ---------------------------------------------------------------- 4.5.7 a confidence band that widens (live chart)
+_sey = float(np.sqrt(((_sm - (_aT5 + _bT5 * _tt)) ** 2).sum() / 34))
+_z = {0.8: 1.2816, 0.9: 1.6449, 0.95: 1.96}
+_g457 = [[SP("Confidence level"), None, None, None, IN(0.95, "pct0")],
+         [None],
+         [H("Month t", span=2), None, H("Lower", span=2), None, H("Forecast", span=2), None, H("Upper", span=2)]]
+_a457 = len(_g457) + 1
+for h in range(1, 7):
+    r = len(_g457) + 1
+    fc = _aT5 + _bT5 * (36 + h)
+    hw = 1.96 * _sey * np.sqrt(1 + h / 6)
+    _g457.append([C(36 + h, "int", span=2), None,
+                  OUT(f"=@F{r}-NORM.S.INV((1+@$F$1)/2)*STEYX(tMonthly[Sales_m],tMonthly[t])*SQRT(1+{h}/6)", "0.0", span=2, ans=fc - hw), None,
+                  OUT(f"=FORECAST.LINEAR(@B{r},tMonthly[Sales_m],tMonthly[t])", "0.0", span=2, ans=fc), None,
+                  OUT(f"=@F{r}+NORM.S.INV((1+@$F$1)/2)*STEYX(tMonthly[Sales_m],tMonthly[t])*SQRT(1+{h}/6)", "0.0", span=2, ans=fc + hw)])
+_b457 = len(_g457)
+_g457 += [[None],
+          [SP("Band width, month 1 → month 6"), None, None, None, OUT(f'=TEXT(@H{_a457}-@D{_a457},"0.0")&" → "&TEXT(@H{_b457}-@D{_b457},"0.0")&" ₦m"', span=4,
+                                                                      ans=f"{2 * 1.96 * _sey * np.sqrt(1 + 1 / 6):.1f} → {2 * 1.96 * _sey * np.sqrt(2):.1f} ₦m")]]
+_bw = lambda c, h: 2 * _z[c] * _sey * np.sqrt(1 + h / 6)
+I["4.5.7"] = [LV("Confidence band: honest about uncertainty", _g457, [
+    ("Read 95%", f"Next month ₦{_aT5 + _bT5 * 37:.1f}m, but anywhere in a ₦{_bw(0.95, 1):.0f}m band; by month 6 the band is ₦{_bw(0.95, 6):.0f}m wide"),
+    ("Type 80% in @F1", f"Narrower (₦{_bw(0.8, 1):.0f}m) but wrong more often: 1 month in 5 lands outside"),
+    ("Ask: 'Why does the band widen with time?'", "Errors pile up: the further ahead, the less the past tells you"),
+    ("Do it: select t and Sales_m > Data > Forecast Sheet > Forecast End 42 > Create", "Excel's own band (from ETS) on a new sheet"),
+], reset="Reset: 95% in @F1", dv=[("@F1", {"validate": "list", "source": ["80%", "90%", "95%"]})],
+    chart=dict(type="line", cats=f"@B{_a457}:@B{_b457}", vals=[f"@D{_a457}:@D{_b457}", f"@F{_a457}:@F{_b457}", f"@H{_a457}:@H{_b457}"], names=["Lower", "Forecast", "Upper"],
+               title="Forecast with a band (straight-line method)", legend=True, height=240))]
+
+# ---------------------------------------------------------------- 4.5.8 which assumption broke? + a shock what-if
+_as = ["Trend continues", "Season repeats", "No big shocks"]
+_rows458 = [("A rival supermarket opens next door in March", "Trend continues", "Growth slows from now on"),
+            ("Easter moves from April to March this year", "Season repeats", "The holiday bump shifts month"),
+            ("Fuel price doubles overnight", "No big shocks", "A one-off jolt to every number"),
+            ("Bank strike shuts card payments for 2 weeks", "No big shocks", "A sudden dip, then recovery"),
+            ("The shop starts selling online and doubles its customers", "Trend continues", "A new, steeper trend"),
+            ("Schools resume a month later than usual", "Season repeats", "Back-to-school demand moves")]
+_g458, _n458 = quiz(_rows458, head=("What happened", "Assumption broken", "Check", "Why"))
+_r458 = len(_g458) + 2
+_g458 += [[None], [SP("Shock: sales drop by (from next month)"), None, None, None, IN(0, "pct0")],
+          [SP("Straight-line forecast, next month (₦m)"), None, None, None, OUT("=FORECAST.LINEAR(37,tMonthly[Sales_m],tMonthly[t])", "0.0", ans=_aT5 + _bT5 * 37)],
+          [SP("What actually happens (₦m)"), None, None, None, OUT(f"=@F{_r458 + 1}*(1-@F{_r458})", "0.0", ans=_aT5 + _bT5 * 37)],
+          [SP("Forecast error"), None, None, None, OUT(f"=@F{_r458 + 1}/@F{_r458 + 2}-1", "0%", ans=0)]]
+I["4.5.8"] = [LV("Which assumption broke?", _g458, [
+    ("Read each event. The class names the assumption it breaks", "A tick or the right assumption, and why"),
+    (f"Type 20% in @F{_r458}", "The forecast is 25% too high: no method could have seen the shock coming"),
+    ("Ask: 'So is forecasting pointless?'", "No: write the assumptions down, watch for these events, and re-forecast when one happens"),
+], reset=f"Reset: select @F2:@F{_n458} and press Delete; 0% in @F{_r458}", dv=[(f"@F2:@F{_n458}", _as)], cf=_CHK(f"@H2:@H{_n458}"))]
+
+# ---------------------------------------------------------------- 4.5.9 method recommender + live check on tMonthly
+_g459 = [[SP("Does the series have a trend?"), None, None, None, IN("Yes")],
+         [SP("Does it repeat every year?"), None, None, None, IN("Yes")],
+         [SP("Months of history"), None, None, None, IN(36, "int")],
+         [None],
+         [SP("Use"), None, None, None, OUT('=IF(@F2="Yes",IF(@F3>=24,"FORECAST.ETS / Forecast Sheet","Seasonal naive (same month last year): ETS needs 2 full years"),IF(@F1="Yes","FORECAST.LINEAR / trendline","Moving average"))', span=8,
+                                             ans="FORECAST.ETS / Forecast Sheet")],
+         [None],
+         [SP("tMonthly: trend per year (₦m)"), None, None, None, OUT("=SLOPE(tMonthly[Sales_m],tMonthly[t])*12", "+0.0;-0.0", ans=_bT5 * 12)],
+         [SP("tMonthly: December index"), None, None, None, OUT("=AVERAGEIFS(tMonthly[Sales_m],tMonthly[MonthNo],12)/AVERAGE(tMonthly[Sales_m])", "0.00", ans=_raw_ix[11])],
+         [SP("Your answers match the data?"), None, None, None,
+          CHK('=IF(AND((@F7>1)=(@F1="Yes"),(@F8>1.1)=(@F2="Yes")),"✔ trend and season both confirmed","✘ look again: trend "&TEXT(@F7,"+0.0")&" a year, December index "&TEXT(@F8,"0.00"))')]]
+I["4.5.9"] = [LV("Choose the method from the shape of the series", _g459, [
+    ("Read the recommendation", "Trend + season + 36 months: FORECAST.ETS"),
+    ("Type 18 in @F3", "Seasonal naive: ETS needs two full seasons to learn the pattern"),
+    ("Change @F2 to No", "✘ the data disagrees: December is 1.3× an average month"),
+    ("Change @F1 and @F2 to No", "Moving average: for a flat, noisy series"),
+], reset="Reset: Yes in @F1:@F2; 36 in @F3", dv=[("@F1:@F2", ["Yes", "No"])], cf=_CHK("@F9"))]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
