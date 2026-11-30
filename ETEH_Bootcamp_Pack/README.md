@@ -58,9 +58,12 @@ can show each idea in a minute or two and move on. They are **tutor-only**: a de
 exercises or handout text (learner exercises stay in `01_Section_Examples`). Each topic shows only what it needs, so
 talk-only topics stay short.
 
-**INTERACTIVE blocks (purple; Week 1 done, Weeks 2-4 to follow).** Every Week 1 topic has one live block made
-for that topic: guess then reveal, class votes, drop-down what-ifs, predict-then-prove grids, races, puzzles such as
-"crack the filter", or a miswritten cell to correct while two totals react. The tutor changes the **blue** cell (the
+**INTERACTIVE blocks (purple; Weeks 1 and 2 done, Weeks 3-4 to follow).** Every Week 1 topic (111) and every
+Week 2 topic (175) has one live block made for that topic: guess then reveal, class votes, drop-down what-ifs,
+predict-then-prove grids, races, puzzles such as "crack the filter", or a miswritten cell to correct while two totals
+react. Week 2 adds Power Query step simulators (tick a step, watch the preview change), break-it-then-catch-it
+checkers, function builders, PivotTable look-alikes (filters, grouping, Show Values As, Top N, slicers) whose numbers
+match the real PivotTable, and PivotChart blocks with a live chart that redraws when the tutor changes a field. The tutor changes the **blue** cell (the
 **red** one is the miswritten value), the **green** live cells react, and numbered steps say what to do, what to ask
 and what the class will see; the last step resets the block. `Start_Here` lists every block with a link to it
 (INTERACTIVE MENU).

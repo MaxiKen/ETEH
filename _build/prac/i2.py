@@ -3025,7 +3025,7 @@ _big = d[d.LoanAmount > 5000000]
 I["2.8.58"] = [LV("Filter panel: three conditions, one live list", _g258, [
     ("Read @F5:@F6 and the list", f"{len(_sel)} Ikeja loans above ₦5m, ₦{int(_sel.LoanAmount.sum()):,} in total"),
     ("Change @F1 to (any), @F2 to Default, @F3 to 0", f"All {len(_dfl)} defaulted loans: the slide's first FILTER"),
-    ("Change @F1 back to Ikeja", f"{len(_ik)} of them are in Ikeja: conditions multiply (AND)"),
+    ("Change @F1 back to Ikeja", f"{len(_ik)} of them " + ("is" if len(_ik) == 1 else "are") + " in Ikeja: conditions multiply (AND)"),
     ("Set @F1 and @F2 to (any) and @F3 to 5000000", f"{len(_big)} loans above ₦5m: more than the grid shows. Type the formula from @F7 in column K to see every row spill"),
 ], reset="Reset: Ikeja, (any), 5000000 in @F1:@F3", dv=[("@F1", _br), ("@F2", _st)])]
 
