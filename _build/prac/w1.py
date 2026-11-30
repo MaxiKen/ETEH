@@ -7,7 +7,7 @@ from datetime import date as D
 import pandas as pd
 
 from pdata import (CAMP, DELIV, FARM, FUEL, GOV, HOSP, HOTEL, INV, LOANS, MARKET, MINE, MOMO, MONTHLY, POWER, PRODUCTS, RAIN,
-                   RENT, RETAIL, STAFF, STORES, TELCO, UNIV, blk, sblk)
+                   RENT, RETAIL, STAFF, STORES, TELCO, UNIV, blk, mblk, sblk)
 from pkit import M, T
 
 
@@ -72,7 +72,9 @@ m11 = M("1.1 Intro to Analytics", "Module 1.1 Introduction to Data Analytics", [
       chart=dict(type="column", cats="{2:City:}", vals=["{2:Late:}"], title="Late deliveries by city")),
     T("1.1.5", "Why Do We Analyse Data?", "To answer questions, spot problems early and decide better than guessing. "
       "Question at Mercyland Hospital: do Mahogany (surgical) patients stay longer than average?",
-      data=[blk(H40, ["PatientID", "AdmitDate", "Ward", "Age", "Diagnosis", "LOS", "Bill"])],
+      data=[blk(H40, ["PatientID", "AdmitDate", "Ward", "Age", "Diagnosis", "LOS", "Bill"], caption="Raw data: {n} admissions"),
+            mblk(H40, "Ward", [("Patients", "LOS", "count", "int"), ("Avg stay (days)", "LOS", "mean", "dec1"),
+                               ("Bed-days used", "LOS", "sum", "int")], caption="Summary: the same 40 rows by ward")],
       tasks=[("Average stay, all patients =AVERAGE({LOS:})", "=AVERAGE({LOS:})", "dec1"),
              ('Average stay, Mahogany =AVERAGEIF({Ward:},"Mahogany",{LOS:})', '=AVERAGEIF({Ward:},"Mahogany",{LOS:})', "dec1")]),
     T("1.1.6", "Data Analytics in Everyday Life", "We analyse every day: comparing prices before shopping. January prices from five "
@@ -82,7 +84,9 @@ m11 = M("1.1 Intro to Analytics", "Module 1.1 Introduction to Data Analytics", [
              ('Dearest tomato basket =MAXIFS({Price:},{Item:},"Tomatoes (basket)")', '=MAXIFS({Price:},{Item:},"Tomatoes (basket)")', "naira")]),
     T("1.1.7", "Data Analytics in Business and Organisations", "Businesses track sales, stock and customers. Here: how much of "
       "SuperMart's money now comes by bank transfer? (It decides whether to keep paying for card machines.)",
-      data=[blk(RETAIL, ["OrderID", "Store", "Category", "Sales", "Payment", "Customer"], 30)],
+      data=[blk(RETAIL, ["OrderID", "Store", "Category", "Sales", "Payment", "Customer"], 30, caption="Raw data: {n} orders"),
+            mblk(RETAIL.head(30), "Payment", [("Orders", "Sales", "count", "int"), ("Sales", "Sales", "sum", "naira")],
+                 caption="Summary: sales by payment method", sort="Sales")],
       tasks=[('Sales paid by transfer =SUMIF({Payment:},"Transfer",{Sales:})', '=SUMIF({Payment:},"Transfer",{Sales:})', "naira"),
              ("Transfer share of all sales", '=SUMIF({Payment:},"Transfer",{Sales:})/SUM({Sales:})', "pct")]),
     T("1.1.8", "The Role of a Data Analyst", "The analyst turns a business question into numbers and a clear answer: "
@@ -658,3 +662,8 @@ m19 = M("1.9 Tidy Data Laws", "Module 1.9 Tidy Data Laws", [
 ])
 
 MODULES = [m11, m12, m13, m14, m15, m16, m17, m18, m19]
+
+from pkit import apply_text  # noqa: E402
+import t1  # noqa: E402
+
+apply_text(MODULES, t1)

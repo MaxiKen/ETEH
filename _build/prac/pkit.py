@@ -39,6 +39,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 
 TEAL, NAVY, GOLD = "#0E6E6E", "#1F3A5F", "#C9A227"
 YELLOW, GREY, NOTE = "#FFF2A8", "#ECECEC", "#EEF6F6"
+ABOUT, LINK = "#F5F5F5", "#FFF6DC"
 FMTS = {"int": "#,##0", "dec1": "#,##0.0", "dec2": "#,##0.00", "dec3": "0.000", "dec4": "0.0000", "pct": "0.0%",
         "pct0": "0%", "naira": "₦#,##0", "naira2": "₦#,##0.00", "date": "yyyy-mm-dd", "time": "hh:mm", "gen": "General",
         "text": "@", "dt": "yyyy-mm-dd hh:mm", "mon": "mmm yyyy"}
@@ -48,6 +49,25 @@ CHART_TYPES = {"column", "bar", "line", "pie", "doughnut", "scatter", "area", "r
 
 def T(code, title, note="", **kw):
     return dict(code=code, title=title, note=note, **kw)
+
+
+def apply_text(modules, text):
+    """Merge a week's explanation text (concept / about / link, keyed by topic code) into its topics.
+    text: a dict, or a module whose dicts named T<digits> are merged."""
+    if not isinstance(text, dict):
+        parts = [v for k, v in vars(text).items() if re.fullmatch(r"T\d+", k) and isinstance(v, dict)]
+        text = {}
+        for part in parts:
+            dup = set(part) & set(text)
+            assert not dup, f"topic text given twice: {sorted(dup)}"
+            text.update(part)
+    codes = {t["code"] for m in modules for t in m["topics"]}
+    unknown = sorted(set(text) - codes)
+    assert not unknown, f"text for unknown topics: {unknown}"
+    for m in modules:
+        for t in m["topics"]:
+            t.update(text.get(t["code"], {}))
+    return modules
 
 
 def M(sheet, title, topics, intro=""):
@@ -162,15 +182,18 @@ class _Render:
         ws.write("B2", f"{self.title}", self.f(bold=True, font_size=20, font_color=NAVY))
         ws.write("B3", "Tutor practicals: one small example per slide topic", self.f(italic=True, font_size=12, font_color=TEAL))
         how = [
-            ("How a topic works", "Each topic has a short note, a tiny dataset and one or two things to do. Show the slide, then do the topic here."),
+            ("How a topic works", "Every topic follows the same path: CONCEPT (the term and what it means), THE DATA (what the table is "
+                                  "and why it is there, only where a table is needed), Do this (one or two things to try), then "
+                                  "CONCLUSION (what the result tells us, linked back to the concept)."),
             ("Yellow cell", "TYPE HERE: type the formula live in front of the class."),
             ("Grey cell", "ANSWER: what the yellow cell should show. If you get the same, it worked."),
             ("+ button (left edge)", "Opens the hidden row under a task: the finished formula, already working, and its text. "
                                      "Use it if you are short of time or want to check your typing."),
             ("DO / YOU SHOULD SEE", "Steps done with the mouse (sort, filter, Power Query, PivotTables, charts). The grey text says what "
                                     "appears. Some steps also have a hidden finished result under the + button."),
-            ("Talk-only topics", "Topics that are discussion only have a note and, where useful, a tiny illustration."),
-            ("Excel version", "Built for Excel 2021. Data is small on purpose so every result can be checked by eye."),
+            ("Talk-only topics", "Topics that are discussion only have the concept and an IN PRACTICE line, with no table."),
+            ("Raw vs summary", "Where a topic is about summarising, the long raw table (data) sits beside its summary (information)."),
+            ("Excel version", "Built for Excel 2021."),
         ]
         r = 5
         for k, v in how:
@@ -232,10 +255,18 @@ class _Render:
                        self.f(bold=True, font_size=12, font_color="white", bg_color=TEAL, valign="vcenter"))
         ws.set_row(r, 20)
         r += 1
-        if t.get("note"):
+        con = t.get("concept")
+        if con:
+            if isinstance(con[0], str):
+                con = [con]
+            for i, (term, expl) in enumerate(con):
+                r = self.labelled(ws, r, "CONCEPT" if i == 0 else "", term, expl, NOTE)
+        elif t.get("note"):
             ws.merge_range(r, 1, r, LAST, t["note"], self.f(text_wrap=True, bg_color=NOTE, font_color="#1A1A1A"))
             ws.set_row(r, 15 * self.rows_for(t["note"], 150) + 2)
             r += 1
+        if t.get("about"):
+            r = self.labelled(ws, r, "THE DATA", None, self.fill(t["about"], t), ABOUT)
         # ---- data blocks: side by side by default; a block with below=True starts a new band underneath
         blocks = t.get("data")
         if blocks and not isinstance(blocks[0], dict):
@@ -296,7 +327,36 @@ class _Render:
         # ---- chart
         if t.get("chart"):
             r = self.chart(ws, sh, t["chart"], r, h, ns)
+        if t.get("link"):
+            lab = t.get("link_label") or ("CONCLUSION" if (t.get("data") or t.get("tasks")) else "IN PRACTICE")
+            r = self.labelled(ws, r, lab, None, self.fill(t["link"], t), LINK)
         return r
+
+    def labelled(self, ws, r, label, term, text, bg):
+        """One explanation row: bold label in B, text (optionally a bold term first) merged across C:N."""
+        ws.write(r, 1, label, self.f(bold=True, font_color=NAVY, bg_color=bg, valign="top", font_size=9))
+        cell = self.f(text_wrap=True, bg_color=bg, font_color="#1A1A1A", valign="top")
+        full = (f"{term}: " if term else "") + text
+        ws.merge_range(r, 2, r, LAST, full, cell)
+        if term:
+            ws.write_rich_string(r, 2, self.f(bold=True, font_color=NAVY), f"{term}: ", text, cell)
+        ws.set_row(r, 15 * self.rows_for(full, 138) + 3)
+        return r + 1
+
+    def fill(self, text, t):
+        """{a0}, {a1} ... in an explanation = the calculated answer of task 0, 1 ... (so the text always matches)."""
+        tasks = t.get("tasks") or []
+
+        def rep(m):
+            i = int(m.group(1))
+            tk = tasks[i]
+            if isinstance(tk, (tuple, list)):
+                tk = dict(zip(("label", "formula", "fmt"), tk))
+            v = tk["ans"] if "ans" in tk else self.values.get(f"{t['code']}#{i}")
+            if v is None:
+                return "…"
+            return _fmt_text(v, m.group(2) or tk.get("fmt") or "gen")
+        return re.sub(r"\{a(\d+)(?::(\w+))?\}", rep, text)
 
     def _need(self, c, v, kind):
         """Track the display width a data column needs so module_sheet can widen it (avoids ##### on dates/money)."""
@@ -502,6 +562,24 @@ def _cached(v):
         d = v if isinstance(v, dt.datetime) else dt.datetime(v.year, v.month, v.day)
         return (d - base).total_seconds() / 86400
     return v
+
+
+def _fmt_text(v, kind):
+    """A number as it reads in a sentence."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return str(v)
+    if kind in ("pct", "pct0"):
+        return f"{v:.0%}" if kind == "pct0" or round(v * 100, 1).is_integer() else f"{v:.1%}"
+    if kind == "naira":
+        return ("−" if v < 0 else "") + f"₦{abs(v):,.0f}"
+    if kind == "naira2":
+        return f"₦{v:,.2f}"
+    for k, d in (("dec0", 0), ("dec1", 1), ("dec2", 2), ("dec3", 3), ("dec4", 4)):
+        if kind == k:
+            return f"{v:,.{d}f}"
+    if float(v).is_integer():
+        return f"{int(v):,}"
+    return f"{v:,.2f}"
 
 
 def _fmt_plain(v, kind):

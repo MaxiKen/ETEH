@@ -577,3 +577,29 @@ if __name__ == "__main__":
         df = globals()[nm]
         print(f"{nm:9s} {df.shape}  {list(df.columns)}")
         print(df.head(3).to_string(index=False)[:400])
+
+
+def mblk(df, by, specs, caption="Summary (information)", total="All", sort=None, **kw):
+    """Summary block with several measures per group.
+    specs: list of (header, column, agg, fmt) e.g. ("Avg stay", "LOS", "mean", "dec1"); agg in count/sum/mean/max/min/nunique."""
+    g = df.groupby(by, sort=True)
+    keys = list(g.groups.keys())
+    out = [[by] + [s[0] for s in specs]]
+    body = []
+    for k in keys:
+        sub = g.get_group(k)
+        body.append([k] + [_agg(sub[c], a, f) for _, c, a, f in specs])
+    if sort:
+        j = [s[0] for s in specs].index(sort) + 1
+        body.sort(key=lambda r: -r[j])
+    out += body
+    if total:
+        out.append([total] + [_agg(df[c], a, f) for _, c, a, f in specs])
+    return dict(rows=out, fmts={s[0]: s[3] for s in specs}, caption=caption, **kw)
+
+
+def _agg(s, a, f):
+    v = len(s) if a == "count" else (s.nunique() if a == "nunique" else getattr(s, a)())
+    v = float(v)
+    nd = {"dec1": 1, "dec2": 2, "pct": 4, "pct0": 4}.get(f, 0)
+    return round(v, nd) if nd else int(round(v))
