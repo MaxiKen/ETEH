@@ -1,0 +1,6 @@
+TxnID,Type,Amount,Fee
+TX90015,Airtime,500,0
+TX90007,Transfer,105200,50
+TX90017,Cash-out,38700,25
+TX90049,Cash-out,88500,50
+TX90004,Bill payment,9000,25

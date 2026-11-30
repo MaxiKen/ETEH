@@ -101,10 +101,38 @@ def _ser(d):
 
 
 def datedif(a, b, unit):
+    """Excel DATEDIF: "y", "m", "d", "ym", "md", "yd"."""
     a, b = _d(a), _d(b)
-    if unit.lower() == "d":
+    if isinstance(a, dt.datetime):
+        a = a.date()
+    if isinstance(b, dt.datetime):
+        b = b.date()
+    if b < a:
+        return "#NUM!"
+    u = str(unit).lower()
+    months = (b.year - a.year) * 12 + (b.month - a.month) - (1 if b.day < a.day else 0)
+    if u == "d":
         return (b - a).days
-    raise ValueError
+    if u == "m":
+        return months
+    if u == "y":
+        return months // 12
+    if u == "ym":
+        return months % 12
+    if u == "md":
+        if b.day >= a.day:
+            return b.day - a.day
+        prev = (dt.date(b.year, b.month, 1) - dt.timedelta(days=1))
+        return (prev - dt.date(prev.year, prev.month, min(a.day, prev.day))).days + b.day
+    if u == "yd":
+        try:
+            a2 = a.replace(year=b.year)
+        except ValueError:
+            a2 = dt.date(b.year, 3, 1)
+        if a2 > b:
+            a2 = a2.replace(year=b.year - 1) if not (a.month == 2 and a.day == 29) else dt.date(b.year - 1, 3, 1)
+        return (b - a2).days
+    return "#NUM!"
 
 
 def _hol(h):
@@ -283,6 +311,21 @@ def countif(rng, criteria):
         if all(not (isinstance(c, str) and c[:1] in "<>=*?") and not (isinstance(c, str) and ("*" in c or "?" in c))
                for c in _flat(criteria)):
             return tuple(tuple(cnt.get(c.lower() if isinstance(c, str) else c, 0) for c in row) for row in criteria)
+    if isinstance(criteria, str) and ("*" in criteria or "?" in criteria) and not criteria.startswith(("<", ">")):
+        # wildcard text criterion: Excel matches TEXT cells only (numbers and dates never match); pycel crashes on them
+        import re as _re
+        body = criteria[1:] if criteria.startswith("=") else criteria
+        pat, i = "", 0
+        while i < len(body):
+            ch = body[i]
+            if ch == "~" and i + 1 < len(body):
+                pat += _re.escape(body[i + 1])
+                i += 2
+                continue
+            pat += ".*" if ch == "*" else "." if ch == "?" else _re.escape(ch)
+            i += 1
+        rx = _re.compile(pat + r"\Z", _re.I | _re.S)
+        return sum(1 for v in _flat(rng) if isinstance(v, str) and rx.match(v))
     return _countifs(rng, criteria)
 
 
@@ -545,3 +588,67 @@ def spillpack(arr):
     elif arr and not isinstance(arr[0], (tuple, list)):
         arr = tuple((v,) for v in arr)
     return json.dumps([[py(v) for v in r] for r in arr], default=str)
+
+
+# ---------------------------------------------------------------- SEARCH / CLEAN / CHAR (checker only)
+def search(find_text, within_text, start_num=1):
+    """Excel SEARCH: case-insensitive position (1-based); ? and * wildcards; #VALUE! if not found."""
+    import re as _re
+    ft, wt = str(find_text), str(within_text)
+    try:
+        st = int(start_num)
+    except (TypeError, ValueError):
+        return "#VALUE!"
+    if st < 1 or st > len(wt) + 1:
+        return "#VALUE!"
+    pat = ""
+    i = 0
+    while i < len(ft):
+        ch = ft[i]
+        if ch == "~" and i + 1 < len(ft):
+            pat += _re.escape(ft[i + 1])
+            i += 2
+            continue
+        pat += ".*?" if ch == "*" else "." if ch == "?" else _re.escape(ch)
+        i += 1
+    m = _re.compile(pat, _re.I | _re.S).search(wt, st - 1)
+    return m.start() + 1 if m else "#VALUE!"
+
+
+def clean(text):
+    """Excel CLEAN: removes the non-printing ASCII characters 0-31."""
+    return "".join(ch for ch in str(text) if ord(ch) >= 32)
+
+
+def char(n):
+    try:
+        return chr(int(n))
+    except (TypeError, ValueError):
+        return "#VALUE!"
+
+
+def value(text):
+    """Excel VALUE: also reads "20%", "1,200", " 45 ", "(30)" and currency-free numbers; #VALUE! otherwise."""
+    if isinstance(text, bool):
+        return "#VALUE!"
+    if isinstance(text, (int, float)):
+        return text
+    if text is None:
+        return 0
+    s = str(text).strip().replace(",", "")
+    neg = s.startswith("(") and s.endswith(")")
+    if neg:
+        s = s[1:-1]
+    pct = s.endswith("%")
+    if pct:
+        s = s[:-1].strip()
+    try:
+        v = float(s)
+    except ValueError:
+        return "#VALUE!"
+    v = v / 100 if pct else v
+    return -v if neg else v
+
+
+def rept(text, n):
+    return str(text) * max(int(n), 0)

@@ -1,0 +1,13 @@
+OrderID,OrderDate,Store,Category,Qty,Sales
+SM-1040,2025-04-08,Wuse,Groceries,5,390000
+SM-1041,2025-04-10,Ikeja,Electronics,3,55500
+SM-1042,2025-04-13,Garki,Electronics,2,290000
+SM-1043,2025-04-14,Ikeja,Groceries,4,312000
+SM-1044,2025-04-16,Sabon Gari,Electronics,1,18500
+SM-1045,2025-04-24,Wuse,Electronics,1,520000
+SM-1046,2025-04-26,Lekki,Electronics,3,413250
+SM-1047,2025-04-27,Ogui,Electronics,1,494000
+SM-1048,2025-04-27,Lekki,Home,1,114000
+SM-1049,2025-04-27,Sabon Gari,Electronics,2,936000
+SM-1050,2025-04-29,Lekki,Groceries,5,351000
+SM-1051,2025-04-30,Lekki,Fashion,2,57600

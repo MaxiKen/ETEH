@@ -1,0 +1,10 @@
+OrderID,OrderDate,Store,Category,Qty,Sales
+SM-1020,2025-02-07,Lekki,Electronics,3,435000
+SM-1021,2025-02-11,Trans-Amadi,Electronics,1,494000
+SM-1022,2025-02-18,Lekki,Home,2,228000
+SM-1023,2025-02-18,Wuse,Electronics,3,114000
+SM-1024,2025-02-19,Wuse,Electronics,3,102600
+SM-1025,2025-02-19,Bodija,Groceries,2,140400
+SM-1026,2025-02-21,Bodija,Electronics,2,37000
+SM-1027,2025-02-24,Bodija,Electronics,3,413250
+SM-1028,2025-02-25,Bodija,Home,3,324000

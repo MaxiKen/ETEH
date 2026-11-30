@@ -1,0 +1,18 @@
+TxnID,Agent,Type,Amount
+TX90039,AG-47 Kano Rd,Transfer,119500
+TX90050,AG-58 Aba Rd,Transfer,15800
+TX90013,AG-31 Kubwa,Transfer,61900
+TX90044,AG-14 Ojota,Transfer,117400
+TOTAL,,,314600
+TxnID,Agent,Type,Amount
+TX90015,AG-22 Yaba,Airtime,500
+TX90022,AG-47 Kano Rd,Cash-out,105000
+TX90032,AG-58 Aba Rd,Cash-in,8600
+TX90016,AG-47 Kano Rd,Bill payment,9000
+TOTAL,,,123100
+TxnID,Agent,Type,Amount
+TX90038,AG-58 Aba Rd,Transfer,93500
+TX90007,AG-22 Yaba,Transfer,105200
+TX90017,AG-22 Yaba,Cash-out,38700
+TX90035,AG-58 Aba Rd,Transfer,103200
+TOTAL,,,340600

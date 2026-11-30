@@ -1,0 +1,6 @@
+TxnID,Type,Amount,Fee
+TX90050,Transfer,15800,25
+TX90032,Cash-in,8600,0
+TX90038,Transfer,93500,50
+TX90035,Transfer,103200,50
+TX90047,Bill payment,5500,25

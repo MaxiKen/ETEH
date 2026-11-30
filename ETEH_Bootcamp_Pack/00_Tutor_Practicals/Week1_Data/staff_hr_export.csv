@@ -1,0 +1,16 @@
+StaffID,Name,Dept,Grade,Location,MonthlySalary,Rating
+EMP-301,Precious Ekanem,Operations,GL14,Kano,366000,5
+EMP-302,Mfon Adeola,IT,GL14,Kano,587000,3
+EMP-303,Precious Okeke,HR,GL14,Kano,406000,5
+EMP-304,Mfon Bassey,IT,GL11,Abuja,489000,3
+EMP-305,Bolaji Agu,Finance,GL09,Kano,298000,4
+EMP-306,Gift Agu,IT,GL09,Port Harcourt,389000,4
+EMP-307,Kunle Ogun,IT,GL14,Lagos,612000,2
+EMP-308,Oluwaseun Yusuf,Sales,GL13,Lagos,372000,3
+EMP-309,Aisha Ojo,IT,GL07,Port Harcourt,317000,1
+EMP-310,Bolaji Okafor,Operations,GL07,Lagos,178000,5
+EMP-311,Hauwa Adeyemi,Sales,GL14,Kano,403000,4
+EMP-312,Lami Bassey,HR,GL14,Port Harcourt,450000,1
+EMP-313,Chinedu Garba,Sales,GL08,Port Harcourt,242000,4
+EMP-314,Vivian Sani,Finance,GL14,Abuja,511000,2
+EMP-315,Yetunde Nnamdi,Operations,GL08,Lagos,214000,1
