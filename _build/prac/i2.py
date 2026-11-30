@@ -1948,4 +1948,214 @@ I["2.8.10"] = [LV("Is this channel worse than the hotel average?", [
     cf=[("@F8", '=LEFT(@F8,1)="✔"', "good"), ("@F8", '=LEFT(@F8,1)="✘"', "bad")])]
 
 
+# ---------------------------------------------------------------- 2.8A part 2
+d = B("2.8.11")
+_r = "tSub[AnnualRent]"
+_og = d[d.Area == "Old GRA PH"]
+I["2.8.11"] = [LV("Filter it, hide it: which total notices?", [
+    [SP("=SUM(tSub[AnnualRent])", text=True), None, None, None, OUT(f"=SUM({_r})", "naira")],
+    [SP("=SUBTOTAL(9, …): skips rows a FILTER hides", text=True), None, None, None, OUT(f"=SUBTOTAL(9,{_r})", "naira")],
+    [SP("=SUBTOTAL(109, …): also skips rows you HIDE", text=True), None, None, None, OUT(f"=SUBTOTAL(109,{_r})", "naira")],
+    [SP("Listings visible =SUBTOTAL(103, tSub[ListingID])"), None, None, None, OUT("=SUBTOTAL(103,tSub[ListingID])", "int")],
+    [SP("Average visible rent =SUBTOTAL(101, …)"), None, None, None, OUT(f"=SUBTOTAL(101,{_r})", "naira")],
+], [
+    ("Read @F1:@F5", f"All three totals agree: ₦{d.AnnualRent.sum():,} for {len(d)} listings"),
+    ("Click tSub's Area ▾ and keep only Old GRA PH", f"SUM stays; both SUBTOTALs fall to ₦{_og.AnnualRent.sum():,} ({len(_og)} listings, ₦{_og.AnnualRent.mean():,.0f} on average)"),
+    ("Clear the filter. Select the first two tSub rows (row headers) > right-click > Hide", f"SUM and SUBTOTAL(9) do not move; SUBTOTAL(109) drops by ₦{d.AnnualRent.head(2).sum():,}"),
+    ("Select across the hidden rows > right-click > Unhide", "All agree again. Table Design > Total Row writes SUBTOTAL(109) for you"),
+], reset="Reset: clear tSub's filter (Data > Clear) and unhide any hidden rows")]
+
+d = B("2.8.12")
+import numpy as _np
+_ar = list(d.AnnualRent)
+_lux = 150000000
+I["2.8.12"] = [LV("One mansion: does the 'typical' rent change?", [
+    [SP("A new Banana Island listing, annual rent"), None, None, None, IN(None, "naira")],
+    [None],
+    [SP("MEDIAN"), None, None, None, OUT('=IF(@F1="",MEDIAN({AnnualRent:}),MEDIAN({AnnualRent:},@F1))', "naira")],
+    [SP("AVERAGE"), None, None, None, OUT('=IF(@F1="",AVERAGE({AnnualRent:}),AVERAGE({AnnualRent:},@F1))', "naira")],
+    [SP("Average above median by"), None, None, None, OUT("=@F4/@F3-1", "pct0")],
+    [SP("Report as the typical rent"), None, None, None,
+     OUT('=IF(@F5>0.2,"MEDIAN: a few expensive homes pull the average up","either: they are close")', span=4)],
+], [
+    ("Read @F3:@F5", f"Median ₦{_np.median(_ar):,.0f}, average ₦{_np.mean(_ar):,.0f}: already {_np.mean(_ar) / _np.median(_ar) - 1:.0%} apart"),
+    (f"Type {_lux} in @F1", f"The average jumps to ₦{_np.mean(_ar + [_lux]):,.0f}; the median only moves to ₦{_np.median(_ar + [_lux]):,.0f}"),
+    ("Ask: a family earning ₦6m a year asks 'what does rent cost here?' Which number do you give?", "The median: half the listings are cheaper, half dearer"),
+], reset="Reset: delete @F1", cf=[("@F6", '=LEFT(@F6,6)="MEDIAN"', "pick")])]
+
+d = B("2.8.13")
+_nc = d.Nights.value_counts()
+I["2.8.13"] = [LV("Guess the typical stay, then break the mode", [
+    [SP("The class's guess: most common number of nights"), None, None, None, IN(None, "int")],
+    [SP("MODE.SNGL(Nights)"), None, None, None, OUT('=IF(@F1="","?",MODE.SNGL({Nights:}))', "int", ans="?")],
+    [SP("Check"), None, None, None, OUT('=IF(@F1="","",IF(@F1=@F2,"✔","✘"))', ans="")],
+    [SP("Bookings with that many nights"), None, None, None, OUT('=IF(@F1="","",COUNTIF({Nights:},@F2))', "int", ans="")],
+    [SP("Runner-up count"), None, None, None, OUT('=IF(@F1="","",LARGE(INDEX(COUNTIF({Nights:},{1,2,3,4,5,6}),0),2))', "int", ans="")],
+    [None],
+    [SP("Most common party size =MODE.SNGL(Guests)"), None, None, None, OUT("=MODE.SNGL({Guests:})", "int")],
+], [
+    ("The class guesses; type it in @F1", f"MODE.SNGL says {int(_nc.idxmax())} nights ({int(_nc.max())} bookings); the runner-up has {int(_nc.iloc[1])}"),
+    (f"Type 5 over {{Nights@1}} (a {d.Nights[0]}-night booking)", f"The mode flips to 5: with {int(_nc.max())} vs {int(_nc.iloc[1])}, one booking decides. On small data the mode is fragile"),
+    ("Ask: when is the mode the right 'typical'?", "For counts and categories (nights, party size, shoe size), where an average like 3.4 nights means nothing"),
+], reset=f"Reset: delete @F1; retype {d.Nights[0]} in {{Nights@1}}",
+    cf=[("@F3", '=@F3="✔"', "good"), ("@F3", '=@F3="✘"', "bad")])]
+
+d = B("2.8.14")
+_ms = ["RainfallMm", "MaxTempC", "Humidity"]
+_pick = lambda f: "CHOOSE(MATCH(@F1,{" + ",".join(f'"{m}"' for m in _ms) + "},0)," + ",".join(f.format(m) for m in _ms) + ")"
+_fmt = lambda v: f'IF(@F1="Humidity",TEXT({v},"0%"),IF(@F1="MaxTempC",TEXT({v},"0.0")&" °C",TEXT({v},"0")&" mm"))'
+_g214 = [[SP("Measure"), None, None, None, IN("RainfallMm", span=2)],
+         [None],
+         [SP("MAX"), None, None, None, OUT("=" + _fmt(_pick("MAX({{{0}:}})")))],
+         [SP("…in which month? =INDEX(Month, MATCH(MAX(…), …, 0))"), None, None, None,
+          OUT("=" + _pick("INDEX({{Month:}},MATCH(MAX({{{0}:}}),{{{0}:}},0))"))],
+         [SP("MIN, and its first month"), None, None, None, OUT("=" + _fmt(_pick("MIN({{{0}:}})"))),
+          OUT("=" + _pick("INDEX({{Month:}},MATCH(MIN({{{0}:}}),{{{0}:}},0))"))],
+         [SP("Months sharing that minimum"), None, None, None, OUT("=" + _pick("COUNTIF({{{0}:}},MIN({{{0}:}}))"), "int")],
+         [None],
+         [H("Month"), H("Bar (longest = MAX)", span=5)]]
+for k in range(1, 13):
+    r = len(_g214) + 1
+    _g214.append([OUT(f"=INDEX({{Month:}},{k})"),
+                  OUT('=REPT("█",ROUND(' + _pick(f"INDEX({{{{{{0}}:}}}},{k})/MAX({{{{{{0}}:}}}})".replace("{{{{{{0}}:}}}}", "{{{0}:}}")) + '*30,0))', "bar", span=5)])
+for row in _g214[-12:]:
+    row[1]["role"] = "bar"
+I["2.8.14"] = [LV("MAX gives the value; MATCH finds the month", _g214, [
+    ("Read @F3:@F4", f"{d.RainfallMm.max()} mm in {d.Month[d.RainfallMm.idxmax()]}: MAX alone cannot say which month"),
+    ("Change @F1 to MaxTempC", f"{d.MaxTempC.max()} °C in {d.Month[d.MaxTempC.idxmax()]}: Kano is hottest BEFORE the rains"),
+    ("Change @F1 to Humidity", f"{d.Humidity.max():.0%} in {d.Month[d.Humidity.idxmax()]}, with the rain"),
+    ("Back to RainfallMm. Read @F5:@F6", f"MIN is 0 and MATCH names {d.Month[d.RainfallMm.idxmin()]}, but {int((d.RainfallMm == 0).sum())} months share it: MATCH returns only the first"),
+], reset="Reset: RainfallMm in @F1", dv=[("@F1", _ms)],
+    cf=[("@B9:@C20", "=$B9=$F$4", "pick")])]
+
+d = B("2.8.15")
+_st, _mo = ["(all)"] + list(dict.fromkeys(d.State)), ["(all)"] + list(dict.fromkeys(d.Month))
+_c15 = '{State:},IF(@F1="(all)","<>",@F1),{Month:},IF(@F2="(all)","<>",@F2)'
+_jun = d[d.Month == "Jun"].PricePerLitre
+_bo = d[d.State == "Borno"].PricePerLitre
+I["2.8.15"] = [LV("Cheapest, dearest, and the gap between", [
+    [SP("State"), None, None, None, IN("(all)", span=2)],
+    [SP("Month"), None, None, None, IN("(all)", span=2)],
+    [None],
+    [SP("Cheapest =MINIFS(Price, …)"), None, None, None, OUT(f"=MINIFS({{PricePerLitre:}},{_c15})", "naira")],
+    [SP("Dearest =MAXIFS(Price, …)"), None, None, None, OUT(f"=MAXIFS({{PricePerLitre:}},{_c15})", "naira")],
+    [SP("Gap per litre"), None, None, None, OUT("=@F5-@F4", "naira")],
+    [SP("On a 50-litre generator tank"), None, None, None, OUT("=@F6*50", "naira")],
+    [SP("Price records matched"), None, None, None, OUT(f"=COUNTIFS({_c15})", "int")],
+], [
+    ("Read @F4:@F8", f"₦{d.PricePerLitre.min():,} ({d.State[d.PricePerLitre.idxmin()]}, {d.Month[d.PricePerLitre.idxmin()]}) to ₦{d.PricePerLitre.max():,}: ₦{(d.PricePerLitre.max() - d.PricePerLitre.min()) * 50:,} difference on one tank"),
+    ("Change @F2 to Jun", f"₦{_jun.min():,} to ₦{_jun.max():,} across the five states in one month"),
+    ("Set @F1 to Borno, @F2 to (all)", f"₦{_bo.min():,} to ₦{_bo.max():,}: one state over six months"),
+    ("Ask: which gap is bigger, between states or across months?", "Compare @F6 for one month against one state: distance from the depots matters as much as time"),
+], reset="Reset: (all) in @F1:@F2", dv=[("@F1", _st), ("@F2", _mo)])]
+
+d = B("2.8.16")
+_ys = sorted(d.YieldTonnes, reverse=True)
+I["2.8.16"] = [LV("Pick k: who stands on the podium?", [
+    [SP("k (1 = best)"), None, None, None, IN(1, "int")],
+    [None],
+    [SP("=LARGE(YieldTonnes, k)", text=True), None, None, None, OUT("=LARGE({YieldTonnes:},@F1)", "dec1")],
+    [SP("Farm"), None, None, None, OUT("=INDEX({FarmID:},MATCH(@F3,{YieldTonnes:},0))")],
+    [SP("Crop, state"), None, None, None, OUT('=INDEX({Crop:},MATCH(@F3,{YieldTonnes:},0))&", "&INDEX({State:},MATCH(@F3,{YieldTonnes:},0))', span=3)],
+    [SP("Yield per hectare"), None, None, None, OUT("=@F3/INDEX({Hectares:},MATCH(@F3,{YieldTonnes:},0))", "dec1")],
+    [SP("Same as MAX? / MIN?"), None, None, None,
+     OUT('=IF(@F3=MAX({YieldTonnes:}),"= MAX",IF(@F3=MIN({YieldTonnes:}),"= MIN","between"))')],
+], [
+    ("Step @F1 through 1, 2, 3", f"{_ys[0]}, {_ys[1]}, {_ys[2]} tonnes: LARGE builds the podium without sorting the table"),
+    ("Read @F6 for k = 1", "Cassava's tonnes are not comparable with maize or rice: rank like with like"),
+    (f"Change @F1 to {len(d)}", f"{_ys[-1]} t, the same as MIN: LARGE(range, count) is the smallest"),
+    (f"Change @F1 to {len(d) + 1}", "#NUM!: there is no 21st value"),
+], reset="Reset: 1 in @F1", cf=[("@F7", '=@F7<>"between"', "pick")])]
+
+d = B("2.8.17")
+_f17 = d.sort_values("ActualMins").reset_index(drop=True)
+_g217 = [[SP("Show the fastest"), None, None, None, IN(5, "int")],
+         [None],
+         [H("k"), H("Minutes"), H("Rider", span=2), None, H("Km"), H("Min per km")]]
+for k in range(1, 8):
+    r = len(_g217) + 1
+    m = f"MATCH(@C{r},{{ActualMins:}},0)"
+    a = dict(ans="") if k > 5 else {}
+    _g217.append([C(k, "int"), OUT(f'=IF({k}>@$F$1,"",SMALL({{ActualMins:}},{k}))', "int", **(a or dict(ans=float(_f17.ActualMins[k - 1])))),
+                  OUT(f'=IF({k}>@$F$1,"",INDEX({{Rider:}},{m}))', span=2, **(a or dict(ans=_f17.Rider[k - 1]))), None,
+                  OUT(f'=IF({k}>@$F$1,"",INDEX({{Km:}},{m}))', "dec1", **(a or dict(ans=float(_f17.Km[k - 1])))),
+                  OUT(f'=IF({k}>@$F$1,"",@C{r}/@F{r})', "dec1", **(a or dict(ans=float(_f17.ActualMins[k - 1] / _f17.Km[k - 1]))))])
+I["2.8.17"] = [LV("The fastest deliveries: fastest riders, or shortest trips?", _g217, [
+    ("Read the list", f"{_f17.Rider[0]}: {int(_f17.ActualMins[0])} minutes, but only {_f17.Km[0]} km"),
+    ("Point at Min per km", f"{_f17.Rider[4]}'s {int(_f17.ActualMins[4])} minutes covered {_f17.Km[4]} km: {_f17.ActualMins[4] / _f17.Km[4]:.1f} min/km, the best pace on the list"),
+    ("Change @F1 to 7", "Two more rows; SMALL(range, k) needs no sorting"),
+    ("Ask: what should the bonus reward?", "SMALL finds the smallest number, not the best performer. Choose the measure first"),
+], reset="Reset: 5 in @F1", dv=[("@F1", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": 7})])]
+
+d = B("2.8.18")
+I["2.8.18"] = [LV("Digits: kobo, naira, hundreds, thousands", [
+    [SP("Campaign"), None, None, None, IN("Radio Lagos", span=2)],
+    [SP("Digits"), None, None, None, IN(0, "int")],
+    [None],
+    [SP("Spend ÷ Leads (every decimal)"), None, None, None, OUT("=INDEX({Spend:},MATCH(@F1,{Campaign:},0))/INDEX({Leads:},MATCH(@F1,{Campaign:},0))", "dec4")],
+    [SP("ROUND(…, digits)"), None, None, None, OUT("=ROUND(@F4,@F2)", "gen")],
+    [SP("The formula"), None, None, None, OUT('="=ROUND(Spend/Leads, "&@F2&")"', span=3)],
+    [None],
+    [SP("Budget for 1,000 more leads: rounded rate"), None, None, None, OUT("=1000*@F5", "naira")],
+    [SP("…exact rate"), None, None, None, OUT("=1000*@F4", "naira")],
+], [
+    ("Read @F4:@F5", f"₦{d.Spend[0] / d.Leads[0]:,.4f} becomes ₦{round(d.Spend[0] / d.Leads[0]):,}"),
+    ("Change @F2 to 2, then -2, then -3", f"Kobo; nearest ₦100 ({round(d.Spend[0] / d.Leads[0], -2):,.0f}); nearest ₦1,000 ({round(d.Spend[0] / d.Leads[0], -3):,.0f}). Negative digits round to the LEFT of the point"),
+    ("At -3, compare @F8 and @F9", "Rounding early changes every number built on it: round the final answer, not the inputs"),
+    ("Set @F2 to 0. Select @F4 and press Ctrl+Shift+1 (0 decimals)", "It LOOKS rounded, but @F9 still uses every decimal: formatting is not rounding"),
+], reset="Reset: Radio Lagos in @F1; 0 in @F2; Home > Number format of @F4 back to 0.0000 (Ctrl+Z)",
+    dv=[("@F1", list(d.Campaign)), ("@F2", [2, 1, 0, -1, -2, -3])])]
+
+d = B("2.8.19")
+_pr19 = "Rice 50kg"
+_x19 = d[d.Product == _pr19].iloc[0]
+_sh = int(_x19.ReorderLevel - _x19.Stock)
+_g219 = [[SP("Product"), None, None, None, IN(_pr19, span=2)],
+         [SP("Units per carton"), None, None, None, IN(12, "int")],
+         [None],
+         [SP("Units short of the reorder level"), None, None, None,
+          OUT("=MAX(0,INDEX({ReorderLevel:},MATCH(@F1,{Product:},0))-INDEX({Stock:},MATCH(@F1,{Product:},0)))", "int")],
+         [SP("Cartons exactly"), None, None, None, OUT("=@F4/@F2", "dec2")],
+         [None],
+         [H("Function", span=4), None, None, None, H("Cartons"), H("Units still short", span=2)]]
+for i, fn in enumerate(["ROUNDUP", "ROUND", "ROUNDDOWN"], 8):
+    _g219.append([C(f"={fn}(cartons, 0)", span=4, text=True), None, None, None, OUT(f"={fn}(@F5,0)", "int"),
+                  OUT(f'=IF(@F4-@F{i}*@F2>0,"✘ "&(@F4-@F{i}*@F2)&" units short","✔ covered")', span=2)])
+_gc = d[d.Product == "Gas cooker"].iloc[0]
+I["2.8.19"] = [LV("Order cartons: which rounding keeps the shelf full?", _g219, [
+    ("Read the three rows", f"{_pr19}: {_sh} units short = {_sh / 12:.2f} cartons. ROUNDUP orders {-(-_sh // 12)}; ROUND and ROUNDDOWN order {round(_sh / 12)} and leave {_sh - 12 * round(_sh / 12)} short"),
+    ("Change @F1 to Gas cooker", f"{int(_gc.ReorderLevel - _gc.Stock)} short: ROUND orders 1, ROUNDDOWN orders 0 cartons"),
+    ("Change @F1 to Mattress 6x6", "0 short: stock is above the reorder level, so nothing to order"),
+    ("Change @F2 to 6 (smaller cartons)", "Fewer spare units: ROUNDUP wastes less with small packs"),
+], reset=f"Reset: {_pr19} in @F1; 12 in @F2", dv=[("@F1", list(d.Product))],
+    cf=[("@F8:@F10", '=LEFT(@F8,1)="✔"', "good"), ("@F8:@F10", '=LEFT(@F8,1)="✘"', "bad")])]
+
+d = B("2.8.20")
+import datetime as _dt
+assert d.Name.is_unique
+_yrs = {n: (_dt.date(2025, 6, 30) - h).days / 365.25 for n, h in zip(d.Name, d.HireDate)}
+_bo20 = min((n for n in _yrs if 4.5 <= _yrs[n] < 5), key=lambda n: _yrs[n])
+_hd = "INDEX({HireDate:},MATCH(@F1,{Name:},0))"
+I["2.8.20"] = [LV("Long-service award: ROUND or ROUNDDOWN?", [
+    [SP("Staff member"), None, None, None, IN(_bo20, span=2)],
+    [SP("As at"), None, None, None, IN("=DATE(2025,6,30)", "date")],
+    [SP("Award after (years)"), None, None, None, IN(5, "int")],
+    [None],
+    [SP("Hired"), None, None, None, OUT(f"={_hd}", "date")],
+    [SP("Years, every decimal"), None, None, None, OUT(f"=(@F2-@F5)/365.25", "dec2")],
+    [H("Function", span=4), None, None, None, H("Years"), H("Award?", span=2)],
+    [C("=ROUNDDOWN(years, 0)", span=4, text=True), None, None, None, OUT("=ROUNDDOWN(@F6,0)", "int"),
+     OUT('=IF(@F8>=@F3,"✔ award","✘ not yet")', span=2)],
+    [C("=ROUND(years, 0)", span=4, text=True), None, None, None, OUT("=ROUND(@F6,0)", "int"),
+     OUT('=IF(@F9>=@F3,"✔ award","✘ not yet")', span=2)],
+    [SP("Do they agree?"), None, None, None, OUT('=IF(@G8=@G9,"✔ same decision","✘ ROUND gives the award "&TEXT(@F3-@F6,"0.00")&" years early")', span=4)],
+], [
+    ("Read the table", f"{_bo20}: {_yrs[_bo20]:.2f} years. ROUND says {round(_yrs[_bo20])}, an award {5 - _yrs[_bo20]:.2f} years early; ROUNDDOWN says {int(_yrs[_bo20])}"),
+    ("Change @F2 to 30/06/2026", f"{_yrs[_bo20] + 1:.2f} years: both agree, award earned"),
+    ("Set @F2 back. Pick other staff in @F1", "Completed years are always ROUNDDOWN: an age or a service length never rounds up"),
+], reset=f"Reset: {_bo20} in @F1; =DATE(2025,6,30) in @F2; 5 in @F3", dv=[("@F1", list(d.Name))],
+    cf=[("@G8:@G9", '=LEFT(@G8,1)="✔"', "good"), ("@G8:@G9", '=LEFT(@G8,1)="✘"', "bad"),
+        ("@F10", '=LEFT(@F10,1)="✔"', "good"), ("@F10", '=LEFT(@F10,1)="✘"', "bad")])]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
