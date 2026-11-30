@@ -1,0 +1,522 @@
+"""Tutor Practicals kit: one small, simple example per slide topic.
+
+A topic is plain data:
+    T("1.7.8", "Basic Math Formulas", "One-line note.",
+      data=[["Item", "Price", "Qty"], ["Rice", 45000, 2], ...],      # tiny block (or a list of blocks)
+      tasks=[("Total for Rice: Price x Qty", "=C~1*D~1", "naira")],   # yellow cell + grey answer + hidden finished formula
+      steps=[("Select B~h:D~n > Ctrl+T", "A striped table")],         # things done with the mouse
+      chart=dict(type="column", cats="B~1:B~n", vals=["C~1:C~n"], title="..."))
+
+Row tokens inside formulas / chart ranges: ~h header row, ~1..~9 data rows, ~n last data row of block 1,
+~n2 / ~n3 last row of block 2 / 3.  Columns are written as plain letters (block 1 starts at column B).
+
+Layout of every topic (vertical, nothing overlaps):
+    band   "1.7.8  Basic Math Formulas"
+    note   one or two lines
+    data   block(s) side by side
+    tasks  label (B:E) | TYPE HERE (F, yellow) | ANSWER (G, grey)
+           + a hidden, collapsed row underneath: the finished live formula and its text (click + to open)
+    steps  DO (B:E) | YOU SHOULD SEE (F:N)  (+ optional hidden finished result grid)
+    chart  below everything
+
+The workbook is rendered twice: pass 1 writes the formulas, pycel calculates them, pass 2 writes the
+results as the grey answers and as the cached values of the finished formulas.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import re
+import sys
+import tempfile
+
+import xlsxwriter
+from xlsxwriter.utility import xl_cell_to_rowcol, xl_col_to_name, xl_rowcol_to_cell
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+
+TEAL, NAVY, GOLD = "#0E6E6E", "#1F3A5F", "#C9A227"
+YELLOW, GREY, NOTE = "#FFF2A8", "#ECECEC", "#EEF6F6"
+FMTS = {"int": "#,##0", "dec1": "#,##0.0", "dec2": "#,##0.00", "dec3": "0.000", "dec4": "0.0000", "pct": "0.0%",
+        "pct0": "0%", "naira": "₦#,##0", "naira2": "₦#,##0.00", "date": "yyyy-mm-dd", "time": "hh:mm", "gen": "General",
+        "text": "@", "dt": "yyyy-mm-dd hh:mm", "mon": "mmm yyyy"}
+LAST = 13                     # column N
+CHART_TYPES = {"column", "bar", "line", "pie", "doughnut", "scatter", "area", "radar"}
+
+
+def T(code, title, note="", **kw):
+    return dict(code=code, title=title, note=note, **kw)
+
+
+def M(sheet, title, topics, intro=""):
+    return dict(sheet=sheet, title=title, topics=topics, intro=intro)
+
+
+def _is_date(v):
+    return isinstance(v, (dt.date, dt.datetime))
+
+
+class _Render:
+    def __init__(self, path, week, title, modules, values=None, scratch=False):
+        self.path, self.week, self.title, self.modules = path, week, title, modules
+        self.values = values or {}
+        self.scratch = scratch
+        self.targets = []                                   # (key, sheet, cell, formula, spill_rows)
+        self.wb = xlsxwriter.Workbook(path, {"use_future_functions": not scratch, "strings_to_numbers": False,
+                                             "strings_to_formulas": False})
+        self.wb.set_calc_mode("auto")
+        self._f = {}
+        self.tables = set()
+
+    # ------------------------------------------------------------------ formats
+    def f(self, **k):
+        key = json.dumps(k, sort_keys=True)
+        if key not in self._f:
+            base = {"font_name": "Calibri", "font_size": 11, "valign": "top"}
+            base.update(k)
+            self._f[key] = self.wb.add_format(base)
+        return self._f[key]
+
+    def nf(self, kind, **k):
+        return self.f(num_format=FMTS.get(kind or "gen", kind or "General"), **k)
+
+    # ------------------------------------------------------------------ helpers
+    @staticmethod
+    def rows_for(text, width_chars):
+        lines = 0
+        for part in str(text).split("\n"):
+            lines += max(1, -(-len(part) // max(width_chars, 10)))
+        return lines
+
+    def resolve(self, s, h, ns):
+        def rep(m):
+            t = m.group(1)
+            if t == "h":
+                return str(h + 1)
+            if t.startswith("n"):
+                k = int(t[1:] or 1)
+                return str(h + 1 + ns[k - 1])
+            return str(h + 1 + int(t))
+        return re.sub(r"~(h|n\d?|\d+)", rep, s)
+
+    def write_value(self, ws, r, c, v, fmt_kind, **style):
+        if v is None:
+            ws.write_blank(r, c, None, self.nf(fmt_kind, **style))
+        elif isinstance(v, bool):
+            ws.write_boolean(r, c, v, self.nf(fmt_kind, **style))
+        elif _is_date(v):
+            kind = fmt_kind if fmt_kind and fmt_kind not in ("gen", "int") else ("dt" if isinstance(v, dt.datetime) and (v.hour or v.minute) else "date")
+            if isinstance(v, dt.datetime):
+                ws.write_datetime(r, c, v, self.nf(kind, **style))
+            else:
+                ws.write_datetime(r, c, dt.datetime(v.year, v.month, v.day), self.nf(kind, **style))
+        elif isinstance(v, (int, float)):
+            ws.write_number(r, c, v, self.nf(fmt_kind, **style))
+        else:
+            ws.write_string(r, c, str(v), self.nf(fmt_kind if fmt_kind == "text" else "gen", **style))
+
+    # ------------------------------------------------------------------ build
+    def build(self):
+        wb = self.wb
+        start = wb.add_worksheet("Start_Here")
+        sheets = []
+        for m in self.modules:
+            ws = wb.add_worksheet(m["sheet"])
+            sheets.append((m, ws))
+        self.start_sheet(start)
+        for m, ws in sheets:
+            self.module_sheet(m, ws)
+        wb.close()
+
+    def start_sheet(self, ws):
+        ws.hide_gridlines(2)
+        ws.set_column("A:A", 2)
+        ws.set_column("B:B", 16)
+        ws.set_column("C:C", 62)
+        ws.set_column("D:D", 12)
+        ws.write("B2", f"{self.title}", self.f(bold=True, font_size=20, font_color=NAVY))
+        ws.write("B3", "Tutor practicals: one small example per slide topic", self.f(italic=True, font_size=12, font_color=TEAL))
+        how = [
+            ("How a topic works", "Each topic has a short note, a tiny dataset and one or two things to do. Show the slide, then do the topic here."),
+            ("Yellow cell", "TYPE HERE: type the formula live in front of the class."),
+            ("Grey cell", "ANSWER: what the yellow cell should show. If you get the same, it worked."),
+            ("+ button (left edge)", "Opens the hidden row under a task: the finished formula, already working, and its text. "
+                                     "Use it if you are short of time or want to check your typing."),
+            ("DO / YOU SHOULD SEE", "Steps done with the mouse (sort, filter, Power Query, PivotTables, charts). The grey text says what "
+                                    "appears. Some steps also have a hidden finished result under the + button."),
+            ("Talk-only topics", "Topics that are discussion only have a note and, where useful, a tiny illustration."),
+            ("Excel version", "Built for Excel 2021. Data is small on purpose so every result can be checked by eye."),
+        ]
+        r = 5
+        for k, v in how:
+            ws.write(r, 1, k, self.f(bold=True, font_color=NAVY, text_wrap=True))
+            ws.write(r, 2, v, self.f(text_wrap=True))
+            ws.set_row(r, 15 * self.rows_for(v, 60))
+            r += 1
+        ws.write(r, 1, "TYPE HERE", self.f(bold=True, bg_color=YELLOW, border=1, align="center"))
+        ws.write(r, 2, "← the yellow cell looks like this", self.f(italic=True, font_color="#666666"))
+        r += 1
+        ws.write(r, 1, "Answer", self.f(italic=True, bg_color=GREY, font_color="#444444", border=1, align="center"))
+        ws.write(r, 2, "← the grey answer cell looks like this", self.f(italic=True, font_color="#666666"))
+        r += 2
+        ws.write(r, 1, "Sheet", self.f(bold=True, font_color="white", bg_color=TEAL, border=1))
+        ws.write(r, 2, "Module", self.f(bold=True, font_color="white", bg_color=TEAL, border=1))
+        ws.write(r, 3, "Topics", self.f(bold=True, font_color="white", bg_color=TEAL, border=1, align="center"))
+        r += 1
+        tot = 0
+        for m in self.modules:
+            ws.write_url(r, 1, f"internal:'{m['sheet']}'!A1", self.f(font_color="#0563C1", underline=1, border=1), m["sheet"])
+            ws.write(r, 2, m["title"], self.f(border=1))
+            ws.write_number(r, 3, len(m["topics"]), self.f(border=1, align="center"))
+            tot += len(m["topics"])
+            r += 1
+        ws.write(r, 2, "Total topics", self.f(bold=True, border=1))
+        ws.write_number(r, 3, tot, self.f(bold=True, border=1, align="center"))
+        ws.activate()
+
+    def module_sheet(self, m, ws):
+        ws.hide_gridlines(2)
+        ws.outline_settings(True, False, True, False)        # outline symbols ABOVE the hidden detail rows
+        ws.set_column("A:A", 2)
+        ws.set_column("B:E", 13)
+        ws.set_column("F:F", 22)
+        ws.set_column("G:G", 24)
+        ws.set_column("H:N", 12)
+        ws.write_url("B1", "internal:'Start_Here'!A1", self.f(font_color="#0563C1", underline=1), "◄ Start_Here")
+        ws.write("B2", m["title"], self.f(bold=True, font_size=18, font_color=NAVY))
+        r = 3
+        if m.get("intro"):
+            ws.merge_range(r, 1, r, LAST, m["intro"], self.f(italic=True, text_wrap=True, font_color="#444444"))
+            ws.set_row(r, 15 * self.rows_for(m["intro"], 150))
+            r += 1
+        r += 1
+        for t in m["topics"]:
+            r = self.topic(ws, m, t, r) + 1
+        ws.set_landscape()
+        ws.fit_to_pages(1, 0)
+
+    # ------------------------------------------------------------------ one topic
+    def topic(self, ws, m, t, r):
+        sh = m["sheet"]
+        ws.merge_range(r, 1, r, LAST, f"{t['code']}   {t['title']}",
+                       self.f(bold=True, font_size=12, font_color="white", bg_color=TEAL, valign="vcenter"))
+        ws.set_row(r, 20)
+        r += 1
+        if t.get("note"):
+            ws.merge_range(r, 1, r, LAST, t["note"], self.f(text_wrap=True, bg_color=NOTE, font_color="#1A1A1A"))
+            ws.set_row(r, 15 * self.rows_for(t["note"], 150) + 2)
+            r += 1
+        # ---- data blocks
+        blocks = t.get("data")
+        if blocks and not isinstance(blocks[0], dict):
+            blocks = [dict(rows=blocks)]
+        blocks = blocks or []
+        ns = [len(b["rows"]) - 1 for b in blocks] or [0]
+        h = r
+        if blocks:
+            r += 1
+            if any(b.get("caption") for b in blocks):
+                for b in blocks:
+                    if b.get("caption"):
+                        c0 = xl_cell_to_rowcol((b.get("at") or "B") + "1")[1]
+                        ws.write(h, c0, b["caption"], self.f(bold=True, italic=True, font_color=NAVY))
+                h += 1
+                r += 1
+            for b in blocks:
+                self.block(ws, b, h)
+            r = h + 1 + max(ns) + 1
+        # ---- tasks
+        tasks = t.get("tasks") or []
+        if tasks:
+            ws.merge_range(r, 1, r, 4, "Do this", self.f(bold=True, font_color=NAVY, bottom=1))
+            ws.write(r, 5, "TYPE HERE", self.f(bold=True, font_color=NAVY, bottom=1, align="center"))
+            ws.write(r, 6, "Answer", self.f(bold=True, font_color=NAVY, bottom=1, align="center"))
+            r += 1
+        for i, tk in enumerate(tasks):
+            if isinstance(tk, (tuple, list)):
+                tk = dict(zip(("label", "formula", "fmt"), tk))
+            r = self.task(ws, sh, t, i, tk, r, h, ns)
+        # ---- steps
+        steps = t.get("steps") or []
+        if steps:
+            ws.merge_range(r, 1, r, 4, "Do", self.f(bold=True, font_color=NAVY, bottom=1))
+            ws.merge_range(r, 5, r, LAST, "You should see", self.f(bold=True, font_color=NAVY, bottom=1))
+            r += 1
+        for st in steps:
+            do, see = self.resolve(st[0], h, ns), self.resolve(st[1], h, ns)
+            n = max(self.rows_for(do, 50), self.rows_for(see, 115))
+            ws.merge_range(r, 1, r, 4, "▶ " + do, self.f(text_wrap=True))
+            ws.merge_range(r, 5, r, LAST, see, self.f(text_wrap=True, italic=True, bg_color=GREY, font_color="#333333"))
+            ws.set_row(r, 15 * n + 2)
+            r += 1
+        if t.get("result"):
+            r = self.result_grid(ws, t, r)
+        # ---- chart
+        if t.get("chart"):
+            r = self.chart(ws, sh, t["chart"], r, h, ns)
+        return r
+
+    def block(self, ws, b, h):
+        rows = b["rows"]
+        c0 = xl_cell_to_rowcol((b.get("at") or "B") + "1")[1]
+        hdr = [str(x) for x in rows[0]]
+        fm = b.get("fmts", {})
+        hfmt = self.f(bold=True, font_color="white", bg_color=NAVY, border=1, text_wrap=True)
+        if b.get("plain_header"):
+            hfmt = self.f(border=1, border_color="#BBBBBB")
+        if b.get("table"):
+            name = b["table"]
+            assert name not in self.tables, name
+            self.tables.add(name)
+            cols = []
+            for j, hname in enumerate(hdr):
+                cols.append({"header": hname, "format": self.nf(fm.get(hname, "gen"))})
+            data = [[None if v is None else v for v in row] for row in rows[1:]]
+            ws.add_table(h, c0, h + len(rows) - 1, c0 + len(hdr) - 1,
+                         {"name": name, "columns": cols, "style": "Table Style Medium 2"})
+            for j, hname in enumerate(hdr):
+                ws.write_string(h, c0 + j, hname)
+            for i, row in enumerate(data, 1):
+                for j, v in enumerate(row):
+                    self.write_value(ws, h + i, c0 + j, v, fm.get(hdr[j], "gen"))
+            return
+        for j, hname in enumerate(hdr):
+            if b.get("no_header"):
+                break
+            ws.write_string(h, c0 + j, hname, hfmt)
+        for i, row in enumerate(rows[1:], 1):
+            for j, v in enumerate(row):
+                kind = fm.get(hdr[j], "gen") if j < len(hdr) else "gen"
+                st = dict(border=1, border_color="#BBBBBB")
+                if b.get("hl") and (i, j) in b["hl"]:
+                    st["bg_color"] = "#FCE4E4"
+                self.write_value(ws, h + i, c0 + j, v, kind, **st)
+
+    def task(self, ws, sh, t, i, tk, r, h, ns):
+        key = f"{t['code']}#{i}"
+        label = self.resolve(tk["label"], h, ns)
+        formula = self.resolve(tk["formula"], h, ns) if tk.get("formula") else None
+        kind = tk.get("fmt") or "gen"
+        spill = tk.get("spill", 0)
+        if formula and re.match(r"=(FILTER|UNIQUE|SORT|SORTBY|SEQUENCE)\(", formula) and not spill:
+            raise ValueError(f"{t['code']}: spilling formula needs spill=True: {formula}")
+        if spill:
+            got = self.values.get(key)
+            spill = len(got) if isinstance(got, list) and got else (spill if spill is not True else 1)
+        n = self.rows_for(label, 50)
+        ws.merge_range(r, 1, r, 4, label, self.f(text_wrap=True))
+        ws.write_blank(r, 5, None, self.nf(kind, bg_color=YELLOW, border=1, border_color="#C9B458"))
+        # ---- answer
+        val = tk["ans"] if "ans" in tk else self.values.get(key)
+        if spill:
+            shown = val if isinstance(val, str) else ", ".join(_fmt_plain(v, kind) for v in (val or []))
+            ws.write_string(r, 6, shown, self.f(italic=True, bg_color=GREY, font_color="#333333", border=1, text_wrap=True))
+            n = max(n, self.rows_for(shown, 26))
+        elif isinstance(val, str) and val.startswith("#"):
+            ws.write_string(r, 6, val, self.f(italic=True, bg_color=GREY, font_color="#333333", border=1, align="right"))
+        else:
+            self.write_value(ws, r, 6, val, kind, italic=True, bg_color=GREY, font_color="#333333", border=1)
+        ws.set_row(r, 15 * n + 2, None, {"collapsed": True} if formula and not (spill and spill > 1) else {})
+        r += 1
+        if spill and spill > 1:                          # empty rows for the live spill under the yellow cell
+            for j in range(spill - 1):
+                ws.set_row(r, 15, None, {"collapsed": True} if j == spill - 2 else {})
+                r += 1
+        if not formula:
+            return r
+        # ---- hidden finished copy
+        hid = {"level": 1, "hidden": True}
+        ws.merge_range(r, 1, r, 4, "Finished (live):", self.f(italic=True, font_color="#777777", align="right"))
+        ws.write_string(r, 6, formula, self.f(font_name="Consolas", font_size=10, font_color="#555555"))
+        if spill:
+            vals = val if isinstance(val, list) else []
+            k = max(spill, 1)
+            if self.scratch:
+                ws.write_formula(r, 5, f"=SPILLPACK({formula[1:]})", self.nf("gen"))
+                self.targets.append((key, sh, xl_rowcol_to_cell(r, 5), formula, k))
+            else:
+                first = vals[0] if vals else 0
+                ws.write_dynamic_array_formula(r, 5, r + k - 1, 5, formula, self.nf(kind), _cached(first))
+                for j in range(1, k):
+                    if j < len(vals):
+                        self.write_value(ws, r + j, 5, vals[j], kind)
+            for j in range(k):
+                ws.set_row(r + j, 15, None, hid)
+            return r + k
+        if self.scratch:
+            ws.write_formula(r, 5, formula, self.nf(kind))
+            if "ans" not in tk:
+                self.targets.append((key, sh, xl_rowcol_to_cell(r, 5), formula, 0))
+        else:
+            ws.write_formula(r, 5, formula, self.nf(kind), _cached(val))
+        ws.set_row(r, 15, None, hid)
+        return r + 1
+
+    def result_grid(self, ws, t, r):
+        grid = t["result"]
+        hid = {"level": 1, "hidden": True}
+        ws.set_row(r - 1, None, None, {"collapsed": True})
+        ws.merge_range(r, 1, r, 4, t.get("result_label", "Finished result:"), self.f(italic=True, font_color="#777777", align="right"))
+        ws.set_row(r, 15, None, hid)
+        hdr = [str(x) for x in grid[0]]
+        fm = t.get("result_fmts", {})
+        for j, v in enumerate(hdr):
+            ws.write_string(r, 5 + j, v, self.f(bold=True, font_color="white", bg_color="#6B7F99", border=1))
+        for i, row in enumerate(grid[1:], 1):
+            for j, v in enumerate(row):
+                self.write_value(ws, r + i, 5 + j, v, fm.get(hdr[j], "gen"), border=1, border_color="#BBBBBB")
+            ws.set_row(r + i, 15, None, hid)
+        return r + len(grid)
+
+    def chart(self, ws, sh, c, r, h, ns):
+        ctype = c.get("type", "column")
+        sub = c.get("subtype")
+        ch = self.wb.add_chart({"type": ctype, **({"subtype": sub} if sub else {})})
+        names = c.get("names") or [None] * len(c["vals"])
+        colors = c.get("colors") or [TEAL, GOLD, NAVY, "#9C4F4F", "#6B8E23"]
+        q = f"'{sh}'"
+        for k, v in enumerate(c["vals"]):
+            s = {"values": f"={q}!{self._abs(self.resolve(v, h, ns))}", "name": names[k] or f"Series {k + 1}"}
+            if c.get("cats"):
+                s["categories"] = f"={q}!{self._abs(self.resolve(c['cats'], h, ns))}"
+            if ctype not in ("pie", "doughnut"):
+                s["fill"] = {"color": colors[k % len(colors)]}
+                s["line"] = {"color": colors[k % len(colors)], "width": 2.25}
+            if ctype == "scatter":
+                s["marker"] = {"type": "circle", "size": 7, "fill": {"color": colors[k % len(colors)]},
+                               "border": {"color": colors[k % len(colors)]}}
+                s.pop("fill", None)
+                s["line"] = {"none": True}
+            if c.get("labels"):
+                s["data_labels"] = {"value": True, **({"percentage": True, "value": False} if c.get("labels") == "pct" else {})}
+            if c.get("trend") and k == 0:
+                s["trendline"] = {"type": "linear", **({"display_equation": True, "display_r_squared": True} if c.get("trend") == "eq" else {})}
+            if c.get("y2") and k in c["y2"]:
+                s["y2_axis"] = True
+            ch.add_series(s)
+        if c.get("combo"):
+            l2 = self.wb.add_chart({"type": "line"})
+            v = c["combo"]
+            l2.add_series({"values": f"={q}!{self._abs(self.resolve(v['vals'], h, ns))}",
+                           "categories": f"={q}!{self._abs(self.resolve(c['cats'], h, ns))}",
+                           "name": v.get("name", "Line"), "y2_axis": True, "line": {"color": GOLD, "width": 2.5},
+                           "marker": {"type": "circle", "size": 6, "fill": {"color": GOLD}, "border": {"color": GOLD}}})
+            ch.combine(l2)
+        ch.set_title({"name": c.get("title", ""), "name_font": {"size": 12, "bold": True, "color": NAVY}})
+        if ctype not in ("pie", "doughnut"):
+            ch.set_x_axis({"name": c.get("x_title"), "num_font": {"size": 9}})
+            ch.set_y_axis({"name": c.get("y_title"), "num_font": {"size": 9}, "major_gridlines": {"visible": True, "line": {"color": "#E3E3E3"}},
+                           **({"num_format": c["y_fmt"]} if c.get("y_fmt") else {})})
+            if c.get("combo"):
+                ch.set_y2_axis({"name": c["combo"].get("axis")})
+        if len(c["vals"]) == 1 and ctype not in ("pie", "doughnut") and not c.get("legend") and not c.get("combo"):
+            ch.set_legend({"none": True})
+        else:
+            ch.set_legend({"position": "bottom"})
+        ch.set_size({"width": c.get("width", 560), "height": c.get("height", 280)})
+        ws.insert_chart(r, 1, ch, {"x_offset": 4, "y_offset": 6, "object_position": 1})
+        rows = int(c.get("height", 280) / 20) + 2
+        return r + rows
+
+    @staticmethod
+    def _abs(rng):
+        def a(m):
+            return f"${m.group(1)}${m.group(2)}"
+        return re.sub(r"\$?([A-Z]{1,3})\$?(\d+)", a, rng)
+
+
+def _cached(v):
+    if v is None:
+        return 0
+    if isinstance(v, bool):
+        return v
+    if _is_date(v):
+        base = dt.datetime(1899, 12, 30)
+        d = v if isinstance(v, dt.datetime) else dt.datetime(v.year, v.month, v.day)
+        return (d - base).total_seconds() / 86400
+    return v
+
+
+def _fmt_plain(v, kind):
+    if isinstance(v, float):
+        if kind == "pct":
+            return f"{v:.1%}"
+        if v.is_integer():
+            return f"{int(v):,}" if kind in ("int", "naira") else str(int(v))
+        return f"{v:,.2f}"
+    if isinstance(v, int) and not isinstance(v, bool):
+        return f"{v:,}" if kind in ("int", "naira") else str(v)
+    return str(v)
+
+
+# ---------------------------------------------------------------------- evaluation with pycel
+def evaluate(path, targets):
+    """Calculate every finished formula of the scratch workbook with pycel (same engine as verify_xlsx.py)."""
+    import logging
+    import warnings
+    warnings.filterwarnings("ignore")
+    logging.disable(logging.CRITICAL)
+    import openpyxl
+    from pycel import ExcelCompiler
+    import pycel.lib.text as _pt
+    from verify_xlsx import table_map, translate
+    if not getattr(_pt, "_eteh_trim", False):
+        class _Trim:
+            def __init__(self, rx):
+                self.rx = rx
+
+            def sub(self, repl, text, *a, **k):
+                return self.rx.sub(repl, text, *a, **k).strip(" ")
+        _pt.RE_MULTI_SPACE = _Trim(_pt.RE_MULTI_SPACE)
+        _pt._eteh_trim = True
+    wb = openpyxl.load_workbook(path)
+    T_ = table_map(wb)
+    for ws in wb.worksheets:
+        for row in ws.iter_rows():
+            for cell in row:
+                v = cell.value
+                if cell.data_type == "f" and isinstance(v, str) and v.startswith("="):
+                    cell.value = translate(v, T_, ws.title, cell.row, cell.column)
+                elif hasattr(v, "text") and str(getattr(v, "text", "")).startswith("="):
+                    cell.value = translate(v.text, T_, ws.title, cell.row, cell.column)
+        for k in list(ws.tables.keys()):
+            del ws.tables[k]
+    tmp = tempfile.NamedTemporaryFile(suffix=".xlsx", delete=False).name
+    wb.save(tmp)
+    xc = ExcelCompiler(filename=tmp, plugins=["pycel_plugin"])
+    out, fails = {}, []
+    for key, sh, cell, formula, spill in targets:
+        try:
+            v = xc.evaluate(f"'{sh}'!{cell}")
+            if spill:
+                arr = json.loads(v)
+                v = [row[0] for row in arr]
+            if hasattr(v, "item"):
+                v = v.item()
+            if isinstance(v, str) and v.startswith("#") and v not in ("#N/A",) and "err_ok" not in key:
+                fails.append((key, formula, v))
+            out[key] = v
+        except Exception as e:  # noqa: BLE001
+            xc.graph_todos, xc.range_todos = [], []
+            fails.append((key, formula, f"{type(e).__name__}: {str(e)[-160:]}"))
+    os.unlink(tmp)
+    return out, fails
+
+
+def build_book(path, week, title, modules, allow_errors=()):
+    tmp = tempfile.NamedTemporaryFile(suffix=".xlsx", delete=False).name
+    r1 = _Render(tmp, week, title, modules, scratch=True)
+    r1.build()
+    vals, fails = evaluate(tmp, r1.targets)
+    os.unlink(tmp)
+    fails = [f for f in fails if f[0] not in allow_errors]
+    r2 = _Render(path, week, title, modules, values=vals)
+    r2.build()
+    n_topics = sum(len(m["topics"]) for m in modules)
+    n_tasks = len(r1.targets)
+    print(f"{os.path.basename(path)}: {len(modules)} sheets, {n_topics} topics, {n_tasks} calculated tasks, {len(fails)} problems")
+    for f in fails:
+        print("   PROBLEM", f)
+    return vals, fails
