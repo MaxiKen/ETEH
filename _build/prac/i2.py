@@ -2763,4 +2763,363 @@ I["2.8.50"] = [LV("DATEDIF units: years, months, and what is left over", [
 ], reset="Reset: Precious Ekanem in @F1; =DATE(2025,6,30) in @F2; y in @F3", dv=[("@F1", {"validate": "list", "source": "={Name:}"}), ("@F3", _u50)])]
 
 
+# ---------------------------------------------------------------- 2.8B part 3: dates, lookups, dynamic arrays
+import numpy as _np
+_one = _np.timedelta64(1, "D")
+_abs = lambda f, k=1: f"${{{k}:{f}}}${{{k}:1}}:${{{k}:{f}}}${{{k}:n}}"        # absolute data range, safe inside CF
+_xk = lambda v: (0, v, "") if isinstance(v, (int, float)) and not isinstance(v, bool) else (1, 0, str(v).lower())
+_D = lambda x: _dt2.date.fromisoformat(str(x)[:10])
+
+d = B("2.8.51")
+_terms = ["End of this month", "End of next month", "30 days after order"]
+_o51 = _D(d.OrderDate[0])
+I["2.8.51"] = [LV("Invoice due dates: EOMONTH vs adding a month by hand", [
+    [SP("Order row (1–12)"), None, None, None, IN(1, "int")],
+    [SP("Payment terms"), None, None, None, IN("End of next month", span=3)],
+    [SP("Or type any order date"), None, None, None, IN(None, "date")],
+    [None],
+    [SP("Order date"), None, None, None, OUT('=IF(@F3<>"",@F3,INDEX({OrderDate:},@F1))', "date")],
+    [SP("Due date"), None, None, None,
+     OUT('=IF(@F2="End of this month",EOMONTH(@F5,0),IF(@F2="End of next month",EOMONTH(@F5,1),@F5+30))', "date")],
+    [SP("First day of the order month =EOMONTH(date,−1)+1", text=False), None, None, None, OUT("=EOMONTH(@F5,-1)+1", "date")],
+    [SP("Days the customer gets"), None, None, None, OUT("=@F6-@F5", "int")],
+    [None],
+    [SP("By hand: =DATE(YEAR(d), MONTH(d)+1, DAY(d))", text=False), None, None, None, OUT("=DATE(YEAR(@F5),MONTH(@F5)+1,DAY(@F5))", "date")],
+    [SP("Same month as EOMONTH(d,1)?"), None, None, None,
+     OUT('=IF(MONTH(@F10)=MONTH(EOMONTH(@F5,1)),"✔ same month","✘ jumped into "&TEXT(@F10,"mmmm"))', span=3)],
+], [
+    ("Read @F5:@F8", f"Order of {_o51:%d %b %Y}, due {_D(_dt2.date(2025, 2, 28)):%d %b %Y}: the end of next month, whatever the month length"),
+    ("Change @F2 through the three terms", "31 Jan, 28 Feb, then 1 Feb: '30 days' is not the same as 'end of month'"),
+    ("Type 31-Jan-2025 in @F3. Read @F10:@F11", "EOMONTH says 28 Feb; DATE(…, month+1, 31) has no 31 Feb, so it rolls to 3 March: ✘"),
+    ("Type 31-Jan-2024 in @F3", "Leap year: EOMONTH gives 29 Feb 2024, with no extra work"),
+], reset="Reset: 1 in @F1; End of next month in @F2; delete @F3",
+    dv=[("@F1", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": len(d)}), ("@F2", _terms)],
+    cf=[("@F11", '=LEFT(@F11,1)="✔"', "good"), ("@F11", '=LEFT(@F11,1)="✘"', "bad")], ok_empty=["F3"])]
+
+d, _hol = B("2.8.52", 1), B("2.8.52", 2)
+_hd = [_np.datetime64(_D(x)) for x in _hol.Date]
+def _nwd(s, e, hol=()):
+    return int(_np.busday_count(_np.datetime64(_D(s)), _np.datetime64(_D(e)) + _one, holidays=list(hol)))
+_g252 = [[SP("Count public holidays?"), None, None, None, IN("Yes")],
+         [None],
+         [H("Holiday", span=3), None, None, H("Date", span=2)]]
+for k in range(1, len(_hol) + 1):
+    _g252.append([OUT(f"=INDEX({{2:Holiday:}},{k})", span=3), None, None, OUT(f"=INDEX({{2:Date:}},{k})", "date", span=2)])
+_hr0, _hr1 = 4, 3 + len(_hol) + 2
+_g252 += [[C("Add a holiday", span=3), None, None, IN(None, "date", span=2)],
+          [C("Add a holiday", span=3), None, None, IN(None, "date", span=2)],
+          [None],
+          [H("AppID"), H("Type", span=2), None, H("Target"), H("Calendar days"), H("Working days"), H("Met?")]]
+_a52 = len(_g252) + 1
+_met_y, _met_n = 0, 0
+for k, x in enumerate(d.itertuples(), 1):
+    r = len(_g252) + 1
+    s, e = f"INDEX({{1:Submitted:}},{k})", f"INDEX({{1:Completed:}},{k})"
+    wy = _nwd(x.Submitted, x.Completed, _hd)
+    _met_y += wy <= x.TargetDays
+    _met_n += _nwd(x.Submitted, x.Completed) <= x.TargetDays
+    _g252.append([OUT(f"=INDEX({{1:AppID:}},{k})"), OUT(f"=INDEX({{1:Type:}},{k})", span=2), None, OUT(f"=INDEX({{1:TargetDays:}},{k})", "int"),
+                  OUT(f"={e}-{s}", "int"),
+                  OUT(f'=IF(@$F$1="Yes",NETWORKDAYS({s},{e},@$E${_hr0}:@$E${_hr1}),NETWORKDAYS({s},{e}))', "int", ans=wy),
+                  OUT(f'=IF(@G{r}<=@E{r},"✔","✘")', ans="✔" if wy <= x.TargetDays else "✘")])
+_b52 = len(_g252)
+_g252 += [[None], [SP("Applications that met the target"), None, None, None,
+                   OUT(f'=COUNTIF(@H{_a52}:@H{_b52},"✔")&" of {len(d)}"', ans=f"{_met_y} of {len(d)}")]]
+_eid = [_np.datetime64("2025-03-31"), _np.datetime64("2025-04-01")]
+_r8111 = d.iloc[0]
+assert _nwd(_r8111.Submitted, _r8111.Completed, _hd) == 23 and _nwd(_r8111.Submitted, _r8111.Completed, _hd + _eid) == 21
+_flip = [x.AppID for x in d.itertuples() if (_nwd(x.Submitted, x.Completed) <= x.TargetDays) != (_nwd(x.Submitted, x.Completed, _hd) <= x.TargetDays)]
+I["2.8.52"] = [LV("SLA checker: did each application meet its working-day target?", _g252, [
+    ("Read the Met count", f"{_met_y} of {len(d)}: working days run from submission to completion, weekends and holidays left out"),
+    ("Change @F1 to No", f"{_met_n} of {len(d)}: {' and '.join(_flip)} now show ✘. Easter and Workers' Day are counted as working days"),
+    ("Back to Yes. Type 31-Mar-2025 and 01-Apr-2025 in the two Add a holiday cells (the Eid-el-Fitr holidays)",
+     f"APP-8111 drops from 23 to 21 working days: ✔. {_met_y + 1} of {len(d)}"),
+    ("Compare Calendar days with Working days for the C of O rows", "Calendar days overstate the work by two days in every seven"),
+], reset=f"Reset: Yes in @F1; delete @E{_hr1 - 1}:@E{_hr1}", dv=[("@F1", ["Yes", "No"])],
+    cf=[(f"@H{_a52}:@H{_b52}", f'=@H{_a52}="✘"', "bad"), (f"@H{_a52}:@H{_b52}", f'=@H{_a52}="✔"', "good")],
+    ok_empty=[f"E{_hr1 - 1}", f"E{_hr1}"])]
+
+d = B("2.8.53", 1)
+def _wd(s, n, hol=()):
+    return _np.busday_offset(_np.datetime64(_D(s)), n, roll="backward", holidays=list(hol)).astype(object)
+_x53 = d[d.AppID == "APP-8114"].iloc[0]
+_due_y, _due_n = _wd(_x53.Submitted, _x53.TargetDays, _hd), _wd(_x53.Submitted, _x53.TargetDays)
+_x22 = d[d.AppID == "APP-8122"].iloc[0]; _x25 = d[d.AppID == "APP-8125"].iloc[0]
+_lk = lambda f: f"INDEX({{1:{f}:}},MATCH(@F1,{{1:AppID:}},0))"
+_g253 = [[SP("Application"), None, None, None, IN("APP-8114", span=2)],
+         [SP("Count public holidays?"), None, None, None, IN("Yes")],
+         [SP("Submitted"), None, None, None, OUT(f"={_lk('Submitted')}", "date")],
+         [SP("Target (working days)"), None, None, None, OUT(f"={_lk('TargetDays')}", "int")],
+         [SP("Due =WORKDAY(submitted, target, holidays)", text=False), None, None, None,
+          OUT('=IF(@F2="Yes",WORKDAY(@F3,@F4,{2:Date:}),WORKDAY(@F3,@F4))', "date", ans=_due_y)],
+         [SP("Completed"), None, None, None, OUT(f"={_lk('Completed')}", "date")],
+         [SP("Verdict"), None, None, None, OUT('=IF(@F6<=@F5,"✔ on time","✘ late by "&(NETWORKDAYS(@F5,@F6)-1)&" working days")', span=3,
+                                                   ans="✔ on time" if _D(_x53.Completed) <= _due_y else "✘")],
+         [None],
+         [H("Mon"), H("Tue"), H("Wed"), H("Thu"), H("Fri"), H("Sat"), H("Sun")]]
+_s0 = len(_g253) + 1
+for w in range(6):
+    _g253.append([OUT(f"=@$F$3-MOD(@$F$3-2,7)+{7 * w + j}", "d mmm") for j in range(7)])
+_s1 = len(_g253)
+_g253 += [[None], [C("Blue = submitted · green = due · red = public holiday · yellow = completed", span=7)]]
+I["2.8.53"] = [LV("Due-date planner with a six-week calendar", _g253, [
+    ("Read @F3:@F7 and find the coloured days in the calendar",
+     f"Submitted Fri 21 Mar, 21 working days, due {_due_y:%a %d %b}: WORKDAY skips weekends, Good Friday and Easter Monday. Completed {_D(_x53.Completed):%d %b}: ✔"),
+    ("Change @F2 to No", f"Due {_due_n:%a %d %b}: two days earlier, landing on Easter Monday itself"),
+    ("Back to Yes. Pick APP-8122 in @F1", f"Due {_wd(_x22.Submitted, _x22.TargetDays, _hd):%d %b} (Workers' Day also skipped); completed {_D(_x22.Completed):%d %b}, well inside"),
+    ("Pick APP-8125 (a C of O, 60 days)", f"Due {_wd(_x25.Submitted, _x25.TargetDays, _hd):%d %b}, completed {_D(_x25.Completed):%d %b}: ✘ late. The calendar shows only the first six weeks"),
+], reset="Reset: APP-8114 in @F1; Yes in @F2", dv=[("@F1", {"validate": "list", "source": "={1:AppID:}"}), ("@F2", ["Yes", "No"])],
+    cf=[(f"@B{_s0}:@H{_s1}", f"=@B{_s0}=@$F$5", "good"), (f"@B{_s0}:@H{_s1}", f"=@B{_s0}=@$F$3", "blue"),
+        (f"@B{_s0}:@H{_s1}", f"=COUNTIF({_abs('Date', 2)},@B{_s0})>0", "bad"), (f"@B{_s0}:@H{_s1}", f"=@B{_s0}=@$F$6", "pick"),
+        ("@F7", '=LEFT(@F7,1)="✔"', "good"), ("@F7", '=LEFT(@F7,1)="✘"', "bad")])]
+assert _due_y == _dt2.date(2025, 4, 23) and _due_n == _dt2.date(2025, 4, 21)
+
+d, _pl = B("2.8.54", 1), B("2.8.54", 2)
+_t54 = "{2:ProductID}{2:1}:{2:UnitCost}{2:n}"
+_mt = ["FALSE (exact)", "TRUE (approximate)"]
+_g254 = [[SP("ProductID"), None, None, None, IN("P05", text=True)],
+         [SP("Column number"), None, None, None, IN(4, "int")],
+         [SP("Match type"), None, None, None, IN("FALSE (exact)", span=2)],
+         [SP("Column it returns"), None, None, None, OUT('=IFERROR(INDEX({2:ProductID}{2:h}:{2:UnitCost}{2:h},@F2),"(none: only 5 columns)")', span=2)],
+         [SP("=VLOOKUP(id, product list, col, type)", text=True), None, None, None,
+          OUT(f'=IFERROR(VLOOKUP(@F1,{_t54},@F2,LEFT(@F3,4)="TRUE"),IF(@F2>5,"✘ #REF!: the list has 5 columns","✘ #N/A: not in the list"))', "#,##0", span=3)],
+         [None],
+         [H("OrderID"), H("Product", span=2), None, H("Qty"), H("UnitPrice"), H("Line total", span=2)]]
+_a54 = len(_g254) + 1
+_price = dict(zip(_pl.ProductID, _pl.UnitPrice))
+for k in range(1, len(d) + 1):
+    r = len(_g254) + 1
+    p = f"INDEX({{1:ProductID:}},{k})"
+    _g254.append([OUT(f"=INDEX({{1:OrderID:}},{k})"), OUT(f"=VLOOKUP({p},{_t54},2,FALSE)", span=2), None, OUT(f"=INDEX({{1:Qty:}},{k})", "int"),
+                  OUT(f"=VLOOKUP({p},{_t54},4,FALSE)", "naira"), OUT(f"=@E{r}*@F{r}", "naira", span=2)])
+_b54 = len(_g254)
+_rev = int(sum(_price[p] * q for p, q in zip(d.ProductID, d.Qty)))
+_p03 = int(d.Qty[d.ProductID == "P03"].sum())
+_g254 += [[None], [SP("Revenue"), None, None, None, None, OUT(f"=SUM(@G{_a54}:@G{_b54})", "naira", span=2)]]
+I["2.8.54"] = [LV("VLOOKUP explorer, and a price list that feeds the orders", _g254, [
+    ("Read @F5", f"P05 → ₦{_price['P05']:,}: column 4 of the product list is UnitPrice"),
+    ("Change @F2 to 2, then 6", "2 gives Rice 50kg; 6 gives #REF!: the column number cannot pass the table's right edge"),
+    ("Set @F2 back to 4. Type P5 in @F1, then P13", "Both #N/A: P5 is not P05, and P13 does not exist"),
+    ("With P13 still in @F1, change @F3 to TRUE (approximate)", f"₦{_price['P12']:,}, the price of P12: approximate match quietly returns the nearest smaller ID. Always use FALSE for codes"),
+    ("Change the UnitPrice of P03 in the product list above (cell {2:UnitPrice@3}) from 38000 to 40000",
+     f"Every P03 line reprices; revenue rises by ₦{2000 * _p03:,} ({_p03} units). One price list, no retyping"),
+], reset="Reset: P05 in @F1; 4 in @F2; FALSE (exact) in @F3; 38000 in {2:UnitPrice@3}",
+    dv=[("@F1", {"validate": "list", "source": "={2:ProductID:}", "error_type": "information"}),
+        ("@F2", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": 6}), ("@F3", _mt)],
+    cf=[("@F5", '=LEFT(@F5,1)="✘"', "bad")])]
+
+d = B("2.8.55")
+_hd55 = list(d.columns)
+_mm = ["0 exact", "-1 exact or next smaller", "1 exact or next larger"]
+_t55, _h55 = "{StaffID}{1}:{MonthlySalary}{n}", "{StaffID}{h}:{MonthlySalary}{h}"
+_col = lambda c: f"INDEX({_t55},0,MATCH({c},{_h55},0))"
+I["2.8.55"] = [LV("XLOOKUP: any direction, its own 'not found', nearest match", [
+    [SP("Find"), None, None, None, IN("EMP-305", text=True, span=2)],
+    [SP("Search in"), None, None, None, IN("StaffID", span=2)],
+    [SP("Return"), None, None, None, IN("MonthlySalary", span=2)],
+    [SP("If not found, show"), None, None, None, IN("not found", span=2)],
+    [SP("Match mode"), None, None, None, IN("0 exact", span=3)],
+    [None],
+    [SP("Result"), None, None, None, OUT(f"=XLOOKUP(@F1,{_col('@F2')},{_col('@F3')},@F4,VALUE(LEFT(@F5,2)))", "#,##0", span=3, dyn=True,
+                                         ans=int(d.MonthlySalary[d.StaffID == "EMP-305"].iloc[0]))],
+    [SP("The formula"), None, None, None, OUT('="=XLOOKUP("""&@F1&""", "&@F2&", "&@F3&", """&@F4&""", "&VALUE(LEFT(@F5,2))&")"', span=4)],
+    [SP("Could VLOOKUP do it?"), None, None, None,
+     OUT(f'=IF(MATCH(@F3,{_h55},0)<MATCH(@F2,{_h55},0),"✘ no: the answer is LEFT of the search column","✔ yes, with a column number")', span=4)],
+], [
+    ("Read @F7", "₦298,000: Bolaji Agu's salary"),
+    ("Set @F2 to Name, @F3 to StaffID, @F1 to Oluwaseun Yusuf", "EMP-308: XLOOKUP looks left. @F9 says VLOOKUP cannot"),
+    ("Type EMP-999 in @F1 with @F2 back on StaffID", "not found: the fourth argument replaces IFERROR. Change @F4 to Check the ID"),
+    ("Set @F2 to MonthlySalary, @F3 to Name, @F1 to 500000", "not found: nobody earns exactly ₦500,000"),
+    ("Change @F5 to -1, then 1", "Mfon Bassey (₦489,000) and Vivian Sani (₦511,000): nearest below and above, and the list is NOT sorted"),
+], reset="Reset: EMP-305, StaffID, MonthlySalary, not found, 0 exact in @F1:@F5",
+    dv=[("@F2", _hd55), ("@F3", _hd55), ("@F5", _mm)], cf=[("@F9", '=LEFT(@F9,1)="✘"', "bad"), ("@F9", '=LEFT(@F9,1)="✔"', "good")])]
+_s55 = d.set_index("Name").MonthlySalary
+assert d.Name[d.StaffID == "EMP-308"].iloc[0] == "Oluwaseun Yusuf" and _s55[_s55 <= 500000].idxmax() == "Mfon Bassey" and _s55[_s55 >= 500000].idxmin() == "Vivian Sani"
+
+d = B("2.8.56")
+_t56, _h56 = "{Campaign}{1}:{Sales}{n}", "{Campaign}{h}:{Sales}{h}"
+_cross = f"${{Campaign}}${{1}}:${{Sales}}${{n}}"
+_r0f = f"MIN(ROW({_cross}))"; _c0f = f"MIN(COLUMN({_cross}))"
+I["2.8.56"] = [LV("INDEX as coordinates: watch the crosshair in the table above", [
+    [SP("Row (0–8)"), None, None, None, IN(5, "int")],
+    [SP("Column (0–7)"), None, None, None, IN(6, "int")],
+    [None],
+    [SP("Campaign in that row"), None, None, None, OUT('=IF(@F1=0,"(every row)",INDEX({Campaign:},@F1))', span=2)],
+    [SP("Header of that column"), None, None, None, OUT(f'=IF(@F2=0,"(every column)",INDEX({_h56},@F2))', span=2)],
+    [SP("=INDEX(table, row, col)", text=True), None, None, None,
+     OUT(f'=IF(@F1*@F2>0,INDEX({_t56},@F1,@F2),IF(@F2=0,"a whole row: type it in an empty cell to see it spill",IF(@F2<3,"a whole text column","SUM of the column: "&TEXT(SUM(INDEX({_t56},0,@F2)),"#,##0"))))',
+         "#,##0", span=4, wrap=True)],
+    [SP("The formula"), None, None, None, OUT('="=INDEX(table, "&@F1&", "&@F2&")"', span=3)],
+], [
+    ("Read @F6, then look at the data table above", f"{int(d.Leads[4]):,}: row 5 is Google Search, column 6 is Leads. The green cell is the answer; the blue cross is its row and column"),
+    ("Change @F1 to 3 and @F2 to 5", "0 clicks for Billboard Ikeja: INDEX does not search, it just goes to an address"),
+    ("Change @F1 to 0 (keep column 5, then try 7)", f"Row 0 means the whole column: {int(d.Clicks.sum()):,} clicks, then ₦{int(d.Sales.sum()):,} sales"),
+    ("Ask: how would you find the row for TV Spot NTA without counting?", "MATCH: the next topic. INDEX + MATCH together replace VLOOKUP"),
+], reset="Reset: 5 in @F1; 6 in @F2",
+    dv=[("@F1", {"validate": "integer", "criteria": "between", "minimum": 0, "maximum": len(d)}),
+        ("@F2", {"validate": "integer", "criteria": "between", "minimum": 0, "maximum": 7})],
+    cf=[("{Campaign}{1}:{Sales}{n}", f"=AND(ROW()-{_r0f}+1=@$F$1,COLUMN()-{_c0f}+1=@$F$2)", "good"),
+        ("{Campaign}{1}:{Sales}{n}", f"=OR(AND(@$F$1>0,ROW()-{_r0f}+1=@$F$1),AND(@$F$2>0,COLUMN()-{_c0f}+1=@$F$2))", "blue")])]
+
+d = B("2.8.57")
+_bands = [(0, "Small"), (1200, "Medium"), (1500, "Large"), (1800, "Flagship")]
+_band = lambda v, th=_bands: [n for t, n in th if v >= t][-1]
+_g257 = [[SP("Find a store (wildcards * ? allowed)"), None, None, None, IN("Garki", span=2)],
+         [SP("=MATCH(store, Store, 0)", text=True), None, None, None, OUT('=IFERROR(MATCH(@F1,{Store:},0),"✘ not in the list")', span=2)],
+         [SP("…then INDEX: city · zone · sqm"), None, None, None, OUT('=IFERROR(INDEX({City:},@F2),"")'), OUT('=IFERROR(INDEX({Zone:},@F2),"")', span=2), None,
+          OUT('=IFERROR(INDEX({FloorSqm:},@F2),"")', "#,##0")],
+         [None],
+         [H("From sqm (ascending)", span=2), None, H("Band", span=2), None, H("Store"), H("Sqm"), H("Band row"), H("Band")]]
+_a57 = len(_g257) + 1
+for j in range(max(len(_bands), len(d))):
+    r = len(_g257) + 1
+    row = [IN(_bands[j][0], "#,##0", span=2), None, IN(_bands[j][1], span=2), None] if j < len(_bands) else [None, None, None, None]
+    if j < len(d):
+        row += [OUT(f"=INDEX({{Store:}},{j + 1})"), OUT(f"=INDEX({{FloorSqm:}},{j + 1})", "#,##0"),
+                OUT(f'=IFERROR(MATCH(@G{r},@$B${_a57}:@$B${_a57 + len(_bands) - 1},1),"✘")', "int"),
+                OUT(f'=IFERROR(INDEX(@$D${_a57}:@$D${_a57 + len(_bands) - 1},@H{r}),"✘ no band")')]
+    _g257.append(row)
+_b57 = _a57 + len(d) - 1
+_bands2 = [(0, "Small"), (1250, "Medium"), (1500, "Large"), (1800, "Flagship")]
+I["2.8.57"] = [LV("MATCH finds the position; type 1 puts numbers into bands", _g257, [
+    ("Read @F2:@I3", f"Garki is store 5: Abuja, North-Central, {int(d.FloorSqm[4]):,} sqm"),
+    ("Type gar* in @F1, then GARKI, then *gari", "5, 5 and 8: MATCH 0 accepts wildcards and ignores case"),
+    ("Read the Band column", f"MATCH(sqm, thresholds, 1) finds the last threshold ≤ the size: {sum(_band(v) == 'Medium' for v in d.FloorSqm)} Medium, {sum(_band(v) == 'Large' for v in d.FloorSqm)} Large"),
+    (f"Change @B{_a57 + 1} from 1200 to 1250", f"Bodija (1,200 sqm) drops to {_band(1200, _bands2)}: change the rule in one cell, every store re-bands"),
+    (f"Now type 1600 in @B{_a57}", "The thresholds are no longer ascending: bands go wrong or show ✘. Type 1 needs a sorted list"),
+], reset=f"Reset: Garki in @F1; 0, 1200, 1500, 1800 in @B{_a57}:@B{_a57 + 3}",
+    cf=[(f"@I{_a57}:@I{_b57}", f'=LEFT(@I{_a57},1)="✘"', "bad"), (f"@I{_a57}:@I{_b57}", f'=@I{_a57}="Flagship"', "good")])]
+
+d = B("2.8.58")
+_br = ["(any)"] + sorted(d.Branch.unique()); _st = ["(any)", "Current", "Late", "Default"]
+_cols58 = ["LoanID", "Branch", "Sector", "LoanAmount", "Status"]
+_t58 = "{LoanID}{1}:{Status}{n}"
+_cnd = '((({Branch:}=@$F$1)+(@$F$1="(any)"))>0)*((({Status:}=@$F$2)+(@$F$2="(any)"))>0)*({LoanAmount:}>@$F$3)'
+_sel = d[(d.Branch == "Ikeja") & (d.LoanAmount > 5000000)]
+_g258 = [[SP("Branch"), None, None, None, IN("Ikeja", span=2)],
+         [SP("Status"), None, None, None, IN("(any)", span=2)],
+         [SP("Loan amount above"), None, None, None, IN(5000000, "naira", span=2)],
+         [None],
+         [SP("Loans that match"), None, None, None, OUT(f"=SUMPRODUCT({_cnd})", "int")],
+         [SP("Their total"), None, None, None, OUT(f"=SUMPRODUCT({_cnd}*{{LoanAmount:}})", "naira", span=2)],
+         [SP("Type this in an empty cell to the right to see the real spill"), None, None, None,
+          C("=FILTER({LoanID}{1}:{Status}{n}, ({Branch:}=\"Ikeja\")*({LoanAmount:}>5000000))", span=4, wrap=True, tok=True)],
+         [None],
+         [H("LoanID"), H("Branch"), H("Sector", span=2), None, H("LoanAmount", span=2), None, H("Status")]]
+_shown = 8
+for k in range(1, _shown + 1):
+    row = []
+    for j, (cn, sp, fm) in enumerate([("LoanID", 1, "gen"), ("Branch", 1, "gen"), ("Sector", 2, "gen"), ("LoanAmount", 2, "naira"), ("Status", 1, "gen")], 1):
+        v = _sel.iloc[k - 1][cn] if k <= len(_sel) else ""
+        v = int(v) if cn == "LoanAmount" and v != "" else v
+        f = f'=IFERROR(INDEX(FILTER({_t58},{_cnd},""),{k},{j}),"")'
+        if k == 1 and j == 1:
+            f = f'=IF(@F5=0,"No loans match",INDEX(FILTER({_t58},{_cnd},""),1,1))'
+        row.append(OUT(f, fm, dyn=True, ans=v, **({"span": sp} if sp > 1 else {})))
+        row += [None] * (sp - 1)
+    _g258.append(row)
+_g258 += [[C(f"The grid shows the first {_shown} matches; the typed FILTER shows them all", span=7)]]
+_dfl = d[d.Status == "Default"]
+_ik = d[(d.Branch == "Ikeja") & (d.Status == "Default")]
+_big = d[d.LoanAmount > 5000000]
+I["2.8.58"] = [LV("Filter panel: three conditions, one live list", _g258, [
+    ("Read @F5:@F6 and the list", f"{len(_sel)} Ikeja loans above ₦5m, ₦{int(_sel.LoanAmount.sum()):,} in total"),
+    ("Change @F1 to (any), @F2 to Default, @F3 to 0", f"All {len(_dfl)} defaulted loans: the slide's first FILTER"),
+    ("Change @F1 back to Ikeja", f"{len(_ik)} of them are in Ikeja: conditions multiply (AND)"),
+    ("Set @F1 and @F2 to (any) and @F3 to 5000000", f"{len(_big)} loans above ₦5m: more than the grid shows. Type the formula from @F7 in column K to see every row spill"),
+], reset="Reset: Ikeja, (any), 5000000 in @F1:@F3", dv=[("@F1", _br), ("@F2", _st)])]
+
+d = B("2.8.59")
+_c59 = ["Store", "Category", "Payment"]
+_t59, _h59 = "{OrderID}{1}:{Payment}{n}", "{OrderID}{h}:{Payment}{h}"
+_cc = f"INDEX({_t59},0,MATCH(@$F$1,{_h59},0))"
+_u59 = list(dict.fromkeys(d.Payment))
+_cnt59 = d.Payment.value_counts()
+_g259 = [[SP("Column"), None, None, None, IN("Payment", span=2)],
+         [SP("Only values that appear once?"), None, None, None, IN("No")],
+         [SP("Distinct values =ROWS(UNIQUE(col))", text=False), None, None, None,
+          OUT(f'=IFERROR(ROWS(UNIQUE({_cc},FALSE,@F2="Yes")),0)', "int", dyn=True, ans=len(_u59))],
+         [None],
+         [H("Value", span=2), None, H("Orders"), H("Share"), H("Bar", span=3)]]
+_a59 = len(_g259) + 1
+for k in range(1, 9):
+    r = len(_g259) + 1
+    v = _u59[k - 1] if k <= len(_u59) else ""
+    n = int(_cnt59[v]) if v else ""
+    _g259.append([OUT(f'=IFERROR(INDEX(UNIQUE({_cc},FALSE,@$F$2="Yes"),{k}),"")', span=2, dyn=True, ans=v), None,
+                  OUT(f'=IF(@B{r}="","",COUNTIF({_cc},@B{r}))', "int", ans=n),
+                  OUT(f'=IF(@B{r}="","",@D{r}/{len(d)})', "pct0", ans=(n / len(d)) if v else ""),
+                  OUT(f'=IF(@B{r}="","",REPT("█",@D{r}))', "bar", span=3, ans=("█" * n) if v else "")])
+_b59 = len(_g259)
+_st59 = d.Store.value_counts()
+I["2.8.59"] = [LV("UNIQUE + COUNTIF: a live mini-pivot", _g259, [
+    ("Read the table", f"{len(_u59)} payment methods in order of first appearance; Transfer leads with {_cnt59['Transfer']} of {len(d)}"),
+    ("Change @F1 to Store", f"{d.Store.nunique()} stores; {_st59.idxmax()} has {_st59.max()} orders"),
+    ("Change @F2 to Yes", f"Only {', '.join(_st59[_st59 == 1].index)}: UNIQUE's third argument keeps values that appear exactly once"),
+    ("Change @F1 to Category with @F2 still Yes", "Empty, count 0: every category repeats"),
+    ("Ask: why not a pivot table?", "This updates the moment data changes, with no Refresh. A pivot is better for big, many-field summaries"),
+], reset="Reset: Payment in @F1; No in @F2", dv=[("@F1", _c59), ("@F2", ["No", "Yes"])])]
+assert list(_st59[_st59 == 1].index) == ["Sabon Gari"] and (d.Category.value_counts() > 1).all()
+
+d = B("2.8.60")
+_c60 = list(d.columns)
+_t60, _h60 = "{FarmID}{1}:{YieldTonnes}{n}", "{FarmID}{h}:{YieldTonnes}{h}"
+_rows60 = sorted(d.itertuples(index=False), key=lambda x: _xk(x.YieldTonnes), reverse=True)
+_g260 = [[SP("Sort by"), None, None, None, IN("YieldTonnes", span=2)],
+         [SP("Order"), None, None, None, IN("Descending", span=2)],
+         [SP("Show the top"), None, None, None, IN(10, "int")],
+         [None],
+         [H("#"), H("FarmID"), H("Crop", span=2), None, H("YieldTonnes")]]
+_a60 = len(_g260) + 1
+for k in range(1, len(d) + 1):
+    x = _rows60[k - 1]
+    srt = f'SORT({_t60},MATCH(@$F$1,{_h60},0),IF(@$F$2="Ascending",1,-1))'
+    _g260.append([OUT(f'=IF({k}>@$F$3,"",{k})', "int", ans=k),
+                  OUT(f'=IF({k}>@$F$3,"",INDEX({srt},{k},1))', dyn=True, ans=x.FarmID),
+                  OUT(f'=IF({k}>@$F$3,"",INDEX({srt},{k},2))', dyn=True, ans=x.Crop, span=2), None,
+                  OUT(f'=IF({k}>@$F$3,"",INDEX({srt},{k},3))', "dec1", dyn=True, ans=float(x.YieldTonnes))])
+_b60 = len(_g260)
+_mz = [x.FarmID for x in d.itertuples() if x.Crop == "Maize"]
+I["2.8.60"] = [LV("SORT control panel", _g260, [
+    ("Read the list", f"{_rows60[0].FarmID} ({_rows60[0].Crop}) leads with {_rows60[0].YieldTonnes} t. Ask: is cassava tonnage comparable with rice?"),
+    ("Change @F3 to 3", f"Top 3: {', '.join(f'{x.FarmID} {x.YieldTonnes}' for x in _rows60[:3])}"),
+    ("Back to 10. Set @F1 to Crop and @F2 to Ascending", f"Cassava, then Maize ({', '.join(_mz)}), then Rice: ties keep their original order"),
+    ("Point at the data table above", "Unchanged. SORT returns a sorted copy; Data > Sort rearranges the original"),
+], reset="Reset: YieldTonnes, Descending, 10 in @F1:@F3",
+    dv=[("@F1", _c60), ("@F2", ["Descending", "Ascending"]), ("@F3", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": len(d)})],
+    cf=[(f"@B{_a60}:@F{_b60}", f'=AND(@B{_a60}<>"",@B{_a60}<=3)', "good")])]
+
+d = B("2.8.61")
+_c61 = list(d.columns)
+_t61, _h61 = "{Name}{1}:{MonthlySalary}{n}", "{Name}{h}:{MonthlySalary}{h}"
+_key = lambda c: f"INDEX({_t61},0,MATCH({c},{_h61},0))"
+_o = lambda c: f'IF({c}="Ascending",1,-1)'
+_k2 = _key('IF(@$F$3="(none)",@$F$1,@$F$3)')
+_by = f'SORTBY({_t61},{_key("@$F$1")},{_o("@$F$2")},{_k2},{_o("@$F$4")})'
+_r61 = sorted(d.itertuples(index=False), key=lambda x: x.MonthlySalary, reverse=True)
+_g261 = [[SP("Sort by"), None, None, None, IN("MonthlySalary", span=2)],
+         [SP("Order"), None, None, None, IN("Descending", span=2)],
+         [SP("Then by"), None, None, None, IN("(none)", span=2)],
+         [SP("Then order"), None, None, None, IN("Descending", span=2)],
+         [SP("Show the salary column?"), None, None, None, IN("No")],
+         [None],
+         [H("Name", span=2), None, H("Dept", span=2), None, H("MonthlySalary")]]
+_a61 = len(_g261) + 1
+for k in range(1, len(d) + 1):
+    x = _r61[k - 1]
+    _g261.append([OUT(f"=INDEX({_by},{k},1)", span=2, dyn=True, ans=x.Name), None, OUT(f"=INDEX({_by},{k},2)", span=2, dyn=True, ans=x.Dept), None,
+                  OUT(f'=IF(@$F$5="Yes",INDEX({_by},{k},3),"•••")', "naira", dyn=True, ans="•••")])
+_b61 = len(_g261)
+_two = sorted(sorted(d.itertuples(index=False), key=lambda x: x.MonthlySalary, reverse=True), key=lambda x: x.Dept.lower())
+_it = [x.Name for x in _two if x.Dept == "IT"]
+I["2.8.61"] = [LV("SORTBY: sort by a column you do not show, and by two levels", _g261, [
+    ("Read the list", f"{_r61[0].Name} first, {_r61[-1].Name} last: ranked by pay with the pay hidden. SORT cannot do that, SORTBY can"),
+    ("Change @F5 to Yes", "The salaries appear and confirm the order"),
+    ("Set @F1 to Dept, @F2 to Ascending, @F3 to MonthlySalary, @F4 to Descending",
+     f"Finance, HR, IT, Operations, Sales; inside IT: {', '.join(_it)}, highest first"),
+    ("Change @F4 to Ascending", f"Inside IT the order flips: {_it[-1]} first"),
+], reset="Reset: MonthlySalary, Descending, (none), Descending, No in @F1:@F5",
+    dv=[("@F1", _c61), ("@F2", ["Descending", "Ascending"]), ("@F3", ["(none)"] + _c61), ("@F4", ["Descending", "Ascending"]), ("@F5", ["No", "Yes"])])]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
