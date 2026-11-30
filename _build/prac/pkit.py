@@ -317,7 +317,7 @@ class _Render:
         c0 = b["_c0"]
         hdr = [str(x) for x in rows[0]]
         fm = b.get("fmts", {})
-        if not b.get("code"):
+        if not b.get("code") and not b.get("plain_header"):
             for j, hname in enumerate(hdr):
                 self._need(c0 + j, hname[:16], "gen")
             for row in rows[1:]:
@@ -426,8 +426,11 @@ class _Render:
         fm = t.get("result_fmts", {})
         for j, v in enumerate(hdr):
             ws.write_string(r, 5 + j, v, self.f(bold=True, font_color="white", bg_color="#6B7F99", border=1))
+        for j, v in enumerate(hdr):
+            self._need(5 + j, v[:16], "gen")
         for i, row in enumerate(grid[1:], 1):
             for j, v in enumerate(row):
+                self._need(5 + j, v, fm.get(hdr[j], "gen"))
                 self.write_value(ws, r + i, 5 + j, v, fm.get(hdr[j], "gen"), border=1, border_color="#BBBBBB")
             ws.set_row(r + i, 15, None, hid)
         return r + len(grid)

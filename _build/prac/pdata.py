@@ -73,6 +73,31 @@ def blk(df, cols=None, n=None, caption=None, hl=None, **kw):
     return b
 
 
+def fmts_of(df):
+    return {c: _kind(c, df[c]) for c in df.columns}
+
+
+def csv_lines(df, sep=",", quote_if=None, datefmt="%Y-%m-%d", caption=None):
+    """A data block showing a DataFrame as the raw text lines of a CSV/TXT file (one line per cell)."""
+    def cell(v):
+        v = _py(v)
+        if v is None:
+            return ""
+        if isinstance(v, dt.datetime):
+            return v.strftime(datefmt + " %H:%M")
+        if isinstance(v, dt.date):
+            return v.strftime(datefmt)
+        if isinstance(v, float):
+            return f"{v:g}"
+        v = str(v)
+        if (quote_if and quote_if in v) or sep in v:
+            return f'"{v}"'
+        return v
+    lines = [sep.join(map(str, df.columns))] + [sep.join(cell(v) for v in r) for r in df.itertuples(index=False)]
+    b = dict(rows=[[caption or "File lines"]] + [[x] for x in lines], plain_header=True)
+    return b
+
+
 def summary(df, by, val, agg="sum", name=None, sort=False, total=True, nd=0):
     """Summary table as rows: one line per group (+ Total)."""
     g = getattr(df.groupby(by, sort=True)[val], agg)()
