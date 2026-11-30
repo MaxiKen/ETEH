@@ -63,8 +63,11 @@ can show each idea in a minute or two and move on.
 | `ETEH_Week3_Practicals.xlsx` | 11 (3.1-3.10) | 124 | 73 |
 | `ETEH_Week4_Practicals.xlsx` | 14 (4.1-4.14) | 118 | 100 |
 
-Every topic has a teal band with its number and title, then only the parts it needs:
-- a one- or two-line **note**;
+Every topic has a teal band with its number and title, then reads top to bottom as **concept → data → conclusion**:
+- **CONCEPT** first: the term in bold and a one-line explanation (two or three terms where the topic compares them),
+  followed by a one- or two-line **note**;
+- **THE DATA**, only where the topic needs a table: one line saying what the table is (what each row is, which
+  columns matter, and which later topics reuse it). Talk-only topics have no table;
 - a **dataset**, only where the topic needs one. The data is realistic and varied, with enough rows and columns to
   look like real work: SuperMart retail orders (80 orders, 14 columns), hospital admissions, university marks, hotel
   bookings, staff records, market prices, courier deliveries, mobile-money transfers, rainfall, farm yields,
@@ -80,9 +83,12 @@ Every topic has a teal band with its number and title, then only the parts it ne
   its text;
 - **Do / You should see** steps for mouse work (Power Query, PivotTables, charts, Goal Seek, protection …), with the
   finished result grid hidden under the same **+**;
-- a **chart** only where the topic is about a chart.
+- a **chart** only where the topic is about a chart;
+- **CONCLUSION** last: what the table's result means, linked back to the concept (for example 1.1.5 summarises 40
+  raw admissions into a ward table and concludes that Mahogany's long stays are why we analyse data). Its numbers are
+  the same values as the answer cells, so the conclusion always matches the table.
 
-Purely talk-only topics are just a note. Power Query, PivotTable and Data Model steps are always done live, so no
+Talk-only topics have the concept and an **IN PRACTICE** line instead of a table. Power Query, PivotTable and Data Model steps are always done live, so no
 PivotTables or queries are stored in the files. Week 3 includes a setup script that creates the `shop.db` used by the
 SQL topics (customers, products, stores and 30 orders); every expected SQL result was produced by actually running the
 query. Every number quoted in a note or a "You should see" line is calculated from the same data, so the text always

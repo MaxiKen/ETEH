@@ -33,9 +33,10 @@
 
 ## Short on time? The 00 folder (Tutor Practicals, Weeks 1-4)
 `00_Tutor_Practicals › ETEH_WeekN_Practicals.xlsx` follows the slides one for one (same topic numbers, same order).
-For each topic: read the one-line note, look at the small table, type the formula into the **yellow TYPE HERE** cell
+For each topic: read the **CONCEPT** (term and meaning), then **THE DATA** line that says what the table shows, type the formula into the **yellow TYPE HERE** cell
 and compare with the grey **Answer**. For mouse work, follow **Do → You should see**. Stuck? Click the **+** in the
-left margin to open the finished formula or the finished result. Use it in class to demonstrate quickly. Students
+left margin to open the finished formula or the finished result. Finish with the **CONCLUSION**, which ties the
+result back to the concept (talk-only topics have an **IN PRACTICE** line instead). Use it in class to demonstrate quickly. Students
 then practise on their own in `01_Section_Examples` (the YOUR TURN questions).
 
 ---
