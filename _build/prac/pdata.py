@@ -18,10 +18,15 @@ MONEY = {"UnitPrice", "Sales", "Bill", "Rate", "Revenue", "Fee", "Amount", "Mont
 PCT = {"Discount", "Attendance", "Bonus", "Margin", "Share", "Humidity", "Occupancy", "InterestRate", "Growth", "Rate_pct"}
 
 
+_MONEY_K = {m.replace("_", "").lower() for m in MONEY}
+_PCT_K = {m.replace("_", "").lower() for m in PCT}
+
+
 def _kind(col, series):
-    if col in MONEY:
+    key = str(col).replace("_", "").lower()
+    if col in MONEY or key in _MONEY_K:
         return "naira"
-    if col in PCT:
+    if col in PCT or key in _PCT_K:
         return "pct0"
     v = next((x for x in series if x is not None and not (isinstance(x, float) and pd.isna(x))), None)
     if isinstance(v, dt.datetime) or isinstance(v, pd.Timestamp):
