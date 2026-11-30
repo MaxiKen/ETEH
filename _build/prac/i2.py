@@ -3461,4 +3461,286 @@ I["2.9.11"] = [LV("Custom-column builder: preview it here, paste it there", _g29
         ("@F8", '=LEFT(@F8,1)="✔"', "good"), ("@F8", '=LEFT(@F8,1)="✘"', "bad")])]
 
 
+# ---------------------------------------------------------------- 2.10 PivotTables, part 1
+_S = lambda c: f"tSales[{c}]"
+_ch = lambda cell, opts: f"CHOOSE(MATCH({cell},{_arr(opts)},0),{','.join(_S(o) for o in opts)})"
+_ts = B("2.10.1")
+_srt = lambda xs: sorted(set(xs), key=lambda v: str(v).lower())
+_stores = _srt(_ts.Store)
+
+_f101 = ["Zone", "Category", "Store", "Payment"]
+_c101 = _ch("@$F$1", _f101)
+_v101 = _ch("@$F$2", ["Sales", "Qty"])
+_z = _ts.groupby("Zone").Sales.sum()
+_g2101 = [[SP("Rows field"), None, None, None, IN("Zone", span=2)],
+          [SP("Values field (Sum of …)"), None, None, None, IN("Sales", span=2)],
+          [SP("Class guess: how many summary rows?"), None, None, None, IN(None, "int")],
+          [None],
+          [SP("Raw table rows (DATA)"), None, None, None, OUT(f"=COUNTA({_S('OrderID')})", "int")],
+          [SP("Summary rows (INFORMATION)"), None, None, None,
+           OUT(f'=IF(@F3="","?",ROWS(UNIQUE({_c101}))&IF(@F3=ROWS(UNIQUE({_c101}))," ✔ right"," ✘ you said "&@F3))', dyn=True, ans="?", span=2)],
+          [None],
+          [H("Item", span=2), None, H("Total", span=2), None, H("Share"), H("Bar", span=3)]]
+_a2101 = len(_g2101) + 1
+_zi = _srt(_ts.Zone)
+for k in range(1, 9):
+    r = len(_g2101) + 1
+    v = _zi[k - 1] if k <= len(_zi) else ""
+    t = int(_z[v]) if v else ""
+    _g2101.append([OUT(f'=IFERROR(INDEX(SORT(UNIQUE({_c101})),{k}),"")', span=2, dyn=True, ans=v), None,
+                   OUT(f'=IF(@B{r}="","",SUMIFS({_v101},{_c101},@B{r}))', "#,##0", span=2, dyn=True, ans=t), None,
+                   OUT(f'=IF(@B{r}="","",@D{r}/SUM({_v101}))', "pct", dyn=True, ans=(t / _ts.Sales.sum()) if v else ""),
+                   OUT(f'=IF(@B{r}="","",REPT("█",ROUND(@F{r}*30,0)))', "bar", span=3, dyn=True, ans=("█" * round(t / _ts.Sales.sum() * 30)) if v else "")])
+_b2101 = len(_g2101)
+_g2101 += [[None], [SP("Summary total = raw total?"), None, None, None,
+                    OUT(f'=IF(SUM(@D{_a2101}:@D{_b2101})=SUM({_v101}),"✔ "&TEXT(SUM({_v101}),"#,##0")&" in both: nothing lost","✘")', span=4, dyn=True,
+                        ans=f"✔ {_ts.Sales.sum():,} in both: nothing lost")]]
+I["2.10.1"] = [LV("80 rows in, a handful out: what a PivotTable does", _g2101, [
+    ("Ask: 80 orders summarised by zone gives how many rows? Type the class's guess in @F3", f"{len(_zi)}: one row per zone"),
+    ("Read the summary", f"South-West ₦{int(_z['South-West']):,}, the same as the INFORMATION table above; the check says nothing was lost"),
+    ("Change @F1 to Store, then Payment", f"{len(_stores)} rows, then {_ts.Payment.nunique()}: the same 80 orders answer a different question"),
+    ("Change @F2 to Qty", f"Units instead of naira: {int(_ts.Qty.sum())} items in total"),
+    ("Ask: what did we type to get this?", "Nothing per row. A PivotTable does this with drags; 2.10.5 builds the real one"),
+], reset="Reset: Zone in @F1; Sales in @F2; delete @F3", dv=[("@F1", _f101), ("@F2", ["Sales", "Qty"])], ok_empty=["F3"])]
+
+_q102 = [("Sales by store", "Store", "", "sum", 2), ("Sales by category", "Category", "", "sum", 2), ("Orders by payment method", "Payment", "", "count", 2),
+         ("Average order by zone", "Zone", "", "avg", 3), ("Sales by store AND category", "Store", "Category", "sum", 3)]
+def _ans102(rf, cf, ag):
+    if cf:
+        g = _ts.groupby([rf, cf]).Sales.sum()
+        return None, int(g.max()), _ts[rf].nunique() * _ts[cf].nunique()
+    g = _ts.groupby(rf).Sales.agg({"sum": "sum", "count": "count", "avg": "mean"}[ag])
+    return g.idxmax(), g.max(), _ts[rf].nunique()
+_qn = [q[0] for q in _q102]
+def _big(rf, cf, ag):
+    u = f"UNIQUE({_S(rf)})"
+    if cf:
+        return f"MAX(SUMIFS({_S('Sales')},{_S(rf)},{u},{_S(cf)},TRANSPOSE(UNIQUE({_S(cf)}))))"
+    return {"sum": f"MAX(SUMIFS({_S('Sales')},{_S(rf)},{u}))", "count": f"MAX(COUNTIFS({_S(rf)},{u}))", "avg": f"MAX(AVERAGEIFS({_S('Sales')},{_S(rf)},{u}))"}[ag]
+def _who(rf, cf, ag):
+    if cf:
+        return '"(one cell of the grid)"'
+    u = f"UNIQUE({_S(rf)})"
+    arr = {"sum": f"SUMIFS({_S('Sales')},{_S(rf)},{u})", "count": f"COUNTIFS({_S(rf)},{u})", "avg": f"AVERAGEIFS({_S('Sales')},{_S(rf)},{u})"}[ag]
+    return f"INDEX({u},MATCH({_big(rf, cf, ag)},{arr},0))"
+_hand = {"sum": '"=SUMIFS(tSales[Sales], tSales[{0}], ""…"")"', "count": '"=COUNTIFS(tSales[{0}], ""…"")"', "avg": '"=AVERAGEIFS(tSales[Sales], tSales[{0}], ""…"")"'}
+_mq = f"MATCH(@F1,{_arr(_qn)},0)"
+_a0 = _ans102(*_q102[0][1:4])
+_g2102 = [[SP("The manager asks"), None, None, None, IN(_qn[0], span=4)],
+          [None],
+          [SP("Answer: the biggest item"), None, None, None, OUT(f"=CHOOSE({_mq}," + ",".join(_who(*q[1:4]) for q in _q102) + ")", span=2, dyn=True, ans=_a0[0])],
+          [SP("…and its value"), None, None, None, OUT(f"=CHOOSE({_mq}," + ",".join(_big(*q[1:4]) for q in _q102) + ")", "#,##0", span=2, dyn=True, ans=int(_a0[1]))],
+          [None],
+          [H("", span=4), None, None, None, H("By formulas", span=2), None, H("By PivotTable", span=2)],
+          [C("Cells to build", span=4), None, None, None,
+           OUT(f"=CHOOSE({_mq}," + ",".join(str(_ans102(*q[1:4])[2]) for q in _q102) + ")", "int", span=2), None,
+           OUT(f"=CHOOSE({_mq}," + ",".join(str(q[4]) for q in _q102) + ")&\" drags\"", span=2)],
+          [C("What you type", span=4), None, None, None,
+           OUT(f"=CHOOSE({_mq}," + ",".join(_hand[q[3]].replace("{0}", q[1]) if not q[2] else '"=SUMIFS(tSales[Sales], tSales[Store], ""…"", tSales[Category], ""…"")"' for q in _q102) + ")", span=2, wrap=True, ans='=SUMIFS(tSales[Sales], tSales[Store], "…")'), None,
+           OUT(f"=CHOOSE({_mq}," + ",".join(_x(s) for s in ["Store → Rows, Sales → Values", "Category → Rows, Sales → Values", "Payment → Rows, OrderID → Values (Count)",
+                                                             "Zone → Rows, Sales → Values, then Average", "Store → Rows, Category → Columns, Sales → Values"]) + ")", span=2, wrap=True)],
+          [C("When the question changes", span=4), None, None, None, C("rewrite every formula", span=2), None, C("untick one field, tick another", span=2)]]
+_r = {q[0]: _ans102(*q[1:4]) for q in _q102}
+I["2.10.2"] = [LV("The manager's questions: formulas vs a PivotTable", _g2102, [
+    ("Read the answer and the two columns", f"{_r['Sales by store'][0]} leads with ₦{int(_r['Sales by store'][1]):,}. By hand: {_r['Sales by store'][2]} SUMIFS cells; by PivotTable: 2 drags"),
+    ("Change @F1 to Average order by zone", f"{_r['Average order by zone'][0]}, ₦{_r['Average order by zone'][1]:,.0f} a sale: AVERAGEIFS by hand, one setting in a PivotTable"),
+    ("Change @F1 to Sales by store AND category", f"{_r['Sales by store AND category'][2]} cells by hand; the biggest cell is ₦{int(_r['Sales by store AND category'][1]):,}. Still 3 drags"),
+    ("In the PivotTable from 2.10.5: untick Store, tick Category", "The question changes in a second: this is why analysts explore with PivotTables"),
+], reset=f"Reset: {_qn[0]} in @F1", dv=[("@F1", _qn)])]
+
+_h3 = ["OrderID", "Store", "Category", "Sales"]
+_g2103 = [[H("Sample of tSales: break it, then watch the checks", span=8)],
+          [IN(h, text=True) for h in _h3]]
+for i in range(6):
+    x = _ts.iloc[i]
+    _g2103.append([IN(x.OrderID, text=True), IN(x.Store, text=True), IN(x.Category, text=True), IN(int(x.Sales), "#,##0")])
+_hd3, _d3a, _d3b = "@B2:@E2", 3, 8
+_rng3 = f"@B{_d3a}:@E{_d3b}"
+_c3 = lambda c: f"@{c}{_d3a}:@{c}{_d3b}"
+_chk3 = [("Every column has a header", f'=IF(COUNTA({_hd3})=4,"✔","✘ blank header: The PivotTable field name is not valid")'),
+         ("Header names are unique", f'=IF(SUMPRODUCT((@B2:@E2<>"")/COUNTIF(@B2:@E2,@B2:@E2&""))=COUNTA({_hd3}),"✔","✘ duplicate: the second one becomes "&@E2&"2")'),
+         ("No blank rows", f'=IF(SUMPRODUCT(--(({_c3("B")}<>"")+({_c3("C")}<>"")+({_c3("D")}<>"")+({_c3("E")}<>"")=0))=0,"✔","✘ blank row: a range stops there; rows below are left out")'),
+         ("No blank Sales cells", f'=IF(SUMPRODUCT(--(({_c3("B")}<>"")+({_c3("C")}<>"")+({_c3("D")}<>"")>0)*({_c3("E")}=""))=0,"✔","✘ blank Sales: the PivotTable shows Count of Sales")'),
+         ("Sales are real numbers", f'=IF(COUNTA(@E{_d3a}:@E{_d3b})=COUNT(@E{_d3a}:@E{_d3b}),"✔","✘ text in Sales: Count instead of Sum")'),
+         ("No total row inside the data", f'=IF(COUNTIF(@B{_d3a}:@B{_d3b},"*total*")=0,"✔","✘ a total row is counted as an order: sales double")')]
+_g2103.append([None])
+_a3 = len(_g2103) + 1
+for lab, f in _chk3:
+    _g2103.append([C(lab, span=3), None, None, OUT(f, span=5, wrap=True)])
+_b3 = len(_g2103)
+_g2103 += [[None], [SP("Pivot-ready?"), None, None, None, OUT(f'=IF(COUNTIF(@E{_a3}:@E{_b3},"✔")={len(_chk3)},"✔ yes: Insert > PivotTable","✘ fix "&({len(_chk3)}-COUNTIF(@E{_a3}:@E{_b3},"✔"))&" thing(s) first")', span=4)]]
+I["2.10.3"] = [LV("Is it pivot-ready? Break the table and watch the checks", _g2103, [
+    ("Read the checks", "All ✔: one header row, unique names, no gaps, numbers as numbers"),
+    ("Delete the header Category (@D2)", "✘ The PivotTable field name is not valid: Excel's real message. Retype Category"),
+    ("Type Sales in @D2", "✘ duplicate: Excel would rename it Sales2. Retype Category"),
+    (f"Clear the SM-1003 row (select @B{_d3a + 2}:@E{_d3a + 2}, Delete)", "✘ blank row. Undo with Ctrl+Z"),
+    (f"Type n/a in @E{_d3a + 1}, then Total in @B{_d3b}", "✘ text in Sales; ✘ total row. Each one silently breaks the summary"),
+], reset="Reset: Ctrl+Z until every check is ✔ (or retype the headers OrderID, Store, Category, Sales)",
+    cf=[(f"@E{_a3}:@E{_b3}", f'=@E{_a3}="✔"', "good"), (f"@E{_a3}:@E{_b3}", f'=LEFT(@E{_a3},1)="✘"', "bad")])]
+
+_ar = ["Rows", "Columns", "Values", "Filters", "(not used)"]
+_q104 = [("Sales of each store, split by category, Card payments only", [("Store", "Rows"), ("Category", "Columns"), ("Sales", "Values"), ("Payment", "Filters")]),
+         ("Number of orders per payment method, zones across the top", [("Payment", "Rows"), ("Zone", "Columns"), ("OrderID", "Values"), ("Category", "(not used)")]),
+         ("Monthly sales trend for Electronics only", [("OrderDate", "Rows"), ("Sales", "Values"), ("Category", "Filters"), ("Store", "(not used)")])]
+_qn4 = [q[0] for q in _q104]
+_m4 = f"MATCH(@$F$1,{_arr(_qn4)},0)"
+_g2104 = [[SP("Question"), None, None, None, IN(_qn4[0], span=4)],
+          [None],
+          [H("Field", span=2), None, H("Class: which area?", span=2), None, H("✔ / ✘")]]
+_a4 = len(_g2104) + 1
+for j in range(4):
+    r = len(_g2104) + 1
+    _g2104.append([OUT(f"=CHOOSE({_m4}," + ",".join(_x(q[1][j][0]) for q in _q104) + ")", span=2), None, IN(None, span=2), None,
+                   OUT(f'=IF(@D{r}="","",IF(@D{r}=CHOOSE({_m4},' + ",".join(_x(q[1][j][1]) for q in _q104) + '),"✔","✘"))', ans="")])
+_b4 = len(_g2104)
+_lay = lambda a: f'=TEXTJOIN(", ",TRUE,IF(@D{_a4}:@D{_b4}="{a}",@B{_a4}:@B{_b4},""))'
+_g2104 += [[None], [H("The Field List, as the class built it", span=8)],
+           [C("Filters", span=2), None, OUT(_lay("Filters"), span=2, dyn=True, ans=""), None, C("Columns"), OUT(_lay("Columns"), span=2, dyn=True, ans="")],
+           [C("Rows", span=2), None, OUT(_lay("Rows"), span=2, dyn=True, ans=""), None, C("Values"), OUT(_lay("Values"), span=2, dyn=True, ans="")],
+           [None], [SP("Score"), None, None, None, OUT(f'=COUNTIF(@F{_a4}:@F{_b4},"✔")&" / 4"', ans="0 / 4")]]
+I["2.10.4"] = [LV("Drag where? Put each field in its area", _g2104, [
+    ("Read the question. The class says where each field goes; pick it in column D", "✔ / ✘, and the four-area sketch fills in like the real Field List"),
+    ("Discuss the ✘s", "Rows go down, Columns across, Values are the numbers, Filters cut the whole report"),
+    ("Pick the second question, clear column D, play again", "Category is not needed: (not used) is a valid answer. OrderID in Values gives a Count"),
+    ("Third question", "Dates in Rows give the trend (grouped by month in 2.10.11); Electronics only = Category in Filters"),
+    ("Build the first answer in the real PivotTable", "Same layout as the sketch"),
+], reset=f"Reset: {_qn4[0]} in @F1; delete @D{_a4}:@D{_b4}", dv=[("@F1", _qn4), (f"@D{_a4}:@D{_b4}", _ar)],
+    cf=[(f"@F{_a4}:@F{_b4}", f'=@F{_a4}="✔"', "good"), (f"@F{_a4}:@F{_b4}", f'=@F{_a4}="✘"', "bad")], ok_empty=[f"D{r}" for r in range(_a4, _b4 + 1)])]
+
+_ss = _ts.groupby("Store").Sales
+I["2.10.5"] = [LV("Build it, then prove it: check the PivotTable against a formula", [
+    [SP("Store to check"), None, None, None, IN("Lekki", span=2)],
+    [SP("Type what your PivotTable shows for it"), None, None, None, IN(None, "#,##0", span=2)],
+    [SP("Formula check =SUMIFS(…)", text=False), None, None, None, OUT(f"=SUMIFS({_S('Sales')},{_S('Store')},@F1)", "#,##0", span=2)],
+    [SP("Verdict"), None, None, None,
+     OUT(f'=IF(@F2="","?",IF(@F2=@F3,"✔ the PivotTable is right",IF(@F2=COUNTIFS({_S("Store")},@F1),"✘ that is a COUNT: Value Field Settings > Sum","✘ off by "&TEXT(ABS(@F2-@F3),"#,##0"))))',
+         span=4, wrap=True, ans="?")],
+    [None],
+    [SP("Type the PivotTable's Grand Total"), None, None, None, IN(None, "#,##0", span=2)],
+    [SP("Verdict"), None, None, None, OUT(f'=IF(@F6="","?",IF(@F6=SUM({_S("Sales")}),"✔ matches all 80 orders","✘ check the source range"))', span=4, ans="?")],
+], [
+    ("Run the PRACTICAL above: Store to Rows, Sales to Values", "Sum of Sales per store"),
+    ("Type the Lekki value from the PivotTable into @F2", f"✔: ₦{int(_ss.sum()['Lekki']):,} in both"),
+    (f"Type {int(_ss.count()['Lekki'])} in @F2 (as if the PivotTable said Count of Sales)", "✘ that is a COUNT: the verdict names the fix"),
+    ("Type the Grand Total into @F6", f"✔ ₦{int(_ts.Sales.sum()):,}: every order is in"),
+], reset="Reset: Lekki in @F1; delete @F2 and @F6", dv=[("@F1", _stores)],
+    cf=[("@F4", '=LEFT(@F4,1)="✔"', "good"), ("@F4", '=LEFT(@F4,1)="✘"', "bad"), ("@F7", '=LEFT(@F7,1)="✔"', "good"), ("@F7", '=LEFT(@F7,1)="✘"', "bad")],
+    ok_empty=["F2", "F6"])]
+
+_new = [("SM-1081", "Lekki", 250000), ("SM-1082", "Garki", 90000), ("SM-1083", "Ikeja", 120000)]
+_src = ["Fixed range $A$1:$I$81", "Table tSales", "Table tSales + Data Model"]
+_g2106 = [[SP("PivotTable source"), None, None, None, IN(_src[0], span=3)],
+          [SP("New orders added below the data (0–3)"), None, None, None, IN(3, "int")],
+          [None],
+          [H("New order", span=2), None, H("Store"), H("Sales"), H("Included?", span=3)]]
+_a6 = len(_g2106) + 1
+for j, (o, s, v) in enumerate(_new, 1):
+    r = len(_g2106) + 1
+    _g2106.append([IN(o, text=True, span=2), None, IN(s, text=True), IN(v, "#,##0"),
+                   OUT(f'=IF({j}>@$F$2,"(not added)",IF(@$F$1="{_src[0]}","✘ outside the fixed range","✔ the table grew to include it"))', span=3)])
+_b6 = len(_g2106)
+_nw = f"SUMPRODUCT((ROW(@E{_a6}:@E{_b6})-ROW(@E{_a6})+1<=@F2)*@E{_a6}:@E{_b6})"
+_g2106 += [[None],
+           [SP("Total the data now holds"), None, None, None, OUT(f"=SUM({_S('Sales')})+{_nw}", "#,##0", span=2)],
+           [SP("PivotTable total after Refresh"), None, None, None, OUT(f'=SUM({_S("Sales")})+IF(@F1="{_src[0]}",0,{_nw})', "#,##0", span=2)],
+           [SP("Missing from the report"), None, None, None, OUT(f'=@F{_b6 + 2}-@F{_b6 + 3}', "#,##0", span=2)],
+           [SP("Distinct Count available?"), None, None, None, OUT(f'=IF(@F1="{_src[2]}","✔ yes","✘ only with the Data Model")', span=3)]]
+_nt = sum(v for _, _, v in _new)
+I["2.10.6"] = [LV("Range, Table or Data Model: who sees the new orders?", _g2106, [
+    ("Read the totals", f"Fixed range: ₦{_nt:,} of new sales is missing after Refresh, with no warning"),
+    ("Change @F1 to Table tSales", "Missing 0: a table grows, so Refresh picks up every new row"),
+    ("Change @F1 to Table tSales + Data Model", "Distinct Count unlocks (Week 3)"),
+    ("In the real PivotTable: PivotTable Analyze > Change Data Source", "It says tSales, not $A$1:$I$81"),
+], reset=f"Reset: {_src[0]} in @F1; 3 in @F2", dv=[("@F1", _src), ("@F2", {"validate": "integer", "criteria": "between", "minimum": 0, "maximum": 3})],
+    cf=[(f"@F{_a6}:@F{_b6}", f'=LEFT(@F{_a6},1)="✘"', "bad"), (f"@F{_a6}:@F{_b6}", f'=LEFT(@F{_a6},1)="✔"', "good"),
+        (f"@F{_b6 + 4}", f"=@F{_b6 + 4}>0", "bad")])]
+
+_pair = 'SORT(UNIQUE(IF(@$F$1="Zone",CHOOSE({1,2},tSales[Zone],tSales[Store]),CHOOSE({1,2},tSales[Store],tSales[Zone]))),{1,2})'
+_p7 = sorted({(z, s) for z, s in zip(_ts.Zone, _ts.Store)}, key=lambda t: (t[0].lower(), t[1].lower()))
+_zt = _ts.groupby("Zone").Sales.sum(); _st = _ts.groupby("Store").Sales.sum()
+_g2107 = [[SP("Outer field (first in Rows)"), None, None, None, IN("Zone", span=2)],
+          [SP("Inner field"), None, None, None, OUT('=IF(@F1="Zone","Store","Zone")', span=2)],
+          [None],
+          [OUT("=@F1", "gen", span=2), None, OUT("=@F2", span=2), None, H("Sum of Sales", span=2), None, H("Outer subtotal", span=2)]]
+_g2107[-1][0]["role"] = "head"; _g2107[-1][2]["role"] = "head"
+_a7 = len(_g2107) + 1
+for k in range(1, len(_p7) + 1):
+    r = len(_g2107) + 1
+    o, i = _p7[k - 1]
+    prev = _p7[k - 2][0] if k > 1 else None
+    first = k == 1 or o != prev
+    oc = f"INDEX({_pair},{k},1)"
+    ic = f"INDEX({_pair},{k},2)"
+    newgrp = f'OR({k}=1,{oc}<>INDEX({_pair},{max(k - 1, 1)},1))'
+    _g2107.append([OUT(f'=IF({newgrp},{oc},"")', span=2, dyn=True, ans=o if first else ""), None, OUT(f'="   "&{ic}', span=2, dyn=True, ans="   " + i), None,
+                   OUT(f'=IF(@$F$1="Zone",SUMIFS(tSales[Sales],tSales[Zone],{oc},tSales[Store],{ic}),SUMIFS(tSales[Sales],tSales[Store],{oc},tSales[Zone],{ic}))', "#,##0", span=2,
+                       dyn=True, ans=int(_st[i])), None,
+                   OUT(f'=IF({newgrp},SUMIFS(tSales[Sales],IF(@$F$1="Zone",tSales[Zone],tSales[Store]),{oc}),"")', "#,##0", span=2, dyn=True, ans=int(_zt[o]) if first else "")])
+_b7 = len(_g2107)
+I["2.10.7"] = [LV("Which field goes first in Rows?", _g2107, [
+    ("Read the outline", f"Zones, with their stores underneath: South-West ₦{int(_zt['South-West']):,} = Bodija + Ikeja + Lekki"),
+    ("Change @F1 to Store", "8 subtotals, each equal to its only row: the outline adds nothing. Put the BROADER field first"),
+    ("Back to Zone. Build it in the PivotTable: Zone to Rows, Store under it, Sales to Values", "The same outline, with + / − buttons to collapse each zone"),
+    ("Design > Report Layout > Show in Tabular Form", "The layout of this grid: outer and inner side by side"),
+], reset="Reset: Zone in @F1", dv=[("@F1", ["Zone", "Store"])],
+    cf=[(f"@H{_a7}:@H{_b7}", f'=@H{_a7}<>""', "blue"), (f"@B{_a7}:@B{_b7}", f'=@B{_a7}<>""', "blue")])]
+
+_f108 = ["Category", "Payment", "Zone"]
+_c108 = _ch("@$F$1", _f108)
+_ci = _srt(_ts.Category)
+_cat = _ts.pivot_table(index="Store", columns="Category", values="Sales", aggfunc="sum")
+_g2108 = [[SP("Columns field (Rows = Store)"), None, None, None, IN("Category", span=2)],
+          [None],
+          [H("Store")] + [OUT(f'=IFERROR(INDEX(SORT(UNIQUE({_c108})),{j}),"")', dyn=True, ans=_ci[j - 1] if j <= len(_ci) else "") for j in range(1, 6)] + [H("Total")]]
+for c in _g2108[-1][1:6]:
+    c["role"] = "head"
+_a8 = len(_g2108) + 1
+for k, s in enumerate(_stores):
+    r = len(_g2108) + 1
+    row = [C(s)]
+    for j in range(1, 6):
+        col = "CDEFG"[j - 1]
+        v = _cat.loc[s, _ci[j - 1]] if j <= len(_ci) else None
+        v = "" if v is None or v != v else int(v)
+        row.append(OUT(f'=IF(@{col}$3="","",IF(SUMIFS(tSales[Sales],tSales[Store],@$B{r},{_c108},@{col}$3)=0,"",SUMIFS(tSales[Sales],tSales[Store],@$B{r},{_c108},@{col}$3)))',
+                       "#,##0", dyn=True, ans=v))
+    row.append(OUT(f"=SUMIFS(tSales[Sales],tSales[Store],@B{r})", "#,##0"))
+    _g2108.append(row)
+_b8 = len(_g2108)
+_e8 = int(_cat.isna().sum().sum())
+_g2108 += [[None], [SP("Empty cells in the grid"), None, None, None, OUT(f'=COUNTIF(@C{_a8}:@G{_b8},"")-IF(@G3="",{len(_stores)},0)', "int", dyn=True, ans=_e8)]]
+I["2.10.8"] = [LV("Columns: a field that cuts ACROSS the rows", _g2108, [
+    ("Read the grid", f"8 stores × 4 categories; {_e8} empty cells. The yellow cell is each store's best category"),
+    ("Change @F1 to Payment", f"Another real grid, with {int(_ts.pivot_table(index='Store', columns='Payment', values='Sales', aggfunc='sum').isna().sum().sum())} gaps: a blank means that store never took that payment method"),
+    ("Change @F1 to Zone", "Almost empty: each store sits in ONE zone. Zone does not cut across Store; it belongs above Store in Rows (2.10.7)"),
+    ("In the PivotTable: Store in Rows, Category in Columns, Sales in Values", "The same grid"),
+], reset="Reset: Category in @F1", dv=[("@F1", _f108)],
+    cf=[(f"@C{_a8}:@G{_b8}", f'=AND(@C{_a8}<>"",@C{_a8}=MAX(@$C{_a8}:@$G{_a8}))', "pick")])]
+
+_ag = ["Sum", "Count", "Average", "Max", "Min"]
+_agf = {"Sum": "sum", "Count": "count", "Average": "mean", "Max": "max", "Min": "min"}
+_g2109 = [[SP("Value Field Settings: summarise by"), None, None, None, IN("Sum", span=2)],
+          [SP("The Values label reads"), None, None, None, OUT('=@F1&" of Sales"', span=2)],
+          [None],
+          [H("Store", span=2), None, H("Value", span=2)]]
+_a9 = len(_g2109) + 1
+for s in _stores:
+    r = len(_g2109) + 1
+    _g2109.append([C(s, span=2), None,
+                   OUT(f'=CHOOSE(MATCH(@$F$1,{_arr(_ag)},0),SUMIFS(tSales[Sales],tSales[Store],@B{r}),COUNTIFS(tSales[Store],@B{r}),AVERAGEIFS(tSales[Sales],tSales[Store],@B{r}),MAXIFS(tSales[Sales],tSales[Store],@B{r}),MINIFS(tSales[Sales],tSales[Store],@B{r}))',
+                       "#,##0", span=2)])
+_b9 = len(_g2109)
+_g2109 += [[None], [SP("Winner (first if tied)"), None, None, None, OUT(f"=INDEX(@B{_a9}:@B{_b9},MATCH(MAX(@D{_a9}:@D{_b9}),@D{_a9}:@D{_b9},0))", span=2)],
+           [SP("Stores sharing the top value"), None, None, None, OUT(f"=COUNTIF(@D{_a9}:@D{_b9},MAX(@D{_a9}:@D{_b9}))", "int")]]
+_w = {a: _ss.agg(_agf[a]) for a in _ag}
+I["2.10.9"] = [LV("Same field, five questions: Sum, Count, Average, Max, Min", _g2109, [
+    ("Read the table", f"Sum: {_w['Sum'].idxmax()} wins with ₦{int(_w['Sum'].max()):,}"),
+    ("Change @F1 to Count", f"{_w['Count'].idxmax()} again, with {int(_w['Count'].max())} orders: the label now says Count of Sales"),
+    ("Change @F1 to Average", f"{_w['Average'].idxmax()} wins: ₦{_w['Average'].max():,.0f} a sale. Fewer, bigger orders"),
+    ("Change @F1 to Max, then Min", f"Max: {int((_w['Max'] == _w['Max'].max()).sum())} stores share ₦{int(_w['Max'].max()):,}. Min: ₦{int(_w['Min'].min()):,}, the smallest single order"),
+    ("In the PivotTable: click Sum of Sales > Value Field Settings > Average", "The same numbers as this table"),
+], reset="Reset: Sum in @F1", dv=[("@F1", _ag)],
+    cf=[(f"@D{_a9}:@D{_b9}", f"=@D{_a9}=MAX(@$D${_a9}:@$D${_b9})", "good")])]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
