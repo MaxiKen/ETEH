@@ -790,4 +790,204 @@ I["3.2.15"] = [LV("SQL did the grouping; Excel does the rest", _g3215, [
     chart=dict(type="bar", cats=f"@B{_a15}:@B{_b15}", vals=[f"@D{_a15}:@D{_b15}"], title="Sales by store (pasted from the SQL result)", labels=True, y_fmt="#,##0", height=260))]
 
 
+# ============================================================================================================== 3.3
+import datetime as _dt3
+
+# ---------------------------------------------------------------- 3.3.1 one plug, many databases
+_dbs = [("SQLite", "SQLite3 ODBC Driver", "one .db file", "No"),
+        ("SQL Server", "ODBC Driver 18 for SQL Server", "a server on the network", "Yes"),
+        ("MySQL", "MySQL ODBC 8.0 Unicode Driver", "a server on the network", "Yes"),
+        ("PostgreSQL", "PostgreSQL Unicode (x64)", "a server on the network", "Yes"),
+        ("Oracle", "Oracle in OraClient19Home1", "a server on the network", "Yes")]
+_dbn = [d[0] for d in _dbs]
+_pick = lambda i: f"INDEX({_arr([d[i] for d in _dbs])},MATCH(@F1,{_arr(_dbn)},0))"
+_g331 = [[SP("The database"), None, None, None, IN("SQLite", span=2)],
+         [None],
+         [SP("Driver to install (once per PC)"), None, None, None, OUT("=" + _pick(1), span=5, ans=_dbs[0][1])],
+         [SP("Where the data lives"), None, None, None, OUT("=" + _pick(2), span=5, ans=_dbs[0][2])],
+         [SP("Needs a user name and password?"), None, None, None, OUT("=" + _pick(3), ans="No")],
+         [SP("What you click in Excel"), None, None, None, OUT('="Data > Get Data > From Other Sources > From ODBC"', span=6, ans="Data > Get Data > From Other Sources > From ODBC")],
+         [None],
+         [SP("The chain"), None, None, None, OUT(f'="Excel → ODBC → "&@F3&" → "&@F1', span=8, ans=f"Excel → ODBC → {_dbs[0][1]} → SQLite")]]
+I["3.3.1"] = [LV("One plug, many databases: what changes and what does not", _g331, [
+    ("Read the chain for SQLite", f"Excel talks to ODBC, ODBC talks to the {_dbs[0][1]}, the driver reads shop.db"),
+    ("Change @F1 to SQL Server", f"A different driver ({_dbs[1][1]}) and a password, but the same click in Excel"),
+    ("Change @F1 to MySQL, then Oracle", "Only the driver changes. That is what a standard plug means"),
+    ("Ask: 'Is ODBC a database?'", "No: it stores nothing. It is the adaptor between Excel and whatever database sits behind it"),
+], reset="Reset: SQLite in @F1", dv=[("@F1", _dbn)])]
+
+# ---------------------------------------------------------------- 3.3.2 match the bits
+_g332 = [[SP("Excel is (File > Account > About Excel)"), None, None, None, IN("64-bit", span=2)],
+         [SP("ODBC driver installed"), None, None, None, IN("64-bit", span=2)],
+         [SP("DSN created in ODBC Data Sources"), None, None, None, IN("64-bit", span=2)],
+         [None],
+         [SP("Driver matches Excel?"), None, None, None, CHK('=IF(@F2="none","✘ no driver installed",IF(OR(@F2="both",@F2=@F1),"✔ yes","✘ "&@F2&" driver, "&@F1&" Excel"))')],
+         [SP("Excel can see the DSN?"), None, None, None, CHK('=IF(@F3=@F1,"✔ yes","✘ the DSN lives in the "&@F3&" list; "&@F1&" Excel looks in the other one")')],
+         [SP("What Excel says"), None, None, None, OUT('=IF(AND(LEFT(@F5,1)="✔",LEFT(@F6,1)="✔"),"✔ connected: the Navigator lists the tables","✘ Data source name not found and no default driver specified")',
+                                                     span=8, ans="✔ connected: the Navigator lists the tables")]]
+I["3.3.2"] = [LV("Match the bits: Excel, driver and DSN must agree", _g332, [
+    ("Read the result", "64-bit everywhere: ✔ connected"),
+    ("Change @F2 to 32-bit", "✘ Data source name not found: the most common ODBC error (3.3.7)"),
+    ("Change @F2 to 64-bit and @F3 to 32-bit", "✘ again: the DSN was made in the 32-bit tool, so 64-bit Excel cannot see it"),
+    ("Change @F2 to both and @F3 to 64-bit", "✔: installing both drivers is the safe choice on shared PCs"),
+    ("Windows search: ODBC Data Sources (64-bit) > Drivers tab", "SQLite3 ODBC Driver is listed"),
+], reset="Reset: 64-bit in @F1:@F3", dv=[("@F1", ["64-bit", "32-bit"]), ("@F2", ["64-bit", "32-bit", "both", "none"]), ("@F3", ["64-bit", "32-bit"])],
+    cf=_CHK("@F5:@F7"))]
+
+# ---------------------------------------------------------------- 3.3.3 DSN builder
+_path0 = r"S:\ETEH\Week3_Data\shop.db"
+_g333 = [[SP("DSN name"), None, None, None, IN("shop", span=2)],
+         [SP("Driver"), None, None, None, IN("SQLite3 ODBC Driver", span=4)],
+         [SP("Database file"), None, None, None, IN(_path0, span=6)],
+         [None],
+         [SP("What the workbook stores"), None, None, None, OUT('="DSN="&@F1&";"', span=4, ans="DSN=shop;")],
+         [SP("The same without a DSN"), None, None, None, OUT('="Driver={"&@F2&"};Database="&@F3&";"', span=8, ans=f"Driver={{SQLite3 ODBC Driver}};Database={_path0};")],
+         [None],
+         [SP("Name has no spaces?"), None, None, None, CHK('=IF(ISNUMBER(FIND(" ",@F1)),"✘ avoid spaces: shop_db, not shop db","✔")')],
+         [SP("Points at a .db file?"), None, None, None, CHK('=IF(RIGHT(@F3,3)=".db","✔","✘ the path should end in .db")')],
+         [SP("Can colleagues reach the file?"), None, None, None,
+          CHK('=IF(OR(ISNUMBER(SEARCH("Desktop",@F3)),ISNUMBER(SEARCH("Downloads",@F3))),"✘ only you can reach a file on your Desktop or in Downloads","✔ a shared location")')]]
+I["3.3.3"] = [LV("DSN builder: one saved connection, used by every workbook", _g333, [
+    ("Read @F5 and @F6", "With a DSN the workbook only stores DSN=shop; without one it carries the driver and the full path"),
+    (r"Change @F3 to C:\Users\Ada\Desktop\shop.db", "✘ only Ada can refresh: the common mistake in this topic"),
+    ("Change @F1 to shop db", "✘ avoid spaces: names with spaces are easy to mistype in connection strings"),
+    ("Ask: 'The file moves to a new drive. What do you change?'", "Only the DSN, once. Every workbook that says DSN=shop keeps working"),
+], reset=f"Reset: shop in @F1; SQLite3 ODBC Driver in @F2; {_path0} in @F3", cf=_CHK("@F8:@F10"))]
+
+# ---------------------------------------------------------------- 3.3.4 where does the password go?
+_rows334 = [("Typed into the SQL or the connection string: PWD=Lagos123", "Unsafe", "Anyone who opens the file can read it"),
+            ("Saved in Excel's Data Source Settings", "Safe", "Stored by Windows for your login, not in the workbook"),
+            ("In a cell on a hidden sheet", "Unsafe", "Unhide takes two clicks"),
+            ("Windows sign-in (no password typed at all)", "Safe", "The server trusts your Windows account"),
+            ("Written in an email with the workbook", "Unsafe", "Emails are forwarded and archived"),
+            ("A read-only account made just for reports", "Safe", "Even if leaked, it cannot change data")]
+_g334, _n334 = quiz(_rows334, head=("Where the password is", "Safe or unsafe?", "Check", "Why"))
+_s4 = _n334 + 4
+_g334 += [[None], [SP("Scan a connection string"), None, None, None, IN("DSN=shop;", span=8)],
+          [SP("Scanner says"), None, None, None, CHK(f'=IF(OR(ISNUMBER(SEARCH("PWD=",@F{_s4})),ISNUMBER(SEARCH("Password=",@F{_s4}))),"✘ a password is stored inside the file","✔ no password in the file")')]]
+I["3.3.4"] = [LV("Safe or unsafe? Where credentials should live", _g334, [
+    ("Read each line. The class votes Safe or Unsafe in column F", "A tick or the right answer, and why"),
+    (f"Read @F{_s4 + 1}", "✔ DSN=shop; has no password: SQLite has none, and the DSN holds no secrets"),
+    (f"Type DSN=sales;UID=ada;PWD=Lagos123 in @F{_s4}", "✘ a password is stored inside the file: anyone with the workbook has it"),
+    ("Data > Get Data > Data Source Settings", "Saved credentials live here, per user, not in the file"),
+], reset=f"Reset: select @F2:@F{_n334} and press Delete; DSN=shop; in @F{_s4}", dv=[(f"@F2:@F{_n334}", ["Safe", "Unsafe"])],
+    cf=_CHK(f"@H2:@H{_n334}") + _CHK(f"@F{_s4 + 1}"))]
+
+# ---------------------------------------------------------------- 3.3.5 whole table or SQL?
+_oo = B("3.3.9")
+_sids = list(_S.store_id)
+_g335 = [[SP("Orders in the database"), None, None, None, IN(30, "#,##0", span=2)],
+         [SP("Stores"), None, None, None, IN(8, "int")],
+         [SP("Import method"), None, None, None, IN("Whole table", span=2)],
+         [None],
+         [SP("Rows that come into Excel"), None, None, None, OUT('=IF(@F3="Whole table",@F1,@F2)', "#,##0", span=2, ans=30)],
+         [SP("Columns"), None, None, None, OUT('=IF(@F3="Whole table",8,2)', "int", ans=8)],
+         [SP("Cells"), None, None, None, OUT("=@F5*@F6", "#,##0", span=2, ans=240)],
+         [SP("Fits on one sheet (1,048,576 rows)?"), None, None, None, CHK('=IF(@F5<=1048576,"✔ yes","✘ no: too many rows for a sheet")')],
+         [None],
+         [H("What SQL sends back: SELECT store_id, SUM(sales) AS total … GROUP BY store_id", span=12)],
+         [H("store_id", span=2), None, H("total", span=2)]]
+_a35 = len(_g335) + 1
+_tot35 = _oo.groupby("store_id").sales.sum()
+for sid in _sids:
+    r = len(_g335) + 1
+    _g335.append([C(sid, span=2), None, OUT(f"=SUMIFS(tOrdersOdbc[sales],tOrdersOdbc[store_id],@B{r})", "#,##0", span=2, ans=int(_tot35.get(sid, 0)))])
+I["3.3.5"] = [LV("Whole table or SQL? Count what crosses the wire", _g335, [
+    ("Read the counts", "Whole table: 30 rows × 8 columns = 240 cells"),
+    ("Change @F3 to SQL", f"8 rows × 2 columns = 16 cells: the totals below, already added up by the database"),
+    ("Set @F3 to Whole table. Change @F1 to 2000000", "✘ 2,000,000 rows will not fit on a sheet"),
+    ("Change @F3 to SQL", "8 rows, whatever the size of the database: the work happens where the data is"),
+    ("Ask: 'When would you still import the whole table?'", "When you need the detail: every order, to slice many ways in a PivotTable"),
+], reset="Reset: 30 in @F1; 8 in @F2; Whole table in @F3", dv=[("@F3", ["Whole table", "SQL"])], cf=_CHK("@F8"))]
+
+# ---------------------------------------------------------------- 3.3.6 refresh: who is up to date?
+_ins = 76000
+_s07 = int(_oo.sales[_oo.store_id == "ST07"].sum())
+_g336 = [[SP("INSERT of SM-1031 run in DB Browser?"), None, None, None, IN("No")],
+         [SP("Data > Refresh All in Excel?"), None, None, None, IN("No")],
+         [SP("Did the refresh fail (DB Browser locked the file)?"), None, None, None, IN("No")],
+         [None],
+         [H("", span=4), None, None, None, H("Database", span=2), None, H("Excel table", span=2)],
+         [C("Rows in orders", span=4), None, None, None, OUT('=30+IF(@F1="Yes",1,0)', "int", span=2, ans=30), None,
+          OUT('=IF(AND(@F2="Yes",@F3="No"),@F6,30)', "int", span=2, ans=30)],
+         [C("Ogui (ST07) sales", span=4), None, None, None, OUT(f'=SUMIFS(tOrdersOdbc[sales],tOrdersOdbc[store_id],"ST07")+IF(@F1="Yes",{_ins},0)', "#,##0", span=2, ans=_s07), None,
+          OUT(f'=IF(AND(@F2="Yes",@F3="No"),@F7,SUMIFS(tOrdersOdbc[sales],tOrdersOdbc[store_id],"ST07"))', "#,##0", span=2, ans=_s07)],
+         [None],
+         [SP("Status"), None, None, None, CHK('=IF(@H6=@F6,"✔ Excel matches the database",IF(@F3="Yes","✘ refresh failed: old numbers still showing","✘ stale: the database has "&@F6&" rows, Excel shows "&@H6))')]]
+I["3.3.6"] = [LV("Refresh: who is up to date?", _g336, [
+    ("Read the table", "Database and Excel both have 30 rows: ✔"),
+    ("Change @F1 to Yes (the INSERT ran)", f"The database has 31 rows and Ogui ₦{_s07 + _ins:,}; Excel still shows 30: ✘ stale"),
+    ("Change @F2 to Yes", "Refresh All pulls SM-1031 in: 31 rows, no re-import"),
+    ("Change @F3 to Yes", "✘ refresh failed: Excel keeps the old numbers and looks normal. Always glance at the row count after a refresh"),
+    ("Do the PRACTICAL above for real, then run its DELETE", "The same three states on the real connection"),
+], reset="Reset: No in @F1:@F3", dv=[("@F1:@F3", ["Yes", "No"])], cf=_CHK("@F9"))]
+
+# ---------------------------------------------------------------- 3.3.7 diagnose the message
+_causes = ["32/64-bit mismatch", "Moved or renamed .db", "File locked by DB Browser", "Typo in a table or column name", "Wrong password"]
+_rows337 = [("Data source name not found and no default driver specified", "32/64-bit mismatch", "Use the 64-bit ODBC tool and driver (3.3.2)"),
+            ("unable to open database file", "Moved or renamed .db", "Edit the DSN path"),
+            ("database is locked", "File locked by DB Browser", "Write Changes or close DB Browser"),
+            ("no such table: order", "Typo in a table or column name", "The table is orders"),
+            ("no such column: order_dte", "Typo in a table or column name", "Check Database Structure (3.2.4)"),
+            ("Login failed for user 'ada'", "Wrong password", "Re-enter it in Data Source Settings (3.3.4)")]
+_g337, _n337 = quiz(_rows337, head=("Error message", "Most likely cause", "Check", "Fix"))
+I["3.3.7"] = [LV("Diagnose the message: cause and fix", _g337, [
+    ("Read each message aloud. The class names the cause in column F", "A tick or the right cause, and the fix"),
+    ("Ask: 'Which word in each message gives it away?'", "'driver' → bits; 'open' → path; 'locked' → DB Browser; 'no such' → spelling; 'Login' → password"),
+    ("Ask: 'Why not reinstall everything?'", "Most fixes take one change: the path, the bits, or closing DB Browser"),
+], reset=f"Reset: select @F2:@F{_n337} and press Delete", dv=[(f"@F2:@F{_n337}", _causes)], cf=_CHK(f"@H2:@H{_n337}"))]
+
+# ---------------------------------------------------------------- 3.3.8 a CSV is a snapshot
+_e0, _r0 = _dt3.date(2025, 3, 2), _dt3.date(2025, 3, 9)
+_g338 = [[SP("Exported on"), None, None, None, IN(_e0, "date", span=2)],
+         [SP("Report date"), None, None, None, IN(_r0, "date", span=2)],
+         [SP("Orders added to the database since the export"), None, None, None, IN(4, "int")],
+         [None],
+         [SP("Name the file"), None, None, None, OUT('="orders_"&TEXT(@F1,"yyyy-mm-dd")&".csv"', span=4, ans="orders_2025-03-02.csv")],
+         [SP("Days old on the report date"), None, None, None, OUT("=@F2-@F1", "int", ans=(_r0 - _e0).days)],
+         [SP("Orders missing from the CSV"), None, None, None, OUT("=@F3", "int", ans=4)],
+         [SP("Verdict"), None, None, None, CHK('=IF(AND(@F6<=1,@F3=0),"✔ fresh enough","✘ re-export before you report")')],
+         [SP("With ODBC instead"), None, None, None, OUT('="Refresh All would bring in the "&@F3&" new order(s)"', span=6, ans="Refresh All would bring in the 4 new order(s)")]]
+I["3.3.8"] = [LV("A CSV is a snapshot: how old is yours?", _g338, [
+    ("Read the verdict", "7 days old and 4 orders missing: ✘ re-export before you report"),
+    ("Change @F3 to 0 and @F2 to 3 Mar 2025", "✔ fresh enough: a day-old export with nothing new"),
+    ("Change @F1 to 9 Mar 2025 and @F2 to 9 Mar 2025", "The file name changes to orders_2025-03-09.csv: the date in the name shows its age at a glance"),
+    ("Ask: 'When is CSV the right route?'", "No driver allowed, a one-off analysis, or sending data to someone outside the network"),
+], reset="Reset: 2 Mar 2025 in @F1; 9 Mar 2025 in @F2; 4 in @F3", cf=_CHK("@F8"))]
+
+# ---------------------------------------------------------------- 3.3.9 reconcile the imported table with the SQL result
+_bs = B("3.3.9", 2)
+_snm = dict(zip(_S.store, _S.store_id))
+_sl = [s for s in _bs.store if s != "All"]
+_g339 = [[SP("Store"), None, None, None, IN("Wuse", span=2)],
+         [SP("store_id"), None, None, None, OUT(f"=INDEX({_arr(list(_snm.values()))},MATCH(@F1,{_arr(list(_snm))},0))", ans=_snm["Wuse"])],
+         [SP("Count returned orders too?"), None, None, None, IN("Yes")],
+         [None],
+         [H("", span=2), None, H("Excel: live on tOrdersOdbc", span=2), None, H("SQL result (table above)", span=2), None, H("Match?")]]
+_ret = '((tOrdersOdbc[returned]="No")+(@$F$3="Yes")>0)'
+_rows9 = [("Orders", f"SUMPRODUCT((tOrdersOdbc[store_id]=@$F$2)*{_ret})", "Orders", "int"),
+          ("Sales", f"SUMPRODUCT((tOrdersOdbc[store_id]=@$F$2)*{_ret}*tOrdersOdbc[sales])", "Sales", "#,##0"),
+          ("Avg order", None, "Avg order", "#,##0")]
+_w = _oo[_oo.store_id == _snm["Wuse"]]
+_bw = _bs.set_index("store").loc["Wuse"]
+for lab, f, col, fm in _rows9:
+    r = len(_g339) + 1
+    if f is None:
+        f = f"ROUND(@D{r - 1}/@D{r - 2},0)"
+    v = {"Orders": len(_w), "Sales": int(_w.sales.sum()), "Avg order": round(_w.sales.sum() / len(_w))}[lab]
+    _g339.append([C(lab, span=2), None, OUT("=" + f, fm, span=2, ans=v), None,
+                  OUT(f"=INDEX({{2:{col}:}},MATCH(@$F$1,{{2:store:}},0))", fm, span=2, ans=int(_bw[col])), None,
+                  CHK(f'=IF(@D{r}=@F{r},"✔","✘ off by "&TEXT(ABS(@D{r}-@F{r}),"#,##0"))')])
+_n9b = len(_g339)
+_wr = _w[_w.returned == "No"]
+_rs = _oo[_oo.returned == "Yes"].merge(_S, on="store_id")
+I["3.3.9"] = [LV("Reconcile: does Excel agree with the SQL result?", _g339, [
+    ("Read the three rows", f"Wuse: {len(_w)} orders, ₦{int(_w.sales.sum()):,}: Excel and SQL agree ✔"),
+    ("Change @F3 to No", f"✘ Excel now shows {len(_wr)} orders, ₦{int(_wr.sales.sum()):,}: one Wuse order was returned. The SQL total counted it"),
+    ("Change @F1 to Bodija", "✔ again: no Bodija order was returned, so both definitions agree"),
+    ("Ask: 'Which stores would show ✘ with returns excluded?'", f"{', '.join(_rs.store)}: one return each"),
+    ("Ask: 'Which number goes in the report?'", "Agree the definition first (with or without returns), then make SQL and Excel use the same one"),
+], reset="Reset: Wuse in @F1; Yes in @F3", dv=[("@F1", _sl), ("@F3", ["Yes", "No"])], cf=_CHK(f"@H6:@H{_n9b}"))]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
