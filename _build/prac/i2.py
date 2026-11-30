@@ -2158,4 +2158,235 @@ I["2.8.20"] = [LV("Long-service award: ROUND or ROUNDDOWN?", [
         ("@F10", '=LEFT(@F10,1)="✔"', "good"), ("@F10", '=LEFT(@F10,1)="✘"', "bad")])]
 
 
+# ---------------------------------------------------------------- 2.8A part 3
+d = B("2.8.21")
+_gap = d.Sales - d.Target
+I["2.8.21"] = [LV("Do the overs hide the unders?", [
+    [SP("Store"), None, None, None, IN("Garki", span=2)],
+    [SP("Tolerance (±)"), None, None, None, IN(0.05, "pct0")],
+    [None],
+    [SP("Sales − Target"), None, None, None, OUT("=INDEX({Sales:},MATCH(@F1,{Store:},0))-INDEX({Target:},MATCH(@F1,{Store:},0))", "naira")],
+    [SP("=ABS(Sales − Target)", text=True), None, None, None, OUT("=ABS(@F4)", "naira")],
+    [SP("Gap as % of target"), None, None, None, OUT("=@F5/INDEX({Target:},MATCH(@F1,{Store:},0))", "pct")],
+    [SP("Verdict"), None, None, None, OUT('=IF(@F6<=@F2,"✔ within tolerance",IF(@F4>0,"✘ over by more than "&TEXT(@F2,"0%")&": was the target too low?","✘ under by more than "&TEXT(@F2,"0%")))', span=4)],
+    [None],
+    [SP("All stores: total of Sales − Target"), None, None, None, OUT("=SUM({Sales:})-SUM({Target:})", "naira")],
+    [SP("All stores: total of ABS gaps"), None, None, None, OUT("=SUMPRODUCT(ABS({Sales:}-{Target:}))", "naira")],
+    [SP("Stores within tolerance"), None, None, None, OUT("=SUMPRODUCT(--(ABS({Sales:}-{Target:})/{Target:}<=@F2))", "int")],
+], [
+    ("Read @F4:@F7 for Garki", f"Sales − Target is −{abs(int(_gap[4])):,}; ABS gives the size of the miss, ₦{abs(int(_gap[4])):,}, {abs(_gap[4]) / d.Target[4]:.0%} off"),
+    ("Read @F9:@F10", f"Netted, the chain is ₦{int(_gap.sum()):,} over target; in absolute terms stores missed by ₦{int(_gap.abs().sum()):,}. The overs hide the unders"),
+    ("Change @F1 to Lekki", f"₦{int(_gap[1]):,} OVER: ABS treats a big beat like a big miss. Both mean the target was wrong"),
+    ("Change @F2 to 10%", f"{int((_gap.abs() / d.Target <= 0.10).sum())} of {len(d)} stores within ±10% (vs {int((_gap.abs() / d.Target <= 0.05).sum())} at ±5%)"),
+], reset="Reset: Garki in @F1; 5% in @F2", dv=[("@F1", list(d.Store))],
+    cf=[("@F7", '=LEFT(@F7,1)="✔"', "good"), ("@F7", '=LEFT(@F7,1)="✘"', "bad")])]
+
+d = B("2.8.22")
+_lo = d.sort_values("Total").iloc[0]
+I["2.8.22"] = [LV("Move the pass mark: who crosses the line?", [
+    [SP("Pass mark"), None, None, None, IN(50, "int")],
+    [SP("Test"), None, None, None, IN(">=")],
+    [SP("Student"), None, None, None, IN(_lo.Name, span=2)],
+    [None],
+    [SP("Total"), None, None, None, OUT("=INDEX({Total:},MATCH(@F3,{Name:},0))", "int")],
+    [SP("Result"), None, None, None, OUT('=IF(IF(@F2=">=",@F5>=@F1,@F5>@F1),"Pass","Fail")')],
+    [SP("The formula"), None, None, None, OUT('="=IF(Total"&@F2&@F1&", ""Pass"", ""Fail"")"', span=3)],
+    [None],
+    [SP("Passes"), None, None, None, OUT('=COUNTIF({Total:},@F2&@F1)', "int")],
+    [SP("Fails"), None, None, None, OUT("=ROWS({Total:})-@F9", "int")],
+    [SP("Exactly on the mark (> vs >= decides them)"), None, None, None, OUT("=COUNTIF({Total:},@F1)", "int")],
+], [
+    ("Read @F5:@F7", f"{_lo.Name}: {_lo.Total}, Fail. {int((d.Total >= 50).sum())} pass, {int((d.Total < 50).sum())} fail"),
+    ("Change @F3 to Adaeze Garba", f"{d.Total[0]}: Pass"),
+    ("Change @F1 to 51", f"Still Pass with >=; {int((d.Total == 51).sum())} students sit exactly on 51"),
+    ("Change @F2 to >", f"Those {int((d.Total == 51).sum())} now FAIL: > or >= is a policy decision; read the regulation before writing the IF"),
+], reset=f"Reset: 50 in @F1; >= in @F2; {_lo.Name} in @F3", dv=[("@F2", [">=", ">"]), ("@F3", {"validate": "list", "source": "={Name:}"})],
+    cf=[("@F6", '=@F6="Pass"', "good"), ("@F6", '=@F6="Fail"', "bad")])]
+
+d = B("2.8.23")
+_bands = [("A", 70), ("B", 60), ("C", 50), ("D", 45), ("E", 40)]
+_g223 = [[SP(f"{g} from"), None, None, None, IN(v, "int")] for g, v in _bands]
+_g223 += [[SP('End with TRUE, "F"', text=True), None, None, None, IN("Yes")],
+          [SP("Student"), None, None, None, IN(_lo.Name, span=2)],
+          [SP("Grade =IFS(…)"), None, None, None,
+           OUT('=IFS(INDEX({Total:},MATCH(@F7,{Name:},0))>=@F1,"A",INDEX({Total:},MATCH(@F7,{Name:},0))>=@F2,"B",INDEX({Total:},MATCH(@F7,{Name:},0))>=@F3,"C",'
+               'INDEX({Total:},MATCH(@F7,{Name:},0))>=@F4,"D",INDEX({Total:},MATCH(@F7,{Name:},0))>=@F5,"E",@F6="Yes","F")', ans="E")],
+          [None],
+          [H("Grade"), H("Students"), H("", span=4)]]
+_r0 = len(_g223) + 1
+for j, (g, _) in enumerate(_bands):
+    r = _r0 + j
+    hi = f'"<"&@F{j}' if j else None
+    cnt = f'COUNTIFS({{Total:}},">="&@F{j + 1}' + (f',{{Total:}},"<"&@F{j})' if j else ")")
+    _g223.append([C(g), OUT("=" + cnt, "int"), OUT(f'=REPT("█",@C{r})', "bar", span=4)])
+_g223.append([C("F"), OUT('=IF(@F6="Yes",COUNTIF({Total:},"<"&@F5),0)', "int"), OUT(f'=REPT("█",@C{_r0 + 5})', "bar", span=4)])
+_g223.append([C("#N/A"), OUT('=IF(@F6="Yes",0,COUNTIF({Total:},"<"&@F5))', "int"), OUT(f'=REPT("█",@C{_r0 + 6})', "bar", span=4)])
+I["2.8.23"] = [LV("Grade bands: edit them, then drop the safety net", _g223, [
+    ("Read the distribution", f"{', '.join(f'{g} {n}' for g, n in zip('ABCDE', [int(((d.Total >= lo) & (d.Total < hi)).sum()) for lo, hi in [(70, 999), (60, 70), (50, 60), (45, 50), (40, 45)]]))}; nobody below 40"),
+    ("Change @F5 (E from) to 45", f"{int((d.Total < 45).sum())} students drop to F: {_lo.Name} is one (@F8)"),
+    ("Change @F6 to No", "The F row becomes #N/A: with no final TRUE, IFS has no answer for them. Always end IFS with TRUE"),
+    ("Change @F1 (A from) to 75", f"Only {int((d.Total >= 75).sum())} A: each band is a policy line, and the counts follow it"),
+], reset="Reset: 70, 60, 50, 45, 40 in @F1:@F5; Yes in @F6; " + _lo.Name + " in @F7",
+    dv=[("@F6", ["Yes", "No"]), ("@F7", {"validate": "list", "source": "={Name:}"})],
+    cf=[(f"@B{_r0 + 6}:@C{_r0 + 6}", f"=$C${_r0 + 6}>0", "bad")])]
+
+d = B("2.8.24")
+_lid = "LN-6005"
+_xl = d[d.LoanID == _lid].iloc[0]
+_ln = lambda c: f"INDEX({{{c}:}},MATCH(@F1,{{LoanID:}},0))"
+I["2.8.24"] = [LV("Fast-track rule: both tests, or no fast track", [
+    [SP("Loan"), None, None, None, IN(_lid, span=2)],
+    [SP("Amount must be under"), None, None, None, IN(2000000, "naira")],
+    [SP("Rate must be at most"), None, None, None, IN(0.21, "pct0")],
+    [None],
+    [H("Test", span=4), None, None, None, H("This loan"), H("Loans passing", span=2)],
+    [C("Amount < limit", span=4), None, None, None, OUT(f"={_ln('LoanAmount')}<@F2"), OUT('=COUNTIF({LoanAmount:},"<"&@F2)', "int", span=2)],
+    [C("Rate <= limit", span=4), None, None, None, OUT(f"={_ln('InterestRate')}<=@F3"), OUT('=COUNTIF({InterestRate:},"<="&@F3)', "int", span=2)],
+    [C("=AND(both)", span=4, text=True), None, None, None, OUT("=AND(@F6,@F7)"),
+     OUT('=COUNTIFS({LoanAmount:},"<"&@F2,{InterestRate:},"<="&@F3)', "int", span=2)],
+    [SP("Decision"), None, None, None, OUT('=IF(@F8,"✔ fast-track","✘ normal review")', span=3)],
+], [
+    ("Read the table", f"{_lid}: ₦{_xl.LoanAmount:,} at {_xl.InterestRate:.0%}: both TRUE, so AND is TRUE"),
+    ("Change @F1 to LN-6013", "Small loan (TRUE) but 27% (FALSE): one FALSE makes AND FALSE"),
+    ("Read the 'Loans passing' column", f"{int((d.LoanAmount < 2e6).sum())} pass the amount test, {int((d.InterestRate <= 0.21).sum())} the rate test, only {int(((d.LoanAmount < 2e6) & (d.InterestRate <= 0.21)).sum())} both: AND is strict"),
+    ("Change @F3 to 24%", f"{int(((d.LoanAmount < 2e6) & (d.InterestRate <= 0.24)).sum())} qualify: the risk team sets the limits, the formula follows"),
+], reset=f"Reset: {_lid} in @F1; 2000000 in @F2; 21% in @F3", dv=[("@F1", list(d.LoanID))],
+    cf=[("@F6:@F8", "=@F6=TRUE", "good"), ("@F6:@F8", "=@F6=FALSE", "bad"),
+        ("@F9", '=LEFT(@F9,1)="✔"', "good"), ("@F9", '=LEFT(@F9,1)="✘"', "bad")])]
+
+d = B("2.8.25")
+_rt = d.Rating.fillna(0)
+_calls = int(((d.Status == "Late") | (_rt <= 2)).sum())
+_dl = lambda c: f"INDEX({{{c}:}},MATCH(@F1,{{DeliveryID:}},0))"
+I["2.8.25"] = [LV("Call list: one TRUE is enough", [
+    [SP("Delivery"), None, None, None, IN("DL-7007", span=2)],
+    [SP("Call if rating is at most"), None, None, None, IN(2, "int")],
+    [None],
+    [C("Status = \"Late\"", span=4), None, None, None, OUT(f'={_dl("Status")}="Late"')],
+    [C("Rating <= limit", span=4), None, None, None, OUT(f"={_dl('Rating')}<=@F2")],
+    [C("=OR(either)", span=4, text=True), None, None, None, OUT("=OR(@F4,@F5)")],
+    [SP("Rating cell"), None, None, None, OUT(f'=IF({_dl("Rating")}="","(empty)",{_dl("Rating")})')],
+    [None],
+    [SP("Customers to call"), None, None, None, OUT('=SUMPRODUCT(--(({Status:}="Late")+({Rating:}<=@F2)>0))', "int", ans=_calls)],
+], [
+    ("Read @F4:@F7 for DL-7007", "A FAILED delivery with no rating, yet 'Rating <= 2' is TRUE: Excel treats an empty cell as 0"),
+    ("Change @F1 to DL-7001", "Late (TRUE), rated 5 (FALSE): OR is TRUE, so we call"),
+    ("Change @F1 to DL-7019", "On time but rated 2: OR is TRUE again"),
+    ("Read @F9, then change @F2 to 3", f"{_calls} calls at ≤2; {int(((d.Status == 'Late') | (_rt <= 3)).sum())} at ≤3. Guard empty cells with AND(Rating<>\"\", Rating<=2) when blank should not count"),
+], reset="Reset: DL-7007 in @F1; 2 in @F2", dv=[("@F1", list(d.DeliveryID))],
+    cf=[("@F4:@F6", "=@F4=TRUE", "good"), ("@F4:@F6", "=@F4=FALSE", "bad")])]
+
+d = B("2.8.26")
+_ry = int((d.Readmitted == "Yes").sum())
+I["2.8.26"] = [LV("NOT 'Yes' is not the same as 'No'", [
+    [SP("Patient"), None, None, None, IN("MSH-2005", span=2)],
+    [SP("=NOT(Readmitted=\"Yes\")", text=True), None, None, None, OUT('=NOT(INDEX({Readmitted:},MATCH(@F1,{PatientID:},0))="Yes")')],
+    [None],
+    [SP("Readmitted =COUNTIF(…,\"Yes\")"), None, None, None, OUT('=COUNTIF({Readmitted:},"Yes")', "int")],
+    [SP("NOT readmitted =COUNTIF(…,\"<>Yes\")"), None, None, None, OUT('=COUNTIF({Readmitted:},"<>Yes")', "int")],
+    [SP("Recorded as No =COUNTIF(…,\"No\")"), None, None, None, OUT('=COUNTIF({Readmitted:},"No")', "int")],
+    [SP("Check"), None, None, None, OUT('=IF(@F5=@F6,"✔ every cell is Yes or No","✘ "&(@F5-@F6)&" cell(s) are neither: NOT counts them as not readmitted")', span=4)],
+    [SP("Readmission rate"), None, None, None, OUT("=@F4/ROWS({Readmitted:})", "pct")],
+], [
+    ("Read @F2 for MSH-2005", "FALSE: readmitted, so NOT(…=\"Yes\") is FALSE"),
+    ("Read @F4:@F8", f"{_ry} readmitted, {len(d) - _ry} not: {_ry / len(d):.1%}"),
+    ("Delete {Readmitted@3} (the ward forgot to record it)", "@F5 still counts it as NOT readmitted; @F6 does not: ✘. Unknown is not No"),
+    ("Type Yes in {Readmitted@3}", f"{_ry + 1} readmitted, {(_ry + 1) / len(d):.1%}: one missing entry hid a readmission"),
+], reset="Reset: MSH-2005 in @F1; type No in {Readmitted@3}", dv=[("@F1", list(d.PatientID))],
+    cf=[("@F7", '=LEFT(@F7,1)="✔"', "good"), ("@F7", '=LEFT(@F7,1)="✘"', "bad")])]
+
+d = B("2.8.27")
+_fb = ["no clicks", "0", "(blank)"]
+_g227 = [[SP("IFERROR fallback"), None, None, None, IN("no clicks", span=2)],
+         [None],
+         [H("Campaign", span=3), None, None, H("Cost per click =IFERROR(Spend/Clicks, fallback)", span=3)]]
+for k in range(1, len(d) + 1):
+    _g227.append([OUT(f"=INDEX({{Campaign:}},{k})", span=3), None, None,
+                  OUT(f'=IFERROR(INDEX({{Spend:}},{k})/INDEX({{Clicks:}},{k}),IF(@$F$1="0",0,IF(@$F$1="(blank)","","no clicks")))', "naira2", span=3)])
+_a7, _b7 = 4, 3 + len(d)
+_ok = d[d.Clicks > 0]
+_cpc = _ok.Spend / _ok.Clicks
+_g227 += [[None],
+          [SP("Average cost per click"), None, None, None, OUT(f"=AVERAGE(@E{_a7}:@E{_b7})", "naira2")],
+          [SP("Cheapest campaign"), None, None, None, OUT(f"=INDEX(@B{_a7}:@B{_b7},MATCH(MIN(@E{_a7}:@E{_b7}),@E{_a7}:@E{_b7},0))", span=3)]]
+I["2.8.27"] = [LV("Choose the fallback: text, 0 or blank?", _g227, [
+    ("Read the list with 'no clicks'", f"Average ₦{_cpc.mean():,.2f} over the {len(_ok)} campaigns with clicks; cheapest: {d.Campaign[_cpc.idxmin()]}"),
+    ("Change @F1 to 0", f"The average falls to ₦{_cpc.sum() / len(d):,.2f} and the 'cheapest' campaign becomes {d.Campaign[(d.Clicks == 0).idxmax()]} at ₦0. A fallback of 0 is a lie that maths believes"),
+    ("Change @F1 to (blank)", "Same answers as text: AVERAGE and MIN skip text and \"\""),
+    ("Click a billboard row and delete IFERROR from the formula", "#DIV/0! appears, and the average and MIN break too: one error spreads"),
+], reset="Reset: no clicks in @F1; Ctrl+Z any edited formula", dv=[("@F1", _fb)],
+    cf=[(f"@E{_a7}:@E{_b7}", f"=@E{_a7}=0", "bad")])]
+
+d = B("2.8.28")
+_df = ["dddd", "ddd d mmm", "d mmmm yyyy", "dd/mm/yyyy"]
+_nf = ["₦#,##0", "₦#,##0.00", "₦0.0,\"k\""]
+I["2.8.28"] = [LV("Format codes playground", [
+    [SP("Booking row"), None, None, None, IN(1, "int")],
+    [SP("Date format code"), None, None, None, IN(_df[0], span=2)],
+    [SP("Number format code"), None, None, None, IN(_nf[0], span=2)],
+    [None],
+    [SP("CheckIn (a real date)"), None, None, None, OUT("=INDEX({CheckIn:},@F1)", "date")],
+    [SP("=TEXT(CheckIn, code)", text=True), None, None, None, OUT("=TEXT(@F5,@F2)", span=2)],
+    [SP("Revenue (a real number)"), None, None, None, OUT("=INDEX({Revenue:},@F1)", "naira")],
+    [SP("=TEXT(Revenue, code)", text=True), None, None, None, OUT("=TEXT(@F7,@F3)", span=2)],
+    [SP("Label"), None, None, None, OUT('=INDEX({BookingID:},@F1)&" · "&@F6&" · "&@F8', span=4)],
+    [None],
+    [SP("=SUM(Revenue) vs =SUM(its TEXT)", text=True), None, None, None, OUT("=SUM(@F7)", "naira"), OUT("=SUM(@F8)", "naira")],
+], [
+    ("Read @F5:@F9", "The date becomes 'Sunday'; the number becomes '₦252,000': ready for a label"),
+    ("Change @F2 through each code", "d = day number, ddd/dddd = day name, mmm/mmmm = month name, yyyy = year"),
+    ("Change @F3 to ₦0.0,\"k\"", "Each comma at the end divides by 1,000: ₦252.0k"),
+    ("Read @F11:@G11", "TEXT returns text: SUM sees 0. Keep the number for maths, use TEXT only for display"),
+], reset=f"Reset: 1 in @F1; {_df[0]} in @F2; {_nf[0]} in @F3", dv=[("@F2", _df), ("@F3", _nf)],
+    cf=[("@G11", "=@G11=0", "bad")])]
+I["2.8.28"][0]["dv"] = [("@F2", _df), ("@F3", _nf)]
+
+d = B("2.8.29")
+_nm = "INDEX({Name:},MATCH(@F1,{StaffID:},0))"
+_first = f'LEFT({_nm},FIND(" ",{_nm})-1)'
+_last = f'MID({_nm},FIND(" ",{_nm})+1,50)'
+_pat = ["first.last", "f.last", "first"]
+I["2.8.29"] = [LV("Email builder: will two staff collide?", [
+    [SP("Staff"), None, None, None, IN("EMP-305", span=2)],
+    [SP("Pattern"), None, None, None, IN(_pat[0], span=2)],
+    [SP("Domain"), None, None, None, IN("eteh.ng", span=2)],
+    [None],
+    [SP("Name"), None, None, None, OUT(f"={_nm}", span=2)],
+    [SP("Display =CONCAT(Name, \" (\", Dept, \")\")"), None, None, None,
+     OUT(f'=CONCAT({_nm}," (",INDEX({{Dept:}},MATCH(@F1,{{StaffID:}},0)),")")', span=3)],
+    [SP("Email"), None, None, None,
+     OUT(f'=LOWER(IF(@F2="first.last",{_first}&"."&{_last},IF(@F2="f.last",LEFT({_nm},1)&"."&{_last},{_first})))&"@"&@F3', span=4)],
+    [SP("Staff with the same first name"), None, None, None,
+     OUT(f'=COUNTIF({{Name:}},{_first}&" *")', "int")],
+    [SP("Check"), None, None, None,
+     OUT(f'=IF(AND(@F2="first",@F8>1),"✘ "&@F8&" staff would share this address","✔ unique")', span=4)],
+], [
+    ("Read @F5:@F7", "Bolaji Agu → bolaji.agu@eteh.ng; LOWER keeps emails consistent"),
+    ("Change @F2 to first", "bolaji@eteh.ng, but Bolaji Okafor would get the same address: ✘"),
+    ("Change @F1 to EMP-302 (Mfon Adeola)", "Mfon Bassey shares the first name: first.last is the safe pattern"),
+    ("Change @F3 to your own company's domain", "CONCAT and & accept any text, including a cell"),
+], reset="Reset: EMP-305 in @F1; first.last in @F2; eteh.ng in @F3", dv=[("@F1", list(d.StaffID)), ("@F2", _pat)],
+    cf=[("@F9", '=LEFT(@F9,1)="✔"', "good"), ("@F9", '=LEFT(@F9,1)="✘"', "bad")])]
+
+d = B("2.8.30")
+_live = ", ".join(p for p, s_, r_ in zip(d.Product, d.Stock, d.ReorderLevel) if s_ < r_)
+I["2.8.30"] = [LV("One line for the manager: static or live?", [
+    [SP("Delimiter"), None, None, None, IN(", ", text=True, span=2)],
+    [SP("ignore_empty"), None, None, None, IN("TRUE")],
+    [None],
+    [SP("From the typed ToReorder column"), None, None, None,
+     OUT('=TEXTJOIN(@F1,@F2="TRUE",{ToReorder:})', span=5, wrap=True)],
+    [SP("Live: =TEXTJOIN(…, IF(Stock<ReorderLevel, Product, \"\"))"), None, None, None,
+     OUT('=TEXTJOIN(@F1,@F2="TRUE",IF({Stock:}<{ReorderLevel:},{Product:},""))', span=5, wrap=True, ans=_live, dyn=True)],
+    [SP("Products to reorder"), None, None, None, OUT("=COUNTA({ToReorder:})", "int"),
+     OUT('=SUMPRODUCT(--({Stock:}<{ReorderLevel:}))', "int")],
+], [
+    ("Read @F4:@F5", f"Both list {d.ToReorder.notna().sum()} products"),
+    ("Change @F2 to FALSE", "Empty cells now leave ', ,' gaps in the typed list: TRUE skips blanks"),
+    ("Change @F1 to ' | ' (type it with the spaces)", "The separator is any text"),
+    (f"Set @F2 back to TRUE. Type 20 over {{Stock@3}} ({d.Product[2]})", f"Only the live line adds {d.Product[2]}: a typed column never updates itself"),
+], reset=f"Reset: ', ' in @F1 (comma, space); TRUE in @F2; {d.Stock[2]} in {{Stock@3}}", dv=[("@F2", ["TRUE", "FALSE"])],
+    heights={4: 34, 5: 34})]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}

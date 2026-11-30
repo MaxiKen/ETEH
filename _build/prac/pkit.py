@@ -525,7 +525,9 @@ class _Render:
                     val = cell.get("ans", self.values.get(key))
                     if cell.get("span"):
                         ws.merge_range(r, c, r, c + cell["span"] - 1, None, self.nf(kind, **st))
-                    if self.scratch:
+                    if cell.get("dyn"):                     # one-cell dynamic-array formula (array maths inside, scalar out)
+                        ws.write_dynamic_array_formula(r, c, r, c, f, self.nf(kind, **st), _cached(val))
+                    elif self.scratch:
                         ws.write_formula(r, c, f, self.nf(kind, **st))
                         if "ans" not in cell:
                             self.targets.append((key, sh, xl_rowcol_to_cell(r, c), f, 0))
