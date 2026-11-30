@@ -16,6 +16,24 @@ TITLES = {1: "Week 1 · Foundations", 2: "Week 2 · Power Query, Functions & Piv
           3: "Week 3 · Databases, Data Model & Dashboards", 4: "Week 4 · Statistics, Forecasting, Reporting & AI"}
 ALLOW = {}   # topic task keys whose error result is intended
 
+def check_table_names(path):
+    """Excel refuses a file whose table names look like cell addresses (tPc2 = column TPC, row 2) or repeat."""
+    import re
+    import zipfile
+    from xlsxwriter.utility import xl_cell_to_rowcol
+    z = zipfile.ZipFile(path)
+    names = [re.search(r'displayName="([^"]+)"', z.read(n).decode()).group(1) for n in z.namelist() if n.startswith("xl/tables/")]
+    bad = []
+    for n in names:
+        m = re.fullmatch(r"([A-Za-z]{1,3})(\d+)", n)
+        if (m and xl_cell_to_rowcol(n.upper())[1] < 16384) or re.fullmatch(r"[RrCc]\d*", n):
+            bad.append(n)
+    bad += sorted({n for n in names if [x.lower() for x in names].count(n.lower()) > 1})
+    for n in bad:
+        print("   PROBLEM table name", n)
+    return len(bad)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     weeks = [int(a) for a in sys.argv[1:]] or [1, 2, 3, 4]
@@ -25,4 +43,5 @@ if __name__ == "__main__":
         path = os.path.join(OUT, f"ETEH_Week{w}_Practicals.xlsx")
         _, fails = build_book(path, w, f"ETEH Excel Data Analytics Bootcamp · {TITLES[w]}", mod.MODULES, ALLOW.get(w, ()))
         bad += len(fails)
+        bad += check_table_names(path)
     sys.exit(1 if bad else 0)

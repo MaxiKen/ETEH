@@ -1,0 +1,14 @@
+"""Week 2 tutor practicals: modules 2.1 - 2.11."""
+import w2a
+
+MODULES = list(w2a.MODULES)
+try:
+    import w2b
+    MODULES += w2b.MODULES
+except ImportError:
+    pass
+try:
+    import w2c
+    MODULES += w2c.MODULES
+except ImportError:
+    pass

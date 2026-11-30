@@ -290,6 +290,8 @@ class _Render:
             for j, v in enumerate(row):
                 kind = fm.get(hdr[j], "gen") if j < len(hdr) else "gen"
                 st = dict(border=1, border_color="#BBBBBB")
+                if b.get("code"):
+                    st = dict(font_name="Consolas", font_size=10, bg_color="#F4F4F4", font_color="#1A1A1A")
                 if b.get("hl") and (i, j) in b["hl"]:
                     st["bg_color"] = "#FCE4E4"
                 self.write_value(ws, h + i, c0 + j, v, kind, **st)

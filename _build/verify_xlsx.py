@@ -261,6 +261,10 @@ def verify(path, show=25):
         sh, coord, orig, nf = item[:4]
         src = item[4] if len(item) > 4 else (sh, coord)
         exp = cached[src[0]][src[1]].value
+        if re.search(r"(?<![A-Z.])(TODAY|NOW)\(", nf):        # volatile: the value changes every day, nothing fixed to compare
+            unsup += 1
+            unsup_f["volatile TODAY/NOW"] += 1
+            continue
         try:
             got = xc.evaluate(f"{qs(sh)}!{coord}")
         except Exception as e:  # noqa: BLE001
