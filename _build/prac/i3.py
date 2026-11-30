@@ -1393,4 +1393,338 @@ I["3.5.7"] = [LV("Copies: VLOOKUP columns vs one relationship", _g357, [
 ], reset="Reset: 30 in @F1; 8 in @F2; 2 in @F3; South-West in @F8", dv=[("@F8", _zones)])]
 
 
+# ============================================================================================================== 3.6A
+_DM = B("3.6.3").copy()
+_DM["y"] = pd.to_datetime(_DM.date).dt.year
+_YRS = ["Both years", "2024", "2025"]
+_ys = lambda c: f'IF({c}&""="2025",DATE(2025,1,1),DATE(2024,1,1))'
+_ye = lambda c: f'IF({c}&""="2024",DATE(2024,12,31),DATE(2025,12,31))'
+_yc = lambda c: f'tSalesDM[date],">="&{_ys(c)},tSalesDM[date],"<="&{_ye(c)}'
+_dmy = lambda y: _DM if str(y) == "Both years" else _DM[_DM.y == int(y)]
+_FLD = ["store", "zone", "category"]
+_items = {f: sorted(_DM[f].unique()) for f in _FLD}
+_icol = lambda c: f'CHOOSE(MATCH({c},{_arr(_FLD)},0),tSalesDM[store],tSalesDM[zone],tSalesDM[category])'
+_item = lambda c, k: f'IFERROR(INDEX(CHOOSE(MATCH({c},{_arr(_FLD)},0),{_arr(_items["store"])},{_arr(_items["zone"])},{_arr(_items["category"])}),{k}),"")'
+_TOT = int(_DM.sales.sum())
+
+# ---------------------------------------------------------------- 3.6.1 which window?
+_rows361 = [("Clean a messy column (trim, split, change type)", "Power Query", "Shaping data before it loads"),
+            ("Link fSales to dStore on store_id", "Power Pivot", "Relationships live in the Data Model (Diagram View)"),
+            ("Mark a Date table", "Power Pivot", "Design > Date Table > Mark as Date Table"),
+            ("Drag zone to Rows and sales to Values", "PivotTable", "The report you look at"),
+            ("Append January and February files", "Power Query", "Append Queries"),
+            ("Hide a key column from the Field List", "Power Pivot", "Hide from Client Tools"),
+            ("Show sales as % of Grand Total", "PivotTable", "Value Field Settings > Show Values As")]
+_g361, _n361 = quiz(_rows361, head=("The job", "Which window?", "Check", "Why"))
+I["3.6.1"] = [LV("Which window? Power Query, Power Pivot or PivotTable", _g361, [
+    ("Read each job. The class names the window in column F", "A tick or the right window, and why"),
+    ("Ask: 'Put the three in order, from raw file to report'", "Power Query (shape) → Power Pivot (model) → PivotTable (report)"),
+    ("Ask: 'Which one stores the data?'", "The Data Model, which you open and manage in Power Pivot. Power Query only describes the steps"),
+], reset=f"Reset: select @F2:@F{_n361} and press Delete", dv=[(f"@F2:@F{_n361}", ["Power Query", "Power Pivot", "PivotTable"])], cf=_CHK(f"@H2:@H{_n361}"))]
+
+# ---------------------------------------------------------------- 3.6.2 will the tab appear?
+_g362 = [[SP("Excel you are using"), None, None, None, IN("Windows desktop", span=3)],
+         [SP("Ticked in COM Add-ins?"), None, None, None, IN("No")],
+         [SP("Workbook already has a Data Model?"), None, None, None, IN("No")],
+         [None],
+         [SP("Power Pivot tab on the ribbon?"), None, None, None,
+          CHK('=IF(@F1<>"Windows desktop","✘ not available: Power Pivot is Windows desktop only",IF(@F2="Yes","✔ yes","✘ not yet: tick it in COM Add-ins"))')],
+         [SP("Can PivotTables still use the Data Model?"), None, None, None,
+          CHK('=IF(@F1="Excel for the web",IF(@F3="Yes","✔ they open and refresh, but you cannot edit the model","✘ you cannot build one here"),"✔ yes: Insert > PivotTable > Add this data to the Data Model")')],
+         [SP("Where to click"), None, None, None, OUT('=IF(@F1<>"Windows desktop","Open the file in Excel for Windows",IF(@F2="Yes","Power Pivot > Manage","File > Options > Add-ins > Manage: COM Add-ins > Go"))',
+                                                     span=8, ans="File > Options > Add-ins > Manage: COM Add-ins > Go")]]
+I["3.6.2"] = [LV("Will the Power Pivot tab appear?", _g362, [
+    ("Read the result", "✘ not yet: it ships with Windows Excel but is switched off"),
+    ("Change @F2 to Yes", "✔ yes: Power Pivot > Manage opens the model window"),
+    ("Change @F1 to Excel for Mac", "✘ not available: the Mac has no Power Pivot window"),
+    ("Change @F1 to Excel for the web and @F3 to Yes", "PivotTables built on a model still work, but the model cannot be edited"),
+    ("Do it: File > Options > Add-ins > COM Add-ins > tick Microsoft Power Pivot for Excel", "A Power Pivot tab appears"),
+], reset="Reset: Windows desktop in @F1; No in @F2:@F3", dv=[("@F1", ["Windows desktop", "Excel for Mac", "Excel for the web"]), ("@F2:@F3", ["Yes", "No"])], cf=_CHK("@F5:@F6"))]
+
+# ---------------------------------------------------------------- 3.6.3 what came into the model?
+_g363 = [[SP("Year"), None, None, None, IN("Both years", span=2)],
+         [SP("Rows in the model"), None, None, None, OUT(f"=COUNTIFS({_yc('@F1')})", "int", ans=len(_DM))],
+         [SP("Sales"), None, None, None, OUT(f"=SUMIFS(tSalesDM[sales],{_yc('@F1')})", "#,##0", span=2, ans=_TOT)],
+         [SP("Agrees with the by-year table above?"), None, None, None,
+          CHK(f'=IF(@F2=INDEX({{2:Orders:}},MATCH(IF(@F1="Both years","All",@F1&""),{{2:Year:}},0)),"✔ same rows","✘")', ans="✔ same rows")],
+         [None],
+         [SP("Source loaded as"), None, None, None, IN("Table", span=2)],
+         [SP("Rows typed underneath later"), None, None, None, IN(0, "int")],
+         [SP("Rows after Refresh"), None, None, None, OUT(f'=COUNTA(tSalesDM[order_id])+IF(@F6="Table",@F7,0)', "int", ans=len(_DM))],
+         [SP("Check"), None, None, None, CHK('=IF(OR(@F6="Table",@F7=0),"✔ nothing missed","✘ "&@F7&" new rows never reach the model")')]]
+_y24, _y25 = _dmy(2024), _dmy(2025)
+I["3.6.3"] = [LV("What came into the model?", _g363, [
+    ("Read the counts", f"{len(_DM)} rows, ₦{_TOT:,}: what Power Pivot will show after Add to Data Model"),
+    ("Change @F1 to 2024, then 2025", f"{len(_y24)} and {len(_y25)} rows: they match the by-year table above"),
+    ("Set @F1 to Both years. Change @F7 to 5", f"{len(_DM) + 5} rows: a Table grows, so new rows come in on Refresh"),
+    ("Change @F6 to Fixed range", "✘ 5 new rows never reach the model: always load from a Table, never a fixed range"),
+], reset="Reset: Both years in @F1; Table in @F6; 0 in @F7", dv=[("@F1", _YRS), ("@F6", ["Table", "Fixed range"])], cf=_CHK("@F4") + _CHK("@F9"))]
+
+# ---------------------------------------------------------------- 3.6.4 a live PivotTable, with chart
+_g364 = [[SP("Rows"), None, None, None, IN("zone", span=2)],
+         [SP("Filter: year"), None, None, None, IN("Both years", span=2)],
+         [None],
+         [H("Row Labels", span=4), None, None, None, H("Sum of sales", span=2), None, H("% of total", span=2)]]
+_a64 = len(_g364) + 1
+_zv = _DM.groupby("zone").sales.sum()
+for k in range(1, 9):
+    r = len(_g364) + 1
+    it = _items["zone"][k - 1] if k <= 5 else ""
+    v = int(_zv[it]) if it else ""
+    _g364.append([OUT("=" + _item("@$F$1", k), span=4, ans=it), None, None, None,
+                  OUT(f'=IF(@B{r}="","",SUMIFS(tSalesDM[sales],{_icol("@$F$1")},@B{r},{_yc("@$F$2")}))', "#,##0", span=2, ans=v), None,
+                  OUT(f'=IF(@B{r}="","",@F{r}/SUMIFS(tSalesDM[sales],{_yc("@$F$2")}))', "pct", span=2, ans=(v / _TOT if it else ""))])
+_b64 = len(_g364)
+_g364 += [[H("Grand Total", span=4), None, None, None, OUT(f"=SUM(@F{_a64}:@F{_b64})", "#,##0", span=2, ans=_TOT)],
+          [SP("Ties back to the source?"), None, None, None, CHK(f'=IF(@F{_b64 + 1}=SUMIFS(tSalesDM[sales],{_yc("@F2")}),"✔ Grand Total = SUM of the source","✘")', ans="✔ Grand Total = SUM of the source")]]
+_cs64 = _DM.groupby("category").sales.sum()
+_st25 = _y25.groupby("store").sales.sum()
+I["3.6.4"] = [LV("A live PivotTable: change the Rows field and the filter", _g364, [
+    ("Read the zones", f"South-West ₦{int(_zv['South-West']):,}: {pc(_zv['South-West'] / _TOT)} of both years; the chart redraws from the green cells"),
+    ("Change @F1 to category", f"4 rows: Electronics leads with ₦{int(_cs64['Electronics']):,}"),
+    ("Change @F1 to store and @F2 to 2025", f"8 rows: {_st25.idxmax()} leads 2025 with ₦{int(_st25.max()):,}"),
+    ("Ask: 'What did we just do, in PivotTable words?'", "Dragged a different field to Rows and set a Report Filter: the same as the Field List"),
+    ("Do it for real: Insert > PivotTable > From Data Model > zone to Rows, sales to Values", "The same numbers"),
+], reset="Reset: zone in @F1; Both years in @F2", dv=[("@F1", _FLD), ("@F2", _YRS)], cf=_CHK(f"@F{_b64 + 2}"),
+    chart=dict(type="bar", cats=f"@B{_a64}:@B{_b64}", vals=[f"@F{_a64}:@F{_b64}"], title="Sum of sales", labels=False, y_fmt="#,##0", height=260))]
+
+# ---------------------------------------------------------------- 3.6.5 follow the relationship
+_f6, _d6 = B("3.6.5"), B("3.6.5", 2)
+_g365 = [[SP("Pick a store (from dStore6)"), None, None, None, IN("Bodija", span=2)],
+         [None],
+         [SP("1. Its key in dStore6"), None, None, None, OUT("=INDEX(dStore6[store_id],MATCH(@F1,dStore6[store],0))", ans="ST03")],
+         [SP("2. Its zone in dStore6"), None, None, None, OUT("=INDEX(dStore6[zone],MATCH(@F1,dStore6[store],0))", span=2, ans="South-West")],
+         [SP("3. Rows with that key in fSales6"), None, None, None, OUT("=COUNTIF(fSales6[store_id],@F3)", "int", ans=int((_f6.store_id == "ST03").sum()))],
+         [SP("4. Their sales"), None, None, None, OUT("=SUMIFS(fSales6[sales],fSales6[store_id],@F3)", "#,##0", span=2, ans=int(_f6.sales[_f6.store_id == "ST03"].sum()))],
+         [None],
+         [SP("Zone total (every store in that zone)"), None, None, None, OUT("=SUMPRODUCT(SUMIFS(fSales6[sales],fSales6[store_id],dStore6[store_id])*(dStore6[zone]=@F4))", "#,##0", span=2,
+                                                                          ans=int(_f6.merge(_d6, on="store_id").query("zone == 'South-West'").sales.sum()))],
+         [SP("The PivotTable path"), None, None, None, OUT('="dStore6["&"zone] = "&@F4&" → store_id "&@F3&" → "&@F5&" rows of fSales6"', span=8,
+                                                           ans=f"dStore6[zone] = South-West → store_id ST03 → {int((_f6.store_id == 'ST03').sum())} rows of fSales6")]]
+_fm = _f6.merge(_d6, on="store_id")
+_sab = _fm[_fm.store == "Sabon Gari"]
+I["3.6.5"] = [LV("Follow the relationship: from a dimension field to fact rows", _g365, [
+    ("Read steps 1-4 for Bodija", f"ST03 → {int((_f6.store_id == 'ST03').sum())} rows → ₦{int(_f6.sales[_f6.store_id == 'ST03'].sum()):,}: what the model does for every Row label"),
+    ("Change @F1 to Lekki", f"Same zone, so the zone total stays ₦{int(_fm.sales[_fm.zone == 'South-West'].sum()):,}"),
+    ("Change @F1 to Sabon Gari", f"North-West: {len(_sab)} row, ₦{int(_sab.sales.sum()):,}: the matching line of the PivotTable in the PRACTICAL above"),
+    ("Ask: 'Which table do Rows come from, and which do Values come from?'", "Rows from the dimension (dStore6), Values from the fact (fSales6): the relationship joins them"),
+], reset="Reset: Bodija in @F1", dv=[("@F1", list(_d6.store))])]
+
+# ---------------------------------------------------------------- 3.6.6 custom column builder (M and its Excel twin)
+_fn = [("Date.Year", "year", 'YEAR(@F5)'), ("Date.Month", "month", 'MONTH(@F5)'), ("Date.MonthName", "month_name", 'TEXT(@F5,"mmmm")'),
+       ("Date.QuarterOfYear", "quarter", 'ROUNDUP(MONTH(@F5)/3,0)'), ("Date.DayOfWeekName", "day_name", 'TEXT(@F5,"dddd")')]
+_r6 = 1
+_d0 = pd.Timestamp(_DM.date.iloc[_r6 - 1])
+_g366 = [[SP("Function"), None, None, None, IN("Date.Year", span=3)],
+         [SP("Row of tSalesDM"), None, None, None, IN(_r6, "int")],
+         [None],
+         [SP("New column name"), None, None, None, OUT(f"=INDEX({_arr([f[1] for f in _fn])},MATCH(@F1,{_arr([f[0] for f in _fn])},0))", ans="year")],
+         [SP("That row's date"), None, None, None, OUT("=INDEX(tSalesDM[date],@F2)", "date", span=2, ans=_d0.date())],
+         [SP("Power Query formula"), None, None, None, OUT('="= Table.AddColumn(Source, """&@F4&""", each "&@F1&"([date]))"', span=8, ans='= Table.AddColumn(Source, "year", each Date.Year([date]))')],
+         [SP("Value in that row"), None, None, None, OUT("=CHOOSE(MATCH(@F1," + _arr([f[0] for f in _fn]) + ",0)," + ",".join(f[2] for f in _fn) + ")", "gen", span=2, ans=_d0.year)],
+         [SP("Excel twin"), None, None, None, OUT("=CHOOSE(MATCH(@F1," + _arr([f[0] for f in _fn]) + ",0)," + ",".join(_x("=" + f[2].replace("@F5", "date")) for f in _fn) + ")", span=6, ans="=YEAR(date)")]]
+_d80 = pd.Timestamp(_DM.date.iloc[79])
+I["3.6.6"] = [LV("Custom Column builder: M formula and its Excel twin", _g366, [
+    ("Read the formula for Date.Year", f"= Table.AddColumn(Source, \"year\", each Date.Year([date])): {_d0.year} for row 1"),
+    ("Change @F1 to Date.MonthName, then Date.QuarterOfYear", f"{_d0:%B}, then {(_d0.month - 1) // 3 + 1}: one formula fills every row"),
+    ("Change @F2 to 80 and @F1 to Date.Year", f"{_d80.year}: row 80 is past the first 64 rows of 2024"),
+    ("Change @F1 to Date.DayOfWeekName", f"{_d80:%A}: useful for 'Which weekday sells most?'"),
+    ("Ask: 'Why add it in Power Query, not as an Excel formula?'", "It is rebuilt on every refresh and lands in the model as a real column"),
+], reset=f"Reset: Date.Year in @F1; {_r6} in @F2", dv=[("@F1", [f[0] for f in _fn])])]
+
+# ---------------------------------------------------------------- 3.6.7 conditional column rule
+_cc = ["returned", "category", "zone"]
+_ccol = lambda: f'CHOOSE(MATCH(@F1,{_arr(_cc)},0),tSalesDM[returned],tSalesDM[category],tSalesDM[zone])'
+_nret = int((_DM.returned == "Yes").sum())
+_g367 = [[SP("If column"), None, None, None, IN("returned", span=2)],
+         [SP("equals"), None, None, None, IN("Yes", span=2)],
+         [SP("then"), None, None, None, IN("Not net", span=2)],
+         [SP("else"), None, None, None, IN("Net", span=2)],
+         [None],
+         [SP("The M it writes"), None, None, None, OUT('="each if ["&@F1&"] = """&@F2&""" then """&@F3&""" else """&@F4&""""', span=8, ans='each if [returned] = "Yes" then "Not net" else "Net"')],
+         [SP("Rows labelled 'then'"), None, None, None, OUT(f"=COUNTIF({_ccol()},@F2)", "int", ans=_nret)],
+         [SP("Rows labelled 'else'"), None, None, None, OUT("=COUNTA(tSalesDM[order_id])-@F7", "int", ans=len(_DM) - _nret)],
+         [SP("Check"), None, None, None, CHK('=IF(@F7=0,"✘ no row matches: check the spelling (Power Query is case-sensitive)","✔ "&@F7&" rows get "&@F3)')],
+         [SP("Excel twin for row 13"), None, None, None, OUT(f'=IF(INDEX({_ccol()},13)=@F2,@F3,@F4)', span=2, ans="Not net" if _DM.returned.iloc[12] == "Yes" else "Net")]]
+I["3.6.7"] = [LV("Conditional Column: write the rule, count the rows", _g367, [
+    ("Read the M and the counts", f"each if [returned] = \"Yes\" then \"Not net\" else \"Net\": {_nret} Not net, {len(_DM) - _nret} Net"),
+    ("Change @F2 to yes (lower case)", "Excel's COUNTIF still finds them, but Power Query would not: there, yes ≠ Yes. Type the exact value"),
+    ("Change @F2 to No", "✘ the labels swap: the rule says what you mean only if the value is right"),
+    (f"Set @F2 back to Yes. Change @F1 to category, @F2 to Electronics, @F3 to Big ticket, @F4 to Other", f"✔ {int((_DM.category == 'Electronics').sum())} rows get Big ticket"),
+], reset="Reset: returned, Yes, Not net, Net in @F1:@F4", dv=[("@F1", _cc)], cf=_CHK("@F9"))]
+
+# ---------------------------------------------------------------- 3.6.8 net, not net, or all?
+_g368 = [[SP("Filter: returned"), None, None, None, IN("No (Net)", span=2)],
+         [SP("Filter: year"), None, None, None, IN("Both years", span=2)],
+         [None],
+         [SP("Orders shown"), None, None, None, OUT(f'=IF(@F1="(All)",COUNTIFS({_yc("@F2")}),COUNTIFS(tSalesDM[returned],LEFT(@F1,FIND(" ",@F1&" ")-1),{_yc("@F2")}))', "int",
+                                                   ans=len(_DM) - _nret)],
+         [SP("Sum of sales"), None, None, None, OUT(f'=IF(@F1="(All)",SUMIFS(tSalesDM[sales],{_yc("@F2")}),SUMIFS(tSalesDM[sales],tSalesDM[returned],LEFT(@F1,FIND(" ",@F1&" ")-1),{_yc("@F2")}))',
+                                                   "#,##0", span=2, ans=int(_DM.sales[_DM.returned == "No"].sum()))],
+         [SP("Gross for the same year(s)"), None, None, None, OUT(f"=SUMIFS(tSalesDM[sales],{_yc('@F2')})", "#,##0", span=2, ans=_TOT)],
+         [SP("Share of gross"), None, None, None, OUT("=@F5/@F6", "pct", ans=float(_DM.sales[_DM.returned == "No"].sum() / _TOT))],
+         [SP("Label for the report"), None, None, None, OUT('=IF(@F1="(All)","Gross sales",IF(LEFT(@F1,2)="No","Net sales","Returned sales"))&", "&IF(@F2="Both years","2024 and 2025",@F2&"")', span=6,
+                                                            ans="Net sales, 2024 and 2025")]]
+_r25 = _y25[_y25.returned == "Yes"]
+I["3.6.8"] = [LV("Net, returned or all? Filter the PivotTable", _g368, [
+    ("Read the figures", f"Net sales ₦{int(_DM.sales[_DM.returned == 'No'].sum()):,}: the PRACTICAL above"),
+    ("Change @F1 to Yes (Returned)", f"{_nret} orders, ₦{int(_DM.sales[_DM.returned == 'Yes'].sum()):,} sent back"),
+    ("Change @F2 to 2025", f"{len(_r25)} returns in 2025 worth ₦{int(_r25.sales.sum()):,}"),
+    ("Change @F1 to (All)", "Gross: Net + Returned. The label row says which one the report shows"),
+    ("Ask: 'Which number goes to the CEO?'", "Agree first. Net is usual; whichever it is, the title must say so"),
+], reset="Reset: No (Net) in @F1; Both years in @F2", dv=[("@F1", ["(All)", "No (Net)", "Yes (Returned)"]), ("@F2", _YRS)])]
+
+# ---------------------------------------------------------------- 3.6.9 summarise by: who wins?
+_fns9 = ["Sum", "Count", "Average", "Max"]
+_g369 = [[SP("Summarise sales by"), None, None, None, IN("Sum", span=2)],
+         [None],
+         [H("store", span=4), None, None, None, H("Value", span=2), None, H("Rank", span=1)]]
+_a69 = len(_g369) + 1
+_st = _DM.groupby("store").sales
+_sv = {"Sum": _st.sum(), "Count": _st.count(), "Average": _st.mean().round(0), "Max": _st.max()}
+for s in _items["store"]:
+    r = len(_g369) + 1
+    _g369.append([C(s, span=4), None, None, None,
+                  OUT(f'=CHOOSE(MATCH(@$F$1,{_arr(_fns9)},0),SUMIFS(tSalesDM[sales],tSalesDM[store],@B{r}),COUNTIFS(tSalesDM[store],@B{r}),'
+                      f'ROUND(AVERAGEIFS(tSalesDM[sales],tSalesDM[store],@B{r}),0),MAXIFS(tSalesDM[sales],tSalesDM[store],@B{r}))', "#,##0", span=2, ans=int(_sv["Sum"][s])), None,
+                  OUT(f"=RANK(@F{r},@$F${_a69}:@$F${_a69 + 7})", "int", ans=int(_sv["Sum"].rank(ascending=False, method="min")[s]))])
+_b69 = len(_g369)
+_g369 += [[None], [SP("Top store"), None, None, None, OUT(f'=INDEX(@B{_a69}:@B{_b69},MATCH(1,@H{_a69}:@H{_b69},0))&" ("&COUNTIF(@H{_a69}:@H{_b69},1)&" at rank 1)"', span=4,
+                                                             ans=f"{_sv['Sum'].idxmax()} ({int((_sv['Sum'] == _sv['Sum'].max()).sum())} at rank 1)")]]
+_w = {k: v.idxmax() for k, v in _sv.items()}
+_mx = _sv["Max"]
+I["3.6.9"] = [LV("Summarise Values By: the winner changes", _g369, [
+    ("Read the Sum column", f"{_w['Sum']} leads with ₦{int(_sv['Sum'].max()):,}"),
+    ("Change @F1 to Count", f"{_w['Count']} still leads on orders ({int(_sv['Count'].max())}): Count counts rows, not naira"),
+    ("Change @F1 to Average", f"{_w['Average']} jumps to the top (₦{int(_sv['Average'].max()):,} per order); {_w['Sum']} drops"),
+    ("Change @F1 to Max", f"{int((_mx == _mx.max()).sum())} stores tie at ₦{int(_mx.max()):,}: a single big order"),
+    ("Ask: 'Which one shows the busiest store? The biggest-spending customers?'", "Count shows busy; Average shows big spenders. Pick the summary that answers the question"),
+], reset="Reset: Sum in @F1", dv=[("@F1", _fns9)], cf=[(f"@H{_a69}:@H{_b69}", f"=@H{_a69}=1", "good")])]
+
+# ---------------------------------------------------------------- 3.6.10 distinct count: guess, then reveal
+_dc10 = lambda c: (f'SUMPRODUCT(((tSalesDM[date]>={_ys(c)})*(tSalesDM[date]<={_ye(c)}))/(COUNTIFS(tSalesDM[customer_id],tSalesDM[customer_id],{_yc(c)})'
+                   f'+((tSalesDM[date]<{_ys(c)})+(tSalesDM[date]>{_ye(c)})>0)))')
+_g3610 = [[SP("Year"), None, None, None, IN("2025", span=2)],
+          [SP("Class guess: distinct customers"), None, None, None, IN(None, "int")],
+          [None],
+          [SP("Count of customer_id (rows)"), None, None, None, OUT(f"=COUNTIFS({_yc('@F1')})", "int", ans=len(_y25))],
+          [SP("Distinct Count of customer_id"), None, None, None, OUT("=" + _dc10("@F1"), "int", ans=int(_y25.customer_id.nunique()))],
+          [SP("Verdict"), None, None, None, CHK('=IF(@F2="","",IF(@F2=@F5,"✔ spot on","✘ it is "&@F5))', ans="")],
+          [SP("Orders per customer"), None, None, None, OUT("=@F4/@F5", "dec1", ans=len(_y25) / _y25.customer_id.nunique())],
+          [None],
+          [SP("Check one customer"), None, None, None, IN("C014", span=2)],
+          [SP("Their orders that year"), None, None, None, OUT(f"=COUNTIFS(tSalesDM[customer_id],@F9,{_yc('@F1')})", "int", ans=int((_y25.customer_id == "C014").sum()))],
+          [SP("Counted by Distinct Count as"), None, None, None, OUT('=IF(@F10>0,1,0)', "int", ans=1)]]
+_n24, _n25, _nall = _y24.customer_id.nunique(), _y25.customer_id.nunique(), _DM.customer_id.nunique()
+I["3.6.10"] = [LV("Distinct Count: guess, then reveal", _g3610, [
+    ("Ask: '80 orders in 2025. How many different customers?' Type the guess in @F2", f"✔ or ✘ it is {_n25}"),
+    ("Read @F7", f"{len(_y25) / _n25:.1f} orders per customer: Count would have said 80 'customers'"),
+    (f"Read @F10 for C014", f"C014 ordered {int((_y25.customer_id == 'C014').sum())} times in 2025 but counts once"),
+    ("Change @F1 to 2024, then Both years", f"{_n24}, then {_nall}, not {_n24} + {_n25} = {_n24 + _n25}: many customers bought in both years"),
+    ("Ask: 'Why does Distinct Count need the Data Model box?'", "A normal PivotTable has no Distinct Count; ticking 'Add this data to the Data Model' adds it"),
+], reset="Reset: 2025 in @F1; clear @F2; C014 in @F9", dv=[("@F1", _YRS), ("@F9", sorted(_DM.customer_id.unique()))], cf=_CHK("@F6"))]
+
+# ---------------------------------------------------------------- 3.6.11 % of grand total, with a pie
+_g3611 = [[SP("Year"), None, None, None, IN("2025", span=2)],
+          [SP("Show Values As"), None, None, None, IN("% of Grand Total", span=3)],
+          [None],
+          [H("zone", span=4), None, None, None, H("Sales", span=2), None, H("Shown", span=2), None, H("", span=4)]]
+_a611 = len(_g3611) + 1
+_z25 = _y25.groupby("zone").sales.sum()
+for z in _items["zone"]:
+    r = len(_g3611) + 1
+    _g3611.append([C(z, span=4), None, None, None, OUT(f"=SUMIFS(tSalesDM[sales],tSalesDM[zone],@B{r},{_yc('@$F$1')})", "#,##0", span=2, ans=int(_z25[z])), None,
+                   OUT(f'=IF(@$F$2="No Calculation",TEXT(@F{r},"#,##0"),TEXT(@F{r}/SUMIFS(tSalesDM[sales],{_yc("@$F$1")}),"0.0%"))', span=2, ans=f"{_z25[z] / _z25.sum():.1%}"), None,
+                   BAR(f'=REPT("█",ROUND(40*@F{r}/SUMIFS(tSalesDM[sales],{_yc("@$F$1")}),0))', span=4, ans="█" * round(40 * _z25[z] / _z25.sum()))])
+_b611 = len(_g3611)
+_g3611 += [[C("Grand Total", span=4), None, None, None, OUT(f"=SUM(@F{_a611}:@F{_b611})", "#,##0", span=2, ans=int(_z25.sum())), None,
+            OUT(f'=IF(@F2="No Calculation",TEXT(@F{_b611 + 1},"#,##0"),"100.0%")', span=2, ans="100.0%")]]
+_z24 = _y24.groupby("zone").sales.sum()
+I["3.6.11"] = [LV("% of Grand Total: each zone's share of the year", _g3611, [
+    ("Read 2025", f"South-West {_z25['South-West'] / _z25.sum():.1%}: more than half of 2025, the PRACTICAL above"),
+    ("Change @F1 to 2024", f"South-South was {_z24['South-South'] / _z24.sum():.1%} in 2024 against {_z25['South-South'] / _z25.sum():.1%} in 2025: the share fell"),
+    ("Change @F2 to No Calculation", "Back to naira: the same field, two ways to show it"),
+    ("Ask: 'South-South fell from 2024 to 2025: did its sales fall too?'", f"Yes, in naira too: ₦{int(_z24['South-South']):,} → ₦{int(_z25['South-South']):,}. A share can also fall while sales rise, so check both"),
+], reset="Reset: 2025 in @F1; % of Grand Total in @F2", dv=[("@F1", _YRS), ("@F2", ["% of Grand Total", "No Calculation"])],
+    chart=dict(type="pie", cats=f"@B{_a611}:@B{_b611}", vals=[f"@F{_a611}:@F{_b611}"], title="Share of sales by zone", labels="pct", height=260))]
+
+# ---------------------------------------------------------------- 3.6.12 ratios beside the PivotTable
+_p12 = B("3.6.12")
+_p12["aov"] = (_p12.Sales / _p12.Orders).round(0)
+_avg12 = round(_p12.Sales.sum() / _p12.Orders.sum())
+_g3612 = [[SP("Store"), None, None, None, IN("Bodija", span=2)],
+          [None],
+          [SP("Sales"), None, None, None, OUT("=INDEX({Sales:},MATCH(@F1,{Store:},0))", "#,##0", span=2, ans=int(_p12.set_index("Store").loc["Bodija", "Sales"]))],
+          [SP("Orders"), None, None, None, OUT("=INDEX({Orders:},MATCH(@F1,{Store:},0))", "int", ans=int(_p12.set_index("Store").loc["Bodija", "Orders"]))],
+          [SP("Average order value"), None, None, None, OUT("=ROUND(@F3/@F4,0)", "#,##0", span=2, ans=int(_p12.set_index("Store").loc["Bodija", "aov"]))],
+          [SP("Share of 2025 sales"), None, None, None, OUT("=@F3/SUM({Sales:})", "pct", ans=float(_p12.set_index("Store").loc["Bodija", "Sales"] / _p12.Sales.sum()))],
+          [SP("Chain average order value"), None, None, None, OUT("=ROUND(SUM({Sales:})/SUM({Orders:}),0)", "#,##0", span=2, ans=_avg12)],
+          [SP("Above the chain average?"), None, None, None, CHK('=IF(@F5>=@F7,"✔ above: bigger baskets than average","✘ below: smaller baskets than average")')],
+          [SP("Wrong way: average of the 8 AOVs"), None, None, None,
+           OUT("=ROUND(SUMPRODUCT({Sales:}/{Orders:})/ROWS({Store:}),0)", "#,##0", span=2, ans=int(round((_p12.Sales / _p12.Orders).mean())))]]
+_lo12 = _p12.sort_values("aov").iloc[0]
+I["3.6.12"] = [LV("Ratios beside the PivotTable: AOV and share", _g3612, [
+    ("Read Bodija", f"AOV ₦{int(_p12.set_index('Store').loc['Bodija', 'aov']):,}, {pc(_p12.set_index('Store').loc['Bodija', 'Sales'] / _p12.Sales.sum(), 1)} of 2025 sales: ✔ above the chain's ₦{_avg12:,}"),
+    (f"Change @F1 to {_lo12.Store}", f"✘ below: ₦{int(_lo12.aov):,} per order, the smallest baskets"),
+    ("Compare @F7 and @F9", f"₦{_avg12:,} vs ₦{int(round((_p12.Sales / _p12.Orders).mean())):,}: averaging the eight AOVs gives every store equal weight. Divide the totals instead"),
+    ("Ask: 'Why not type the ratio into the PivotTable itself?'", "Cells inside a PivotTable are overwritten on refresh; ratios belong beside it (or in a measure)"),
+], reset="Reset: Bodija in @F1", dv=[("@F1", list(_p12.Store))], cf=_CHK("@F8"))]
+
+# ---------------------------------------------------------------- 3.6.13 bands: move the cut-offs
+_cut1, _cut2 = 50000, 200000
+_bnd = lambda a, b: (int((_DM.sales < a).sum()), int(((_DM.sales >= a) & (_DM.sales < b)).sum()), int((_DM.sales >= b).sum()))
+_g3613 = [[SP("Small if under"), None, None, None, IN(_cut1, "#,##0", span=2)],
+          [SP("Medium if under"), None, None, None, IN(_cut2, "#,##0", span=2)],
+          [None],
+          [H("Band", span=2), None, H("Orders", span=2), None, H("Sales", span=2), None, H("", span=5)]]
+_b0 = _bnd(_cut1, _cut2)
+_bf = ['COUNTIFS(tSalesDM[sales],"<"&@$F$1)', 'COUNTIFS(tSalesDM[sales],">="&@$F$1,tSalesDM[sales],"<"&@$F$2)', 'COUNTIFS(tSalesDM[sales],">="&@$F$2)']
+_bs = ['SUMIFS(tSalesDM[sales],tSalesDM[sales],"<"&@$F$1)', 'SUMIFS(tSalesDM[sales],tSalesDM[sales],">="&@$F$1,tSalesDM[sales],"<"&@$F$2)', 'SUMIFS(tSalesDM[sales],tSalesDM[sales],">="&@$F$2)']
+_ssum = [int(_DM.sales[_DM.sales < _cut1].sum()), int(_DM.sales[(_DM.sales >= _cut1) & (_DM.sales < _cut2)].sum()), int(_DM.sales[_DM.sales >= _cut2].sum())]
+for i, b in enumerate(["Small", "Medium", "Large"]):
+    r = len(_g3613) + 1
+    _g3613.append([C(b, span=2), None, OUT("=" + _bf[i], "int", span=2, ans=_b0[i]), None, OUT("=" + _bs[i], "#,##0", span=2, ans=_ssum[i]), None,
+                   BAR(f'=REPT("█",ROUND(@D{r}/2,0))&" "&@D{r}', span=5, ans="█" * int(_b0[i] / 2 + 0.5) + f" {_b0[i]}")])
+_g3613 += [[C("Total", span=2), None, OUT("=SUM(@D5:@D7)", "int", span=2, ans=len(_DM)), None, OUT("=SUM(@F5:@F7)", "#,##0", span=2, ans=_TOT), None,
+            CHK(f'=IF(AND(@D8=COUNTA(tSalesDM[order_id]),@F1<@F2),"✔ every order in exactly one band","✘ check the cut-offs: Small must be below Medium")')],
+           [None],
+           [SP("Test an amount"), None, None, None, IN(200000, "#,##0", span=2)],
+           [SP("Band"), None, None, None, OUT('=IFS(@F10<@F1,"Small",@F10<@F2,"Medium",TRUE,"Large")', ans="Large")]]
+_b2 = _bnd(100000, 500000)
+I["3.6.13"] = [LV("Bands: move the cut-offs, watch the counts", _g3613, [
+    ("Read the bands", f"Small {_b0[0]}, Medium {_b0[1]}, Large {_b0[2]}: the PRACTICAL above"),
+    ("Read @F11 for exactly ₦200,000", "Large: 'under 200,000' means 200,000 itself goes up a band. Say 'under', not 'up to'"),
+    ("Change @F1 to 100000 and @F2 to 500000", f"Small {_b2[0]}, Medium {_b2[1]}, Large {_b2[2]}: the same orders, a different story"),
+    ("Change @F1 to 600000", "✘ check the cut-offs: Small must be below Medium, or the Medium band is empty"),
+    ("Ask: 'Which band brings in most of the money?'", f"Large: {_b0[2]} orders but ₦{_ssum[2]:,} of ₦{_TOT:,}"),
+], reset=f"Reset: {_cut1:,} in @F1; {_cut2:,} in @F2; 200,000 in @F10", cf=_CHK("@H8"))]
+
+# ---------------------------------------------------------------- 3.6.14 group by: before and after
+_ag14 = ["Sum", "Count Rows", "Average"]
+_g3614 = [[SP("Group by"), None, None, None, IN("store", span=2)],
+          [SP("New column"), None, None, None, IN("Sum", span=2)],
+          [None],
+          [H("Group", span=4), None, None, None, H("Value", span=2)]]
+_a614 = len(_g3614) + 1
+for k in range(1, 9):
+    r = len(_g3614) + 1
+    it = _items["store"][k - 1]
+    _g3614.append([OUT("=" + _item("@$F$1", k), span=4, ans=it), None, None, None,
+                   OUT(f'=IF(@B{r}="","",CHOOSE(MATCH(@$F$2,{_arr(_ag14)},0),SUMIFS(tSalesDM[sales],{_icol("@$F$1")},@B{r}),COUNTIFS({_icol("@$F$1")},@B{r}),'
+                       f'ROUND(AVERAGEIFS(tSalesDM[sales],{_icol("@$F$1")},@B{r}),0)))', "#,##0", span=2, ans=int(_sv["Sum"][it]))])
+_b614 = len(_g3614)
+_g3614 += [[None],
+           [SP("Rows: before → after"), None, None, None, OUT(f'=COUNTA(tSalesDM[order_id])&" → "&COUNTIF(@B{_a614}:@B{_b614},"?*")', span=3, ans=f"{len(_DM)} → 8")],
+           [SP("Add up the Value column"), None, None, None, OUT(f"=SUM(@F{_a614}:@F{_b614})", "#,##0", span=2, ans=_TOT)],
+           [SP("Same as the source?"), None, None, None,
+            CHK(f'=IF(@F{_b614 + 3}=CHOOSE(MATCH(@F2,{_arr(_ag14)},0),SUM(tSalesDM[sales]),COUNTA(tSalesDM[order_id]),-1),"✔ nothing lost in the summary","✘ adding averages gives nonsense: use the overall average, "&TEXT(AVERAGE(tSalesDM[sales]),"#,##0"))')]]
+I["3.6.14"] = [LV("Group By: 144 rows in, one row per group out", _g3614, [
+    ("Read the result", f"{len(_DM)} → 8 rows; the sums add back to ₦{_TOT:,}: ✔ nothing lost"),
+    ("Change @F1 to zone, then category", "5 rows, then 4: one row per distinct value of the Group by column"),
+    ("Change @F2 to Count Rows", f"The counts add back to {len(_DM)} ✔"),
+    ("Change @F2 to Average", f"✘ adding averages gives nonsense: the overall average is ₦{round(_DM.sales.mean()):,}"),
+    ("Ask: 'Group By in Power Query, or a PivotTable?'", "Group By when the summary IS the table you need (smaller model); a PivotTable when people will slice the detail"),
+], reset="Reset: store in @F1; Sum in @F2", dv=[("@F1", _FLD), ("@F2", _ag14)], cf=_CHK(f"@F{_b614 + 4}"))]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
