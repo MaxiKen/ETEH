@@ -158,7 +158,7 @@ m38 = M("3.8 Dashboard Build", "Module 3.8 Dashboard Build", [
     T("3.8.9", "Slicers", "Clickable filter buttons for PivotTables and tables. 3.8.10 and 3.8.13 use this table too.",
       data=[blk(SL, table="tSlice")],
       steps=[("Click in tSlice > Table Design > Insert Slicer > Zone", f"{SL.Zone.nunique()} buttons"),
-             (f"Click {_pick}", f"Only {_slz[_pick]} order{'s' * (_slz[_pick] != 1)} show")]),
+             (f"Click {_pick}", f"Only {_slz[_pick]} order{'s' * bool(_slz[_pick] != 1)} show")]),
     T("3.8.10", "Connecting One Slicer to Multiple PivotTables", "Report Connections makes one slicer drive several PivotTables. Use tSlice (3.8.9).",
       steps=[("Make two PivotTables from tSlice (Sales by Store, Sales by Category) > insert a Zone slicer on one", "Slicer filters only one PivotTable"),
              ("Right-click the slicer > Report Connections > tick both", "Both PivotTables follow the slicer")]),
