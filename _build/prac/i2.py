@@ -4008,4 +4008,377 @@ I["2.10.18"] = [LV("Slicer buttons and a timeline", _g2118, [
     cf=[(f"@B2:@E{len(_zones) + 1}", "=@$E2=\"Yes\"", "good")])]
 
 
+# ============================================================================================================== 2.11
+_hb = B("2.11.2")                                    # tBookingsPC, 50 Atlantic Pearl bookings
+_rooms, _chans, _stat = _srt(_hb.RoomType), _srt(_hb.Channel), _srt(_hb.Status)
+_flds = ["RoomType", "Channel", "Status"]
+_items = {"RoomType": _rooms, "Channel": _chans, "Status": _stat}
+_meas = ["Revenue", "Nights", "Bookings"]
+
+
+def _mcol(cell):
+    """The value column for the chosen measure (Bookings = a 1 per row)."""
+    return f'CHOOSE(MATCH({cell},{_arr(_meas)},0),tBookingsPC[Revenue],tBookingsPC[Nights],tBookingsPC[Nights]^0)'
+
+
+def _fcol(cell, extra=0):
+    """The column of the chosen field; extra=1 adds a '(none)' option at the end."""
+    cols = [f"tBookingsPC[{f}]" for f in _flds] + (["tBookingsPC[RoomType]"] if extra else [])
+    return f'CHOOSE(MATCH({cell},{_arr(_flds + (["(none)"] if extra else []))},0),' + ",".join(cols) + ")"
+
+
+def _lab(cell, k, fields=_flds):
+    """k-th item of the chosen field, as literals (blank when that field has fewer items)."""
+    return f'CHOOSE(MATCH({cell},{_arr(fields)},0),' + ",".join(_x(_items[f][k - 1]) if k <= len(_items[f]) else '""' for f in fields) + ")"
+
+
+def _agg(df, by, m):
+    g = df.groupby(by)
+    return (g.Revenue.sum() if m == "Revenue" else g.Nights.sum() if m == "Nights" else g.size()).astype(int)
+
+
+def _top(s):
+    return s.idxmax(), int(s.max())
+
+
+_CHK = lambda rng: [(rng, f'=LEFT(@{rng.split(":")[0][1:]},1)="✔"', "good"), (rng, f'=LEFT(@{rng.split(":")[0][1:]},1)="✘"', "bad")]
+
+# ---------------------------------------------------------------- 2.11.1 the chart follows its table
+_g2111b = [[SP("Axis field (PivotTable Rows)"), None, None, None, IN("RoomType", span=2)],
+           [SP("Values"), None, None, None, IN("Revenue", span=2)],
+           [SP("Class guess: the tallest column"), None, None, None, IN(None, span=2)],
+           [SP("Chart title (live)"), None, None, None, OUT('=IF(@F2="Bookings","Number of bookings","Sum of "&@F2)&" by "&@F1', span=6, ans="Sum of Revenue by RoomType")],
+           [None],
+           [H("Axis item", span=2), None, H("Value", span=2), None, H("Share")]]
+_a1 = len(_g2111b) + 1
+_rv = _agg(_hb, "RoomType", "Revenue")
+for k in range(1, 5):
+    r = len(_g2111b) + 1
+    _g2111b.append([OUT("=" + _lab("@$F$1", k), span=2, ans=_rooms[k - 1]), None,
+                    OUT(f'=IF(@B{r}="","",SUMPRODUCT(({_fcol("@$F$1")}=@B{r})*{_mcol("@$F$2")}))', "#,##0", span=2, ans=int(_rv.iloc[k - 1])), None,
+                    OUT(f'=IF(@B{r}="","",@D{r}/SUM(@$D${_a1}:@$D${_a1 + 3}))', "pct0", ans=float(_rv.iloc[k - 1] / _rv.sum()))])
+_b1 = len(_g2111b)
+_t1 = _top(_rv)
+_g2111b += [[None],
+            [SP("Tallest column"), None, None, None, OUT(f"=INDEX(@B{_a1}:@B{_b1},MATCH(MAX(@D{_a1}:@D{_b1}),@D{_a1}:@D{_b1},0))", span=2, ans=_t1[0])],
+            [SP("Guess check"), None, None, None, CHK(f'=IF(@F3="","",IF(@F3=@F{_b1 + 2},"✔ right","✘ it is "&@F{_b1 + 2}))')]]
+_bk = _agg(_hb, "RoomType", "Bookings")
+_ch1 = _agg(_hb, "Channel", "Bookings")
+_st1 = _agg(_hb, "Status", "Revenue")
+I["2.11.1"] = [LV("The chart follows its table: change the table, the chart redraws", _g2111b, [
+    ("Ask: 'Which room type earns the most?' Type the class's guess in @F3", f"{_t1[0]}: ₦{_t1[1]:,} ({_t1[1] / _rv.sum():.0%}); the check says ✔ or names it"),
+    ("Change @F2 to Bookings", f"The chart redraws by itself: {_top(_bk)[0]} is now tallest ({_top(_bk)[1]} bookings). Nobody re-selected any cells"),
+    ("Change @F1 to Channel", f"New columns, same chart: {_top(_ch1)[0]} leads with {_top(_ch1)[1]} of 50 bookings"),
+    ("Change @F1 to Status and @F2 to Revenue", f"Only Stayed has a visible column (₦{int(_st1['Stayed']):,}): Cancelled and No-show bookings earn ₦0, so their columns are flat"),
+    ("Say: 'A PivotChart works like this, but the table is a PivotTable'", "Drag a field in the Field List and both the PivotTable and the chart change; 2.11.2 builds the real one"),
+], reset=f"Reset: RoomType in @F1; Revenue in @F2; clear @F3", dv=[("@F1", _flds), ("@F2", _meas), ("@F3", {"validate": "list", "source": f"=@$B${_a1}:@$B${_b1}"})],
+    cf=[(f"@B{_a1}:@F{_b1}", f"=AND(@$D{_a1}<>\"\",@$D{_a1}=MAX(@$D${_a1}:@$D${_b1}))", "pick")] + _CHK(f"@F{_b1 + 3}"),
+    chart=dict(type="column", cats=f"@B{_a1}:@B{_b1}", vals=[f"@D{_a1}:@D{_b1}"], title_ref="@F4", labels=True, y_fmt="#,##0", height=260))]
+
+# ---------------------------------------------------------------- 2.11.2 one chart, five views
+_chf = '((tBookingsPC[Channel]=@$F$1)+(@$F$1="(All)")>0)'
+_g2112 = [[SP("Channel button on the chart (filter)"), None, None, None, IN("(All)", span=2)],
+          [SP("Chart title (live)"), None, None, None, OUT('="Revenue by room type: "&IF(@F1="(All)","all channels",@F1&" only")', span=6, ans="Revenue by room type: all channels")],
+          [None],
+          [H("RoomType", span=2), None, H("Sum of Revenue", span=2), None, H("Bookings")]]
+_a2 = len(_g2112) + 1
+for k, rm in enumerate(_rooms):
+    r = len(_g2112) + 1
+    _g2112.append([C(rm, span=2), None, OUT(f"=SUMPRODUCT((tBookingsPC[RoomType]=@B{r})*{_chf}*tBookingsPC[Revenue])", "#,##0", span=2, ans=int(_rv[rm])), None,
+                   OUT(f"=SUMPRODUCT((tBookingsPC[RoomType]=@B{r})*{_chf})", "int", ans=int(_bk[rm]))])
+_b2 = len(_g2112)
+_g2112 += [[L("Grand Total", span=2), None, OUT(f"=SUM(@D{_a2}:@D{_b2})", "#,##0", span=2, ans=int(_rv.sum())), None, OUT(f"=SUM(@F{_a2}:@F{_b2})", "int", ans=50)],
+           [None],
+           [SP("Top room type in this view"), None, None, None, OUT(f"=INDEX(@B{_a2}:@B{_b2},MATCH(MAX(@D{_a2}:@D{_b2}),@D{_a2}:@D{_b2},0))", span=2, ans=_t1[0])]]
+_byc = {c: _agg(_hb[_hb.Channel == c], "RoomType", "Revenue").reindex(_rooms, fill_value=0) for c in _chans}
+_srtc = {c: v.sort_values(ascending=False) for c, v in _byc.items()}
+_oc, _wc, _cc = _srtc["OTA"], _srtc["Walk-in"], _srtc["Corporate"]
+I["2.11.2"] = [LV("One chart, five views: the Channel button", _g2112, [
+    ("Read the chart (all channels)", f"{_t1[0]} leads with ₦{_t1[1]:,}"),
+    ("Change @F1 to OTA", f"The chart redraws: {_oc.index[0]} leads (₦{int(_oc.iloc[0]):,}), {_oc.index[1]} second (₦{int(_oc.iloc[1]):,})"),
+    ("Change @F1 to Walk-in", f"{_wc.index[0]} leads (₦{int(_wc.iloc[0]):,}): the answer depends on the channel"),
+    ("Change @F1 to Corporate", f"{_cc.index[0]} ₦{int(_cc.iloc[0]):,} against {_cc.index[1]} ₦{int(_cc.iloc[1]):,}: only ₦{int(_cc.iloc[0] - _cc.iloc[1]):,} apart. Without data labels nobody could tell"),
+    ("Ask: 'Without a PivotChart, how many charts would this take?'", "Five (all channels plus one per channel), or re-selecting cells five times. A PivotChart is one chart with a button"),
+    ("In the real PivotChart from the step above: drag Channel to Filters, then use the Channel button on the chart", "The same five views"),
+], reset="Reset: (All) in @F1", dv=[("@F1", ["(All)"] + _chans)],
+    cf=[(f"@B{_a2}:@F{_b2}", f"=@$D{_a2}=MAX(@$D${_a2}:@$D${_b2})", "pick")],
+    chart=dict(type="column", cats=f"@B{_a2}:@B{_b2}", vals=[f"@D{_a2}:@D{_b2}"], title_ref="@F2", labels=True, y_fmt="#,##0", height=260))]
+
+# ---------------------------------------------------------------- 2.11.3 normal chart vs PivotChart
+_srt3 = B("2.11.3")
+_g2113 = [[SP("Filter: Channel"), None, None, None, IN("(All)", span=2)],
+          [None],
+          [H("RoomType", span=2), None, H("Normal chart (typed)", span=2), None, H("PivotChart (live)", span=2), None, H("Same?")]]
+_a3 = len(_g2113) + 1
+for rm, v in zip(_srt3.RoomType, _srt3.Revenue):
+    r = len(_g2113) + 1
+    _g2113.append([C(rm, span=2), None, TY(int(v), "#,##0", span=2), None,
+                   OUT(f"=SUMPRODUCT((tBookingsPC[RoomType]=@B{r})*{_chf}*tBookingsPC[Revenue])", "#,##0", span=2, ans=int(_rv[rm])), None,
+                   CHK(f'=IF(@D{r}=@F{r},"✔","✘ out of date")')])
+_b3 = len(_g2113)
+_g2113 += [[None], [SP("Rows where the normal chart is wrong"), None, None, None, OUT(f'=COUNTIF(@H{_a3}:@H{_b3},"✘*")&" of {_b3 - _a3 + 1}"', ans=f"0 of {_b3 - _a3 + 1}")]]
+_dr = _byc["Direct"]
+_p32 = _hb[_hb.BookingID == "AP-5032"].iloc[0]
+I["2.11.3"] = [LV("Normal chart vs PivotChart: which one keeps up?", _g2113, [
+    ("Read the table and the chart", "Both columns match: the two bars of each room type are the same height"),
+    ("Change @F1 to Direct", f"The PivotChart bars drop (Executive ₦{int(_dr['Executive']):,}); the normal chart's bars stay put: {len(_rooms)} of {len(_rooms)} out of date"),
+    ("Set @F1 back to (All). In tBookingsPC (topic 2.11.2) change AP-5032's Revenue from " + f"{int(_p32.Revenue):,} to {int(_p32.Revenue) + 100000:,}",
+     f"{_p32.RoomType} jumps to ₦{int(_rv[_p32.RoomType]) + 100000:,} in the live column only: 1 of {len(_rooms)} out of date"),
+    ("Say: 'In Excel the PivotChart updates when you Refresh (Alt+F5)'", "The normal chart never updates by itself: its cells were typed from an old report"),
+    ("Change AP-5032 back to " + f"{int(_p32.Revenue):,}", "Both columns agree again"),
+], reset=f"Reset: (All) in @F1; AP-5032's Revenue back to {int(_p32.Revenue):,}", dv=[("@F1", ["(All)"] + _chans)],
+    cf=_CHK(f"@H{_a3}:@H{_b3}"),
+    chart=dict(type="column", cats=f"@B{_a3}:@B{_b3}", vals=[f"@D{_a3}:@D{_b3}", f"@F{_a3}:@F{_b3}"], names=[f"@D{_a3 - 1}", f"@F{_a3 - 1}"],
+               colors=["#B0B0B0", "#1B7F79"], title="Grey = normal chart (fixed cells), teal = PivotChart (follows the data)", y_fmt="#,##0", legend=True, height=260))]
+
+# ---------------------------------------------------------------- 2.11.4 put the creation steps in order
+_steps4 = ["Click any cell in tBookingsPC", "Insert > PivotChart > PivotChart", "Choose New Worksheet > OK",
+           "Drag Channel to Axis (Categories)", "Drag Revenue to Values"]
+_shown4 = [3, 1, 4, 0, 2]                                 # display order (indexes into _steps4)
+_g2114 = [[H("Step (scrambled)", span=5), None, None, None, None, H("Order"), H("Check")]]
+for i, j in enumerate(_shown4, 2):
+    _g2114.append([C(_steps4[j], span=5), None, None, None, None, IN(None, "int"), CHK(f'=IF(@G{i}="","",IF(@G{i}={j + 1},"✔","✘"))')])
+_n4 = len(_shown4) + 1
+_ok4 = f'COUNTIF(@$H$2:@$H${_n4},"✔")={len(_shown4)}'
+_rc4 = _agg(_hb, "Channel", "Revenue")
+_g2114 += [[None], [SP("Steps in the right place"), None, None, None, OUT(f'=COUNTIF(@H2:@H{_n4},"✔")&" / {len(_shown4)}"', ans=f"0 / {len(_shown4)}")],
+           [None], [H("Row Labels", span=2), None, H("Sum of Revenue", span=2)]]
+_a4 = len(_g2114) + 1
+for c in _chans:
+    _g2114.append([OUT(f'=IF({_ok4},"{c}","?")', span=2, ans="?"), None,
+                   OUT(f'=IF({_ok4},SUMIFS(tBookingsPC[Revenue],tBookingsPC[Channel],"{c}"),"?")', "#,##0", span=2, ans="?")])
+_b4 = len(_g2114)
+_t4c = _top(_rc4)
+I["2.11.4"] = [LV("Put the five creation steps in order: the chart appears when they are right", _g2114, [
+    ("Read the five steps. The class calls out the order; type 1 to 5 in column G", "A ✔ or ✘ per step"),
+    ("Fix any ✘ until the score is 5 / 5", f"The PivotTable and its chart appear: {_t4c[0]} brings the most revenue (₦{_t4c[1]:,})"),
+    ("Ask: 'Why click inside the table first?'", "Excel then picks the whole table as the source, including rows added later"),
+    ("Clear one answer", "Everything turns back to ?: no PivotTable, no chart"),
+    ("Do it for real on tBookingsPC (topic 2.11.2)", "The same four columns and the same numbers"),
+], reset=f"Reset: select @G2:@G{_n4} and press Delete", dv=[(f"@G2:@G{_n4}", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": len(_shown4)})],
+    cf=_CHK(f"@H2:@H{_n4}"),
+    chart=dict(type="column", cats=f"@B{_a4}:@B{_b4}", vals=[f"@D{_a4}:@D{_b4}"], title="Your PivotChart: revenue by channel", labels=True, y_fmt="#,##0", height=240))]
+
+# ---------------------------------------------------------------- 2.11.5 interface: where is it?
+_where = ["On the chart", "On the ribbon", "In the Field List"]
+_parts5 = [("Grey field buttons (RoomType ▼, Sum of Revenue)", "On the chart", "Filter or sort straight from the chart"),
+           ("PivotChart Analyze tab", "On the ribbon", "Field Buttons, Refresh, Change Data Source, Insert Slicer"),
+           ("Change Chart Type", "On the ribbon", "Design tab: switch to bar, line or pie"),
+           ("Axis (Categories) box", "In the Field List", "The labels along the bottom: the PivotTable's Rows"),
+           ("Legend (Series) box", "In the Field List", "One colour per item: the PivotTable's Columns"),
+           ("Chart Elements (+) button", "On the chart", "Title, data labels and legend on or off")]
+_g2115 = [[H("Part", span=4), None, None, None, H("Where is it?", span=2), None, H("Check"), H("What it does", span=5)]]
+for i, (p, w, d) in enumerate(_parts5, 2):
+    _g2115.append([C(p, span=4), None, None, None, IN(None, span=2), None, CHK(tick(f"@F{i}", w).replace("✘ think again", f"✘ {w}")),
+                   OUT(f'=IF(@F{i}="","",{_x(d)})', span=5, ans="")])
+_n5 = len(_parts5) + 1
+_g2115 += [[None], [SP("Class score"), None, None, None, OUT(f'=COUNTIF(@H2:@H{_n5},"✔*")&" / {len(_parts5)}"', ans=f"0 / {len(_parts5)}")]]
+I["2.11.5"] = [LV("Where is it? Find the parts of the PivotChart screen", _g2115, [
+    ("Read each part. The class says where it lives; pick it in column F", "A tick or the right place, and column I explains what the part does"),
+    ("Click a real PivotChart and point at each part as it is answered", "The PivotChart Analyze and Design tabs appear only while the chart is selected"),
+    ("Click a cell away from the chart", "The tabs and the Field List disappear: the most common 'where did it go?' moment"),
+    ("PivotChart Analyze > Field Buttons > Hide All", "The grey buttons go: tidy for a report, but the filter still works from the PivotTable"),
+], reset=f"Reset: select @F2:@F{_n5} and press Delete", dv=[(f"@F2:@F{_n5}", _where)], cf=_CHK(f"@H2:@H{_n5}"))]
+
+# ---------------------------------------------------------------- 2.11.6 Axis = Rows, Legend = Columns
+_leg = _flds + ["(none)"]
+_g2116b = [[SP("Axis (Categories) = PivotTable Rows"), None, None, None, IN("RoomType", span=2)],
+           [SP("Legend (Series) = PivotTable Columns"), None, None, None, IN("Channel", span=2)],
+           [SP("Values"), None, None, None, IN("Revenue", span=2)],
+           [SP("Check"), None, None, None, CHK('=IF(@F1=@F2,"✘ pick two different fields","✔ "&@F1&" down the side, "&IF(@F2="(none)","one series",@F2&" across the top"))')],
+           [None]]
+_h6 = len(_g2116b) + 1
+_hdr6 = [OUT('=@F1&" / "&@F2', span=2, ans="RoomType / Channel"), None]
+for k, col in enumerate("DEFG", 1):
+    _hdr6.append(OUT(f'=IF(@$F$2="(none)",{_x("Total") if k == 1 else chr(34) * 2},' + _lab("@$F$2", k) + ")", ans=_chans[k - 1]))
+_hdr6.append(H("Grand Total"))
+_g2116b.append(_hdr6)
+_rc6 = _hb.pivot_table(index="RoomType", columns="Channel", values="Revenue", aggfunc="sum").reindex(index=_rooms, columns=_chans).fillna(0)
+_lf = _fcol("@$F$2", 1)
+for k in range(1, 5):
+    r = len(_g2116b) + 1
+    row = [OUT("=" + _lab("@$F$1", k), span=2, ans=_rooms[k - 1]), None]
+    for j, col in enumerate("DEFG"):
+        row.append(OUT(f'=IF(OR(@$B{r}="",@{col}${_h6}=""),"",SUMPRODUCT(({_fcol("@$F$1")}=@$B{r})*(({_lf}=@{col}${_h6})+(@$F$2="(none)")>0)*{_mcol("@$F$3")}))',
+                       "#,##0", ans=int(_rc6.iloc[k - 1, j])))
+    row.append(OUT(f'=IF(@B{r}="","",SUM(@D{r}:@G{r}))', "#,##0", ans=int(_rc6.iloc[k - 1].sum())))
+    _g2116b.append(row)
+_b6 = len(_g2116b)
+_mx6 = _rc6.stack().idxmax()
+_tr = _hb.pivot_table(index="RoomType", columns="Status", values="Nights", aggfunc="size").reindex(index=_rooms, columns=_stat).fillna(0).astype(int)
+I["2.11.6"] = [LV("Axis = Rows, Legend = Columns: move a field, watch both change", _g2116b, [
+    ("Read the grid and the chart", f"{len(_rooms)} groups (room types) × {len(_chans)} colours (channels). Tallest column: {_mx6[0]} via {_mx6[1]}, ₦{int(_rc6.loc[_mx6]):,}"),
+    ("Swap them: Channel in @F1, RoomType in @F2", "The same 16 numbers, turned round: the groups are now channels and the colours room types"),
+    ("Set @F2 to (none)", "One colour: a plain column chart of the totals. Legend empty = no Columns in the PivotTable"),
+    ("Set @F1 to RoomType, @F2 to Status, @F3 to Bookings", f"Cancelled and No-show get their own colours: {int(_tr.Cancelled.sum())} cancellations and {int(_tr['No-show'].sum())} no-shows among the {int(_tr.Stayed.sum())} stays"),
+    ("Set @F2 to RoomType too", "✘: the same field cannot sit in both places; Excel moves it instead"),
+    ("In the real PivotChart: drag Channel from Legend to Axis in the Field List", "Watch the PivotTable: Channel moves from Columns to Rows at the same moment"),
+], reset="Reset: RoomType in @F1; Channel in @F2; Revenue in @F3", dv=[("@F1", _flds), ("@F2", _leg), ("@F3", _meas)],
+    cf=_CHK("@F4"),
+    chart=dict(type="column", cats=f"@B{_h6 + 1}:@B{_b6}", vals=[f"@{c}{_h6 + 1}:@{c}{_b6}" for c in "DEFG"], names=[f"@{c}{_h6}" for c in "DEFG"],
+               title="Axis = PivotTable Rows · Legend = PivotTable Columns", y_fmt="#,##0", legend=True, height=280))]
+
+# ---------------------------------------------------------------- 2.11.7 two-way sync: predict
+_sync = [("Filter the chart's Channel button to OTA", "Yes", "The PivotTable shows only OTA too: there is one filter, shared"),
+         ("Sort the PivotTable Largest to Smallest", "Yes", "The columns re-order to match"),
+         ("Drag Channel from Rows to Columns in the PivotTable", "Yes", "Channel moves from the Axis to the Legend"),
+         ("Change Revenue to Average (Value Field Settings)", "Yes", "The columns become averages"),
+         ("Change the chart type to Bar", "No", "Chart type belongs to the chart; the PivotTable layout stays"),
+         ("Make the PivotTable's numbers bold and red", "No", "Cell formatting stays in the cells"),
+         ("Delete the PivotTable", "No", "The chart stays, but turns into a normal chart with frozen numbers")]
+_g2117 = [[H("Action", span=4), None, None, None, H("Does the other one change?", span=2), None, H("Check"), H("Why", span=5)]]
+for i, (a, yn, why) in enumerate(_sync, 2):
+    _g2117.append([C(a, span=4), None, None, None, IN(None, span=2), None, CHK(tick(f"@F{i}", yn).replace("✘ think again", f"✘ {yn}")),
+                   OUT(f'=IF(@F{i}="","",{_x(why)})', span=5, ans="")])
+_n7 = len(_sync) + 1
+_g2117 += [[None], [SP("Class score"), None, None, None, OUT(f'=COUNTIF(@H2:@H{_n7},"✔*")&" / {len(_sync)}"', ans=f"0 / {len(_sync)}")]]
+_ny = sum(1 for s in _sync if s[1] == "Yes")
+I["2.11.7"] = [LV("Two-way sync: predict before you click", _g2117, [
+    ("Read each action. The class votes Yes or No; type it in column F", "A tick or the right answer, and the reason in column I"),
+    ("Do the first action on the real PivotChart (Channel button > OTA)", "The PivotTable filters at the same moment"),
+    ("Clear the filter in the PivotTable instead", "The chart shows every channel again: it works both ways"),
+    ("Ask: 'What is the rule?'", f"The {_ny} Yes actions change the data or layout (filters, sorts, fields, summaries). Looks (chart type, cell colours) stay where you made them"),
+    ("Do the last action: delete the PivotTable (Ctrl+Z after)", "The chart keeps its columns but loses its field buttons: it is a normal chart now"),
+], reset=f"Reset: select @F2:@F{_n7} and press Delete", dv=[(f"@F2:@F{_n7}", ["Yes", "No"])], cf=_CHK(f"@H2:@H{_n7}"))]
+
+# ---------------------------------------------------------------- 2.11.8 formatting: a title that states the finding
+_mrow = lambda r: f'SUMPRODUCT((tBookingsPC[RoomType]=@B{r})*{_mcol("@$F$1")})'
+_g2118 = [[SP("Values"), None, None, None, IN("Revenue", span=2)],
+          [SP("Default title Excel gives you"), None, None, None, TY("Total", span=2)],
+          [SP("Title that states the finding (live)"), None, None, None, None]]
+_t8 = len(_g2118)
+_g2118 += [[None], [H("RoomType", span=2), None, H("Value", span=2)]]
+_a8 = len(_g2118) + 1
+for rm in _rooms:
+    r = len(_g2118) + 1
+    _g2118.append([C(rm, span=2), None, OUT("=" + _mrow(r), "#,##0", span=2, ans=int(_rv[rm]))])
+_b8 = len(_g2118)
+_rng8 = (f"@D{_a8}:@D{_b8}", f"@B{_a8}:@B{_b8}")
+_g2118[_t8 - 1][4] = OUT(f'=INDEX({_rng8[1]},MATCH(MAX({_rng8[0]}),{_rng8[0]},0))&" rooms lead on "&LOWER(@F1)&": "&TEXT(MAX({_rng8[0]})/SUM({_rng8[0]}),"0%")&" of the total"',
+                         span=8, ans=f"{_t1[0]} rooms lead on revenue: {_t1[1] / _rv.sum():.0%} of the total")
+_clut = [("Title states the finding", "Yes"), ("Data labels on the columns", "Yes"), ("Gridlines removed (the labels carry the numbers)", "Yes"),
+         ("Field buttons hidden before sharing", "Yes"), ("Legend removed (only one series)", "Yes"), ("3-D effect added", "No")]
+_g2118 += [[None], [H("Clutter check", span=4), None, None, None, H("Done?"), H("Check")]]
+_c8 = len(_g2118) + 1
+for q, good in _clut:
+    r = len(_g2118) + 1
+    _g2118.append([C(q, span=4), None, None, None, IN(None), CHK(f'=IF(@F{r}="","",IF(@F{r}="{good}","✔","✘"))')])
+_d8 = len(_g2118)
+_g2118 += [[SP("Ready to share?"), None, None, None, OUT(f'=IF(COUNTIF(@G{_c8}:@G{_d8},"✔")={len(_clut)},"✔ ready",COUNTIF(@G{_c8}:@G{_d8},"✔")&" / {len(_clut)}")', span=2, ans=f"0 / {len(_clut)}")]]
+I["2.11.8"] = [LV("A title that states the finding, and a clutter check", _g2118, [
+    ("Compare @F2 with @F3", f"'Total' says nothing. The chart below uses @F3: '{_t1[0]} rooms lead on revenue…'"),
+    ("Change @F1 to Bookings", f"The title rewrites itself: {_top(_bk)[0]} rooms lead on bookings ({_top(_bk)[1] / 50:.0%}). It is a formula, so it never goes stale"),
+    ("Show how: click the chart title, type = in the formula bar, click @F3, Enter", "The title is now linked to the cell"),
+    (f"Go down the clutter check; the class votes Yes or No in @F{_c8}:@F{_d8}", "A ✔ or ✘ per line and a score"),
+    (f"Ask: 'Why is 3-D a No?'", "3-D tilts the columns: the back ones look shorter than they are"),
+    ("In the real PivotChart: + > Chart Title and Data Labels; PivotChart Analyze > Field Buttons > Hide All", "A chart that can be read in five seconds"),
+], reset=f"Reset: Revenue in @F1; select @F{_c8}:@F{_d8} and press Delete", dv=[("@F1", _meas), (f"@F{_c8}:@F{_d8}", ["Yes", "No"])],
+    cf=_CHK(f"@G{_c8}:@G{_d8}") + _CHK(f"@F{_d8 + 1}"),
+    chart=dict(type="column", cats=f"@B{_a8}:@B{_b8}", vals=[f"@D{_a8}:@D{_b8}"], title_ref="@F3", labels=True, y_fmt="#,##0", height=250))]
+
+# ---------------------------------------------------------------- 2.11.9 choose the chart type
+_types = ["Column", "Bar", "Line", "Pie", "Clustered column"]
+_sc9 = [("Revenue share of the 4 room types (parts of one whole)", "Pie", "4 slices that add up to 100%: a pie works"),
+        ("Bookings per month, March to May", "Line", "Time goes left to right: a line shows the trend"),
+        ("Revenue by channel: which is biggest?", "Column", "Comparing a few categories: columns"),
+        ("Average bill for 12 diagnoses with long names", "Bar", "Long labels fit along a bar chart's side"),
+        ("Revenue by room type, split by channel", "Clustered column", "Two fields: Axis + Legend"),
+        ("Sales share of 8 stores", "Bar", "8 slices make a pie unreadable: a sorted bar chart instead")]
+_g2119 = [[H("What the chart must show", span=4), None, None, None, H("Chart type", span=2), None, H("Check"), H("Why", span=5)]]
+for i, (q, a, why) in enumerate(_sc9, 2):
+    _g2119.append([C(q, span=4), None, None, None, IN(None, span=2), None, CHK(tick(f"@F{i}", a).replace("✘ think again", f"✘ {a}")),
+                   OUT(f'=IF(@F{i}="","",{_x(why)})', span=5, ans="")])
+_n9 = len(_sc9) + 1
+_g2119 += [[None], [SP("Class score"), None, None, None, OUT(f'=COUNTIF(@H2:@H{_n9},"✔*")&" / {len(_sc9)}"', ans=f"0 / {len(_sc9)}")],
+           [None], [H("RoomType", span=2), None, H("Revenue", span=2), None, H("Share")]]
+_a9 = len(_g2119) + 1
+for rm in _rooms:
+    r = len(_g2119) + 1
+    _g2119.append([C(rm, span=2), None, OUT(f"=SUMIFS(tBookingsPC[Revenue],tBookingsPC[RoomType],@B{r})", "#,##0", span=2, ans=int(_rv[rm])), None,
+                   OUT(f"=@D{r}/SUM(@$D${_a9}:@$D${_a9 + len(_rooms) - 1})", "pct0", ans=float(_rv[rm] / _rv.sum()))])
+_b9 = len(_g2119)
+_mo9 = _hb.groupby(pd.to_datetime(_hb.CheckIn).dt.month).size()
+I["2.11.9"] = [LV("Which chart type? Six real questions", _g2119, [
+    ("Read each question. The class picks a chart type in column F", "A tick or the right type, and why"),
+    ("Point at the pie below the table", "; ".join(f"{k} {v / _rv.sum():.0%}" for k, v in _rv.items()) + ": 4 parts of one whole, so a pie is fine"),
+    ("Ask about the last question: 'Why not a pie for 8 stores?'", "Eight thin slices of similar size: nobody can compare them. Sorted bars can"),
+    ("Ask about months: 'Why a line?'", f"{_mo9.iloc[0]}, {_mo9.iloc[1]}, {_mo9.iloc[2]} bookings in March, April, May: the line shows the drop at a glance"),
+    ("In a real PivotChart: Design > Change Chart Type > Pie, then Bar", "Same PivotTable, new picture: the chart type never changes the numbers"),
+], reset=f"Reset: select @F2:@F{_n9} and press Delete", dv=[(f"@F2:@F{_n9}", _types)], cf=_CHK(f"@H2:@H{_n9}"),
+    chart=dict(type="pie", cats=f"@B{_a9}:@B{_b9}", vals=[f"@D{_a9}:@D{_b9}"], title="Revenue share by room type", labels="pct", height=250, width=420))]
+
+# ---------------------------------------------------------------- 2.11.10 filter and sort: the chart follows the PivotTable order
+_so10 = ["Largest to Smallest", "Smallest to Largest", "A to Z"]
+_sf = '((tBookingsPC[Status]=@$F$1)+(@$F$1="(All)")>0)'
+_g21110 = [[SP("Filter: Status"), None, None, None, IN("(All)", span=2)],
+           [SP("Values"), None, None, None, IN("Bookings", span=2)],
+           [SP("Sort"), None, None, None, IN("Largest to Smallest", span=2)],
+           [SP("Chart title (live)"), None, None, None, OUT('=@F2&" by channel, "&LOWER(@F3)&IF(@F1="(All)",""," ("&@F1&" only)")', span=6,
+                                                             ans="Bookings by channel, largest to smallest")],
+           [None],
+           [H("PivotTable before sorting", span=2), None, H("Value", span=2), None, H("Sorted (what the chart shows)", span=2), None, H("Value", span=2)]]
+_a10b = len(_g21110) + 1
+_n10 = len(_chans)
+_K = f"(@$D${_a10b}:@$D${_a10b + _n10 - 1}-ROW(@$D${_a10b}:@$D${_a10b + _n10 - 1})/1000000)"
+_ub = _agg(_hb, "Channel", "Bookings")
+_ub_s = _ub.sort_values(ascending=False, kind="stable")
+for k, c in enumerate(_chans, 1):
+    r = len(_g21110) + 1
+    pos = f'CHOOSE(MATCH(@$F$3,{_arr(_so10)},0),MATCH(LARGE({_K},{k}),{_K},0),MATCH(SMALL({_K},{k}),{_K},0),{k})'
+    _g21110.append([C(c, span=2), None, OUT(f"=SUMPRODUCT((tBookingsPC[Channel]=@B{r})*{_sf}*{_mcol('@$F$2')})", "#,##0", span=2, ans=int(_ub[c])), None,
+                    OUT(f"=INDEX(@$B${_a10b}:@$B${_a10b + _n10 - 1},{pos})", span=2, dyn=True, ans=_ub_s.index[k - 1]), None,
+                    OUT(f"=INDEX(@$D${_a10b}:@$D${_a10b + _n10 - 1},{pos})", "#,##0", span=2, dyn=True, ans=int(_ub_s.iloc[k - 1]))])
+_b10b = len(_g21110)
+_cx = _agg(_hb[_hb.Status == "Cancelled"], "Channel", "Bookings").reindex(_chans, fill_value=0).sort_values(ascending=False, kind="stable")
+_rvc = _agg(_hb, "Channel", "Revenue").sort_values(ascending=False)
+I["2.11.10"] = [LV("Sort the PivotTable, and the chart re-orders", _g21110, [
+    ("Read both tables and the chart", f"Largest to Smallest: {', '.join(f'{k} {v}' for k, v in _ub_s.items())}. The chart reads left to right in the sorted order"),
+    ("Change @F3 to A to Z", "The columns go back to alphabetical order: the chart always copies the PivotTable's row order"),
+    ("Set @F3 back to Largest to Smallest. Change @F1 to Cancelled", f"Only {int(_cx.sum())} bookings, " + (f"all through {_cx.index[0]}" if (_cx > 0).sum() == 1 else ", ".join(f"{k} {v}" for k, v in _cx.items() if v)) + ": the filter and the sort work together, and the chart follows both"),
+    ("Set @F1 to (All) and @F2 to Revenue", f"New order: {', '.join(_rvc.index)}. Walk-in beats Corporate on revenue but not on bookings: the order depends on what you sort by"),
+    ("In the real PivotChart: right-click a value in the PivotTable > Sort > Largest to Smallest", "The chart re-orders. You cannot drag columns inside a chart: you sort its PivotTable"),
+], reset="Reset: (All) in @F1; Bookings in @F2; Largest to Smallest in @F3", dv=[("@F1", ["(All)"] + _stat), ("@F2", _meas), ("@F3", _so10)],
+    chart=dict(type="column", cats=f"@F{_a10b}:@F{_b10b}", vals=[f"@H{_a10b}:@H{_b10b}"], title_ref="@F4", labels=True, y_fmt="#,##0", height=250))]
+
+# ---------------------------------------------------------------- 2.11.11 one recipe, three datasets
+_wd = B("2.11.11")                                   # tWardPc
+_wards = _srt(_wd.Ward)
+_wa = _wd.groupby("Ward").LOS.mean()
+_ds = ["Retail", "Hotel", "Hospital"]
+_lists = [_stores, _rooms, _wards]
+_m11 = f"MATCH(@$F$1,{_arr(_ds)},0)"
+_g21111 = [[SP("Dataset"), None, None, None, IN("Hospital", span=2)],
+           [SP("Table"), None, None, None, OUT(f'=CHOOSE({_m11},"tSales","tBookingsPC","tWardPc")', span=2, ans="tWardPc")],
+           [SP("Axis (Rows)"), None, None, None, OUT(f'=CHOOSE({_m11},"Store","RoomType","Ward")', span=2, ans="Ward")],
+           [SP("Values"), None, None, None, OUT(f'=CHOOSE({_m11},"Sum of Sales","Sum of Revenue","Average of LOS")', span=2, ans="Average of LOS")],
+           [SP("Chart title (live)"), None, None, None, None],
+           [None],
+           [H("Axis item", span=2), None, H("Value", span=2)]]
+_a11b = len(_g21111) + 1
+for k in range(1, 9):
+    r = len(_g21111) + 1
+    labs = [_x(l[k - 1]) if k <= len(l) else '""' for l in _lists]
+    v = round(float(_wa[_wards[k - 1]]), 4) if k <= len(_wards) else ""
+    _g21111.append([OUT(f"=CHOOSE({_m11},{','.join(labs)})", span=2, ans=_wards[k - 1] if k <= len(_wards) else ""), None,
+                    OUT(f'=IF(@B{r}="","",CHOOSE({_m11},SUMIFS(tSales[Sales],tSales[Store],@B{r}),SUMIFS(tBookingsPC[Revenue],tBookingsPC[RoomType],@B{r}),'
+                        f'AVERAGEIFS(tWardPc[LOS],tWardPc[Ward],@B{r})))', "[<100]0.0;#,##0", span=2, ans=v)])
+_b11b = len(_g21111)
+_R = (f"@B{_a11b}:@B{_b11b}", f"@D{_a11b}:@D{_b11b}")
+_w1 = _top(_wa)
+_g21111[4][4] = OUT(f'=INDEX({_R[0]},MATCH(MAX({_R[1]}),{_R[1]},0))&CHOOSE({_m11}," sells the most: ₦"&TEXT(MAX({_R[1]}),"#,##0"),'
+                    f'" rooms earn the most: ₦"&TEXT(MAX({_R[1]}),"#,##0")," ward has the longest stays: "&TEXT(MAX({_R[1]}),"0.0")&" days")',
+                    span=6, ans=f"{_w1[0]} ward has the longest stays: {_wa.max():.1f} days")
+_g21111 += [[None], [N("The same steps every time: click in the table > Insert > PivotChart > field to Axis > field to Values (> Value Field Settings if it should not be Sum)", span=12)]]
+_ws = _wd.groupby("Ward").LOS.sum()
+I["2.11.11"] = [LV("One recipe, three datasets", _g21111, [
+    ("Read the Hospital view (tWardPc above)", f"{_w1[0]} has the longest average stay ({_wa.max():.1f} days); " + ", ".join(f"{k} {v:.1f}" for k, v in _wa.sort_values(ascending=False).items() if k != _w1[0])),
+    ("Ask: 'Why Average, not Sum?'", f"Sum would crown {_ws.idxmax()} ({int(_ws.max())} days) only because it has {int((_wd.Ward == _ws.idxmax()).sum())} of the {len(_wd)} patients"),
+    ("Change @F1 to Hotel", f"tBookingsPC, RoomType, Sum of Revenue: {_t1[0]} ₦{_t1[1]:,}. The title rewrites itself"),
+    ("Change @F1 to Retail", f"tSales (2.10), 8 stores: {_st.idxmax()} sells the most (₦{int(_st.max()):,})"),
+    ("Ask: 'What changed between the three?'", "Only the table and two fields. The recipe on the note line is the same every time"),
+    ("Build the Hospital chart for real from tWardPc", "The same four averages as the Hospital view"),
+], reset="Reset: Hospital in @F1", dv=[("@F1", _ds)],
+    chart=dict(type="column", cats=f"@B{_a11b}:@B{_b11b}", vals=[f"@D{_a11b}:@D{_b11b}"], title_ref="@F5", labels=True, height=260))]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}

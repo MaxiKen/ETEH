@@ -566,6 +566,15 @@ class _Render:
                                    "format": self.wb.add_format(CF_STYLES[style])})
         if grid:
             r += 1
+        if lv.get("chart"):                   # a live chart drawn from the grid: it redraws when the inputs change
+            c = dict(lv["chart"])
+            for key in ("cats", "title_ref"):
+                if c.get(key):
+                    c[key] = self._lv_tok(c[key], r0, h, ns)
+            c["vals"] = [self._lv_tok(v, r0, h, ns) for v in c["vals"]]
+            if c.get("names"):
+                c["names"] = [self._lv_tok(n, r0, h, ns) if isinstance(n, str) and n.startswith("@") else n for n in c["names"]]
+            r = self.chart(ws, sh, c, r, h, ns)
         steps = list(lv.get("steps") or [])
         if lv.get("reset", True):
             steps.append((lv["reset"] if isinstance(lv.get("reset"), str) else
@@ -768,7 +777,10 @@ class _Render:
         colors = c.get("colors") or [TEAL, GOLD, NAVY, "#9C4F4F", "#6B8E23"]
         q = f"'{sh}'"
         for k, v in enumerate(c["vals"]):
-            s = {"values": f"={q}!{self._abs(self.resolve(v, h, ns))}", "name": names[k] or f"Series {k + 1}"}
+            nm = names[k] or f"Series {k + 1}"
+            if isinstance(nm, str) and re.fullmatch(r"\$?[A-Z]{1,2}\$?\d+", nm):       # series name taken from a cell
+                nm = f"={q}!{self._abs(nm)}"
+            s = {"values": f"={q}!{self._abs(self.resolve(v, h, ns))}", "name": nm}
             if c.get("cats"):
                 s["categories"] = f"={q}!{self._abs(self.resolve(c['cats'], h, ns))}"
             if ctype not in ("pie", "doughnut"):
@@ -794,7 +806,7 @@ class _Render:
                            "name": v.get("name", "Line"), "y2_axis": v.get("y2", True), "line": {"color": GOLD, "width": 2.5},
                            "marker": {"type": "circle", "size": 6, "fill": {"color": GOLD}, "border": {"color": GOLD}}})
             ch.combine(l2)
-        ch.set_title({"name": c.get("title", ""), "name_font": {"size": 12, "bold": True, "color": NAVY}})
+        ch.set_title({"name": f"={q}!{self._abs(c['title_ref'])}" if c.get("title_ref") else c.get("title", ""), "name_font": {"size": 12, "bold": True, "color": NAVY}})
         if ctype not in ("pie", "doughnut"):
             ch.set_x_axis({"name": c.get("x_title"), "num_font": {"size": 9}})
             ch.set_y_axis({"name": c.get("y_title"), "num_font": {"size": 9}, "major_gridlines": {"visible": True, "line": {"color": "#E3E3E3"}},
