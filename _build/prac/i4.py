@@ -1682,4 +1682,201 @@ I["4.8.8"] = [LV("Review: catch the errors before the reader does", _g488, [
 ], reset="Reset: 10471110, 35%, North-West, −91%, No in @F2:@F6", dv=[("@F4", _zn), ("@F6", ["Yes", "No"])], cf=_CHK("@H2:@H6"), heights={5: 30})]
 
 
+# ============================================================================================================== 4.9
+# ---------------------------------------------------------------- 4.9.1 build the deck outline, slide by slide
+_sty = ["Title", "Headline", "Finding", "Recommendation", "Questions", "Agenda", "Methodology"]
+_dk0 = ["Title", "Agenda", "Methodology", "Finding", "Finding", "Headline", "Questions"]
+_g491 = [[H("Slide", span=1), H("Type (pick)", span=2), None, H("", span=9)]]
+for k in range(7):
+    _g491.append([C(k + 1, "int"), IN(_dk0[k], span=2)])
+_g491 += [[None],
+          [SP("Opens with the title, then the headline"), None, None, None, CHK('=IF(AND(@C2="Title",@C3="Headline"),"✔ the answer comes in the first minute","✘ slide 2 should be the headline: the answer first")', span=8)],
+          [SP("Three findings"), None, None, None, CHK('=IF(COUNTIF(@C2:@C8,"Finding")=3,"✔ three: easy to remember","✘ "&COUNTIF(@C2:@C8,"Finding")&" finding slide(s): aim for 3")', span=8)],
+          [SP("Recommendation before questions"), None, None, None, CHK('=IF(AND(@C7="Recommendation",@C8="Questions"),"✔ ends on the decision you need","✘ slide 6 recommendation, slide 7 questions")', span=8)],
+          [SP("Method kept for the appendix"), None, None, None, CHK('=IF(COUNTIF(@C2:@C8,"Methodology")=0,"✔","✘ methodology belongs in the appendix: show it only if asked")', span=8)],
+          [None],
+          [SP("Score"), None, None, None, OUT('=COUNTIF(@F10:@F13,"✔*")&" / 4"', ans="0 / 4")]]
+I["4.9.1"] = [LV("Presentation structure: build the outline", _g491, [
+    ("Read the outline", "0 / 4: the answer is on slide 6, and the method takes up slide 3"),
+    ("Ask the class to rebuild it. Change @C2:@C8 as they say", "Title, Headline, Finding, Finding, Finding, Recommendation, Questions: 4 / 4"),
+    ("Ask: 'Where does the agenda go?'", "In a short talk, nowhere: the headline is the agenda"),
+], reset="Reset: Title, Agenda, Methodology, Finding, Finding, Headline, Questions in @C2:@C8", dv=[("@C2:@C8", _sty)], cf=_CHK("@F10:@F13"))]
+
+# ---------------------------------------------------------------- 4.9.2 match each slide title to the chart that proves it
+_chs = ["Zone change bars", "Monthly sales line", "Pie of Q2 by zone", "Store table"]
+_rows492 = [("South-South fell 91% while every other zone grew", "Zone change bars", "Compare zones"),
+            ("Sales have risen every December for three years", "Monthly sales line", "Change over time"),
+            ("South-West brings in half of all Q2 sales", "Pie of Q2 by zone", "Share of a whole"),
+            ("Garki and Ogui need a stock check this week", "Store table", "Exact values per store")]
+_g492, _n492 = quiz(_rows492, head=("Slide title (the message)", "Chart that proves it", "Check", "Why"))
+I["4.9.2"] = [LV("One message per slide: which chart proves the title?", _g492, [
+    ("Read each title. The class picks the one chart that proves it", "A tick, or the right chart and the reason"),
+    ("Ask: 'Can one slide carry two of these titles?'", "No: two messages means the audience remembers neither"),
+    ("Ask: 'Which part of the slide do people read first?'", "The title. So the title is the message, and the chart is the proof"),
+], reset=f"Reset: select @F2:@F{_n492} and press Delete", dv=[(f"@F2:@F{_n492}", _chs)], cf=_CHK(f"@H2:@H{_n492}"))]
+
+# ---------------------------------------------------------------- 4.9.3 will the back row read it?
+_cont = ["Dark on light", "Light grey on white", "Red on green"]
+_g493 = [[SP("Room depth (metres)"), None, None, None, IN(15, "int")],
+         [SP("Chart font size (pt)"), None, None, None, IN(10, "int")],
+         [SP("Number of bars"), None, None, None, IN(12, "int")],
+         [SP("Gridlines"), None, None, None, IN("Yes")],
+         [SP("Colours"), None, None, None, IN("Light grey on white", span=3)],
+         [None],
+         [SP("Smallest font for this room"), None, None, None, OUT("=MAX(14,14+@F1-10)", "0 \"pt\"", ans=19)],
+         [SP("Font"), None, None, None, CHK('=IF(@F2>=@F7,"✔ the back row can read it","✘ "&@F2&" pt: the back row sees smudges")')],
+         [SP("Bars"), None, None, None, CHK('=IF(@F3<=6,"✔ few enough to compare","✘ "&@F3&" bars: show the top 5 and group the rest")')],
+         [SP("Gridlines"), None, None, None, CHK('=IF(@F4="No","✔ clean","✘ gridlines turn to noise on a projector")')],
+         [SP("Contrast"), None, None, None, CHK('=IF(@F5="Dark on light","✔ high contrast",IF(@F5="Red on green","✘ 1 man in 12 cannot tell red from green","✘ projectors wash out light grey"))')],
+         [None],
+         [SP("Score"), None, None, None, OUT('=COUNTIF(@F8:@F11,"✔*")&" / 4"', ans="0 / 4")]]
+I["4.9.3"] = [LV("Charts for projection: will the back row read it?", _g493, [
+    ("Read the chart settings", "0 / 4: built for a laptop screen, not a 15 m hall"),
+    ("Ask the class what to change. Type 20 in @F2, 5 in @F3, No in @F4", "3 / 4"),
+    ("Change @F5 to Red on green", "✘ colour-blind viewers lose the message"),
+    ("Change @F5 to Dark on light; type 25 in @F1", "✘ a bigger room needs 29 pt: the rule scales with the room"),
+], reset="Reset: 15, 10, 12 in @F1:@F3; Yes in @F4; Light grey on white in @F5", dv=[("@F4", ["Yes", "No"]), ("@F5", _cont)], cf=_CHK("@F8:@F11"))]
+
+# ---------------------------------------------------------------- 4.9.4 word counter for a slide
+_slide = ("In Q2 2025 total sales across all five zones increased by approximately 35 percent compared with Q1, driven mainly by strong "
+          "performance in North-West and South-East, although South-South experienced a very significant decline of around 91 percent "
+          "which we believe may be related to stock problems and staffing")
+_nw = len(_slide.split())
+_g494 = [[SP("Slide text (type or paste)"), None, None, None, IN(_slide, span=9, wrap=True)],
+         [None],
+         [SP("Words"), None, None, None, OUT('=IF(TRIM(@F1)="",0,LEN(TRIM(@F1))-LEN(SUBSTITUTE(TRIM(@F1)," ",""))+1)', "int", ans=_nw)],
+         [SP("Seconds the audience spends reading, not listening"), None, None, None, OUT("=ROUND(@F3/4,0)", "int", ans=int(_nw / 4 + .5))],
+         [SP("Against the 30-word limit"), None, None, None, BAR('=REPT("█",MIN(@F3,30))&REPT("▒",MAX(0,@F3-30))', span=9, ans="█" * 30 + "▒" * (_nw - 30))],
+         [SP("Verdict"), None, None, None, CHK('=IF(@F3<=30,"✔ the audience can read it and still listen","✘ "&@F3-30&" words too many: say them, do not show them")')]]
+I["4.9.4"] = [LV("Text density: count the words on the slide", _g494, [
+    ("Read the count", f"{_nw} words: the audience reads for about {int(_nw / 4 + .5)} seconds and stops listening"),
+    ("Ask the class to cut it to one line. Type their version in @F1", "e.g. 'Q2 sales +35%; South-South −91%: act now' is 8 words"),
+    ("Ask: 'Where do the cut words go?'", "Into your mouth (say them) or into the speaker notes"),
+], reset="Reset: paste the original text back into @F1 (or press Ctrl+Z until it returns)", cf=_CHK("@F6"), heights={0: 64})]
+
+# ---------------------------------------------------------------- 4.9.5 consistency audit across five slides
+_fonts = ["Calibri", "Arial", "Comic Sans MS"]
+_cols = ["Navy", "Teal", "Red"]
+_pos = ["Top left", "Centre"]
+_sl = [("Calibri", "Navy", "Top left"), ("Calibri", "Navy", "Top left"), ("Arial", "Navy", "Top left"), ("Calibri", "Navy", "Centre"), ("Calibri", "Red", "Top left")]
+_g495 = [[H("Slide", span=1), H("Title font", span=2), None, H("Title colour", span=2), None, H("Title position", span=2), None, H("Matches slide 1?", span=4)]]
+for k, (f_, c_, p_) in enumerate(_sl):
+    r = len(_g495) + 1
+    row = [C(k + 1, "int"), IN(f_, span=2), None, IN(c_, span=2), None, IN(p_, span=2), None]
+    row.append(CHK('="✔ master"', span=4, ans="✔ master") if k == 0 else
+               CHK(f'=IF(AND(@C{r}=@C$2,@E{r}=@E$2,@G{r}=@G$2),"✔","✘ "&IF(@C{r}<>@C$2,"font ","")&IF(@E{r}<>@E$2,"colour ","")&IF(@G{r}<>@G$2,"position",""))', span=4))
+    _g495.append(row)
+_g495 += [[None], [SP("Slides off-style"), None, None, None, OUT('=COUNTIF(@I3:@I6,"✘*")', "int", ans=3)]]
+I["4.9.5"] = [LV("Visual identity: spot the off-style slides", _g495, [
+    ("Read the audit", "3 slides break the style: a font, a position and a colour"),
+    ("Ask: 'Would the audience notice?' Flip through mentally", "Yes: titles jump around and the eye has to search"),
+    ("Fix the three cells", "0 off-style"),
+    ("Change @C2 (the master) to Arial", "Now 4 are off: change the master and every slide must follow. That is what Slide Master does"),
+], reset="Reset: Arial in @C4; Centre in @G5; Red in @E6 (and Calibri in @C2)", dv=[("@C2:@C6", _fonts), ("@E2:@E6", _cols), ("@G2:@G6", _pos)], cf=_CHK("@I3:@I6"))]
+
+# ---------------------------------------------------------------- 4.9.6 a slide table: few rows, one highlight
+_g496 = [[SP("Rows to show"), None, None, None, IN(5, "int")],
+         [SP("Columns to show"), None, None, None, IN(4, "int")],
+         [SP("Highlight"), None, None, None, IN("South-South", span=2)],
+         [None],
+         [H("Zone", span=2), None, H("Q1", span=2), None, H("Q2", span=2), None, H("Change", span=2)]]
+_a496 = len(_g496) + 1
+for k, (z, q1, q2) in enumerate(_ZQ):
+    r = len(_g496) + 1
+    _g496.append([OUT(f'=IF(@$F$1>={k + 1},{_x(z)},"")', span=2, ans=z), None, OUT(f'=IF(@$F$1>={k + 1},{q1},"")', "naira", span=2, ans=q1), None,
+                  OUT(f'=IF(@$F$1>={k + 1},{q2},"")', "naira", span=2, ans=q2), None, OUT(f'=IF(@$F$1>={k + 1},{q2}/{q1}-1,"")', "+0%;-0%", span=2, ans=q2 / q1 - 1)])
+_b496 = len(_g496)
+_g496 += [[None],
+          [SP("Cells on the slide"), None, None, None, OUT("=@F1*@F2", "int", ans=20)],
+          [SP("Verdict"), None, None, None, CHK('=IF(AND(@F1<=5,@F2<=4),"✔ readable at a glance: the highlight does the talking","✘ "&@F1*@F2&" cells: nobody reads that from the back. Cut it, or put it in the handout")', span=8)]]
+I["4.9.6"] = [LV("Tables on slides: few rows, one highlight", _g496, [
+    ("Read the table", "5 × 4 = 20 cells; the South-South row lights up"),
+    ("Change @F3 to North-West", "The eye jumps to the new row: the highlight IS the message"),
+    ("Type 15 in @F1 and 8 in @F2 (as if pasting the whole store sheet)", "✘ 120 cells: an eye test, not a slide"),
+], reset="Reset: 5 in @F1; 4 in @F2; South-South in @F3", dv=[("@F3", _zn)], cf=[(f"@B{_a496}:@H{_b496}", f"@$B{_a496}=@$F$3", "pick")] + _CHK(f"@F{_b496 + 3}"))]
+
+# ---------------------------------------------------------------- 4.9.7 handling questions: choose the response
+_resp = ["Repeat it and answer in one sentence", "Show the appendix slide", "Say you will check and email by Friday", "Park it until the end"]
+_rows497 = [("'What was total Q2 revenue?'", _resp[0], "Simple fact: answer it"),
+            ("'How did you clean the data?'", _resp[1], "The method is in the appendix"),
+            ("'What were Garki's sales on 3 March?'", _resp[2], "Not in the deck: never guess"),
+            ("'Can we talk about next year's budget?'", _resp[3], "Off-topic: keep the meeting on track"),
+            ("'Are you sure South-South really fell 91%?'", _resp[1], "Show the evidence calmly"),
+            ("'Why did North-West grow so fast?'", _resp[0], "Short answer; offer detail later")]
+_g497, _n497 = quiz(_rows497, head=("Question from the room", "Best response", "Check", "Why"))
+I["4.9.7"] = [LV("Handling questions: pick the best response", _g497, [
+    ("Read each question aloud as if from the CEO. A learner picks the response", "A tick, or the better response and why"),
+    ("Ask: 'Why repeat the question first?'", "Everyone hears it, and you get 3 seconds to think"),
+    ("Ask: 'What is the worst answer to the Garki question?'", "A guess. One wrong number and they doubt every number"),
+], reset=f"Reset: select @F2:@F{_n497} and press Delete", dv=[(f"@F2:@F{_n497}", _resp)], cf=_CHK(f"@H2:@H{_n497}"))]
+
+# ---------------------------------------------------------------- 4.9.8 timing: does the talk fit the slot?
+_g498 = [[SP("Slides"), None, None, None, IN(12, "int")],
+         [SP("Minutes per slide"), None, None, None, IN(1.5, "dec1")],
+         [SP("Slot (minutes)"), None, None, None, IN(15, "int")],
+         [SP("Time for questions (minutes)"), None, None, None, IN(5, "int")],
+         [None],
+         [SP("Talk time"), None, None, None, OUT("=@F1*@F2", "0.0", ans=18.0)],
+         [SP("Time available to talk"), None, None, None, OUT("=@F3-@F4", "0.0", ans=10.0)],
+         [SP("Most slides that fit"), None, None, None, OUT("=ROUNDDOWN(@F7/@F2,0)", "int", ans=6)],
+         [SP("Timeline (one block = 1 minute)"), None, None, None,
+          BAR('=REPT("█",MIN(@F6,@F7))&REPT("▓",MAX(0,@F6-@F7))&REPT("·",MAX(0,@F7-@F6))&" | "&REPT("?",@F4)', span=9, ans="█" * 10 + "▓" * 8 + " | " + "?" * 5)],
+         [SP("Verdict"), None, None, None, CHK('=IF(@F6<=@F7,"✔ fits, with "&TEXT(@F7-@F6,"0.0")&" minutes spare","✘ "&TEXT(@F6-@F7,"0.0")&" minutes over: the questions get cut, or the chair cuts you")', span=8)]]
+I["4.9.8"] = [LV("Timing: does the talk fit the slot?", _g498, [
+    ("Read 12 slides at 1.5 minutes in a 15-minute slot", "✘ 18 minutes of talk, 10 available: the ▓ blocks are the overrun"),
+    ("Ask: 'Cut slides or talk faster?' Then type 6 in @F1", "✔ fits exactly: cut slides, never speed up"),
+    ("Type 0 in @F4", "Fits, but no time for questions: the decision-makers' doubts are never answered"),
+], reset="Reset: 12, 1.5, 15, 5 in @F1:@F4", cf=_CHK("@F10"))]
+
+# ---------------------------------------------------------------- 4.9.9 accessible deck: a real contrast-ratio calculator
+def _lum(rgb):
+    ch = [c / 255 for c in rgb]
+    ch = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in ch]
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
+
+
+_cr = lambda a, b: (max(_lum(a), _lum(b)) + 0.05) / (min(_lum(a), _lum(b)) + 0.05)
+_L = lambda c: f"IF({c}/255<=0.03928,{c}/255/12.92,(({c}/255+0.055)/1.055)^2.4)"
+_g499 = [[H("", span=4), None, None, None, H("Red", span=1), H("Green", span=1), H("Blue", span=1)],
+         [SP("Text colour (0-255)"), None, None, None, IN(170, "int"), IN(170, "int"), IN(170, "int")],
+         [SP("Background colour (0-255)"), None, None, None, IN(255, "int"), IN(255, "int"), IN(255, "int")],
+         [None],
+         [SP("Luminance: text / background"), None, None, None,
+          OUT(f"=0.2126*{_L('@F2')}+0.7152*{_L('@G2')}+0.0722*{_L('@H2')}", "0.000", ans=_lum((170, 170, 170))),
+          OUT(f"=0.2126*{_L('@F3')}+0.7152*{_L('@G3')}+0.0722*{_L('@H3')}", "0.000", ans=_lum((255, 255, 255)))],
+         [SP("Contrast ratio"), None, None, None, OUT("=(MAX(@F5:@G5)+0.05)/(MIN(@F5:@G5)+0.05)", '0.0":1"', ans=_cr((170, 170, 170), (255, 255, 255)))],
+         [SP("WCAG verdict"), None, None, None, CHK('=IF(@F6>=7,"✔ AAA: excellent",IF(@F6>=4.5,"✔ AA: fine for body text",IF(@F6>=3,"✘ large headings only","✘ fails: many people cannot read it")))', span=6)],
+         [None],
+         [SP("Alt text on every chart?"), None, None, None, IN("No")],
+         [SP("PDF backup on a flash drive?"), None, None, None, IN("No")],
+         [SP("Ready"), None, None, None, CHK('=IF(AND(@F6>=4.5,@F9="Yes",@F10="Yes"),"✔ accessible and robust","✘ fix: "&IF(@F6<4.5,"contrast ","")&IF(@F9<>"Yes","alt text ","")&IF(@F10<>"Yes","backup",""))', span=6)]]
+I["4.9.9"] = [LV("Accessible decks: measure the contrast", _g499, [
+    ("Read light grey on white", f"{_cr((170, 170, 170), (255, 255, 255)):.1f}:1 ✘: it fails the 4.5:1 rule"),
+    ("Type 0, 0, 0 in @F2:@H2 (black)", "21:1, the maximum"),
+    ("Type 0, 51, 102 in @F2:@H2 (navy)", f"{_cr((0, 51, 102), (255, 255, 255)):.1f}:1 ✔ AAA: dark brand colours work"),
+    ("Type 255, 0, 0 in @F2:@H2 (red)", f"{_cr((255, 0, 0), (255, 255, 255)):.1f}:1 ✘: bright red text only works for big headings"),
+    ("Change @F9 and @F10 to Yes", "✔ alt text for screen readers, and a backup if the laptop dies"),
+], reset="Reset: 170, 170, 170 in @F2:@H2; 255, 255, 255 in @F3:@H3; No in @F9:@F10", dv=[("@F9:@F10", ["Yes", "No"])], cf=_CHK("@F7") + _CHK("@F11"))]
+
+# ---------------------------------------------------------------- 4.9.10 rehearsal log: when does the answer arrive?
+_reh = [("Introductions and agenda", 60), ("The answer (headline)", 20), ("Evidence: three findings", 90), ("Recommendation", 20), ("The decision you need", 0)]
+_g4910 = [[H("Section", span=4), None, None, None, H("Seconds (type)", span=2), None, H("Starts at", span=2), None, H("", span=4)]]
+for k, (nm, sec) in enumerate(_reh):
+    r = len(_g4910) + 1
+    st = sum(s for _, s in _reh[:k])
+    _g4910.append([C(nm, span=4), None, None, None, IN(sec, "int", span=2), None, OUT(f"=SUM(@F2:@F{r})-@F{r}" if k else "=0", '0" s"', span=2, ans=st), None,
+                   BAR(f'=REPT("█",ROUND(@F{r}/10,0))', span=4, ans="█" * int(sec / 10 + .5))])
+_g4910 += [[None],
+           [SP("Total"), None, None, None, OUT("=SUM(@F2:@F6)", "int", ans=190)],
+           [SP("Answer in the first 30 seconds"), None, None, None, CHK('=IF(@H3<=30,"✔ they know the point straight away","✘ the answer arrives at "&@H3&" s: half the room has checked their phone")', span=8)],
+           [SP("Ends by asking for the decision"), None, None, None, CHK('=IF(@F6>=10,"✔ a clear ask","✘ no ask: the meeting ends and nothing happens")', span=8)],
+           [SP("Within 3 minutes"), None, None, None, CHK('=IF(@F8<=180,"✔ "&@F8&" s","✘ "&@F8&" s: over by "&@F8-180)', span=8)]]
+I["4.9.10"] = [LV("Delivery: when does the answer arrive?", _g4910, [
+    ("Read the rehearsal", "✘ the answer arrives at 60 s and there is no ask"),
+    ("Ask: 'What would you cut?' Type 5 in @F2", "✔ the answer at 5 s"),
+    ("Type 15 in @F6", "✔ a clear ask, and still under 3 minutes"),
+    ("Ask a learner to deliver it now: answer, three findings, recommendation, the ask", "Time it with a phone and type the real seconds"),
+], reset="Reset: 60, 20, 90, 20, 0 in @F2:@F6", cf=_CHK("@F9:@F11"))]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
