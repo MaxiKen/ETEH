@@ -3743,4 +3743,269 @@ I["2.10.9"] = [LV("Same field, five questions: Sum, Count, Average, Max, Min", _
     cf=[(f"@D{_a9}:@D{_b9}", f"=@D{_a9}=MAX(@$D${_a9}:@$D${_b9})", "good")])]
 
 
+# ---------------------------------------------------------------- 2.10 PivotTables, part 2
+_cats = ["(All)"] + _srt(_ts.Category); _pays = ["(All)"] + _srt(_ts.Payment)
+_g2110 = [[SP("Filter: Category"), None, None, None, IN("Electronics", span=2)],
+          [SP("Filter: Payment"), None, None, None, IN("(All)", span=2)],
+          [None],
+          [H("Row Labels", span=2), None, H("Sum of Sales", span=3)]]
+_a10 = len(_g2110) + 1
+_flt = '(tSales[Store]=@B{r})*((tSales[Category]=@$F$1)+(@$F$1="(All)")>0)*((tSales[Payment]=@$F$2)+(@$F$2="(All)")>0)'
+for s in _stores:
+    r = len(_g2110) + 1
+    _g2110.append([C(s, span=2), None, OUT(f'=IF(SUMPRODUCT({_flt.format(r=r)}*tSales[Sales])=0,"(row hidden: no sales)",SUMPRODUCT({_flt.format(r=r)}*tSales[Sales]))', "#,##0", span=3)])
+_b10 = len(_g2110)
+_g2110 += [[None], [SP("Grand Total"), None, None, None,
+                    OUT('=SUMPRODUCT(((tSales[Category]=@F1)+(@F1="(All)")>0)*((tSales[Payment]=@F2)+(@F2="(All)")>0)*tSales[Sales])', "#,##0", span=2)],
+           [SP("Rows the PivotTable shows"), None, None, None, OUT(f"=COUNT(@D{_a10}:@D{_b10})", "int", ans=8)]]
+def _f10(c=None, p=None):
+    x = _ts if c is None else _ts[_ts.Category == c]
+    x = x if p is None else x[x.Payment == p]
+    g = x.groupby("Store").Sales.sum()
+    return int(g.sum()), int((g > 0).sum()), [s for s in _stores if s not in g.index]
+_e, _h, _hc = _f10("Electronics"), _f10("Home"), _f10("Home", "Card")
+I["2.10.10"] = [LV("Report filter: one PivotTable, many views", _g2110, [
+    ("Read the total", f"Electronics only: ₦{_e[0]:,}, as in the step above"),
+    ("Change @F1 to Home", f"{', '.join(_h[2])} disappear: a PivotTable hides rows with nothing to show. {_h[1]} rows, ₦{_h[0]:,}"),
+    ("Change @F2 to Card", f"Two filters at once: {_hc[1]} rows, ₦{_hc[0]:,}"),
+    ("Set both back to (All)", f"All 8 stores, ₦{int(_ts.Sales.sum()):,}"),
+    ("In the PivotTable: Category to Filters, choose Electronics", "The same view; the filter sits above the report"),
+], reset="Reset: Electronics in @F1; (All) in @F2", dv=[("@F1", _cats), ("@F2", _pays)],
+    cf=[(f"@D{_a10}:@D{_b10}", f'=ISTEXT(@D{_a10})', "pick")])]
+
+_gp = ["Months", "Quarters", "Days", "Years"]
+_dts = pd.to_datetime(_ts.OrderDate)
+_key = ('CHOOSE(MATCH(@$F$1,' + _arr(_gp) + ',0),TEXT(tSales[OrderDate],"mm mmm"),"Qtr"&ROUNDUP(MONTH(tSales[OrderDate])/3,0),'
+        'TEXT(tSales[OrderDate],"mm-dd ddd"),YEAR(tSales[OrderDate])&"")')
+_mk = _dts.dt.strftime("%m %b")
+_mo = _ts.Sales.groupby(_mk).sum()
+_g2111 = [[SP("Group dates by"), None, None, None, IN("Months", span=2)],
+          [SP("Rows in the PivotTable"), None, None, None, OUT(f"=ROWS(UNIQUE({_key}))", "int", dyn=True, ans=len(_mo))],
+          [None],
+          [H("Row Labels", span=2), None, H("Sum of Sales", span=2), None, H("Trend", span=3)]]
+_a11 = len(_g2111) + 1
+for k in range(1, 9):
+    r = len(_g2111) + 1
+    lab = list(_mo.index)[k - 1] if k <= len(_mo) else ""
+    v = int(_mo[lab]) if lab else ""
+    _g2111.append([OUT(f'=IFERROR(INDEX(SORT(UNIQUE({_key})),{k}),"")', span=2, dyn=True, ans=lab), None,
+                   OUT(f'=IF(@B{r}="","",SUMPRODUCT(({_key}=@B{r})*tSales[Sales]))', "#,##0", span=2, dyn=True, ans=v), None,
+                   OUT(f'=IF(@B{r}="","",REPT("█",ROUND(@D{r}/MAX(@$D${_a11}:@$D${_a11 + 7})*20,0)))', "bar", span=3, ans=("█" * round(v / _mo.max() * 20)) if lab else "")])
+_g2111 += [[C("Only the first 8 rows are shown here", span=8)]]
+I["2.10.11"] = [LV("Group 80 dates into months, quarters or years", _g2111, [
+    ("Read the months", f"{len(_mo)} rows from 80 dates: January is the peak (₦{int(_mo.iloc[0]):,}), March the low"),
+    ("Change @F1 to Quarters", f"2 rows: Qtr1 ₦{int(_ts.Sales[_dts.dt.quarter == 1].sum()):,} and Qtr2 ₦{int(_ts.Sales[_dts.dt.quarter == 2].sum()):,}"),
+    ("Change @F1 to Days", f"{_dts.nunique()} rows: far too many to read. Grouping is what turns dates into a trend"),
+    ("Change @F1 to Years", "1 row: useful only when the data spans several years"),
+    ("In the PivotTable: OrderDate to Rows, right-click a date > Group > Months and Quarters", "Both levels at once"),
+], reset="Reset: Months in @F1", dv=[("@F1", _gp)])]
+
+_q = _ts.Qty
+def _bands12(s, e, by):
+    out, lo = [], s
+    if (_q < s).any():
+        out.append((f"<{s}", int((_q < s).sum())))
+    while lo <= e:
+        hi = lo + by - 1
+        out.append((f"{lo}-{hi}", int(((_q >= lo) & (_q <= hi)).sum())))
+        lo += by
+    if (_q > e).any():
+        out.append((f">{e}", int((_q > e).sum())))
+    return out
+_b12 = _bands12(1, 8, 2)
+_g2112 = [[SP("Group Qty: Starting at"), None, None, None, IN(1, "int")],
+          [SP("Ending at"), None, None, None, IN(8, "int")],
+          [SP("By"), None, None, None, IN(2, "int")],
+          [None],
+          [H("Qty band", span=2), None, H("Orders")]]
+_a12 = len(_g2112) + 1
+_lo = "(@$F$1+(ROW()-ROW(@$B${a})-IF(COUNTIF(tSales[Qty],\"<\"&@$F$1)>0,1,0))*@$F$3)"
+for k in range(1, 7):
+    r = len(_g2112) + 1
+    lo = f"(@$F$1+({k}-1-IF(COUNTIF(tSales[Qty],\"<\"&@$F$1)>0,1,0))*@$F$3)"
+    lab = (f'=IF(AND({k}=1,COUNTIF(tSales[Qty],"<"&@$F$1)>0),"<"&@$F$1,IF({lo}<=@$F$2,{lo}&"-"&({lo}+@$F$3-1),'
+           f'IF(AND({lo}-@$F$3<=@$F$2,COUNTIF(tSales[Qty],">"&(@$F$2+MOD(@$F$3-MOD(@$F$2-@$F$1+1,@$F$3),@$F$3)))>0),">"&(@$F$2+MOD(@$F$3-MOD(@$F$2-@$F$1+1,@$F$3),@$F$3)),"")))')
+    cnt = (f'=IF(@B{r}="","",IF(LEFT(@B{r},1)="<",COUNTIF(tSales[Qty],"<"&@$F$1),IF(LEFT(@B{r},1)=">",COUNTIF(tSales[Qty],@B{r}),'
+           f'COUNTIFS(tSales[Qty],">="&LEFT(@B{r},FIND("-",@B{r})-1),tSales[Qty],"<="&MID(@B{r},FIND("-",@B{r})+1,9)))))')
+    _g2112.append([OUT(lab, span=2, ans=_b12[k - 1][0] if k <= len(_b12) else ""), None, OUT(cnt, "int", ans=_b12[k - 1][1] if k <= len(_b12) else "")])
+_g2112 += [[None], [SP("Group Ikeja and Lekki as 'Lagos'?"), None, None, None, IN("No")],
+           [H("Store", span=2), None, H("Group"), H("Sales", span=2)]]
+_a12b = len(_g2112) + 1
+for s in _stores:
+    r = len(_g2112) + 1
+    _g2112.append([C(s, span=2), None, OUT(f'=IF(AND(@$F${_a12b - 2}="Yes",OR(@B{r}="Ikeja",@B{r}="Lekki")),"Lagos",@B{r})'),
+                   OUT(f"=SUMIFS(tSales[Sales],tSales[Store],@B{r})", "#,##0", span=2)])
+_g2112 += [[SP("Lagos total"), None, None, None, OUT(f'=SUMIFS(@E{_a12b}:@E{_a12b + 7},@D{_a12b}:@D{_a12b + 7},"Lagos")', "#,##0", span=2)]]
+_lag = int(_st["Ikeja"] + _st["Lekki"])
+I["2.10.12"] = [LV("Group numbers into bands, and text into your own groups", _g2112, [
+    ("Read the Qty bands", ", ".join(f"{a}: {b}" for a, b in _b12) + ": most orders are 1–2 items"),
+    ("Change @F3 to 4", ", ".join(f"{a}: {b}" for a, b in _bands12(1, 8, 4)) + ": wider bands, fewer rows"),
+    ("Back to 2. Change @F1 to 2", ", ".join(f"{a}: {b}" for a, b in _bands12(2, 8, 2)) + ": values below the start collect in <2"),
+    (f"Set @F{_a12b - 2} to Yes", f"Ikeja and Lekki become Lagos: ₦{_lag:,}, without touching the data"),
+    ("In the PivotTable: select Ikeja and Lekki > right-click > Group, rename Group1 to Lagos", "The same total"),
+], reset=f"Reset: 1, 8, 2 in @F1:@F3; No in @F{_a12b - 2}",
+    dv=[("@F3", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": 8}), (f"@F{_a12b - 2}", ["No", "Yes"])],
+    cf=[(f"@D{_a12b}:@D{_a12b + 7}", f'=@D{_a12b}="Lagos"', "pick")])]
+
+d = B("2.10.13")
+_bad = [b for b, v in zip(d.BookingID, d.Revenue) if not isinstance(v, (int, float)) or v is None or v != v]
+_tot13 = int(sum(v for v in d.Revenue if isinstance(v, (int, float)) and v == v))
+_nn = int(sum(1 for v in d.Revenue if v is not None and not (isinstance(v, float) and v != v)))
+I["2.10.13"] = [LV("Why does it say Count? Find and fix the cells that cause it", [
+    [SP("Cells in the Revenue column"), None, None, None, OUT("=ROWS({Revenue:})", "int")],
+    [SP("…holding real numbers"), None, None, None, OUT("=COUNT({Revenue:})", "int")],
+    [SP("…blank or text"), None, None, None, OUT("=@F1-@F2", "int")],
+    [None],
+    [SP("The PivotTable will default to"), None, None, None, OUT('=IF(@F3>0,"Count of Revenue","Sum of Revenue")', span=2)],
+    [SP("…and show"), None, None, None, OUT("=IF(@F3>0,COUNTA({Revenue:}),SUM({Revenue:}))", "#,##0", span=2)],
+    [SP("The true total"), None, None, None, OUT("=SUM({Revenue:})", "#,##0", span=2)],
+    [SP("Cells to fix"), None, None, None, OUT('=TEXTJOIN(", ",TRUE,IF(ISNUMBER({Revenue:}),"",{BookingID:}))', span=4, dyn=True, ans=", ".join(_bad))],
+    [SP("Verdict"), None, None, None, OUT('=IF(@F3>0,"✘ a count of "&@F6&" could be read as money","✔ every cell is a number: Sum is the default")', span=4)],
+], [
+    ("Read @F5:@F7", f"Count of Revenue = {_nn}, while the true total is ₦{_tot13:,}"),
+    ("Read @F8", f"{', '.join(_bad)}: two blanks and one n/a"),
+    ("Type 0 in the Revenue cells of those three bookings in the table above", "@F3 drops to 0; the default flips to Sum of Revenue"),
+    ("Refresh the PivotTable and remove and re-add Revenue", f"Sum of Revenue = ₦{_tot13:,} by default"),
+    ("Ask: is 0 right for a blank?", "Only if the guest truly paid nothing. Otherwise find the real figure; never guess"),
+], reset=f"Reset: clear the Revenue cells of {_bad[0]} and {_bad[2]}; type n/a for {_bad[1]}",
+    cf=[("@F9", '=LEFT(@F9,1)="✔"', "good"), ("@F9", '=LEFT(@F9,1)="✘"', "bad"), ("{Revenue:}", '=NOT(ISNUMBER({Revenue@1}))', "bad")])]
+
+_sva = ["No Calculation", "% of Grand Total", "Difference From", "% Difference From", "Rank Largest to Smallest", "Running Total In"]
+_g2114 = [[SP("Show Values As"), None, None, None, IN("% of Grand Total", span=3)],
+          [SP("Base item (for Difference From)"), None, None, None, IN("Lekki", span=2)],
+          [None],
+          [H("Store", span=2), None, H("Sum of Sales", span=2), None, H("Shown as", span=3)]]
+_a14 = len(_g2114) + 1
+_b14 = _a14 + len(_stores) - 1
+_tot = int(_ts.Sales.sum())
+for k, s in enumerate(_stores):
+    r = len(_g2114) + 1
+    v = f"@D{r}"; base = f"SUMIFS(@$D${_a14}:@$D${_b14},@$B${_a14}:@$B${_b14},@$F$2)"
+    f = (f'=CHOOSE(MATCH(@$F$1,{_arr(_sva)},0),TEXT({v},"#,##0"),TEXT({v}/SUM(@$D${_a14}:@$D${_b14}),"0.0%"),'
+         f'IF(@B{r}=@$F$2,"(base)",TEXT({v}-{base},"+#,##0;-#,##0")),IF(@B{r}=@$F$2,"(base)",TEXT({v}/{base}-1,"+0.0%;-0.0%")),'
+         f'RANK({v},@$D${_a14}:@$D${_b14}),TEXT(SUM(@$D${_a14}:@D{r}),"#,##0"))')
+    _g2114.append([C(s, span=2), None, OUT(f"=SUMIFS(tSales[Sales],tSales[Store],@B{r})", "#,##0", span=2), None,
+                   OUT(f, span=3, ans=f"{int(_st[s]) / _tot:.1%}")])
+_rk = _st.rank(ascending=False).astype(int)
+I["2.10.14"] = [LV("Show Values As: the same numbers, six ways", _g2114, [
+    ("Read Shown as", ", ".join(f"{s} {int(_st[s]) / _tot:.1%}" for s in _stores[:3]) + " …: shares of the total, matching the step above"),
+    ("Change @F1 to Difference From (base Lekki)", f"Every store is behind Lekki; Garki by ₦{int(_st['Lekki'] - _st['Garki']):,}"),
+    ("Change @F1 to % Difference From", f"Garki is {int(_st['Garki']) / int(_st['Lekki']) - 1:+.1%} against Lekki"),
+    ("Change @F2 to Ogui", "Now Bodija and Lekki are ahead (+), the rest behind: the base decides the story"),
+    ("Change @F1 to Rank, then Running Total In", f"Lekki 1, Bodija 2, Ogui 3; the running total ends at ₦{_tot:,}"),
+], reset="Reset: % of Grand Total in @F1; Lekki in @F2", dv=[("@F1", _sva), ("@F2", _stores)],
+    cf=[(f"@F{_a14}:@F{_b14}", f'=LEFT(@F{_a14},1)="-"', "bad"), (f"@F{_a14}:@F{_b14}", f'=LEFT(@F{_a14},1)="+"', "good"),
+        (f"@B{_a14}:@F{_b14}", f"=@$B{_a14}=@$F$2", "blue")])]
+
+_how = ["Value Field Settings > Number Format", "Home > Format Cells on the cells"]
+_g2115 = [[SP("How the format was applied"), None, None, None, IN(_how[0], span=4)],
+          [SP("Format code"), None, None, None, IN("₦#,##0", text=True, span=2)],
+          [SP("Then the layout changes or the data is refreshed?"), None, None, None, IN("No")],
+          [None],
+          [H("Store", span=2), None, H("Value"), H("Displayed", span=3)]]
+_a15 = len(_g2115) + 1
+for s in _stores:
+    r = len(_g2115) + 1
+    _g2115.append([C(s, span=2), None, OUT(f"=SUMIFS(tSales[Sales],tSales[Store],@B{r})", "int"),
+                   OUT(f'=IF(AND(@$F$1="{_how[1]}",@$F$3="Yes"),TEXT(@D{r},"0"),TEXT(@D{r},@$F$2))', span=3, ans=f"₦{int(_st[s]):,}")])
+_b15 = len(_g2115)
+_g2115 += [[None], [SP("Verdict"), None, None, None,
+                    OUT(f'=IF(@F1="{_how[0]}","✔ the field owns the format: it survives","✘ at risk: cell formats can vanish when the PivotTable changes")', span=4, wrap=True)]]
+I["2.10.15"] = [LV("Format designer: and does the format survive?", _g2115, [
+    ("Read Displayed", f"₦{int(_st['Bodija']):,} etc.: the format code from @F2"),
+    ('Type ₦#,##0.0,,"m" in @F2', f"₦{int(_st['Bodija']) / 1e6:.1f}m: two commas divide by a million. Short and readable"),
+    ("Change @F1 to Home > Format Cells, then @F3 to Yes", "The display falls back to bare numbers: formatting the cells is not attached to the field"),
+    ("Back to Value Field Settings", "✔ survives: the format belongs to Sum of Sales, wherever it moves"),
+], reset=f"Reset: {_how[0]} in @F1; ₦#,##0 in @F2; No in @F3", dv=[("@F1", _how), ("@F3", ["No", "Yes"])],
+    cf=[(f"@F{_b15 + 2}", f'=LEFT(@F{_b15 + 2},1)="✔"', "good"), (f"@F{_b15 + 2}", f'=LEFT(@F{_b15 + 2},1)="✘"', "bad")])]
+
+_so = ["Largest to Smallest", "Smallest to Largest", "A to Z"]
+_by = ["Sum of Sales", "Count of orders"]
+_val = 'IF(@$F$3="Sum of Sales",SUMIFS(tSales[Sales],tSales[Store],{s}),COUNTIFS(tSales[Store],{s}))'
+_g2116 = [[SP("Sort"), None, None, None, IN("Largest to Smallest", span=2)],
+          [SP("Top N filter (blank = all)"), None, None, None, IN(3, "int")],
+          [SP("By"), None, None, None, IN("Sum of Sales", span=2)],
+          [None],
+          [H("#"), H("Store", span=2), None, H("Value", span=2), None, H("Shown?", span=2)]]
+_a16 = len(_g2116) + 1
+_ord = sorted(_stores, key=lambda s: -_st[s])
+for k in range(1, 9):
+    r = len(_g2116) + 1
+    _g2116.append([C(k), OUT("=" + f'INDEX(SORTBY(UNIQUE(tSales[Store]),IF(@$F$1="A to Z",ROW(UNIQUE(tSales[Store]))*0,{_val.format(s="UNIQUE(tSales[Store])")}),IF(@$F$1="Smallest to Largest",1,-1),UNIQUE(tSales[Store]),1),{k})',
+                                    span=2, dyn=True, ans=_ord[k - 1]), None,
+                   OUT("=" + _val.format(s=f"@C{r}"), "#,##0", span=2, ans=int(_st[_ord[k - 1]])), None,
+                   OUT(f'=IF(@F$2="","✔",IF(@E{r}>=LARGE(@$E${_a16}:@$E${_a16 + 7},MIN(@$F$2,8)),"✔","hidden"))', span=2, ans="✔" if k <= 3 else "hidden")])
+_b16 = len(_g2116)
+_g2116 += [[None], [SP("Rows shown"), None, None, None, OUT(f'=COUNTIF(@G{_a16}:@G{_b16},"✔")', "int", ans=3)],
+           [SP("Share of total sales they cover"), None, None, None, OUT(f'=SUMIFS(@E{_a16}:@E{_b16},@G{_a16}:@G{_b16},"✔")/SUM(@E{_a16}:@E{_b16})', "pct", ans=sum(_st[s] for s in _ord[:3]) / _tot)]]
+_cn = _ts.Store.value_counts()
+_t4 = int((_cn >= sorted(_cn, reverse=True)[3]).sum())
+I["2.10.16"] = [LV("Sort and Top N: the manager's shortlist", _g2116, [
+    ("Read the list", f"{', '.join(_ord[:3])} first; Top 3 covers {sum(_st[s] for s in _ord[:3]) / _tot:.0%} of all sales"),
+    ("Change @F2 to 5, then clear it", "More of the list shows; blank shows every store"),
+    ("Set @F2 to 4 and @F3 to Count of orders", f"{_t4} rows for a Top 4: Bodija and Wuse tie on 10 orders, and a tie keeps both in"),
+    ("Change @F1 to A to Z", "Alphabetical, but the Top N filter still chooses by value"),
+    ("In the PivotTable: Row Labels drop-down > Value Filters > Top 10 > Top 3", "The same shortlist"),
+], reset="Reset: Largest to Smallest in @F1; 3 in @F2; Sum of Sales in @F3", dv=[("@F1", _so), ("@F3", _by)],
+    cf=[(f"@G{_a16}:@G{_b16}", f'=@G{_a16}="hidden"', "bad"), (f"@G{_a16}:@G{_b16}", f'=@G{_a16}="✔"', "good")])]
+
+d = B("2.10.17")
+_avg = d.groupby("State", sort=False).PricePerLitre.mean()
+_sts = list(_avg.index)
+_g2117 = [[H("State", span=2), None, H("PivotTable (last refreshed)", span=2), None, H("Live data now", span=2), None, H("Up to date?")]]
+for s in _sts:
+    r = len(_g2117) + 1
+    _g2117.append([C(s, span=2), None, TY(round(float(_avg[s]), 2), "#,##0.0", span=2), None,
+                   OUT(f"=AVERAGEIFS({{PricePerLitre:}},{{State:}},@B{r})", "#,##0.0", span=2), None, OUT(f'=IF(ROUND(@D{r},1)=ROUND(@F{r},1),"✔","✘ stale")')])
+r = len(_g2117) + 1
+_g2117.append([C("Grand Total", span=2), None, TY(round(float(d.PricePerLitre.mean()), 2), "#,##0.0", span=2), None,
+               OUT("=AVERAGE({PricePerLitre:})", "#,##0.0", span=2), None, OUT(f'=IF(ROUND(@D{r},1)=ROUND(@F{r},1),"✔","✘ stale")')])
+_nb = len(_g2117)
+_g2117 += [[None], [SP("Verdict"), None, None, None, OUT(f'=IF(COUNTIF(@H2:@H{_nb},"✔")={_nb - 1},"✔ safe to report","✘ Refresh before you report: Alt+F5")', span=4)]]
+_new17 = (d.PricePerLitre.sum() - d.PricePerLitre[0] + 1100) / len(d)
+I["2.10.17"] = [LV("Stale or fresh? The PivotTable keeps its old numbers", _g2117, [
+    ("Read the table", f"The typed column is what the PivotTable showed when it was built: Grand Total {d.PricePerLitre.mean():,.1f}. All ✔"),
+    ("Change Lagos Jan in the data above (cell {PricePerLitre@1}) to 1100", f"Live data jumps to {_new17:,.1f}; the PivotTable column does not move: ✘ stale"),
+    ("In the real PivotTable: right-click > Refresh (Alt+F5)", f"It now says {_new17:,.1f}, like the live column"),
+    ("PivotTable Options > Data > Refresh data when opening the file", "A safety net, but still refresh before you report"),
+], reset="Reset: type 961 in {PricePerLitre@1}, then refresh the PivotTable",
+    cf=[(f"@H2:@H{_nb}", '=@H2="✔"', "good"), (f"@H2:@H{_nb}", '=LEFT(@H2,1)="✘"', "bad"),
+        (f"@F{_nb + 2}", f'=LEFT(@F{_nb + 2},1)="✔"', "good"), (f"@F{_nb + 2}", f'=LEFT(@F{_nb + 2},1)="✘"', "bad")])]
+
+_zones = _srt(_ts.Zone)
+_zof = dict(zip(_ts.Store, _ts.Zone))
+_mn = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
+_g2118 = [[H("Slicer: Zone (Yes = button pressed)", span=8)]]
+_zr = {}
+for z in _zones:
+    r = len(_g2118) + 1
+    _zr[z] = r
+    _g2118.append([C(z, span=3), None, None, IN("Yes")])
+_g2118 += [[None], [H("Timeline: OrderDate", span=8)],
+           [SP("From month"), None, None, None, IN("Jan")], [SP("To month"), None, None, None, IN("Jun")]]
+_m1, _m2 = len(_g2118) - 1, len(_g2118)
+_g2118 += [[None], [H("Store", span=2), None, H("Zone", span=2), None, H("Sum of Sales", span=2)]]
+_a18 = len(_g2118) + 1
+_win = f'tSales[OrderDate],">="&DATE(2025,MATCH(@$F${_m1},{_arr(_mn)},0),1),tSales[OrderDate],"<="&EOMONTH(DATE(2025,MATCH(@$F${_m2},{_arr(_mn)},0),1),0)'
+for s in _stores:
+    r = len(_g2118) + 1
+    z = _zof[s]
+    _g2118.append([C(s, span=2), None, C(z, span=2), None,
+                   OUT(f'=IF(@$E${_zr[z]}<>"Yes","",IF(SUMIFS(tSales[Sales],tSales[Store],@B{r},{_win})=0,"",SUMIFS(tSales[Sales],tSales[Store],@B{r},{_win})))', "#,##0", span=2,
+                       ans=int(_st[s]))])
+_b18 = len(_g2118)
+_g2118 += [[None], [SP("Grand Total"), None, None, None, OUT(f"=SUM(@F{_a18}:@F{_b18})", "#,##0", span=2, ans=_tot)],
+           [SP("Zones selected"), None, None, None, OUT(f'=COUNTIF(@E2:@E{len(_zones) + 1},"Yes")&" of {len(_zones)}"')]]
+_mar = int(_ts.Sales[_dts.dt.month == 3].sum())
+I["2.10.18"] = [LV("Slicer buttons and a timeline", _g2118, [
+    ("Read the Grand Total", f"All zones, January to June: ₦{_tot:,}"),
+    ("Set every zone to No except South-West", f"Only Bodija, Ikeja and Lekki remain: ₦{int(_zt['South-West']):,}, as in the step above"),
+    (f"Set all zones back to Yes. Set @F{_m1} and @F{_m2} to Mar", f"March only: ₦{_mar:,}. That is what the Timeline does"),
+    ("Ask: who benefits from slicers?", "People who never open the Field List: they click buttons"),
+    ("In the PivotTable: PivotTable Analyze > Insert Slicer > Zone, then Insert Timeline > OrderDate", "The real buttons and timeline"),
+], reset=f"Reset: Yes in every zone; Jan in @F{_m1}; Jun in @F{_m2}",
+    dv=[(f"@E2:@E{len(_zones) + 1}", ["Yes", "No"]), (f"@F{_m1}", _mn), (f"@F{_m2}", _mn)],
+    cf=[(f"@B2:@E{len(_zones) + 1}", "=@$E2=\"Yes\"", "good")])]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
