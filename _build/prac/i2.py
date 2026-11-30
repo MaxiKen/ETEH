@@ -677,4 +677,445 @@ I["2.4.4"] = [LV("Reconcile, then fix the ledger until the gap is zero", [
     cf=[("@F6", '=LEFT(@F6,1)="✔"', "good"), ("@F6", '=LEFT(@F6,1)="✘"', "bad"), ("@H9", '=LEFT(@H9,1)="✘"', "bad"), ("@H9", '=LEFT(@H9,1)="✔"', "good")])]
 
 
+# ============================================================================================================== 2.5
+d = B("2.5.1")
+_cu, _ci = "{Customer:}", "{City:}"
+_case = lambda r: (f'SUMPRODUCT(--((ISNUMBER(FIND(LEFT(TRIM({r})&" "),"abcdefghijklmnopqrstuvwxyz"))'
+                   f'+ISNUMBER(FIND(MID(TRIM({r})&"  ",2,1),"ABCDEFGHIJKLMNOPQRSTUVWXYZ")))>0))')
+_issues = [
+    ("Extra spaces (Customer, City)", f"=SUMPRODUCT(--(LEN({_cu})<>LEN(TRIM({_cu}))))+SUMPRODUCT(--(LEN({_ci})<>LEN(TRIM({_ci}))))"),
+    ("Inconsistent case (Customer, City)", f"={_case(_cu)}+{_case(_ci)}"),
+    ("Duplicate OrderID rows", "=ROUND(ROWS({OrderID:})-SUMPRODUCT(1/COUNTIF({OrderID:},{OrderID:})),0)"),
+    ("Amounts stored as text", "=COUNTA({Amount:})-COUNT({Amount:})"),
+    ("Missing amounts", "=COUNTBLANK({Amount:})"),
+    ("Impossible (negative) amounts", '=COUNTIF({Amount:},"<0")'),
+    ("Keying errors (over 10 × the median)", '=COUNTIF({Amount:},">"&10*MEDIAN({Amount:}))'),
+    ("Dates stored as text", "=COUNTA({OrderDate:})-COUNT({OrderDate:})"),
+    ("Placeholders ('N/A')", '=COUNTIF({Customer:},"N/A")'),
+    ("Abbreviations ('Abj', 'Elec')", '=COUNTIF({City:},"Abj")+COUNTIF({Category:},"Elec")'),
+]
+_g251 = [[H("Problem", span=4), None, None, None, H("Count")]]
+for i, (lab, f) in enumerate(_issues, 2):
+    _g251.append([C(lab, span=4), None, None, None, OUT(f, "int")])
+_n1 = len(_issues) + 1
+_g251.append([SP("Problems left"), None, None, None, OUT(f"=SUM(@F2:@F{_n1})", "int"),
+              CHK(f'=IF(@F{_n1 + 1}=0,"✔ clean","✘ not ready to analyse")')])
+_c0 = d.Customer[0]
+I["2.5.1"] = [LV("Dirty-data scoreboard: fix a cell, watch the count fall", _g251, [
+    ("Ask the class to find the red cells and name each problem before you show the board", "Then read the board: 18 problems in 10 rows"),
+    ("Retype {Amount@2} as 95000 (no apostrophe)", "Amounts stored as text: 2 → 1. The number moves to the right"),
+    ("Retype {Customer@1} as Adaeze Okafor", "Extra spaces −1 and Inconsistent case −1"),
+    ("Change {Category@5} to Electronics", "Abbreviations 2 → 1. Total 18 → 14"),
+    ("Ask: 'How long would the other 14 take by hand on 50,000 rows?'", "That is why the rest of 2.5 (formulas) and 2.6 (Power Query) exist"),
+], reset=f"Reset: press Ctrl+Z three times (or retype '95000 with an apostrophe in {{Amount@2}}, "
+         f"{len(_c0) - len(_c0.lstrip())} spaces + {_c0.strip()} + {len(_c0) - len(_c0.rstrip())} space in {{Customer@1}}, Elec in {{Category@5}})",
+    cf=[(f"@F2:@F{_n1}", "=@F2>0", "bad"), (f"@F2:@F{_n1}", "=@F2=0", "good"),
+        (f"@G{_n1 + 1}", f'=LEFT(@G{_n1 + 1},1)="✔"', "good"), (f"@G{_n1 + 1}", f'=LEFT(@G{_n1 + 1},1)="✘"', "bad")])]
+
+
+def _probquiz(code, items):
+    g = [[H("What you see in a file", span=4), None, None, None, H("Which problem?", span=3), None, None, H("Fixed in")]]
+    for i, (q, a) in enumerate(items, 2):
+        g.append([C(q, span=4), None, None, None, IN(None, span=3), None, None,
+                  OUT(f'=IF(@F{i}="","",IF(@F{i}="{a}","✔ "&INDEX({{Topic:}},MATCH(@F{i},{{Problem:}},0)),"✘"))')])
+    n = len(items) + 1
+    g.append([SP("Score"), None, None, None, OUT(f'=COUNTIF(@I2:@I{n},"✔*")&" / {len(items)}"', ans=f"0 / {len(items)}")])
+    return g, n
+
+
+_q252 = [("ID AP-5007 sits on two rows with identical values", "Duplicate records"),
+         ("'Ikeja ' will not match 'Ikeja' in a lookup", "Extra spaces"),
+         ("'TBC' typed in the Phone column", "Placeholder values"),
+         ("'P/H', 'PH' and 'Port Harcourt' in one column", "Inconsistent spellings"),
+         ("The word 'Amount' appears again halfway down the column", "Repeated headers, total rows"),
+         ("A name breaks onto two lines inside one cell", "Hidden characters"),
+         ("'IKEJA', 'ikeja' and 'Ikeja'", "Inconsistent case"),
+         ("A rating cell is simply empty", "Missing values"),
+         ("Every 20th row of a bank export is empty", "Blank rows / empty columns"),
+         ("'Ã©' appears where 'é' should be", "Garbled characters")]
+_g, _n = _probquiz("2.5.2", _q252)
+I["2.5.2"] = [LV("New file, same problems: name each one", _g, [
+    ("Read a line; the class picks the problem from the list above (column F drop-down)", "✔ shows which topic fixes it"),
+    ("After a wrong answer, ask the class to find the matching example in the 2.5.1 orders", "Each problem here also appears in that export"),
+], reset=f"Reset: select @F2:@F{_n} and press Delete", dv=[(f"@F2:@F{_n}", {"validate": "list", "source": "={Problem:}"})],
+    cf=[(f"@I2:@I{_n}", '=LEFT(@I2,1)="✔"', "good"), (f"@I2:@I{_n}", '=LEFT(@I2,1)="✘"', "bad")])]
+
+_q253 = [("The Sales column is left-aligned with green triangles", "Numbers stored as text"),
+         ("A guest booked for 2 July but the sheet says 7 February", "Day and month swapped"),
+         ("A ₦4,500 bottle of oil keyed as ₦450,000", "Keying errors, outliers"),
+         ("'Kano - Nassarawa' in one Office cell", "Combined values"),
+         ("'7.5%' cannot be multiplied by the loan", "Percent as text"),
+         ("Account 0012345678 shows as 12345678", "Leading zeros lost / E+"),
+         ("'2 crates' and '24 bottles' in one Qty column", "Mixed units"),
+         ("A patient aged -3", "Impossible values"),
+         ("Product code 'P7' when the list says 'P007'", "Codes not in lookup"),
+         ("'2025/03/01' and '1-Mar-25' in one column, both left-aligned", "Dates as text, mixed formats")]
+_g, _n = _probquiz("2.5.3", _q253)
+I["2.5.3"] = [LV("New file, same problems: name each one (11 to 20)", _g, [
+    ("Read a line; the class picks the problem from the list above", "✔ shows which topic fixes it"),
+    ("Stop at the oil price", "It is a real number, positive and well formatted, yet wrong: only a business rule catches it (2.5.12)"),
+], reset=f"Reset: select @F2:@F{_n} and press Delete", dv=[(f"@F2:@F{_n}", {"validate": "list", "source": "={Problem:}"})],
+    cf=[(f"@I2:@I{_n}", '=LEFT(@I2,1)="✔"', "good"), (f"@I2:@I{_n}", '=LEFT(@I2,1)="✘"', "bad")])]
+
+d = B("2.5.4")
+_dup = d[d.duplicated()]
+_last = d.index[d.PatientID == _dup.PatientID.iloc[-1]][-1] + 1
+I["2.5.4"] = [LV("Duplicate or readmission?", [
+    [SP("Rows"), None, None, None, OUT("=ROWS({PatientID:})", "int")],
+    [SP("Unique PatientIDs"), None, None, None, OUT("=ROUND(SUMPRODUCT(1/COUNTIF({PatientID:},{PatientID:})),0)", "int")],
+    [SP("Rows that repeat an ID"), None, None, None, OUT("=@F1-@F2", "int")],
+    [SP("Rows that repeat an ID AND its AdmitDate"), None, None, None,
+     OUT("=ROUND(ROWS({PatientID:})-SUMPRODUCT(1/COUNTIFS({PatientID:},{PatientID:},{AdmitDate:},{AdmitDate:})),0)", "int",
+         ans=len(_dup))],
+    [None],
+    [SP("Total billed as the sheet stands"), None, None, None, OUT("=SUM({Bill:})", "naira")],
+    [SP("Total with each ID counted once"), None, None, None, OUT("=SUMPRODUCT({Bill:}/COUNTIF({PatientID:},{PatientID:}))", "naira")],
+    [SP("Over-billed"), None, None, None, OUT("=@F6-@F7", "naira")],
+], [
+    ("Read @F1:@F8", f"{len(d)} rows, {d.PatientID.nunique()} patients: {len(_dup)} duplicates over-bill by ₦{d.Bill.sum() - d.drop_duplicates().Bill.sum():,}"),
+    (f"Ask: 'Is every repeated ID a mistake?' Change {{AdmitDate@{_last}}} to 2025-02-10", "Repeat by ID: still 3. Repeat by ID AND date: 2. That patient came back: a readmission, not a duplicate"),
+    ("Ask: 'Which columns should Remove Duplicates compare?'", "All of them (or ID + date). Ticking PatientID only would delete a real readmission"),
+    ("Change the date back, select the block > Data > Remove Duplicates (all columns) > OK", f"{len(_dup)} removed. Then Ctrl+Z"),
+], reset=f"Reset: {{AdmitDate@{_last}}} back to {d.AdmitDate[_last - 1]}; Ctrl+Z after any Remove Duplicates",
+    cf=[("@F3:@F4", "=@F3>0", "bad"), ("@F8", "=@F8>0", "bad")])]
+
+d = B("2.5.5")
+_ne, _nel = int((d.Category == "Electronics").sum()), int((d.Category == "Elec").sum())
+I["2.5.5"] = [LV("Replace All: the right way and the wrong way", [
+    [SP("'Elec' cells"), None, None, None, OUT('=COUNTIF({Category:},"Elec")', "int")],
+    [SP("'Electronics' cells"), None, None, None, OUT('=COUNTIF({Category:},"Electronics")', "int")],
+    [SP("Electronics sales (SUMIF)"), None, None, None, OUT('=SUMIF({Category:},"Electronics",{Sales:})', "naira")],
+    [SP("Damaged cells ('Electronicstronics')"), None, None, None, OUT('=COUNTIF({Category:},"*tronicstronics*")', "int")],
+    [None],
+    [SP("Tick 'Match entire cell contents'?"), None, None, None, IN("Yes")],
+    [SP("Preview: what 'Electronics' would become"), None, None, None,
+     OUT('=IF(@F6="Yes","Electronics",SUBSTITUTE("Electronics","Elec","Electronics"))', span=3)],
+], [
+    ("Read @F1:@F3", f"{_nel} 'Elec' rows are missing from the Electronics total"),
+    ("Set @F6 to No and read @F7", "'Electronicstronics': without the tick, 'Elec' inside 'Electronics' is replaced too"),
+    ("Now do it wrong for real: select {Category:} > Ctrl+H > Elec → Electronics, no tick > Replace All", f"{_nel + _ne} replacements; @F4 shows {_ne} damaged cells"),
+    ("Ctrl+Z. Repeat with 'Match entire cell contents' ticked", f"{_nel} replacements, @F1 = 0, @F4 = 0, and the Electronics total jumps"),
+], reset="Reset: Ctrl+Z; Yes in @F6", dv=[("@F6", ["Yes", "No"])],
+    cf=[("@F1", "=@F1>0", "bad"), ("@F4", "=@F4>0", "bad"), ("@F7", '=@F7<>"Electronics"', "bad")])]
+
+d = B("2.5.6")
+_ntxt = int(sum(isinstance(v, str) for v in d.LoanAmount))
+_true = int(sum(float(v) for v in d.LoanAmount))
+I["2.5.6"] = [LV("Text numbers: find them, convert them, prove it", [
+    [SP("Amounts stored as text"), None, None, None, OUT("=COUNTA({LoanAmount:})-COUNT({LoanAmount:})", "int")],
+    [SP("SUM (what a report shows)"), None, None, None, OUT("=SUM({LoanAmount:})", "naira")],
+    [SP("True total (SUMPRODUCT(--…))"), None, None, None, OUT("=SUMPRODUCT(--{LoanAmount:})", "naira")],
+    [SP("Missing from the report"), None, None, None, OUT("=@F3-@F2", "naira"),
+     CHK('=IF(@F4=0,"✔ report is right","✘ report is short")')],
+    [None],
+    [SP("AVERAGE of InterestRate"), None, None, None, OUT('=IFERROR(AVERAGE({InterestRate:}),"none: every rate is text (AVERAGE gives #DIV/0!)")', "pct", span=3)],
+    [SP("Loan to price"), None, None, None, IN(d.LoanID[1])],
+    [SP("Yearly interest = VALUE(amount) × VALUE(rate)"), None, None, None,
+     OUT("=VALUE(INDEX({LoanAmount:},MATCH(@F7,{LoanID:},0)))*VALUE(INDEX({InterestRate:},MATCH(@F7,{LoanID:},0)))", "naira")],
+], [
+    ("Read @F1:@F4", f"{_ntxt} text amounts: the report is short by ₦{_true - int(sum(v for v in d.LoanAmount if not isinstance(v, str))):,}"),
+    ("Select {LoanAmount:} > click the green triangle > Convert to Number", f"@F1 = 0 and SUM = ₦{_true:,}: ✔"),
+    ("Point at @F6", "AVERAGE finds no numbers at all: every rate is text like '27%'"),
+    ("Select {InterestRate:} > Data > Text to Columns > Finish", "The rates become real percentages and @F6 shows the average"),
+    ("Change @F7 to other loans", "VALUE converts on the fly when you cannot change the source"),
+], reset="Reset: Ctrl+Z twice (both conversions)", dv=[("@F7", list(d.LoanID))],
+    cf=[("@F1", "=@F1>0", "bad"), ("@G4", '=LEFT(@G4,1)="✔"', "good"), ("@G4", '=LEFT(@G4,1)="✘"', "bad")])]
+
+d = B("2.5.7")
+_vis = lambda x: f'SUBSTITUTE(SUBSTITUTE({x}," ","·"),CHAR(10),"↵")'
+I["2.5.7"] = [LV("Make the invisible visible", [
+    [SP("Customer row"), None, None, None, IN(3, "int")],
+    [SP("Or type your own messy text"), None, None, None, IN(None, span=3)],
+    [SP("Text being cleaned"), None, None, None, OUT('=IF(@F2<>"",@F2,INDEX({Customer:},@F1))', span=3)],
+    [None],
+    [H("Version", span=4), None, None, None, H("Shown with · for spaces and ↵ for line breaks", span=3), None, None, H("Length")],
+    [C("Raw", span=4), None, None, None, OUT(f"={_vis('@F3')}", span=3), None, None, OUT("=LEN(@F3)", "int")],
+    [C("TRIM only", span=4), None, None, None, OUT(f"={_vis('TRIM(@F3)')}", span=3), None, None, OUT("=LEN(TRIM(@F3))", "int")],
+    [C("TRIM(CLEAN()): removes the break", span=4), None, None, None, OUT(f"={_vis('TRIM(CLEAN(@F3))')}", span=3), None, None,
+     OUT("=LEN(TRIM(CLEAN(@F3)))", "int")],
+    [C("TRIM(SUBSTITUTE(…,CHAR(10),\" \")): break → space", span=4), None, None, None,
+     OUT("=" + _vis('TRIM(SUBSTITUTE(@F3,CHAR(10)," "))'), span=3), None, None, OUT('=LEN(TRIM(SUBSTITUTE(@F3,CHAR(10)," ")))', "int")],
+    [None],
+    [SP("Names in the list that need cleaning"), None, None, None,
+     OUT('=SUMPRODUCT(--(LEN({Customer:})<>LEN(TRIM(SUBSTITUTE({Customer:},CHAR(10)," ")))))', "int")],
+], [
+    ("Row 3 is Chinedu↵Eze. Read the four versions", "TRIM keeps the break; CLEAN glues the names (ChineduEze); SUBSTITUTE then TRIM gives Chinedu Eze"),
+    ("Change @F1 to 1, then 2", "·· at the start and end, or two dots in the middle: TRIM leaves exactly one space between words"),
+    ("Type your own name in @F2 with extra spaces", "The class sees every hidden space and the length drop"),
+], reset="Reset: 3 in @F1; delete @F2", dv=[("@F1", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": len(d)})],
+    cf=[("@I6:@I9", "=@I6<$I$6", "good")])]
+
+d = B("2.5.8")
+_std = ["HMO", "NHIA", "Out of pocket"]
+_g258 = [[H("Payer (standard)", span=3), None, None, H("Rows"), H("Bill total"), H("", span=2)]]
+for i, p in enumerate(_std, 2):
+    _g258.append([C(p, span=3), None, None, OUT(f'=COUNTIF({{Payer:}},"{p}")', "int"), OUT(f'=SUMIF({{Payer:}},"{p}",{{Bill:}})', "naira")])
+_g258 += [[C("Not matched (H.M.O, out-of-pocket…)", span=3), None, None, OUT("=ROWS({Payer:})-SUM(@E2:@E4)", "int"),
+           OUT("=SUM({Bill:})-SUM(@F2:@F4)", "naira")],
+          [None],
+          [SP("Spellings COUNTIF treats as different", 3), None, None, OUT("=ROUND(SUMPRODUCT(1/COUNTIF({Payer:},{Payer:})),0)", "int")]]
+_hmo_dot = int((d.Payer == "H.M.O").sum())
+_oop = int(d.Payer.str.contains("-").sum())
+I["2.5.8"] = [LV("Standardise and watch the totals settle", _g258, [
+    ("Read the table", f"COUNTIF ignores case, so 'hmo' and 'Hmo' already count as HMO. But H.M.O and out-of-pocket ({_hmo_dot + _oop} rows) are lost"),
+    ("Select {Payer:} > Ctrl+H > Find . (a full stop) > Replace with nothing > Replace All", "H.M.O joins HMO; Not matched drops"),
+    ("Ctrl+H > Find - > Replace with a space > Replace All", "Not matched = 0. Every naira now has a standard payer; 3 spellings left"),
+    ("Ask: 'COUNTIF is happy. Are we done?'", "No: Power Query and EXACT are case-sensitive. Finish with a helper =PROPER(…) or =UPPER(…) column (tasks below)"),
+], reset="Reset: Ctrl+Z twice",
+    cf=[("@E5:@F5", "=@E$5>0", "bad"), ("@E5:@F5", "=@E$5=0", "good")])]
+
+d = B("2.5.9")
+_t = "INDEX({Submitted_text:},@F5)"
+_mk = 'SUMPRODUCT(MIN(--(RIGHT({Submitted_text:},4)&MID({Submitted_text:},4,2)&LEFT({Submitted_text:},2))))'
+
+I["2.5.9"] = [LV("Is it a date or does it only look like one?", [
+    [SP("Type a date the way a user might"), None, None, None, IN("2025.02.04", span=2)],
+    [SP("Excel stored it as"), None, None, None,
+     OUT('=IF(ISNUMBER(@F1),"✔ a real date: "&TEXT(@F1,"d mmmm yyyy"),"✘ text: cannot sort, filter or group")', span=4)],
+    [SP("Rule: the answer depends on this PC's date setting (Control Panel > Region)"), None, None, None, None],
+    [None],
+    [SP("Application row"), None, None, None, IN(1, "int")],
+    [SP("Submitted_text"), None, None, None, OUT(f"={_t}")],
+    [SP("Rebuilt with DATE(RIGHT, MID, LEFT)"), None, None, None,
+     OUT(f"=DATE(RIGHT({_t},4),MID({_t},4,2),LEFT({_t},2))", "date"), OUT('=TEXT(@F7,"dddd")')],
+    [None],
+    [SP("Earliest submission: MIN of the text column"), None, None, None, OUT("=MIN({Submitted_text:})", "int")],
+    [SP("Earliest submission: MIN of the rebuilt dates"), None, None, None,
+     OUT("=MIN(DATE(RIGHT({Submitted_text:},4),MID({Submitted_text:},4,2),LEFT({Submitted_text:},2)))", "date",
+         ans=(pd.to_datetime(d.Submitted_text, format="%d/%m/%Y").min() - pd.Timestamp("1899-12-30")).days)],
+], [
+    ("Read @F2", "2025.02.04 is text: dots are not a date separator Excel knows"),
+    ("Type 04/02/2025 in @F1", "On a Nigerian/UK setting: 4 February. On a US setting: 2 April. The same keys, two different dates"),
+    ("Type 2025-02-04 in @F1", "✔ on every PC: year-month-day is never ambiguous"),
+    ("Point at @F9:@F10", f"MIN of the text column returns 0: text is invisible to maths. Rebuilt: {d.Submitted_text.iloc[0]}"),
+    ("Change @F5 to other rows", "DATE rebuilds each one from its pieces; TEXT(…,\"dddd\") proves it is a real date"),
+], reset="Reset: type 2025.02.04 in @F1 (it stays text); 1 in @F5",
+    dv=[("@F5", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": len(d)})],
+    cf=[("@F2", '=LEFT(@F2,1)="✔"', "good"), ("@F2", '=LEFT(@F2,1)="✘"', "bad"), ("@F9", "=@F9=0", "bad")], ok_empty=["@F3"])]
+
+d = B("2.5.10")
+_ci10 = "{CheckIn_imported:}"
+_mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+_m4i = sum(1 for x in d.CheckIn_imported if x.month == 4)
+_m4c = sum(1 for x in d.CheckIn_imported if x.day == 4)
+I["2.5.10"] = [LV("Swap it back: which month really was busy?", [
+    [SP("Booking"), None, None, None, IN(d.BookingID[0])],
+    [SP("Imported check-in (wrong)"), None, None, None, OUT(f"=INDEX({_ci10},MATCH(@F1,{{BookingID:}},0))", "date"),
+     OUT('=TEXT(@F2,"d mmm")')],
+    [SP("Corrected = DATE(YEAR, DAY, MONTH)"), None, None, None, OUT("=DATE(YEAR(@F2),DAY(@F2),MONTH(@F2))", "date"),
+     OUT('=TEXT(@F3,"d mmm")')],
+    [SP("Check-out (corrected + Nights)"), None, None, None, OUT("=@F3+INDEX({Nights:},MATCH(@F1,{BookingID:},0))", "date")],
+    [None],
+    [SP("Month to count"), None, None, None, IN(4, "int"), OUT('=TEXT(DATE(2025,@F6,1),"mmmm")')],
+    [SP("Check-ins that month: imported"), None, None, None, OUT(f'=COUNTIFS({_ci10},">="&DATE(2025,@F6,1),{_ci10},"<"&DATE(2025,@F6+1,1))', "int")],
+    [SP("Check-ins that month: corrected"), None, None, None, OUT(f"=SUMPRODUCT(--(DAY({_ci10})=@F6))", "int", ans=_m4c)],
+], [
+    ("Read @F2:@F4", f"{d.BookingID[0]}: imported {d.CheckIn_imported[0]:%d %b}, really {d.CheckIn_imported[0].replace(month=d.CheckIn_imported[0].day, day=d.CheckIn_imported[0].month):%d %b}"),
+    ("Read @F7:@F8 for April", f"Imported says {_m4i} check-in(s) in April; corrected says {_m4c}. Staffing planned on the wrong month"),
+    ("Change @F6 through the months", "Every month's count moves: one bad import distorts the whole calendar"),
+    ("Ask: 'Why did 25/04/2025 not get swapped?'", "There is no month 25: Excel left it as text. Swaps hide only in days 1-12, so check those first"),
+], reset=f"Reset: {d.BookingID[0]} in @F1; 4 in @F6", dv=[("@F1", list(d.BookingID)), ("@F6", list(range(1, 13)))],
+    cf=[("@F7:@F8", "=$F$7<>$F$8", "pick")])]
+
+
+d = B("2.5.11")
+_r = "{Rating:}"
+_real = [v for v in d.Rating if isinstance(v, (int, float)) and v == v and 1 <= v <= 5]
+I["2.5.11"] = [LV("Same ratings, three averages: you decide", [
+    [H("What is in the Rating column", span=4), None, None, None, H("Count")],
+    [C("Real ratings 1-5", span=4), None, None, None, OUT(f'=COUNTIFS({_r},">=1",{_r},"<=5")', "int")],
+    [C("Blank, 'N/A' or '-' (no rating given)", span=4), None, None, None, OUT(f'=COUNTBLANK({_r})+COUNTIF({_r},"N/A")+COUNTIF({_r},"-")', "int")],
+    [C("0 (not on the 1-5 scale: a placeholder)", span=4), None, None, None, OUT(f"=COUNTIF({_r},0)", "int")],
+    [None],
+    [SP("Treat 'no rating' and 0 as"), None, None, None, IN("Leave them out", span=2)],
+    [SP("Average rating reported"), None, None, None,
+     OUT(f'=IF(@F6="Leave them out",AVERAGEIFS({_r},{_r},">=1",{_r},"<=5"),IF(@F6="Count them as 0",SUM({_r})/ROWS({_r}),'
+         f'(SUM({_r})+3*(@F3+@F4))/ROWS({_r})))', "dec2")],
+    [SP("Riders rated (the 'n' to report beside it)"), None, None, None,
+     OUT('=IF(@F6="Leave them out",@F2,ROWS({Rating:}))', "int")],
+], [
+    ("Read @F2:@F4", f"{len(_real)} real ratings; the rest are 'no rating' in four disguises"),
+    ("Read @F7", f"Leaving them out: {sum(_real) / len(_real):.2f} from {len(_real)} riders"),
+    ("Change @F6 to 'Count them as 0'", f"{sum(_real) / len(d):.2f}: the riders look terrible because customers skipped the survey"),
+    ("Change @F6 to 'Fill with 3 (neutral)'", "A made-up number: it looks tidy but invents data"),
+    ("Ask: 'Which would you put in the board report?'", "Leave them out, and always report n beside the average"),
+], reset="Reset: 'Leave them out' in @F6", dv=[("@F6", ["Leave them out", "Count them as 0", "Fill with 3 (neutral)"])],
+    cf=[("@F7", '=$F$6<>"Leave them out"', "bad"), ("@F7", '=$F$6="Leave them out"', "good")])]
+
+d = B("2.5.12")
+_med = float(pd.Series(d.Bill).median())
+I["2.5.12"] = [LV("Set the rules, catch the keying errors", [
+    [H("Business rule", span=3), None, None, H("Limit"), H("Rows broken")],
+    [C("Age cannot be above", span=3), None, None, IN(120, "int"), OUT('=COUNTIF({Age:},">"&@E2)', "int")],
+    [C("Length of stay cannot be below", span=3), None, None, IN(0, "int"), OUT('=COUNTIF({LOS:},"<"&@E3)', "int")],
+    [C("Bill cannot be more than … × the median bill", span=3), None, None, IN(10, "int"),
+     OUT('=COUNTIF({Bill:},">"&@E4*MEDIAN({Bill:}))', "int")],
+    [None],
+    [SP("Rows to send back to the ward clerk", 3), None, None, OUT("=SUM(@F2:@F4)", "int"),
+     CHK('=IF(@E6=0,"✔ passes every rule","✘ query these first")')],
+], [
+    ("Read the table", "3 rows break a rule: an age of 230, a stay of -2 days and a ₦24,000,000 bill"),
+    ("Change the Age limit @E2 to 70", f"{int((d.Age > 70).sum())} more flagged, but they are real elderly patients: a rule set too tight cries wolf"),
+    ("Set @E2 back to 120. Retype {Age@4} as 23 (the clerk confirms it)", "Age row clears: 3 → 2"),
+    ("Change @E4 to 2", f"Big but genuine bills (the ₦{int(d.Bill.nlargest(2).iloc[1]):,} fracture) get flagged: keep the multiple at 10"),
+], reset="Reset: 120, 0, 10 in @E2:@E4; retype 230 in {Age@4}",
+    cf=[("@F2:@F4", "=@F2>0", "bad"), ("@F2:@F4", "=@F2=0", "good"), ("@F6", '=LEFT(@F6,1)="✘"', "bad"), ("@F6", '=LEFT(@F6,1)="✔"', "good")])]
+
+d = B("2.5.13")
+_gap = d.index[d.ListingID.isna()][0] + 1
+I["2.5.13"] = [LV("Where does the list really end?", [
+    [SP("Rows in the block"), None, None, None, OUT("=ROWS({ListingID:})", "int")],
+    [SP("Listings (filled ListingID)"), None, None, None, OUT("=COUNTA({ListingID:})", "int")],
+    [SP("Spacer rows"), None, None, None, OUT("=@F1-@F2", "int")],
+    [SP("Ctrl+↓ from the first ListingID stops after listing"), None, None, None,
+     OUT('=IFERROR(INDEX({ListingID:},SUMPRODUCT(MATCH(TRUE,INDEX({ListingID:}="",0),0))-1),"the end: no gaps")', ans=d.ListingID[_gap - 2])],
+    [SP("Filled cells in the Unused column"), None, None, None, OUT("=COUNTA({Unused:})", "int"),
+     CHK('=IF(@F5=0,"empty: safe to delete","has data: keep it")')],
+    [SP("Status"), None, None, None, OUT('=IF(AND(@F3=0,@F5=0),"✔ one solid block","✘ gaps will cut sorts, filters and PivotTables short")', span=4)],
+], [
+    ("Click {ListingID@1} and press Ctrl+↓", f"It stops at {d.ListingID[_gap - 2]}: Excel thinks the list ends at the first gap. A sort or filter would miss the rest"),
+    ("Select the block > F5 > Special > Blanks", "Every empty cell lights up: 3 spacer rows and the Unused column"),
+    ("Delete the 3 spacer rows (Ctrl+click their row numbers > right-click > Delete)", "@F3 = 0, and Ctrl+↓ now runs to the last listing"),
+    ("Right-click the Unused column header > Delete", "✔ one solid block"),
+], reset="Reset: Ctrl+Z until the 3 spacer rows and the Unused column are back",
+    cf=[("@F6", '=LEFT(@F6,1)="✔"', "good"), ("@F6", '=LEFT(@F6,1)="✘"', "bad"), ("@F3", "=@F3>0", "bad")])]
+
+d = B("2.5.14")
+_tx = d[(d.TxnID != "TOTAL") & (d.TxnID != "TxnID")]
+_am = "{Amount:}"
+I["2.5.14"] = [LV("Double-counting detector", [
+    [SP("TOTAL rows inside the data"), None, None, None, OUT('=COUNTIF({TxnID:},"TOTAL")', "int")],
+    [SP("Repeated header rows"), None, None, None, OUT('=COUNTIF({TxnID:},"TxnID")', "int")],
+    [SP("SUM of the whole column"), None, None, None, OUT(f"=SUM({_am})", "naira")],
+    [SP("Real transactions only"), None, None, None, OUT(f'=SUMIFS({_am},{{TxnID:}},"<>TOTAL",{{TxnID:}},"<>TxnID")', "naira")],
+    [SP("Average 'transaction'"), None, None, None, OUT(f'=AVERAGE({_am})', "naira"),
+     OUT(f'=AVERAGEIFS({_am},{{TxnID:}},"<>TOTAL",{{TxnID:}},"<>TxnID")', "naira")],
+    [SP("Check"), None, None, None, OUT('=IF(@F3=@F4,"✔ no double counting","✘ the report is "&TEXT(@F3/@F4,"0.0")&" × too big")', span=4)],
+], [
+    ("Read @F3:@F6", f"SUM is ₦{int(sum(v for v in d.Amount if not isinstance(v, str))):,}: every page TOTAL is added on top of its own rows. The real figure is ₦{int(_tx.Amount.sum()):,}"),
+    ("Point at @F5:@G5", "Even the average is wrong: the TOTAL rows look like huge transactions"),
+    ("Filter {TxnID:}: tick only TOTAL and TxnID > select the visible rows > Delete Row > clear the filter", "✔: the two totals agree and the column is one clean list"),
+], reset="Reset: Ctrl+Z (the deleted rows come back)",
+    cf=[("@F6", '=LEFT(@F6,1)="✔"', "good"), ("@F6", '=LEFT(@F6,1)="✘"', "bad"), ("@F1:@F2", "=@F1>0", "bad")])]
+
+d = B("2.5.15")
+I["2.5.15"] = [LV("Preview the split before you click Finish", [
+    [SP("Staff row"), None, None, None, IN(1, "int")],
+    [SP("Column to split"), None, None, None, IN("FullName", span=2)],
+    [SP("Text"), None, None, None, OUT('=INDEX(IF(@F2="FullName",{FullName:},{Office:}),@F1)', span=3)],
+    [SP("Delimiter"), None, None, None, OUT('=IF(@F2="FullName",",","-")')],
+    [H("", span=4), None, None, None, H("Part 1"), H("Part 2", span=2)],
+    [C("Text to Columns gives", span=4), None, None, None, OUT('=LEFT(@F3,FIND(@F4,@F3)-1)'),
+     OUT('=MID(@F3,FIND(@F4,@F3)+1,99)', span=2)],
+    [C("Shown with · for spaces", span=4), None, None, None, OUT('=SUBSTITUTE(@F6," ","·")'), OUT('=SUBSTITUTE(@G6," ","·")', span=2)],
+    [None],
+    [SP("Destination"), None, None, None, IN("Same place (default)", span=3)],
+    [SP("Result"), None, None, None,
+     OUT('=IF(@F9="Same place (default)",IF(@F2="FullName","✘ Part 2 overwrites the Office column","✔ nothing to the right of Office"),"✔ safe: the split lands in empty columns")', span=4)],
+], [
+    ("Read rows 6-7 for row 1", f"{d.FullName[0].split(',')[0]} | ·{d.FullName[0].split(',')[1].strip()}: the part after the comma starts with a space (TRIM it)"),
+    ("Point at @F10", "✘: Text to Columns writes Part 2 into the next column, which is Office. Excel only asks once and many click OK"),
+    ("Change @F9 to 'An empty column (Destination box)'", "✔: always give Text to Columns an empty destination"),
+    ("Change @F2 to Office and step @F1 through the rows", "Area | State, with a space on each side of the dash"),
+    ("Do it for real: select {FullName:} > Data > Text to Columns > Delimited > Comma > Destination: an empty column > Finish", "Two new columns; Office is untouched"),
+], reset="Reset: 1 in @F1, FullName in @F2, 'Same place (default)' in @F9; delete the split columns",
+    dv=[("@F1", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": len(d)}), ("@F2", ["FullName", "Office"]),
+        ("@F9", ["Same place (default)", "An empty column (Destination box)"])],
+    cf=[("@F10", '=LEFT(@F10,1)="✔"', "good"), ("@F10", '=LEFT(@F10,1)="✘"', "bad")])]
+
+d = B("2.5.16")
+_dv = "{Delivered:}"
+_num = f'SUBSTITUTE(SUBSTITUTE({_dv}," kg","")," t","")'
+_kg = sum(float(v.split()[0]) * (1000 if v.endswith(" t") else 1) for v in d.Delivered)
+_naive = sum(float(v.split()[0]) for v in d.Delivered)
+_r2 = row_of(d, d.Delivered.str.endswith(" t"))
+I["2.5.16"] = [LV("Add apples to apples: everything in kg", [
+    [SP("Rows in kg / in tonnes"), None, None, None, OUT('=COUNTIF({Delivered:},"* kg")'), OUT('=COUNTIF({Delivered:},"* t")')],
+    [SP("Rows with an unknown unit"), None, None, None, OUT('=ROWS({Delivered:})-@F1-@G1', "int")],
+    [SP("Naive total (numbers only, units ignored)"), None, None, None, OUT(f'=IFERROR(SUMPRODUCT(--{_num}),"✘ unknown unit")', "#,##0.00")],
+    [SP("Correct total in kg"), None, None, None,
+     OUT(f'=IFERROR(SUMPRODUCT(--{_num},1+999*(RIGHT({_dv},2)=" t")),"✘ fix the unknown unit first")', "#,##0")],
+    [SP("In tonnes"), None, None, None, OUT('=IFERROR(@F4/1000,"")', "#,##0.000")],
+], [
+    ("Read @F3:@F4", f"Adding the bare numbers gives {_naive:,.2f}: kg and tonnes mixed. Correct: {_kg:,.0f} kg"),
+    (f"Retype {{Delivered@{_r2}}} ({d.Delivered[_r2 - 1]}) as {float(d.Delivered[_r2 - 1].split()[0]) * 1000:.0f} kg", "The correct total does not move; the naive one jumps: the same harvest, a different unit"),
+    (f"Type 1.5 tonnes in {{Delivered@{_r2}}}", "Unknown unit: 1, and the totals refuse to add. Agree one spelling per unit before you convert"),
+], reset=f"Reset: type {d.Delivered[_r2 - 1]} in {{Delivered@{_r2}}}",
+    cf=[("@F2", "=@F2>0", "bad"), ("@F3", "=@F3<>@F4", "bad"), ("@F4", "=ISNUMBER(@F4)", "good")])]
+
+d = B("2.5.17")
+I["2.5.17"] = [LV("Type it as a number, type it as text", [
+    [H("You type 08031234567 into…", span=4), None, None, None, H("Cell", span=2), None, H("Length"), H("Kept the 0?")],
+    [C("a General cell", span=4), None, None, None, IN(None, span=2), None, OUT('=IF(@F2="","",LEN(@F2))', "int"),
+     CHK('=IF(@F2="","",IF(LEFT(@F2&"",1)="0","✔","✘ 0 lost"))')],
+    [C("a Text cell (formatted @ before typing)", span=4), None, None, None, IN(None, "text", span=2), None,
+     OUT('=IF(@F3="","",LEN(@F3))', "int"), CHK('=IF(@F3="","",IF(LEFT(@F3&"",1)="0","✔","✘ 0 lost"))')],
+    [C("a 16-digit card number, General cell", span=4), None, None, None, IN(None, "0", span=2), None, OUT('=IF(@F4="","",LEN(TEXT(@F4,"0")))', "int"),
+     CHK('=IF(@F4="","",IF(RIGHT(TEXT(@F4,"0"),1)="0","✘ digit 16 became 0 (15-digit limit)","✔"))')],
+    [None],
+    [SP("Customer"), None, None, None, IN(d.Customer[0], span=2)],
+    [SP("Stored phone (number)"), None, None, None, OUT("=INDEX({Phone_number:},MATCH(@F6,{Customer:},0))", "0", span=2)],
+    [SP("Recovered: TEXT(…,\"00000000000\")"), None, None, None, OUT('=TEXT(@F7,"00000000000")', span=2), None, OUT("=LEN(@F8)", "int")],
+], [
+    ("Type 08031234567 in @F2", "8031234567, length 10: ✘ the 0 is gone"),
+    ("Type 08031234567 in @F3 (already formatted as Text)", "08031234567, length 11: ✔"),
+    ("Type 4187451234567891 in @F4", "Excel keeps 15 digits: it ends in 0. Card and long account numbers must be text"),
+    ("Change @F6 through the customers", "TEXT pads the lost zeros back, because a Nigerian phone number is always 11 digits"),
+    ("Ask: 'Where is the best place to stop this?'", "At import: Power Query or From Text/CSV, set the column to Text before loading (2.1.7)"),
+], reset="Reset: delete @F2:@F4", dv=[("@F6", list(d.Customer))],
+    cf=[("@I2:@I4", '=LEFT(@I2,1)="✔"', "good"), ("@I2:@I4", '=LEFT(@I2,1)="✘"', "bad")])]
+
+s1, s2 = B("2.5.18", 1), B("2.5.18", 2)
+_sid1, _sid2 = "{1:StoreID:}", "{2:StoreID:}"
+_fix = lambda x: f'"ST"&TEXT(MID(TRIM({x}),3,5),"00")'
+_ok = int(sum(s2.StoreID.str.upper().isin([s.upper() for s in s1.StoreID])))
+_ok = int(sum(x.upper() in set(s2.StoreID) for x in s1.StoreID))
+_bad = s1[[x.upper() not in set(s2.StoreID) for x in s1.StoreID]]
+I["2.5.18"] = [LV("Why won't it match? Look closely", [
+    [SP("Sales line (OrderID)"), None, None, None, IN(_bad.OrderID.iloc[0])],
+    [SP("StoreID as typed, · for spaces"), None, None, None, OUT(f'=SUBSTITUTE(INDEX({_sid1},MATCH(@F1,{{1:OrderID:}},0))," ","·")')],
+    [SP("Found in the store list as typed?"), None, None, None,
+     OUT(f'=IF(COUNTIF({_sid2},INDEX({_sid1},MATCH(@F1,{{1:OrderID:}},0)))>0,"✔ yes","✘ no")')],
+    [SP("Fixed code"), None, None, None, OUT(f"={_fix(f'INDEX({_sid1},MATCH(@F1,{{1:OrderID:}},0))')}")],
+    [SP("Store for the fixed code"), None, None, None, OUT(f'=IFERROR(INDEX({{2:Store:}},MATCH(@F4,{_sid2},0)),"not found")')],
+    [None],
+    [SP("Sales lines that match as typed"), None, None, None, OUT(f"=SUMPRODUCT(--(COUNTIF({_sid2},{_sid1})>0))&\" / \"&ROWS({_sid1})",
+                                                                   ans=f"{_ok} / {len(s1)}")],
+    [SP("Sales with no store (lost from store reports)"), None, None, None,
+     OUT(f"=SUMPRODUCT((COUNTIF({_sid2},{_sid1})=0)*{{1:Sales:}})", "naira")],
+], [
+    ("Read @F2:@F5", f"{_bad.StoreID.iloc[0]}: one digit instead of two. The fix pads it to ST0…"),
+    ("Change @F1 to the line with 'ST03 ' (it ends in ·)", "A trailing space you cannot see: TRIM fixes it"),
+    ("Change @F1 to a line with lowercase st02", "✔ found: COUNTIF and XLOOKUP ignore case, so only spacing and digits matter"),
+    (f"Fix one at the source: retype {{1:StoreID@{row_of(s1, s1.OrderID == _bad.OrderID.iloc[0])}}} as {_bad.StoreID.iloc[0][:2]}0{_bad.StoreID.iloc[0][2:]}",
+     "@F7 goes up by one and the lost sales drop"),
+], reset=f"Reset: retype {_bad.StoreID.iloc[0]} in {{1:StoreID@{row_of(s1, s1.OrderID == _bad.OrderID.iloc[0])}}}; {_bad.OrderID.iloc[0]} in @F1",
+    dv=[("@F1", list(s1.OrderID))],
+    cf=[("@F3", '=LEFT(@F3,1)="✘"', "bad"), ("@F3", '=LEFT(@F3,1)="✔"', "good"), ("@F8", "=@F8>0", "bad")])]
+
+d = B("2.5.19")
+_rng = "{OrderID}{1}:{Sales}{n}"
+I["2.5.19"] = [LV("Break it, then catch it", [
+    [H("Check", span=3), None, None, H("Expected (source system)"), H("Now"), H("Pass?")],
+    [C("Rows", span=3), None, None, TY(len(d), "int"), OUT("=COUNTA({OrderID:})", "int"), CHK('=IF(@F2=@E2,"✔","✘")')],
+    [C("Total sales", span=3), None, None, TY(int(d.Sales.sum()), "naira"), OUT("=SUM({Sales:})", "naira"), CHK('=IF(@F3=@E3,"✔","✘")')],
+    [C("Blank cells", span=3), None, None, TY(0, "int"), OUT(f"=COUNTBLANK({_rng})", "int"), CHK('=IF(@F4=@E4,"✔","✘")')],
+    [C("Duplicate OrderIDs", span=3), None, None, TY(0, "int"),
+     OUT("=ROUND(COUNTA({OrderID:})-SUMPRODUCT(({OrderID:}<>\"\")/(COUNTIF({OrderID:},{OrderID:})+({OrderID:}=\"\"))),0)", "int"),
+     CHK('=IF(@F5=@E5,"✔","✘")')],
+    [C("OrderDates that are real dates", span=3), None, None, TY(len(d), "int"), OUT("=COUNT({OrderDate:})", "int"), CHK('=IF(@F6=@E6,"✔","✘")')],
+    [C("Qty not a whole number 1 or more", span=3), None, None, TY(0, "int"),
+     OUT('=COUNTA({Qty:})-SUMPRODUCT(--ISNUMBER({Qty:}),--({Qty:}>=1),--({Qty:}=INT({Qty:})))', "int", ans=0), CHK('=IF(@F7=@E7,"✔","✘")')],
+    [None],
+    [SP("Verdict", 3), None, None, OUT('=IF(COUNTIF(@G2:@G7,"✘")=0,"✔ CLEAN: safe to share","✘ "&COUNTIF(@G2:@G7,"✘")&" check(s) failed")', span=3)],
+], [
+    ("Read the checklist", "All ✔: the cleaned file matches the source system"),
+    ("Ask the class to look away. A volunteer changes ONE cell (delete a Sales value, retype an OrderID as another, type 2.5 in Qty, or type a date as text)",
+     "One or two checks turn ✘"),
+    ("The class reads which check failed and finds the cell", "The checklist points to the kind of fault, not just 'something is wrong'"),
+    ("Ctrl+Z and repeat with another volunteer", "Every fault is caught by at least one check"),
+], reset="Reset: Ctrl+Z after each round; all checks ✔",
+    cf=[("@G2:@G7", '=@G2="✔"', "good"), ("@G2:@G7", '=@G2="✘"', "bad"), ("@E9", '=LEFT(@E9,1)="✔"', "good"), ("@E9", '=LEFT(@E9,1)="✘"', "bad")])]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
