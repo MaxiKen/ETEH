@@ -1733,4 +1733,219 @@ I["2.7.6"] = [LV("Same data, both tools: do they agree?", _g276, [
                                      (f"@F{_b + 4}", f"=@F{_b + 4}>0", "bad")])]
 
 
+# ---------------------------------------------------------------- 2.8A part 1
+d = B("2.8.1")
+_ix = "(ROW({Bill:})-MIN(ROW({Bill:}))+1)"
+I["2.8.1"] = [LV("SUM, the status bar, and the number that hides as text", [
+    [SP("Add bills from row"), None, None, None, IN(1, "int")],
+    [SP("to row"), None, None, None, IN(len(d), "int")],
+    [None],
+    [SP("SUM of those rows"), None, None, None, OUT(f"=SUMPRODUCT(({_ix}>=@F1)*({_ix}<=@F2),{{Bill:}})", "naira")],
+    [SP("Bills in the selection"), None, None, None, OUT("=MAX(0,@F2-@F1+1)", "int")],
+    [None],
+    [SP("=SUM(Bill)", text=True), None, None, None, OUT("=SUM({Bill:})", "naira")],
+    [SP("Every cell forced to a number: =SUMPRODUCT(--Bill)"), None, None, None, OUT("=SUMPRODUCT(--{Bill:})", "naira")],
+    [SP("Check"), None, None, None, OUT('=IF(@F7=@F8,"✔ every bill is counted","✘ ₦"&TEXT(@F8-@F7,"#,##0")&" is stored as text: SUM skipped it")', span=4)],
+], [
+    ("Read @F7", f"₦{d.Bill.sum():,} billed across {len(d)} meters"),
+    ("Set @F1 to 1 and @F2 to 5. Select {Bill@1}:{Bill@5} and read Sum on the status bar", f"Both say ₦{d.Bill.head(5).sum():,}: the status bar is a free SUM for a quick check"),
+    (f"Click {{Bill@1}}, type '{d.Bill[0]} (apostrophe first) and press Enter", f"A green triangle; @F7 drops by ₦{d.Bill[0]:,} and @F9 turns ✘. SUM skips text, even text that looks like a number"),
+    ("Fix it: select the cell > the ⚠ icon > Convert to Number", "@F9 is ✔ again"),
+], reset=f"Reset: 1, {len(d)} in @F1:@F2; retype {{Bill@1}} as {d.Bill[0]} without the apostrophe",
+    cf=[("@F9", '=LEFT(@F9,1)="✔"', "good"), ("@F9", '=LEFT(@F9,1)="✘"', "bad")])]
+
+d = B("2.8.2")
+_cat2 = sorted(d.Category.unique())
+I["2.8.2"] = [LV("SUMIF builder: text conditions and number conditions", [
+    [SP("Category"), None, None, None, IN("Groceries", span=2)],
+    [SP("Sales in that category"), None, None, None, OUT('=SUMIF({Category:},@F1,{Sales:})', "naira")],
+    [SP("The formula"), None, None, None, OUT('="=SUMIF(Category,"""&@F1&""",Sales)"', span=4)],
+    [SP("Share of all sales"), None, None, None, OUT("=@F2/SUM({Sales:})", "pct")],
+    [None],
+    [SP("Sales condition"), None, None, None, IN(">")],
+    [SP("Amount"), None, None, None, IN(200000, "naira")],
+    [SP("Sales that meet it"), None, None, None, OUT('=SUMIF({Sales:},@F6&@F7)', "naira")],
+    [SP("Orders that meet it"), None, None, None, OUT('=COUNTIF({Sales:},@F6&@F7)', "int")],
+    [SP("The formula (amount in a cell: \">\"&F7)"), None, None, None, OUT('="=SUMIF(Sales,"""&@F6&@F7&""")"', span=4)],
+], [
+    ("Read @F2:@F4", f"Groceries: ₦{d[d.Category == 'Groceries'].Sales.sum():,}, only {d[d.Category == 'Groceries'].Sales.sum() / d.Sales.sum():.0%} of sales"),
+    ("Change @F1 to Electronics", f"₦{d[d.Category == 'Electronics'].Sales.sum():,}, {d[d.Category == 'Electronics'].Sales.sum() / d.Sales.sum():.0%}: the store lives on electronics"),
+    ("Read @F8:@F9", f"{(d.Sales > 200000).sum()} orders above ₦200,000 add up to ₦{d[d.Sales > 200000].Sales.sum():,}. With no sum_range, SUMIF adds the range it tests"),
+    ("Change @F6 to < and @F7 to 50000", f"{(d.Sales < 50000).sum()} small orders, ₦{d[d.Sales < 50000].Sales.sum():,} in total"),
+    ("In a spare cell type =SUMIF({Sales:},>200000)", "Excel refuses it: a condition with an operator must be text in quotes"),
+], reset="Reset: Groceries in @F1; > in @F6; 200000 in @F7",
+    dv=[("@F1", _cat2), ("@F6", [">", ">=", "<", "<="])])]
+
+d = B("2.8.3")
+_A = "(any)"
+_z3, _c3, _p3 = sorted(d.Zone.unique()), sorted(d.Category.unique()), sorted(d.Payment.unique())
+_cr = lambda c: f'IF({c}="{_A}","<>",{c})'
+_crit3 = f"{{Zone:}},{_cr('@F1')},{{Category:}},{_cr('@F2')},{{Payment:}},{_cr('@F3')}"
+_zero = next(((z, c) for z in _z3 for c in _c3 if not ((d.Zone == z) & (d.Category == c)).any()), None)
+_sw = d[(d.Zone == "South-West") & (d.Category == "Electronics")]
+I["2.8.3"] = [LV("Stack the conditions: SUMIFS can only shrink", [
+    [SP("Zone"), None, None, None, IN(_A, span=2)],
+    [SP("Category"), None, None, None, IN(_A, span=2)],
+    [SP("Payment"), None, None, None, IN(_A, span=2)],
+    [None],
+    [SP("Total sales"), None, None, None, OUT(f"=SUMIFS({{Sales:}},{_crit3})", "naira")],
+    [SP("Orders"), None, None, None, OUT(f"=COUNTIFS({_crit3})", "int")],
+    [SP("The formula"), None, None, None,
+     OUT(f'="=SUMIFS(Sales"&IF(@F1="{_A}","",", Zone, """&@F1&"""")&IF(@F2="{_A}","",", Category, """&@F2&"""")&IF(@F3="{_A}","",", Payment, """&@F3&"""")&")"', span=5)],
+], [
+    ("Ask first: can adding a condition ever make the total bigger?", "No: every extra condition can only remove orders"),
+    ("Read @F5:@F6 with everything (any)", f"₦{d.Sales.sum():,} from {len(d)} orders"),
+    ("Set @F1 to South-West", f"₦{d[d.Zone == 'South-West'].Sales.sum():,} from {(d.Zone == 'South-West').sum()} orders"),
+    ("Add @F2 = Electronics", f"₦{_sw.Sales.sum():,} from {len(_sw)} orders: the first task's answer"),
+    ("Add @F3 = Transfer", f"₦{_sw[_sw.Payment == 'Transfer'].Sales.sum():,} from {(_sw.Payment == 'Transfer').sum()} orders: the second task"),
+] + ([(f"Set @F1 to {_zero[0]}, @F2 to {_zero[1]}, @F3 to (any)", "0 orders and ₦0: SUMIFS returns 0, not an error (AVERAGEIFS in 2.8.5 does not)")] if _zero else []),
+    reset="Reset: (any) in @F1:@F3", dv=[("@F1", [_A] + _z3), ("@F2", [_A] + _c3), ("@F3", [_A] + _p3)], heights={7: 30})]
+
+d = B("2.8.4")
+_t4 = d.Total
+I["2.8.4"] = [LV("What moves the mean? Blanks, zeros and one new student", [
+    [SP("Absent student (26th) recorded as"), None, None, None, IN("Blank")],
+    [None],
+    [SP("AVERAGE of the 25 marked scripts"), None, None, None, OUT("=AVERAGE({Total:})", "dec1")],
+    [SP("Class average with the absent student"), None, None, None,
+     OUT('=IF(@F1="Blank",AVERAGE({Total:}),SUM({Total:})/(COUNT({Total:})+1))', "dec1")],
+    [SP("Students counted"), None, None, None, OUT('=COUNT({Total:})+(@F1<>"Blank")', "int")],
+    [None],
+    [SP("A new student transfers in with"), None, None, None, IN(95, "int")],
+    [SP("New average"), None, None, None, OUT("=(SUM({Total:})+@F7)/(COUNT({Total:})+1)", "dec1")],
+    [SP("Moves the average by"), None, None, None, OUT("=@F8-@F3", "dec2")],
+], [
+    ("Read @F3", f"{_t4.mean():.1f}: the sum of {len(d)} totals divided by {len(d)}"),
+    ("Change @F1 to 0", f"{_t4.sum() / (len(d) + 1):.1f}: a 0 is a score and drags the mean down. Leave a cell EMPTY when there is no score"),
+    ("Read @F8:@F9, then change @F7 to 20", f"95 lifts the mean by {(_t4.sum() + 95) / (len(d) + 1) - _t4.mean():.2f}; 20 pulls it down by {_t4.mean() - (_t4.sum() + 20) / (len(d) + 1):.2f}: one extreme student moves it"),
+    ("Select the Total column and read Average on the status bar", "The same as @F3"),
+], reset="Reset: Blank in @F1; 95 in @F7", dv=[("@F1", ["Blank", "0"])])]
+I["2.8.4"][0]["dv"] = [("@F1", ["Blank", "0"])]
+
+d = B("2.8.5")
+_w5, _p5 = sorted(d.Ward.unique()), sorted(d.Payer.unique())
+_crit5 = f"{{Ward:}},{_cr('@F1')},{{Payer:}},{_cr('@F2')}"
+_z5 = next(((w, p) for w in _w5 for p in _p5 if not ((d.Ward == w) & (d.Payer == p)).any()), None)
+_ob = d[d.Ward == "Obeche"]
+I["2.8.5"] = [LV("Average by ward and payer, and the #DIV/0! trap", [
+    [SP("Ward"), None, None, None, IN("Obeche", span=2)],
+    [SP("Payer"), None, None, None, IN(_A, span=2)],
+    [None],
+    [SP("Patients"), None, None, None, OUT(f"=COUNTIFS({_crit5})", "int")],
+    [SP("Average stay (days)"), None, None, None, OUT(f"=AVERAGEIFS({{LOS:}},{_crit5})", "dec1")],
+    [SP("Average bill"), None, None, None, OUT(f"=AVERAGEIFS({{Bill:}},{_crit5})", "naira")],
+    [SP("Safe: =IFERROR(AVERAGEIFS(…),\"no patients\")"), None, None, None, OUT(f'=IFERROR(AVERAGEIFS({{LOS:}},{_crit5}),"no patients")', "dec1")],
+], [
+    ("Read @F4:@F6", f"Obeche: {len(_ob)} patients, {_ob.LOS.mean():.1f} days, ₦{_ob.Bill.mean():,.0f} on average"),
+    ("Change @F2 to HMO", f"₦{_ob[_ob.Payer == 'HMO'].Bill.mean():,.0f} from {(_ob.Payer == 'HMO').sum()} patients: the second task"),
+    ("Change @F1 to Mahogany, @F2 to (any)", f"{d[d.Ward == 'Mahogany'].LOS.mean():.1f} days: the fracture ward keeps patients far longer"),
+] + ([(f"Set @F1 to {_z5[0]} and @F2 to {_z5[1]}", "No patients: @F5:@F6 show #DIV/0! (nothing to divide by); @F7 shows 'no patients'")] if _z5 else
+     [("Type Gold in @F2 (a payer that does not exist)", "No patients: @F5:@F6 show #DIV/0!; @F7 shows 'no patients'")]),
+    reset="Reset: Obeche in @F1; (any) in @F2", dv=[("@F1", [_A] + _w5), ("@F2", [_A] + _p5)] if _z5 else [("@F1", [_A] + _w5)])]
+
+d = B("2.8.6")
+_bl6 = [i + 1 for i, v in enumerate(d.HoursToResolve) if v != v]
+_h6 = d.HoursToResolve.dropna()
+I["2.8.6"] = [LV("Type and watch: which counter moves?", [
+    [SP("=COUNT(HoursToResolve)", text=True), None, None, None, OUT("=COUNT({HoursToResolve:})", "int")],
+    [SP("=COUNTA(HoursToResolve)", text=True), None, None, None, OUT("=COUNTA({HoursToResolve:})", "int")],
+    [SP("=COUNTBLANK(HoursToResolve)", text=True), None, None, None, OUT("=COUNTBLANK({HoursToResolve:})", "int")],
+    [SP("=ROWS(HoursToResolve)", text=True), None, None, None, OUT("=ROWS({HoursToResolve:})", "int")],
+    [None],
+    [SP("Average hours to resolve"), None, None, None, OUT("=AVERAGE({HoursToResolve:})", "dec1")],
+], [
+    ("Read the four counters", f"{len(_h6)} numbers, {len(_bl6)} blanks, {len(d)} rows: the blanks are the unresolved tickets"),
+    (f"Type pending in {{HoursToResolve@{_bl6[0]}}}", f"COUNT stays {len(_h6)}; COUNTA goes to {len(_h6) + 1}; COUNTBLANK to {len(_bl6) - 1}. The average does not move: text is ignored"),
+    ("Type 0 in the same cell instead", f"COUNT goes to {len(_h6) + 1} and the average falls to {_h6.sum() / (len(_h6) + 1):.1f}: a fake 'instant' resolution"),
+    ("Press Delete on the cell", "Back to the start: an unresolved ticket should stay blank"),
+], reset=f"Reset: delete {{HoursToResolve@{_bl6[0]}}}")]
+
+d = B("2.8.7")
+_bl7 = [i + 1 for i, v in enumerate(d.CSAT) if v != v]
+I["2.8.7"] = [LV("The invisible entry: a space that COUNTA counts", [
+    [SP("Tickets logged =COUNTA(TicketID)"), None, None, None, OUT("=COUNTA({TicketID:})", "int")],
+    [SP("Scores given =COUNTA(CSAT)"), None, None, None, OUT("=COUNTA({CSAT:})", "int")],
+    [SP("Numeric scores =COUNT(CSAT)"), None, None, None, OUT("=COUNT({CSAT:})", "int")],
+    [SP("Cells that look empty but are not"), None, None, None, OUT("=COUNTA({CSAT:})-COUNT({CSAT:})", "int")],
+    [SP("Response rate =COUNT(CSAT)/COUNTA(TicketID)"), None, None, None, OUT("=@F3/@F1", "pct0")],
+    [SP("Check"), None, None, None, OUT('=IF(@F4=0,"✔ COUNTA and COUNT agree","✘ "&@F4&" CSAT cell(s) hold text or a space")', span=4)],
+], [
+    ("Read @F1:@F5", f"{len(d)} tickets, {len(d) - len(_bl7)} scores: {(len(d) - len(_bl7)) / len(d):.0%} response"),
+    (f"Click {{CSAT@{_bl7[0]}}}, press Space, then Enter", f"The cell still looks empty, but COUNTA says {len(d) - len(_bl7) + 1} and @F6 turns ✘"),
+    ("Press Delete on that cell", "✔ again: Delete empties a cell; Space does not"),
+    ("Ask: which counter is 'scores given'?", "COUNT for a number column; COUNTA for a text column like TicketID"),
+], reset=f"Reset: select {{CSAT@{_bl7[0]}}} and press Delete",
+    cf=[("@F6", '=LEFT(@F6,1)="✔"', "good"), ("@F6", '=LEFT(@F6,1)="✘"', "bad")])]
+
+d = B("2.8.8")
+_bl8 = [i + 1 for i, v in enumerate(d.CSAT) if v != v]
+_n8, _m8 = len(d), len(_bl8)
+_pr8 = {p: int((d[d.CSAT.isna()].Priority == p).sum()) for p in ["High", "Medium", "Low"]}
+I["2.8.8"] = [LV("Response-rate target: how many scores are missing?", [
+    [SP("Target response rate"), None, None, None, IN(0.95, "pct0")],
+    [None],
+    [SP("Missing scores =COUNTBLANK(CSAT)"), None, None, None, OUT("=COUNTBLANK({CSAT:})", "int")],
+    [SP("Response rate"), None, None, None, OUT("=1-@F3/ROWS({CSAT:})", "pct0")],
+    [SP("Check"), None, None, None,
+     OUT('=IF(@F4>=@F1,"✔ target met","✘ "&ROUNDUP(@F1*ROWS({CSAT:})-(ROWS({CSAT:})-@F3),0)&" more score(s) needed")', span=3)],
+    [None],
+    [SP("Priority"), None, None, None, IN("High")],
+    [SP("Missing scores at that priority"), None, None, None, OUT('=SUMPRODUCT(({Priority:}=@F7)*({CSAT:}=""))', "int")],
+], [
+    ("Read @F3:@F5", f"{_m8} missing, {1 - _m8 / _n8:.0%} response: short of 95%"),
+    ("Change @F1 to 90%", "✔: the same data passes or fails depending on the target"),
+    (f"Set @F1 back to 95%. Type 4 in {{CSAT@{_bl8[0]}}} (the customer called back)", f"Missing {_m8 - 1}, {1 - (_m8 - 1) / _n8:.0%}: ✔"),
+    ("Change @F7 through High, Medium, Low", "Missing scores by priority: " + ", ".join(f"{k} {v}" for k, v in _pr8.items())),
+], reset=f"Reset: 95% in @F1; High in @F7; delete {{CSAT@{_bl8[0]}}}", dv=[("@F7", sorted(d.Priority.unique()))],
+    cf=[("@F5", '=LEFT(@F5,1)="✔"', "good"), ("@F5", '=LEFT(@F5,1)="✘"', "bad")])]
+
+d = B("2.8.9")
+_q9 = [("How many loans have defaulted?", "Status", '"Default"', int((d.Status == "Default").sum())),
+       ("How many are NOT current?", "Status", '"<>Current"', int((d.Status != "Current").sum())),
+       ("How many are above ₦5m?", "LoanAmount", '">5000000"', int((d.LoanAmount > 5000000).sum())),
+       ("How many branches start with I?", "Branch", '"I*"', int(d.Branch.str.startswith("I").sum())),
+       ("How many are under ₦1m?", "LoanAmount", '"<1000000"', int((d.LoanAmount < 1000000).sum()))]
+_g9 = [[H("Question", span=3), None, None, H("=COUNTIF(…)", text=True), H("Guess"), H("Actual"), H("")]]
+for i, (q, col, crit, _) in enumerate(_q9, 2):
+    _g9.append([C(q, span=3), None, None, C(f"{col}, {crit}"), IN(None, "int"),
+                OUT(f'=IF(@F{i}="","?",COUNTIF({{{col}:}},{crit}))', "int", ans="?"),
+                OUT(f'=IF(@F{i}="","",IF(@F{i}=@G{i},"✔","✘ off by "&ABS(@F{i}-@G{i})))', ans="")])
+_n9 = len(_q9) + 1
+_g9 += [[None], [SP("Score"), None, None, None, OUT(f'=COUNTIF(@H2:@H{_n9},"✔")&" / {len(_q9)}"', ans=f"0 / {len(_q9)}")]]
+I["2.8.9"] = [LV("Guess, then COUNTIF: five kinds of condition", _g9, [
+    ("Read a question and its condition; the class guesses; type the guess in column F", "The actual count appears only after a guess"),
+    ("Point at the condition types", "Exact text, 'not equal' (<>), a number comparison, a wildcard (* = any characters)"),
+    ("Answers", " · ".join(f"{lab} {a}" for lab, (_, _, _, a) in zip(["defaulted", "not current", "above ₦5m", "branch I*", "under ₦1m"], _q9))),
+], reset=f"Reset: select @F2:@F{_n9} and press Delete",
+    cf=[(f"@H2:@H{_n9}", '=@H2="✔"', "good"), (f"@H2:@H{_n9}", '=LEFT(@H2,1)="✘"', "bad")], heights={i: 30 for i in range(2, _n9 + 1)})]
+
+d = B("2.8.10")
+_ch10 = sorted(d.Channel.unique())
+
+
+def _rate(ch, st):
+    x = d[d.Channel == ch]
+    m = (x.Status != "Stayed") if st == "<>Stayed" else (x.Status == st)
+    return m.sum(), len(x), m.sum() / len(x)
+
+
+_all = (d.Status != "Stayed").mean()
+I["2.8.10"] = [LV("Is this channel worse than the hotel average?", [
+    [SP("Channel"), None, None, None, IN("OTA", span=2)],
+    [SP("Count as 'not stayed'"), None, None, None, IN("<>Stayed", span=2)],
+    [None],
+    [SP("Bookings in that channel =COUNTIF"), None, None, None, OUT("=COUNTIF({Channel:},@F1)", "int")],
+    [SP("Not stayed =COUNTIFS"), None, None, None, OUT("=COUNTIFS({Channel:},@F1,{Status:},@F2)", "int")],
+    [SP("Rate in that channel"), None, None, None, OUT("=IFERROR(@F5/@F4,0)", "pct")],
+    [SP("Rate for the whole hotel"), None, None, None, OUT("=COUNTIF({Status:},@F2)/ROWS({Status:})", "pct")],
+    [SP("Verdict"), None, None, None, OUT('=IF(@F6>@F7,"✘ worse than the hotel average","✔ at or better than the hotel average")', span=3)],
+], [
+    ("Read @F4:@F8", f"OTA: {_rate('OTA', '<>Stayed')[0]} of {_rate('OTA', '<>Stayed')[1]} not stayed, {_rate('OTA', '<>Stayed')[2]:.1%} against {_all:.1%} overall"),
+    ("Change @F1 to Corporate", f"{_rate('Corporate', '<>Stayed')[2]:.1%}: worse than OTA. A count alone hides this; the rate shows it"),
+    ("Change @F1 to Direct", f"{_rate('Direct', '<>Stayed')[2]:.1%}: ✔"),
+    ("Set @F1 to OTA and @F2 to Cancelled, then No-show", f"OTA cancelled {_rate('OTA', 'Cancelled')[0]}, no-show {_rate('OTA', 'No-show')[0]}: COUNTIFS splits the problem"),
+], reset="Reset: OTA in @F1; <>Stayed in @F2", dv=[("@F1", _ch10), ("@F2", ["<>Stayed", "Cancelled", "No-show"])],
+    cf=[("@F8", '=LEFT(@F8,1)="✔"', "good"), ("@F8", '=LEFT(@F8,1)="✘"', "bad")])]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
