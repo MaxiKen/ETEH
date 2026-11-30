@@ -166,6 +166,8 @@ class _Render:
         return re.sub(r"~(h|n\d?|\d+)", rep, s)
 
     def write_value(self, ws, r, c, v, fmt_kind, **style):
+        if type(v).__module__ == "numpy":                 # numpy scalars would otherwise be written as text
+            v = v.item()
         if v is None:
             ws.write_blank(r, c, None, self.nf(fmt_kind, **style))
         elif isinstance(v, bool):

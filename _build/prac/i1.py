@@ -1978,4 +1978,237 @@ I["1.8.12"] = [LV("Add a month: which average notices?", [
     cf=[("@G2:@G3", "=@$G$2<>@$G$3", "bad")])]
 
 
+# ============================================================================================================== 1.9
+_cases = [("Each cell in a Location column says 'Ikeja, Lagos'", "Untidy", "Law 3: two values in one cell"),
+          ("Jan, Feb, Mar … Dec are twelve separate columns of prices", "Untidy", "Law 2: Month is one variable spread over 12 columns"),
+          ("One row per transaction: TxnID, Date, Agent, Amount", "Tidy", "Every row a record, every column a variable"),
+          ("The total at the bottom was typed in from a calculator", "Untidy", "Law 10: a typed result goes stale"),
+          ("Unresolved tickets have an empty satisfaction cell", "Tidy", "Law 7: blank = unknown, which is correct"),
+          ("Check-in dates are typed as 03/04/2025", "Untidy", "Law 6: March or April? Use yyyy-mm-dd"),
+          ("A blank row separates January's sales from February's", "Untidy", "Law 5: Ctrl+T, sort and filters stop at the gap")]
+_g191 = [[H("Situation", span=4), None, None, None, H("Class vote"), H("Verdict", span=3)]]
+for i, (s_, a, why) in enumerate(_cases, 2):
+    _g191.append([C(s_, span=4), None, None, None, IN(None),
+                  OUT(f'=IF(@F{i}="","",IF(@F{i}="{a}","✔ {a}: {why}","✘ It is {a.lower()}: {why}"))', span=3, ans="")])
+_g191.append([SP("Class score"), None, None, None, OUT(f'=COUNTIF(@G2:@G{len(_cases) + 1},"✔*")&" / {len(_cases)}"', ans=f"0 / {len(_cases)}")])
+I["1.9.1"] = [LV("Tidy or untidy? Vote first, then reveal", _g191, [
+    ("Read situation 1 aloud. Hands up: tidy or untidy? Pick the majority in @F2", "The verdict names the law it breaks or follows"),
+    ("Go through the rest the same way", "Each verdict previews one of the laws in this module"),
+    ("Read @F9", "Use the score to see which laws need the most attention today"),
+], reset=f"Reset: select @F2:@F{len(_cases) + 1} and press Delete", dv=[(f"@F2:@F{len(_cases) + 1}", ["Tidy", "Untidy"])],
+    cf=[(f"@G2:@G{len(_cases) + 1}", '=LEFT(@G2,1)="✔"', "good"), (f"@G2:@G{len(_cases) + 1}", '=LEFT(@G2,1)="✘"', "bad")])]
+
+t2 = B("1.9.2", 2)
+_tw_top = '=IF(MAX({1:Total 1:})>=MAX({1:Total 2:}),INDEX({1:Student 1:},MATCH(MAX({1:Total 1:}),{1:Total 1:},0)),INDEX({1:Student 2:},MATCH(MAX({1:Total 2:}),{1:Total 2:},0)))'
+I["1.9.2"] = [LV("Same question, two layouts: count the effort", [
+    [SP("Count students at or above this total"), None, None, None, IN(60, "int")],
+    [None],
+    [H("", span=2), None, H("Untidy (2 per row)", span=2), None, H("Tidy (1 per row)", span=2), None, H("Agree?")],
+    [C("Students at or above", span=2), None, OUT('=COUNTIF({1:Total 1:},">="&@F1)+COUNTIF({1:Total 2:},">="&@F1)', "int", span=2), None,
+     OUT('=COUNTIF({2:Total:},">="&@F1)', "int", span=2), None, CHK('=IF(@D4=@F4,"✔","✘")')],
+    [C("Top student", span=2), None, OUT(_tw_top, span=2), None, OUT("=INDEX({2:Name:},MATCH(MAX({2:Total:}),{2:Total:},0))", span=2), None,
+     CHK('=IF(@D5=@F5,"✔","✘")')],
+    [C("Formula length (characters)", span=2), None, OUT("=LEN(FORMULATEXT(@D5))", "int", span=2, ans=""), None,
+     OUT("=LEN(FORMULATEXT(@F5))", "int", span=2, ans=""), None],
+    [C("Average for Engineering only", span=2), None, C("impossible: no Faculty column", span=2), None,
+     OUT('=AVERAGEIF({2:Faculty:},"Engineering",{2:Total:})', "dec1", span=2)],
+], [
+    ("Read @D4:@F5", f"Both layouts agree: {int((t2.Total >= 60).sum())} students at 60+, top {t2.Name[t2.Total.idxmax()]}"),
+    ("Change @F1 to 50, then 70", f"{int((t2.Total >= 50).sum())}, then {int((t2.Total >= 70).sum())}: still the same answers"),
+    ("Point at @D6:@F6", "The untidy formula is several times longer: every question needs two halves glued together"),
+    ("Point at @D7", "The untidy layout has no room for a Faculty: one record per row leaves space for every fact"),
+], reset="Reset: type 60 in @F1",
+    cf=[("@H4:@H5", '=@H4="✔"', "good"), ("@H4:@H5", '=@H4="✘"', "bad")])]
+
+w3 = B("1.9.3", 1)
+_mk, _mo = ["Bodija", "Kurmi", "Mile 12", "Oil Mill", "Wuse"], ["Jan", "Feb", "Mar", "Apr"]
+_wide_all = "{1:Jan@1}:{1:Apr@%d}" % len(w3)
+I["1.9.3"] = [LV("Ask three questions of each layout", [
+    [SP("Market"), None, None, None, IN("Mile 12")],
+    [SP("Month"), None, None, None, IN("Apr")],
+    [None],
+    [H("Question", span=2), None, H("Wide (untidy)", span=2), None, H("Long (tidy)", span=2), None, H("Agree?")],
+    [C("Price for that market and month", span=2), None,
+     OUT(f"=INDEX({_wide_all},MATCH(@F1,{{1:Market:}},0),MATCH(@F2,{{1:Jan}}{{1:h}}:{{1:Apr}}{{1:h}},0))", "naira", span=2), None,
+     OUT("=SUMIFS({2:Price:},{2:Market:},@F1,{2:Month:},@F2)", "naira", span=2), None, CHK('=IF(@D5=@F5,"✔","✘")')],
+    [C("Average for that month (all markets)", span=2), None,
+     OUT(f"=AVERAGE(INDEX({_wide_all},0,MATCH(@F2,{{1:Jan}}{{1:h}}:{{1:Apr}}{{1:h}},0)))", "naira", span=2), None,
+     OUT("=AVERAGEIFS({2:Price:},{2:Month:},@F2)", "naira", span=2), None, CHK('=IF(ROUND(@D6,0)=ROUND(@F6,0),"✔","✘")')],
+    [C("Average for that market (all months)", span=2), None,
+     OUT(f"=AVERAGE(INDEX({_wide_all},MATCH(@F1,{{1:Market:}},0),0))", "naira", span=2), None,
+     OUT("=AVERAGEIFS({2:Price:},{2:Market:},@F1)", "naira", span=2), None, CHK('=IF(ROUND(@D7,0)=ROUND(@F7,0),"✔","✘")')],
+], [
+    ("Read @D5:@F7", f"Mile 12 in April: {ng(int(w3.set_index('Market').loc['Mile 12', 'Apr']))} both ways; the averages agree too"),
+    ("Change the market and month", "Still the same answers. So why prefer the long layout?"),
+    ("Click @D5, @D6 and @D7 in turn and read the formula bar", "Three different shapes: a row, a column, a cell. The long layout uses the same AVERAGEIFS pattern every time: just name the column to filter"),
+    ("Ask: 'May prices arrive. What changes in each layout?'", "Wide: a new column, and every range must be stretched. Long: five new rows at the bottom, same formulas"),
+    ("Click in the long table > Insert > PivotTable > OK; Market to Rows, Month to Columns, Price to Values", "The wide view rebuilt from the long data in seconds. The reverse is much harder"),
+], reset="Reset: Mile 12 in @F1, Apr in @F2; delete any PivotTable sheet", dv=[("@F1", _mk), ("@F2", _mo)],
+    cf=[("@H5:@H7", '=@H5="✔"', "good"), ("@H5:@H7", '=@H5="✘"', "bad")])]
+
+d = B("1.9.4")
+I["1.9.4"] = [LV("Split station: type a location, the formulas split it", [
+    [SP("Type a location here (Store, City)"), None, None, None, IN(d.Location[0], span=2)],
+    [SP("Store  =LEFT(text, FIND(\",\", text)-1)"), None, None, None,
+     OUT('=IFERROR(LEFT(@F1,FIND(",",@F1)-1),"✘ no comma: cannot split")', span=2)],
+    [SP("City  =TRIM(MID(text, FIND(\",\", text)+1, 50))"), None, None, None,
+     OUT('=IFERROR(TRIM(MID(@F1,FIND(",",@F1)+1,50)),"✘ no comma: cannot split")', span=2)],
+    [None],
+    [SP("Orders in this city (counted from the combined column)"), None, None, None, IN("Lagos")],
+    [SP("Count with a wildcard  =COUNTIF(Location, \"*, \"&city)"), None, None, None, OUT('=COUNTIF({Location:},"*, "&@F5)', "int")],
+], [
+    ("Read @F2:@F3", f"{d.Location[0].split(',')[0]} and {d.Location[0].split(',')[1].strip()}: two facts that were sharing one cell"),
+    ("Type Wuse, Abuja in @F1", "Wuse and Abuja"),
+    ("Type Wuse - Abuja (dash, no comma)", "✘ no comma: one inconsistent entry breaks the rule. Splitting needs a consistent separator"),
+    ("Read @F6, then change @F5 to Abuja", f"Counting from a combined column needs wildcard tricks: {int(d.Location.str.endswith(', Lagos').sum())} Lagos orders. After splitting it is a plain COUNTIF on City"),
+    ("Do the topic's step: select {Location:} > Data > Text to Columns > Delimited > Comma", "Store and City in two columns: tidy"),
+], reset=f"Reset: type '{d.Location[0]}' in @F1 and Lagos in @F5; Ctrl+Z any Text to Columns",
+    cf=[("@F2:@F3", '=LEFT(@F2,1)="✘"', "bad")])]
+
+u5 = B("1.9.5", 1)
+_z5 = [z for z in u5.Zone if isinstance(z, str)]
+_box = "OFFSET({1:Zone@1},0,0,%d,3)" % len(u5)
+_hdr = "OFFSET({1:Zone}{1:h},0,0,1,3)"
+I["1.9.5"] = [LV("Two header rows mislead a lookup", [
+    [SP("Zone"), None, None, None, IN("South-South")],
+    [SP("Quarter"), None, None, None, IN("Q2")],
+    [None],
+    [SP("Untidy: look up the header 'Sales' (row 1 only)"), None, None, None,
+     OUT(f'=INDEX({_box},MATCH(@F1,{{1:Zone:}},0),MATCH("Sales",{_hdr},0))', "naira")],
+    [SP("Tidy: look up the header 'Sales_' & quarter"), None, None, None,
+     OUT('=IF(@F2="Q1",INDEX({2:Sales_Q1:},MATCH(@F1,{2:Zone:},0)),INDEX({2:Sales_Q2:},MATCH(@F1,{2:Zone:},0)))', "naira")],
+    [SP("Do they agree?"), None, None, None, CHK('=IF(@F4=@F5,"✔ same","✘ the untidy lookup found the wrong Sales column")')],
+], [
+    ("Read @F4:@F6", "Q2 for South-South: the tidy lookup says ₦96,000, the untidy one ₦1,059,800. Two columns are both called 'Sales'; MATCH takes the first (Q1)"),
+    ("Change @F2 to Q1", "They agree, by luck. Back to Q2"),
+    ("Do the topic's step: click in the untidy block > Ctrl+T", "Excel uses only the first row as headers (Sales, Sales2) and Q1/Q2 become a data row. Ctrl+Z"),
+    ("Ask: 'How do we fix it?'", "One header row with unique names: Sales_Q1, Sales_Q2"),
+], reset="Reset: South-South in @F1, Q2 in @F2", dv=[("@F1", _z5), ("@F2", ["Q1", "Q2"])],
+    cf=[("@F6", '=LEFT(@F6,1)="✘"', "bad"), ("@F6", '=LEFT(@F6,1)="✔"', "good")])]
+
+d = B("1.9.6")
+_gk = int(d.index[d.BookingID.isna()][0]) + 1
+_top = d.iloc[:_gk - 1].sort_values("Revenue", ascending=False).iloc[0]
+_best = d.dropna().sort_values("Revenue", ascending=False).iloc[0]
+I["1.9.6"] = [LV("Sort with a blank row in the way", [
+    [SP("Blank rows inside the list"), None, None, None, OUT("=SUMPRODUCT(--(LEN({BookingID:})=0))", "int")],
+    [SP("Booking in the first row"), None, None, None, OUT("=INDEX({BookingID:},1)")],
+    [SP("Its revenue"), None, None, None, OUT("=INDEX({Revenue:},1)", "naira")],
+    [SP("Is it the biggest booking?"), None, None, None,
+     CHK('=IF(INDEX({Revenue:},1)=MAX({Revenue:}),"✔ yes","✘ the biggest is "&TEXT(MAX({Revenue:}),"₦#,##0")&", further down")')],
+], [
+    ("Read @F1:@F4", f"1 blank row; the first booking is {d.BookingID[0]}"),
+    ("Click {Revenue@1} > Data > Sort Largest to Smallest (Z→A)", f"Only the top part sorts: {_top.BookingID} ({ng(_top.Revenue)}) comes first. @F4: ✘ the biggest is {ng(_best.Revenue)}"),
+    ("Press Ctrl+Z. Click {BookingID@1} and press Ctrl+Down", f"The cursor stops above the blank row: Excel thinks the list ends there"),
+    (f"Right-click the row number of the blank row (just above {d.BookingID[_gk]}) > Delete", "@F1 shows 0"),
+    ("Sort Largest to Smallest again", f"{_best.BookingID} ({ng(_best.Revenue)}) on top: ✔"),
+], reset="Reset: Ctrl+Z until the blank row is back and the list is in BookingID order",
+    cf=[("@F1", "=@F1>0", "bad"), ("@F1", "=@F1=0", "good"), ("@F4", '=LEFT(@F4,1)="✘"', "bad"), ("@F4", '=LEFT(@F4,1)="✔"', "good")])]
+
+d = B("1.9.7")
+_slash = [k for k, t in enumerate(d.CheckIn_as_typed, 1) if len(t) == 10 and t[2] == "/" and t[5] == "/"]
+_g197 = [[H("Typed as text"), H("UK laptop (dd/mm)", span=2), None, H("US laptop (mm/dd)", span=2), None, H("Same date?", span=2)]]
+for i, k in enumerate(_slash, 2):
+    t = f"{{CheckIn_as_typed@{k}}}"
+    _g197.append([OUT(f"={t}"), OUT(f"=DATE(RIGHT({t},4),MID({t},4,2),LEFT({t},2))", "date", span=2), None,
+                  OUT(f"=DATE(RIGHT({t},4),LEFT({t},2),MID({t},4,2))", "date", span=2), None,
+                  CHK(f'=IF(@C{i}=@E{i},"✔ safe","✘ "&ABS(@C{i}-@E{i})&" days apart")')])
+_n7 = len(_slash) + 2
+_g197 += [[None],
+          [SP("Type a date as yyyy-mm-dd →", 2), None, IN(None, "date", span=2), None,
+           OUT(f'=IF(@D{_n7 + 1}="","",IF(ISNUMBER(@D{_n7 + 1}),"✔ a real date: "&TEXT(@D{_n7 + 1},"dddd d mmmm yyyy"),"✘ still text"))', span=3, ans="")]]
+I["1.9.7"] = [LV("Same text, two laptops, different dates", _g197, [
+    ("Read the rows", "The same typed text gives two different dates depending on the laptop's region"),
+    ("Point at the ✘ cells", "Months apart: a booking jumps from April to March, July or December, and the monthly report is wrong"),
+    (f"Type 2025-04-03 in @D{_n7 + 1}", "✔ a real date with its weekday: yyyy-mm-dd is read the same way everywhere"),
+    (f"Type 03/04/2025 in @D{_n7 + 1}", "On a UK laptop 3 April, on a US laptop 4 March: the class sees why ISO is the rule"),
+], reset=f"Reset: delete @D{_n7 + 1}",
+    cf=[(f"@G2:@G{_n7 - 1}", '=LEFT(@G2,1)="✘"', "bad"), (f"@G2:@G{_n7 - 1}", '=LEFT(@G2,1)="✔"', "good")])]
+
+d = B("1.9.8")
+_un = [k for k, r in enumerate(d.Resolved, 1) if r == "No"]
+_yes = row_of(d, d.TicketID == "TK-30019")
+I["1.9.8"] = [LV("Blank or zero: watch the average", [
+    [H("", span=4), None, None, None, H("CSAT_blank"), H("CSAT_zero")],
+    [C("Average", span=4), None, None, None, OUT("=AVERAGE({CSAT_blank:})", "dec2"), OUT("=AVERAGE({CSAT_zero:})", "dec2")],
+    [C("Scores counted (COUNT)", span=4), None, None, None, OUT("=COUNT({CSAT_blank:})", "int"), OUT("=COUNT({CSAT_zero:})", "int")],
+    [C("Unknown scores left blank", span=4), None, None, None, OUT("=COUNTBLANK({CSAT_blank:})", "int"), OUT("=COUNTBLANK({CSAT_zero:})", "int")],
+    [C("Average of resolved tickets only (AVERAGEIF)", span=4), None, None, None, None,
+     OUT('=AVERAGEIF({Resolved:},"Yes",{CSAT_zero:})', "dec2")],
+], [
+    ("Read @F2:@G3", f"{d.CSAT_blank.mean():.2f} vs {d.CSAT_zero.mean():.2f}: the 2 zeros are not real scores, but they pull the average down"),
+    (f"Ticket TK-30019 reopens: type No in {{Resolved@{_yes}}}, delete {{CSAT_blank@{_yes}}} and type 0 in {{CSAT_zero@{_yes}}}",
+     f"The blank column now averages the {int(d.CSAT_blank.count()) - 1} real scores; the zero column drops to {(d.CSAT_zero.sum() - d.CSAT_zero[_yes - 1]) / len(d):.2f}"),
+    ("Point at @G5", "AVERAGEIF can rescue the zero column, but only if everyone remembers to use it. A blank is simpler and honest"),
+    (f"Ask: 'What if a customer really scored 0?'", "Then 0 is right. Blank = not measured; 0 = measured as zero"),
+], reset=f"Reset: Yes in {{Resolved@{_yes}}}, {int(d.CSAT_zero[_yes - 1])} in {{CSAT_blank@{_yes}}} and {{CSAT_zero@{_yes}}}")]
+
+_raw = B("1.9.10").head(8)
+_g199 = [[H("OrderID"), H("Store"), H("Sales"), None, H("Report squeezed beside the data", span=3)]]
+_rep = [("Total sales", "=SUM(@D2:@D9)"), ("Wuse sales", '=SUMIF(@C2:@C9,"Wuse",@D2:@D9)'), ("Orders", "=COUNTA(@B2:@B9)")]
+for j, r in enumerate(_raw.itertuples(index=False)):
+    row = [C(r.OrderID), C(r.Store), C(int(r.Sales), "naira"), None]
+    if j < 3:
+        row += [L(_rep[j][0]), None, OUT(_rep[j][1], "naira" if j < 2 else "int")]
+    _g199.append(row)
+_g199 += [[None],
+          [SP("A report on its own sheet called Report (its cell A1)", 4), None, None, None,
+           OUT('=IFERROR(INDIRECT("\'Report\'!A1"),"no Report sheet yet")', span=3, ans="no Report sheet yet")]]
+I["1.9.9"] = [LV("Filter the raw data: what happens to the report beside it?", _g199, [
+    ("Point at the report in @F2:@H4", f"Total {ng(_raw.Sales.sum())}, Wuse {ng(_raw[_raw.Store == 'Wuse'].Sales.sum())}, 8 orders"),
+    ("Select @B1:@D9 > Data > Filter. Store filter > tick only Wuse", "Six data rows hide, and two lines of the report vanish with them: they share rows"),
+    ("Data > Clear; Data > Filter (off). Press Shift+F11, name the new sheet Report", "@F11 still says 'no Report sheet yet' until the name matches"),
+    ("On Report: A1 type =, click this sheet, click the Total cell (@H2), Enter", f"@F11 shows {ng(_raw.Sales.sum())}: the report points at the raw data from its own sheet"),
+    ("Filter the raw data again", "The Report sheet is untouched. Raw data on one sheet, reports on another"),
+], reset="Reset: Data > Filter off; right-click the Report tab > Delete")]
+
+d = B("1.9.10")
+_sw = ["South-West", "SW", "South West"]
+_true = int(d[d.Zone.str.lower().str.replace(" ", "-").isin(["south-west", "sw"])].Sales.sum())
+_exact = int(d[d.Zone.str.lower() == "south-west"].Sales.sum())
+I["1.9.10"] = [LV("The South-West report is short of money", [
+    [SP("South-West sales, as a report would add them  =SUMIF(Zone, \"South-West\", Sales)"), None, None, None,
+     OUT('=SUMIF({Zone:},"South-West",{Sales:})', "naira")],
+    [SP("South-West sales, all spellings included"), None, None, None,
+     OUT('=SUMIF({Zone:},"South-West",{Sales:})+SUMIF({Zone:},"SW",{Sales:})+SUMIF({Zone:},"South West",{Sales:})', "naira")],
+    [SP("Missing from the report"), None, None, None, OUT("=@F2-@F1", "naira")],
+    [SP("Different zone spellings Excel sees"), None, None, None, OUT("=SUMPRODUCT(1/COUNTIF({Zone:},{Zone:}))", "int")],
+], [
+    ("Read @F1:@F4", f"The report shows {ng(_exact)}; {ng(_true - _exact)} is missing because of SW and South West. Excel sees {d.Zone.str.lower().nunique()} zones; there are 5"),
+    ("Select {Zone:} > Ctrl+H: SW → South-West, Options > Match entire cell contents > Replace All", "Missing drops"),
+    ("Ctrl+H again: South West → South-West", "Missing ₦0 (green). Zones seen: 5"),
+    ("Point at the south-west cell", "Excel's COUNTIF and SUMIF ignore case, so it was counted already. Fix it anyway: other tools may not"),
+    ("Do the topic's step: Data Validation > List on {Zone:}. Try typing SW", "Refused: the vocabulary is controlled"),
+], reset="Reset: Ctrl+Z the replacements; Data Validation > Clear All",
+    cf=[("@F3", "=@F3>0", "bad"), ("@F3", "=@F3=0", "good")])]
+
+d = B("1.9.12")
+_reg = list(B("1.8.1").columns)
+_g1912 = [[SP("Look up a column"), None, None, None, IN("HireDate")],
+          [SP("Meaning"), None, None, None, OUT('=IFERROR(INDEX({Meaning:},MATCH(@F1,{Column:},0)),"✘ not documented")', span=3)],
+          [SP("Type"), None, None, None, OUT('=IFERROR(INDEX({Type:},MATCH(@F1,{Column:},0)),"")', span=2)],
+          [SP("Source"), None, None, None, OUT('=IFERROR(INDEX({Source:},MATCH(@F1,{Column:},0)),"")', span=2)],
+          [None],
+          [H("Staff register column"), H("Documented?"), None, H("Staff register column"), H("Documented?")]]
+_half = (len(_reg) + 1) // 2
+_r = 7 + _half
+_add = f"@B${_r + 2}"
+for j in range(_half):
+    gi = 7 + j
+    row = [C(_reg[j]), CHK(f'=IF(COUNTIF({{Column:}},@B{gi})+COUNTIF({_add},@B{gi})>0,"✔","✘ add it")'), None]
+    if j + _half < len(_reg):
+        row += [C(_reg[j + _half]), CHK(f'=IF(COUNTIF({{Column:}},@E{gi})+COUNTIF({_add},@E{gi})>0,"✔","✘ add it")')]
+    _g1912.append(row)
+_g1912 += [[None] * 1, [H("Add a dictionary row:  Column"), H("Meaning", span=2), None, H("Type"), H("Source", span=2)],
+           [IN(None), IN(None, span=2), None, IN(None), IN(None, span=2)]]
+I["1.9.12"] = [LV("Data dictionary: look up, then find the gap", _g1912, [
+    ("Pick HireDate, then MonthlySalary in @F1", "What it means, its type and where it came from, without asking anyone"),
+    ("Point at the Documented? checks", "Every column of the 1.8 staff register is checked against the dictionary. Gender: ✘ add it"),
+    ("Fill the blue row: Gender | Staff gender | Text (list) | HR system", "Gender turns ✔: documentation is part of the dataset"),
+    ("Pick Gender in @F1", "It is still 'not documented' up there: the lookup reads the dictionary table only. Move the new row into the dictionary to finish"),
+], reset="Reset: HireDate in @F1; delete the blue dictionary row", dv=[("@F1", _reg)],
+    cf=[("@C7:@C%d" % (_r - 1), '=LEFT(@C7,1)="✘"', "bad"), ("@F7:@F%d" % (6 + len(_reg) - _half), '=LEFT(@F7,1)="✘"', "bad"),
+        ("@C7:@C%d" % (_r - 1), '=LEFT(@C7,1)="✔"', "good"), ("@F7:@F%d" % (6 + len(_reg) - _half), '=LEFT(@F7,1)="✔"', "good")])]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}

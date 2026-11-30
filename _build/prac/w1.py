@@ -575,7 +575,7 @@ _t20 = UNIV.head(20)[["Name", "Faculty", "Total"]].reset_index(drop=True)
 _wide = []
 for i in range(0, 20, 2):
     a, b = _t20.iloc[i], _t20.iloc[i + 1]
-    _wide.append([a.Name, a.Total, b.Name, b.Total])
+    _wide.append([a.Name, int(a.Total), b.Name, int(b.Total)])
 _tm = MARKET[MARKET.Item == "Tomatoes (basket)"]
 _tw = _tm.pivot(index="Market", columns="Month", values="Price")[["Jan", "Feb", "Mar", "Apr"]].reset_index()
 LOC = pd.DataFrame([["SM-1001", "Ikeja, Lagos", "Adaeze Okafor (Sales)"], ["SM-1002", "Lekki, Lagos", "Babatunde Adeyemi (IT)"],
