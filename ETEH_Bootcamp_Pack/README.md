@@ -72,8 +72,8 @@ statistics simulators (drag an outlier, live histograms and bell curves, a corre
 and forecast), what-if inputs and data tables, a goal-seek check, storytelling and slide linters, a formula-audit
 clinic, AI-answer checkers (recalculate, control totals, keep/fix/discard), ethics blocks (singling out, small-count
 suppression, a fairness check, retention) and benchmark fitness and decision-memo builders. The tutor changes the **blue** cell (the
-**red** one is the miswritten value), the **green** live cells react, and numbered steps say what to do, what to ask
-and what the class will see; the last step resets the block. `Start_Here` lists every block with a link to it
+**red** one is the miswritten value), the **green** live cells react, and numbered steps say what to do
+and what appears, written directly so the workbook can be shown on screen to students; the last step resets the block. `Start_Here` lists every block with a link to it
 (INTERACTIVE MENU).
 
 Next to the workbooks, **`Week1_Data` … `Week4_Data`** hold the real files the **PRACTICAL** blocks import. Copy the

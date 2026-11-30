@@ -85,7 +85,7 @@ P2 = {
         (CLOSE_LOAD, f"{_n_ord} orders in a green table; the editor closes"),
         ("Reopen it: Data > Queries & Connections > double-click 'orders'", "The same editor, with the same steps: the query is saved in the workbook"),
         ("Close the editor (top-right X; Keep if asked), then Data > Get Data > Launch Power Query Editor",
-         "A third way in. Ask: 'Which route will you use most?' (from a file: Transform Data; later: double-click the query)"),
+         "A third way in. Which route will you use most? (from a file: Transform Data; later: double-click the query)"),
     ])),
     "2.2.10": dict(steps=None, practical=dict(file="orders.csv", steps=[
         ("Data > From Text/CSV > orders.csv > Load ▾ > Load To…",
@@ -95,7 +95,7 @@ P2 = {
          "The table disappears from the sheet; the pane now says 'Connection only'. The query and its steps are still there"),
         ("Right-click orders > Load To… > Only Create Connection and tick Add this data to the Data Model > OK",
          f"'{_n_ord} rows loaded' again, but no sheet: the rows live in the Data Model. Data > Manage Data Model shows them"),
-        ("Ask: 'One million rows, used only in a PivotTable. Which choice?'",
+        ("One million rows, used only in a PivotTable. Which choice?",
          "Connection only + Data Model: a sheet holds at most 1,048,576 rows; the Data Model has no such limit"),
     ])),
     "2.4.3": dict(practical=dict(file="market_bulletin.pdf", steps=[
@@ -106,7 +106,7 @@ P2 = {
         ("Double-click the Attribute header > type Month; Value > Price. Check Price is a whole number (123 icon)",
          "Market | Item | Month | Price: tidy, ready for a PivotTable or a chart"),
         (CLOSE_LOAD, f"{_long_n} tidy rows on the new sheet, the same as the result below"),
-        ("Ask: 'Next month's PDF adds a May column. What breaks?'",
+        ("Next month's PDF adds a May column. What breaks?",
          "Nothing: Unpivot OTHER Columns keeps Market and Item and turns every other column into rows, so May is picked up on Refresh"),
     ])),
     "2.5.14": dict(practical=dict(file="paged_export.csv", steps=[
@@ -205,7 +205,7 @@ P2 = {
         (CLOSE_LOAD, f"{len(A._comb)} transactions from three agents"),
         ("In File Explorer copy Agents_new\\aba_rd.csv into the Agents folder > Data > Refresh All",
          f"{len(A._comb) + len(_newag)} rows: the fourth agent arrives with no extra work"),
-    ], close="Move aba_rd.csv back to Agents_new (ready for the next class). Delete the sheet and every query, including "
+    ], close="Move aba_rd.csv back to Agents_new (ready for next time). Delete the sheet and every query, including "
              "the Helper Queries group")),
     "2.3.6": dict(steps=None, practical=dict(file="momo_week.csv", steps=[
         ("Data > From Text/CSV > momo_week.csv > " + LOADTO, f"{len(A._mm)} transactions"),

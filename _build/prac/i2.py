@@ -60,14 +60,14 @@ _src = [("Last month's till export from the POS system", "CSV file"), ("Today's 
         ("Patient admissions in the hospital's records system", "Database"), ("A supplier's price list sent as a PDF", "PDF"),
         ("The finance team's budget workbook on the shared drive", "Another workbook"), ("Numbers you type into this sheet now", "Not external")]
 _kinds = ["CSV file", "Web page", "Database", "PDF", "Another workbook", "Not external"]
-_g211 = [[H("Where does this data live?", span=4), None, None, None, H("Class answer", span=2), None, H("Check")]]
+_g211 = [[H("Where does this data live?", span=4), None, None, None, H("Your answer", span=2), None, H("Check")]]
 for i, (q, a) in enumerate(_src, 2):
     _g211.append([C(q, span=4), None, None, None, IN(None, span=2), None, CHK(tick(f"@F{i}", a).replace("✘ think again", f"✘ {a}"))])
-_g211.append([SP("Class score"), None, None, None, OUT(f'=COUNTIF(@H2:@H{len(_src) + 1},"✔*")&" / {len(_src)}"', ans=f"0 / {len(_src)}")])
+_g211.append([SP("Score"), None, None, None, OUT(f'=COUNTIF(@H2:@H{len(_src) + 1},"✔*")&" / {len(_src)}"', ans=f"0 / {len(_src)}")])
 I["2.1.1"] = [LV("Where does it live? Name the source", _g211, [
-    ("Read each line. The class picks the source type in column F", "A tick, or the right source"),
-    ("Ask: 'Which of these could change tomorrow without you touching Excel?'", "All except the last: that is why external data is connected with Get Data and refreshed, not copied"),
-    ("Point at the last line", "Typed data is internal: no source to refresh, and no record of where it came from"),
+    ("Read each line. Pick the source type in column F", "A tick, or the right source"),
+    ("Which of these could change tomorrow without you touching Excel?", "All except the last: that is why external data is connected with Get Data and refreshed, not copied"),
+    ("Look at the last line", "Typed data is internal: no source to refresh, and no record of where it came from"),
 ], reset=f"Reset: select @F2:@F{len(_src) + 1} and press Delete", dv=[(f"@F2:@F{len(_src) + 1}", _kinds)],
     cf=[(f"@H2:@H{len(_src) + 1}", '=LEFT(@H2,1)="✔"', "good"), (f"@H2:@H{len(_src) + 1}", '=LEFT(@H2,1)="✘"', "bad")])]
 
@@ -75,17 +75,17 @@ _fmt = ["xlsx", "xls", "csv", "txt", "json", "pdf"]
 _keep = {"Formulas": ["Yes", "Yes", "No", "No", "No", "No"], "Formatting": ["Yes", "Yes", "No", "No", "No", "No"],
          "Many sheets": ["Yes", "Yes", "No", "No", "No", "No"], "Easy to import as a table": ["Yes", "Yes", "Yes", "Yes", "No", "No"]}
 _g212 = [[SP("File format"), None, None, None, IN("csv")], [None],
-         [H("Does it keep…", span=4), None, None, None, H("Class says"), H("Truth"), H("Check")]]
+         [H("Does it keep…", span=4), None, None, None, H("Your answer"), H("Truth"), H("Check")]]
 for i, (feat, ans) in enumerate(_keep.items(), 4):
     arr = "{" + ",".join(f'"{a}"' for a in ans) + "}"
     _g212.append([C(feat, span=4), None, None, None, IN(None),
                   OUT(f'=IF(@F{i}="","?",INDEX({arr},MATCH(@F1,{{"xlsx","xls","csv","txt","json","pdf"}},0)))', ans="?"),
                   CHK(f'=IF(@F{i}="","",IF(@F{i}=@G{i},"✔","✘"))')])
 I["2.1.2"] = [LV("Pick a format: what survives the trip?", _g212, [
-    ("@F1 is csv. For each row the class says Yes or No in column F", "The truth appears as soon as they answer: CSV keeps values only"),
-    ("Clear column F, pick xlsx and ask again", "Formulas, formatting and many sheets all survive"),
+    ("@F1 is csv. For each row, say Yes or No in column F", "The truth appears as soon as they answer: CSV keeps values only"),
+    ("Clear column F, pick xlsx and answer again", "Formulas, formatting and many sheets all survive"),
     ("Pick json, then pdf", "JSON is nested (records inside records); PDF is a printed page. Both need Power Query to become a table"),
-    ("Ask: 'A supplier asks which format to send. What do you say?'", "CSV or xlsx: both load straight into a table"),
+    ("A supplier asks which format to send. What do you say?", "CSV or xlsx: both load straight into a table"),
 ], reset="Reset: csv in @F1; select @F4:@F7 and press Delete", dv=[("@F1", _fmt), ("@F4:@F7", ["Yes", "No"])],
     cf=[("@H4:@H7", '=@H4="✔"', "good"), ("@H4:@H7", '=@H4="✘"', "bad")])]
 
@@ -104,7 +104,7 @@ I["2.1.3"] = [LV("Import check: did everything arrive?", [
      f"{len(d)}: ✔"),
     ("Select the imported Rate column; read Sum on the status bar; type it in @F3", f"{ng(d.Rate.sum())}: ✔"),
     ("In @F4 type = then click the first CheckIn cell on the new sheet, Enter", "✔ a date: the workbook import kept real dates"),
-    ("Ask: 'Why check at all?'", "Imports can drop rows, round numbers or turn dates into text. Three numbers prove it arrived whole"),
+    ("Why check at all?", "Imports can drop rows, round numbers or turn dates into text. Three numbers prove it arrived whole"),
 ], reset="Reset: delete @F2:@F4 first (the import sheet is about to go), then delete the import sheet and its query",
     cf=[("@G2:@G4", '=LEFT(@G2,1)="✔"', "good"), ("@G2:@G4", '=LEFT(@G2,1)="✘"', "bad")])]
 
@@ -141,7 +141,7 @@ I["2.1.5"] = [LV("Delimiter detective", _g215, [
     ("Read the table", f"Pipes: {d.iloc[0, 0].count('|')} in the header and the same in line 5. A delimiter appears the same number of times on every line"),
     ("Change @F1 to other lines", "The pipe count never changes. Commas, semicolons and tabs: not used"),
     ("Do the PRACTICAL: From Text/CSV > admissions.txt", "If Excel guesses comma, choose Delimiter --Custom-- and type |"),
-    ("Ask: 'Why do hospitals and banks like pipes?'", "Names and addresses often contain commas; a pipe almost never appears in real text"),
+    ("Why do hospitals and banks like pipes?", "Names and addresses often contain commas; a pipe almost never appears in real text"),
 ], reset="Reset: 5 in @F1",
     cf=[("@F4:@F7", '=LEFT(@F4,1)="✔"', "good"), ("@F4:@F7", '=LEFT(@F4,1)="✘"', "bad")])]
 
@@ -162,7 +162,7 @@ I["2.1.6"] = [LV("Commas inside quotes: naive split vs text qualifier", [
     [SP("Address field, with the qualifier"), None, None, None, OUT(f'=IFERROR(SUBSTITUTE({_inside},CHAR(34),""),"")', span=3)],
 ], [
     ("Read @F4:@F6", "Naive split: 6 fields, but the header has 5. The comma inside the address cut it in two"),
-    ("Point at @F7 and @F8", f"Naive: {d.iloc[1, 0].split(',')[2]} (half an address). With the qualifier: the whole address"),
+    ("Look at @F7 and @F8", f"Naive: {d.iloc[1, 0].split(',')[2]} (half an address). With the qualifier: the whole address"),
     ("Change @F1 to 5 and 9", "Every address has a comma, so every line would shift one column to the right"),
     ("Do the PRACTICAL import of customers.csv", "Power Query honours the quotes: 5 columns, each address in one cell"),
 ], reset="Reset: 2 in @F1",
@@ -214,7 +214,7 @@ I["2.1.8"] = [LV("Decimal comma and garbled symbols", [
 ], [
     ("Read @F2:@F5", "78000,50 read the English way is 7,800,050: a hundred times too big. Read the German way: 78,000.50"),
     ("Change @F1 to 4 and 9", "Every price with a decimal comma would be wrong, and nothing shows an error"),
-    ("Point at @F9", "₦ becomes â‚¦ and é becomes Ã©: the file is UTF-8 but was opened as Windows-1252"),
+    ("Look at @F9", "₦ becomes â‚¦ and é becomes Ã©: the file is UTF-8 but was opened as Windows-1252"),
     ("Type your own name or a price with ₦ in @F7", "The same garbling. Fix: From Text/CSV > File Origin: 65001 Unicode (UTF-8)"),
     ("Do the PRACTICAL: Using Locale… > German (Germany)", "Prices arrive as 78,000.50 etc."),
 ], reset="Reset: 2 in @F1; type 'Rice ₦78,000 at Café Bodija' in @F7",
@@ -241,7 +241,7 @@ I["2.2.1"] = [LV("Recorded steps replay on next month's file", _g221, [
     ("Read the two columns", "The raw January file is messy; the three steps clean it: spaces gone, names in Proper case, the blank row removed"),
     ("Set @F2 to No", "Extra spaces come back. Each step does one job; switch it off and its job is undone"),
     ("Set @F2 back to Yes. Change @F1 to February", "A new month, a different mess: the SAME steps clean it with no extra work. That is Refresh"),
-    ("Ask: 'How many clicks did February cost?'", "None: Power Query replays the recorded steps on whatever file arrives"),
+    ("How many clicks did February cost?", "None: Power Query replays the recorded steps on whatever file arrives"),
 ], reset="Reset: January in @F1; Yes in @F2:@F4", dv=[("@F1", ["January", "February"]), ("@F2:@F4", ["Yes", "No"])],
     cf=[(f"@E{_r0}:@E{_r0 + 5}", f'=@E{_r0}="(row removed)"', "pick"), (f"@E{_r0}:@E{_r0 + 5}", f'=@E{_r0}="null"', "bad")])]
 
@@ -255,11 +255,11 @@ I["2.2.2"] = [LV("Clean once, refresh forever: when does it pay off?", [
     [C("Hours spent", span=4), None, None, None, OUT("=@F1*@F2*12/60", "0.0"), OUT("=(@F3+@F4*12)*@F2/60", "0.0")],
     [C("Hours saved by Power Query", span=4), None, None, None, None, OUT("=@F7-@G7", "0.0")],
     [None],
-    [SP("Class guess: in which month does PQ start winning?"), None, None, None, IN(None, "int")],
+    [SP("Your guess: in which month does PQ start winning?"), None, None, None, IN(None, "int")],
     [SP("Answer"), None, None, None, OUT('=IF(@F10="","?",IF(@F1<=@F4,"never",INT(@F3/(@F1-@F4))+1))', ans="?"),
      CHK('=IF(OR(@F10="",@F11="never"),"",IF(@F10=@F11,"✔ spot on","✘ off by "&ABS(@F10-@F11)))')],
 ], [
-    ("Ask the class to guess the payback month in @F10", "Month 3: the 2-hour build is paid back after 3 manual cleans"),
+    ("Guess the payback month in @F10", "Month 3: the 2-hour build is paid back after 3 manual cleans"),
     ("Read @F7:@G8", "27 hours by hand against 7.2 with Power Query: about 20 hours saved in one year, for one analyst"),
     ("Change @F1 to 10 (a quick clean)", "PQ still wins, just later (month 16 instead of month 3)"),
     ("Change @F2 to 10 reports", "The saving grows with every report: automation scales, manual work does not"),
@@ -270,13 +270,13 @@ _st3 = [("Needs helper columns copied down each month", "Formulas"), ("Every cha
         ("One Refresh re-runs every cleaning step", "Power Query"), ("The answer updates the instant you type a value", "Formulas"),
         ("The original data is left untouched", "Both"), ("Combines 12 monthly files in one step", "Power Query"),
         ("Edits the source CSV on disk", "Neither")]
-_g223 = [[H("Statement", span=4), None, None, None, H("Class says", span=2), None, H("Check")]]
+_g223 = [[H("Statement", span=4), None, None, None, H("Your answer", span=2), None, H("Check")]]
 for i, (q, a) in enumerate(_st3, 2):
     _g223.append([C(q, span=4), None, None, None, IN(None, span=2), None, CHK(tick(f"@F{i}", a).replace("think again", a))])
 _n3 = len(_st3) + 1
 _g223.append([SP("Score"), None, None, None, OUT(f'=COUNTIF(@H2:@H{_n3},"✔*")&" / {len(_st3)}"', ans=f"0 / {len(_st3)}")])
 I["2.2.3"] = [LV("Formulas, Power Query, both or neither?", _g223, [
-    ("Read each statement; the class votes in column F", "Each answer is checked at once"),
+    ("Read each statement and vote in column F", "Each answer is checked at once"),
     ("Stop at 'The answer updates the instant you type a value'", "Formulas win here: Power Query waits for Refresh. Neither tool is always better"),
     ("Stop at the last one", "Neither: both read the source and never write back to it"),
 ], reset=f"Reset: select @F2:@F{_n3} and press Delete", dv=[(f"@F2:@F{_n3}", ["Formulas", "Power Query", "Both", "Neither"])],
@@ -290,20 +290,20 @@ _g224 = [[H("Action", span=4), None, None, None, H("E, T or L?", span=2), None, 
 for i, (q, a) in enumerate(_etl, 2):
     _g224.append([C(q, span=4), None, None, None, IN(None, span=2), None, CHK(tick(f"@F{i}", a).replace("think again", a))])
 _n4 = len(_etl) + 1
-_g224 += [[None], [H("Stage"), H("Actions"), None, None, H("Class got right")]]
+_g224 += [[None], [H("Stage"), H("Actions"), None, None, H("Right answers")]]
 for k, st in enumerate(["Extract", "Transform", "Load"]):
     r = _n4 + 3 + k
     _g224.append([C(st), OUT(f'=COUNTIF(@F2:@F{_n4},"{st}")&" placed / {sum(a == st for _, a in _etl)}"'), None, None,
                   OUT(f'=SUMPRODUCT((@F2:@F{_n4}=@B{r})*(LEFT(@H2:@H{_n4},1)="✔"))', "int")])
 I["2.2.4"] = [LV("Sort the actions into Extract, Transform, Load", _g224, [
-    ("Read each action; the class says Extract, Transform or Load", "Ticks appear; the stage table counts them"),
-    ("Ask: 'Which stage holds the most steps in real work?'", "Transform: Extract and Load are a few clicks; cleaning is most of the work"),
-    ("Point at 'Only Create Connection'", "Still Load: the destination can be the Data Model instead of a sheet"),
+    ("Read each action; say Extract, Transform or Load", "Ticks appear; the stage table counts them"),
+    ("Which stage holds the most steps in real work?", "Transform: Extract and Load are a few clicks; cleaning is most of the work"),
+    ("Look at 'Only Create Connection'", "Still Load: the destination can be the Data Model instead of a sheet"),
 ], reset=f"Reset: select @F2:@F{_n4} and press Delete", dv=[(f"@F2:@F{_n4}", ["Extract", "Transform", "Load"])],
     cf=[(f"@H2:@H{_n4}", '=LEFT(@H2,1)="✔"', "good"), (f"@H2:@H{_n4}", '=LEFT(@H2,1)="✘"', "bad")])]
 
 _types = ["Text", "Whole Number", "Decimal Number", "Date", "Date/Time"]
-_g225 = [[H("Before you click From Table/Range…", span=4), None, None, None, H("Class predicts", span=2), None, H("Editor shows")],
+_g225 = [[H("Before you click From Table/Range…", span=4), None, None, None, H("Your prediction", span=2), None, H("Editor shows")],
          [C("How many rows?", span=4), None, None, None, IN(None, "int", span=2), None, OUT('=IF(@F2="","?",ROWS(tPQ))', ans="?")],
          [C("How many columns?", span=4), None, None, None, IN(None, "int", span=2), None, OUT('=IF(@F3="","?",COLUMNS(tPQ))', ans="?")],
          [C("Type icon on Rider", span=4), None, None, None, IN(None, span=2), None, OUT('=IF(@F4="","?","Text")', ans="?")],
@@ -312,7 +312,7 @@ _g225 = [[H("Before you click From Table/Range…", span=4), None, None, None, H
          [C("Type icon on Date", span=4), None, None, None, IN(None, span=2), None, OUT('=IF(@F7="","?","Date/Time")', ans="?")],
          [SP("Predictions right"), None, None, None, OUT('=SUMPRODUCT((@F2:@F7<>"")*(@F2:@F7&""=@H2:@H7&""))&" / 6"', ans="0 / 6")]]
 I["2.2.5"] = [LV("Predict the editor, then open it", _g225, [
-    ("Before clicking anything, the class predicts @F2:@F7", "Column H stays '?' until a prediction is typed"),
+    ("Before clicking anything, predict @F2:@F7", "Column H stays '?' until a prediction is typed"),
     ("Click in tPQ > Data > From Table/Range", "The editor opens; compare the row count (bottom-left) and the type icons (ABC, 123, 1.2, calendar-clock)"),
     ("Look at the Date column", "Date/Time: 01/04/2025 00:00:00. Excel dates arrive with a time. Click the icon > Date to drop it"),
     ("Close the editor: Home > Close & Load ▾ > Close & Load To… > Only Create Connection", "Nothing lands on a sheet. Delete the query afterwards"),
@@ -323,14 +323,14 @@ _panes = ["Ribbon", "Queries pane", "Formula bar", "Data preview", "Query Settin
 _hunt = [("Rename the query", "Query Settings"), ("See the M code of the selected step", "Formula bar"),
          ("Switch between all the queries in the file", "Queries pane"), ("Find Remove Columns and Split Column", "Ribbon"),
          ("Check the column type icons and the first rows", "Data preview"), ("Delete or reorder an Applied Step", "Query Settings")]
-_g226 = [[H("Where would you go to…", span=4), None, None, None, H("Class answer", span=2), None, H("Check")]]
+_g226 = [[H("Where would you go to…", span=4), None, None, None, H("Your answer", span=2), None, H("Check")]]
 for i, (q, a) in enumerate(_hunt, 2):
     _g226.append([C(q, span=4), None, None, None, IN(None, span=2), None, CHK(tick(f"@F{i}", a).replace("think again", a))])
 _n6 = len(_hunt) + 1
 _g226.append([SP("Found"), None, None, None, OUT(f'=COUNTIF(@H2:@H{_n6},"✔*")&" / {len(_hunt)}"', ans=f"0 / {len(_hunt)}")])
 I["2.2.6"] = [LV("Pane hunt: point at it on the screen", _g226, [
     ("Open tPQ in the editor (2.2.5) and project it", "The five areas are visible"),
-    ("Read a task; a volunteer points at the area on screen, then the class picks it in column F", "✔ or the right area"),
+    ("Read a task, point at the area on screen, then pick it in column F", "✔ or the right area"),
     ("If the formula bar is missing: View > Formula Bar", "It shows the M code of the current step"),
 ], reset=f"Reset: select @F2:@F{_n6} and press Delete", dv=[(f"@F2:@F{_n6}", _panes)],
     cf=[(f"@H2:@H{_n6}", '=LEFT(@H2,1)="✔"', "good"), (f"@H2:@H{_n6}", '=LEFT(@H2,1)="✘"', "bad")])]
@@ -365,7 +365,7 @@ _cols8 = [c for c in d.columns if c != "TicketID"]
 _cl = "INDEX(tProfile,0,MATCH(@F1,{" + ",".join(f'"{c}"' for c in d.columns) + "},0))"
 I["2.2.8"] = [LV("Column quality, live", [
     [SP("Column to profile"), None, None, None, IN("CSAT", span=2)],
-    [SP("Class guess: % empty"), None, None, None, IN(None, "pct")],
+    [SP("Your guess: % empty"), None, None, None, IN(None, "pct")],
     [None],
     [H("Profile", span=4), None, None, None, H("Count"), H("Share")],
     [C("Type Power Query would give it", span=4), None, None, None, OUT(f'=IF(COUNT({_cl})>0,"Number","Text")', span=2)],
@@ -377,7 +377,7 @@ I["2.2.8"] = [LV("Column quality, live", [
     [C("Distinct values", span=4), None, None, None, OUT(f'=SUMPRODUCT(({_cl}<>"")/(COUNTIF({_cl},{_cl})+({_cl}="")))', "int")],
     [C("Unique (appear once)", span=4), None, None, None, OUT(f'=SUMPRODUCT(({_cl}<>"")*(COUNTIF({_cl},{_cl})=1))', "int")],
 ], [
-    ("The class guesses the % empty for CSAT in @F2", f"{d.CSAT.isna().mean():.0%} empty: unresolved tickets have no score (shown in Power Query as 80% valid, 20% empty)"),
+    ("Guess the % empty for CSAT in @F2", f"{d.CSAT.isna().mean():.0%} empty: unresolved tickets have no score (shown in Power Query as 80% valid, 20% empty)"),
     ("Change @F1 to Category", f"100% valid, {d.Category.nunique()} distinct, 0 unique: a clean label column"),
     ("Change @F1 to HoursToResolve. Type n/a in one of its blank cells in tProfile", "Error goes to 1: in Power Query a typed number column turns text into Error (red bar)"),
     ("Press Ctrl+Z. Change @F1 to Opened", "Distinct 40, unique 40: every time stamp is different, as it should be"),
@@ -400,7 +400,7 @@ I["2.2.9"] = [LV("Duplicate or Reference: who follows the change?", [
     ("Read the table", f"All three queries show {len(d)} rows and 10 columns"),
     ("Change @F1 to Lagos (a new step in Query A)", f"A and C drop to {(d.City == 'Lagos').sum()}; B stays {len(d)}. A Duplicate copied A's steps once and lives its own life"),
     ("Set @F2 to Yes", "C loses the column too: a Reference starts from A's RESULT, so it inherits every later change"),
-    ("Ask: 'You need a clean base query and three reports from it. Duplicate or Reference?'", "Reference: fix the base once and every report follows"),
+    ("You need a clean base query and three reports from it. Duplicate or Reference?", "Reference: fix the base once and every report follows"),
     ("Do it in the editor: right-click tPQ > Duplicate, then > Reference", "Query B's steps are a full copy; Query C's only step is Source = tPQ"),
 ], reset="Reset: All in @F1; No in @F2", dv=[("@F1", _cities), ("@F2", ["Yes", "No"])],
     cf=[("@F6:@G6", "=@F6<>@F$5", "bad"), ("@F7:@G7", "=@F7=@F$5", "good")])]
@@ -442,7 +442,7 @@ I["2.3.1"] = [LV("Table or fixed range: who sees the new patient?", [
     (f"Click the empty cell just below the last PatientID ({{PatientID@{len(d)}}}) and type MSH-2021, then Tab across: "
      "2025-01-28, Iroko, 35, Malaria, 4, 150000", "The table stretches to take the new row (its banding continues)"),
     ("Read @F3 and @F5", f"The table query now brings {len(d) + 1}; the fixed range still stops at {len(d)}: ✘ 1 new patient left out"),
-    ("Ask: 'Which one would you trust next month?'", "The table: that is why the Navigator's table icon beats the sheet icon"),
+    ("Which one would you trust next month?", "The table: that is why the Navigator's table icon beats the sheet icon"),
     ("Do the PRACTICAL: patients.xlsx shows the sheet Admissions AND the table tPatients", "Pick the table"),
 ], reset="Reset: select the new row of tPatients > right-click > Delete > Table Rows",
     cf=[("@G5", '=LEFT(@G5,1)="✘"', "bad"), ("@G5", '=LEFT(@G5,1)="✔"', "good")])]
@@ -578,7 +578,7 @@ I["2.3.7"] = [LV("Stale or fresh? Catch the report before it goes out", [
     (f"Back here, change {d.State[_lj - 1]} {d.Month[_lj - 1]} ({{PricePerLitre@{_lj}}}) from {d.PricePerLitre[_lj - 1]} to 1100",
      "@F1 moves at once; @F2 does not: ✘ Stale. A query is a snapshot until it is refreshed"),
     ("Data > Refresh All", "The green copy updates, @F2 catches up: ✔ Fresh"),
-    ("Ask: 'How do you make sure nobody forgets?'", "Query Properties > Refresh data when opening the file"),
+    ("How do you make sure nobody forgets?", "Query Properties > Refresh data when opening the file"),
 ], reset=f"Reset: set {{PricePerLitre@{_lj}}} back to {d.PricePerLitre[_lj - 1]}; delete @F2 first, then delete the new sheet and its query",
     cf=[("@F4", '=LEFT(@F4,1)="✘"', "bad"), ("@F4", '=LEFT(@F4,1)="✔"', "good")])]
 
@@ -600,7 +600,7 @@ I["2.4.1"] = [LV("Type a row, watch the HTML grow", _g241, [
     (f"Type a fourth store in @B6:@D6: {_st.Store[3]}, {_st.City[3]}, {int(_st.FloorSqm[3])}", "A new <tr> line, and the Navigator count goes to 4 rows"),
     ("Open store_directory.html in a browser > right-click > View page source", "The same <table>, <tr>, <td> tags, written by a website"),
     ("Do the PRACTICAL: From Web with the file path", f"Table 1 lists the {len(_st)} stores"),
-    ("Ask: 'What if the website owner adds a store tomorrow?'", "Refresh: the new <tr> becomes a new row"),
+    ("What if the website owner adds a store tomorrow?", "Refresh: the new <tr> becomes a new row"),
 ], reset=f"Reset: {_st.Store[0]}, {_st.Store[1]}, {_st.Store[2]} rows stay; delete @B6:@D7")]
 
 d = B("2.4.2")
@@ -619,7 +619,7 @@ I["2.4.2"] = [LV("Did the PDF come through as numbers?", [
     ("Do the PRACTICAL import of market_bulletin.pdf onto a new sheet", f"{len(d)} rows, Market to Apr"),
     ("Type the row count in @F2 and the Jan total (status bar Sum) in @F3", f"{len(d)} and ₦{d.Jan.sum():,}: ✔ ✔"),
     ("In @F4 type = and click the first Jan price on the new sheet", "✔ a number: Power Query typed the months as numbers"),
-    ("Point at @E6:@G6 and @E7", "When a PDF price arrives as text, SUM ignores it: 0. A type change turns it back into 38,000"),
+    ("Look at @E6:@G6 and @E7", "When a PDF price arrives as text, SUM ignores it: 0. A type change turns it back into 38,000"),
 ], reset="Reset: delete @F2:@F4 first, then delete the import sheet and its query; 38,000 stays in @E6",
     cf=[("@G2:@G4", '=LEFT(@G2,1)="✔"', "good"), ("@G2:@G4", '=LEFT(@G2,1)="✘"', "bad"), ("@G6", "=@G6=0", "bad")])]
 
@@ -641,7 +641,7 @@ I["2.4.3"] = [LV("Unpivot, one row at a time", [
     ("Read @F1:@F3", f"{len(d)} × {len(d.columns)} wide becomes {len(d) * len(_mo)} × 4 tidy: every price gets its own row"),
     ("Change @F5 to 1, 2, 3, 4, 5", "Rows 1-4 are the same item across the four months; row 5 starts the next item"),
     (f"Change @F5 to {len(d) * len(_mo)}", f"The last price: {d.Item.iloc[-1]} in {_mo[-1]}"),
-    ("Ask: 'May's bulletin adds a column. What happens?' Change @F2 to 5", f"{len(d) * 5} tidy rows; Unpivot OTHER Columns picks up May without editing the step"),
+    ("May's bulletin adds a column. What happens? Change @F2 to 5", f"{len(d) * 5} tidy rows; Unpivot OTHER Columns picks up May without editing the step"),
     ("Do it in Power Query: tBul > select Market and Item > Unpivot Other Columns", f"{len(d) * len(_mo)} rows: Market, Item, Attribute, Value"),
 ], reset=f"Reset: {len(_mo)} in @F2; 6 in @F5", cf=[("@B7:@G7", "=TRUE", "pick")])]
 
@@ -668,7 +668,7 @@ I["2.4.4"] = [LV("Reconcile, then fix the ledger until the gap is zero", [
      CHK('=IF(@G9="missing","✘ not in the ledger",IF(@F9=@G9,"✔ agrees","✘ differs by "&TEXT(@G9-@F9,"#,##0")))')],
 ], [
     ("Read @F1:@F6", f"A gap of ₦{s1.Amount.sum() - s2.Amount.sum():,}: 1 missing line and 1 wrong amount"),
-    (f"Point at @F8:@H9 ({_diff.TxnID})", f"Statement ₦{_diff.Amount_x:,}, ledger ₦{_diff.Amount_y:,}: the ledger was keyed twice"),
+    (f"Look at @F8:@H9 ({_diff.TxnID})", f"Statement ₦{_diff.Amount_x:,}, ledger ₦{_diff.Amount_y:,}: the ledger was keyed twice"),
     (f"Correct the ledger: type {_diff.Amount_x} in {{2:Amount@{_dr}}}", f"Wrong amounts: 0. Gap now ₦{_miss.Amount:,}"),
     (f"Change @F8 to {_miss.TxnID}", "✘ not in the ledger"),
     (f"Add it to the empty ledger row {{2:TxnID}}{{1:n}}: {_miss.TxnID} there and {_miss.Amount} in {{2:Amount}}{{1:n}}", "✔ Reconciled: gap 0"),
@@ -702,11 +702,11 @@ _g251.append([SP("Problems left"), None, None, None, OUT(f"=SUM(@F2:@F{_n1})", "
               CHK(f'=IF(@F{_n1 + 1}=0,"✔ clean","✘ not ready to analyse")')])
 _c0 = d.Customer[0]
 I["2.5.1"] = [LV("Dirty-data scoreboard: fix a cell, watch the count fall", _g251, [
-    ("Ask the class to find the red cells and name each problem before you show the board", "Then read the board: 18 problems in 10 rows"),
+    ("Find the red cells and name each problem before looking at the board", "Then read the board: 18 problems in 10 rows"),
     ("Retype {Amount@2} as 95000 (no apostrophe)", "Amounts stored as text: 2 → 1. The number moves to the right"),
     ("Retype {Customer@1} as Adaeze Okafor", "Extra spaces −1 and Inconsistent case −1"),
     ("Change {Category@5} to Electronics", "Abbreviations 2 → 1. Total 18 → 14"),
-    ("Ask: 'How long would the other 14 take by hand on 50,000 rows?'", "That is why the rest of 2.5 (formulas) and 2.6 (Power Query) exist"),
+    ("How long would the other 14 take by hand on 50,000 rows?", "That is why the rest of 2.5 (formulas) and 2.6 (Power Query) exist"),
 ], reset=f"Reset: press Ctrl+Z three times (or retype '95000 with an apostrophe in {{Amount@2}}, "
          f"{len(_c0) - len(_c0.lstrip())} spaces + {_c0.strip()} + {len(_c0) - len(_c0.rstrip())} space in {{Customer@1}}, Elec in {{Category@5}})",
     cf=[(f"@F2:@F{_n1}", "=@F2>0", "bad"), (f"@F2:@F{_n1}", "=@F2=0", "good"),
@@ -735,8 +735,8 @@ _q252 = [("ID AP-5007 sits on two rows with identical values", "Duplicate record
          ("'Ã©' appears where 'é' should be", "Garbled characters")]
 _g, _n = _probquiz("2.5.2", _q252)
 I["2.5.2"] = [LV("New file, same problems: name each one", _g, [
-    ("Read a line; the class picks the problem from the list above (column F drop-down)", "✔ shows which topic fixes it"),
-    ("After a wrong answer, ask the class to find the matching example in the 2.5.1 orders", "Each problem here also appears in that export"),
+    ("Read a line; pick the problem from the list above (column F drop-down)", "✔ shows which topic fixes it"),
+    ("After a wrong answer, find the matching example in the 2.5.1 orders", "Each problem here also appears in that export"),
 ], reset=f"Reset: select @F2:@F{_n} and press Delete", dv=[(f"@F2:@F{_n}", {"validate": "list", "source": "={Problem:}"})],
     cf=[(f"@I2:@I{_n}", '=LEFT(@I2,1)="✔"', "good"), (f"@I2:@I{_n}", '=LEFT(@I2,1)="✘"', "bad")])]
 
@@ -752,7 +752,7 @@ _q253 = [("The Sales column is left-aligned with green triangles", "Numbers stor
          ("'2025/03/01' and '1-Mar-25' in one column, both left-aligned", "Dates as text, mixed formats")]
 _g, _n = _probquiz("2.5.3", _q253)
 I["2.5.3"] = [LV("New file, same problems: name each one (11 to 20)", _g, [
-    ("Read a line; the class picks the problem from the list above", "✔ shows which topic fixes it"),
+    ("Read a line; pick the problem from the list above", "✔ shows which topic fixes it"),
     ("Stop at the oil price", "It is a real number, positive and well formatted, yet wrong: only a business rule catches it (2.5.12)"),
 ], reset=f"Reset: select @F2:@F{_n} and press Delete", dv=[(f"@F2:@F{_n}", {"validate": "list", "source": "={Problem:}"})],
     cf=[(f"@I2:@I{_n}", '=LEFT(@I2,1)="✔"', "good"), (f"@I2:@I{_n}", '=LEFT(@I2,1)="✘"', "bad")])]
@@ -773,8 +773,8 @@ I["2.5.4"] = [LV("Duplicate or readmission?", [
     [SP("Over-billed"), None, None, None, OUT("=@F6-@F7", "naira")],
 ], [
     ("Read @F1:@F8", f"{len(d)} rows, {d.PatientID.nunique()} patients: {len(_dup)} duplicates over-bill by ₦{d.Bill.sum() - d.drop_duplicates().Bill.sum():,}"),
-    (f"Ask: 'Is every repeated ID a mistake?' Change {{AdmitDate@{_last}}} to 2025-02-10", "Repeat by ID: still 3. Repeat by ID AND date: 2. That patient came back: a readmission, not a duplicate"),
-    ("Ask: 'Which columns should Remove Duplicates compare?'", "All of them (or ID + date). Ticking PatientID only would delete a real readmission"),
+    (f"Is every repeated ID a mistake? Change {{AdmitDate@{_last}}} to 2025-02-10", "Repeat by ID: still 3. Repeat by ID AND date: 2. That patient came back: a readmission, not a duplicate"),
+    ("Which columns should Remove Duplicates compare?", "All of them (or ID + date). Ticking PatientID only would delete a real readmission"),
     ("Change the date back, select the block > Data > Remove Duplicates (all columns) > OK", f"{len(_dup)} removed. Then Ctrl+Z"),
 ], reset=f"Reset: {{AdmitDate@{_last}}} back to {d.AdmitDate[_last - 1]}; Ctrl+Z after any Remove Duplicates",
     cf=[("@F3:@F4", "=@F3>0", "bad"), ("@F8", "=@F8>0", "bad")])]
@@ -815,7 +815,7 @@ I["2.5.6"] = [LV("Text numbers: find them, convert them, prove it", [
 ], [
     ("Read @F1:@F4", f"{_ntxt} text amounts: the report is short by ₦{_true - int(sum(v for v in d.LoanAmount if not isinstance(v, str))):,}"),
     ("Select {LoanAmount:} > click the green triangle > Convert to Number", f"@F1 = 0 and SUM = ₦{_true:,}: ✔"),
-    ("Point at @F6", "AVERAGE finds no numbers at all: every rate is text like '27%'"),
+    ("Look at @F6", "AVERAGE finds no numbers at all: every rate is text like '27%'"),
     ("Select {InterestRate:} > Data > Text to Columns > Finish", "The rates become real percentages and @F6 shows the average"),
     ("Change @F7 to other loans", "VALUE converts on the fly when you cannot change the source"),
 ], reset="Reset: Ctrl+Z twice (both conversions)", dv=[("@F7", list(d.LoanID))],
@@ -841,7 +841,7 @@ I["2.5.7"] = [LV("Make the invisible visible", [
 ], [
     ("Row 3 is Chinedu↵Eze. Read the four versions", "TRIM keeps the break; CLEAN glues the names (ChineduEze); SUBSTITUTE then TRIM gives Chinedu Eze"),
     ("Change @F1 to 1, then 2", "·· at the start and end, or two dots in the middle: TRIM leaves exactly one space between words"),
-    ("Type your own name in @F2 with extra spaces", "The class sees every hidden space and the length drop"),
+    ("Type your own name in @F2 with extra spaces", "Every hidden space shows, and the length drops"),
 ], reset="Reset: 3 in @F1; delete @F2", dv=[("@F1", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": len(d)})],
     cf=[("@I6:@I9", "=@I6<@$I$6", "good")])]
 
@@ -860,7 +860,7 @@ I["2.5.8"] = [LV("Standardise and watch the totals settle", _g258, [
     ("Read the table", f"COUNTIF ignores case, so 'hmo' and 'Hmo' already count as HMO. But H.M.O and out-of-pocket ({_hmo_dot + _oop} rows) are lost"),
     ("Select {Payer:} > Ctrl+H > Find . (a full stop) > Replace with nothing > Replace All", "H.M.O joins HMO; Not matched drops"),
     ("Ctrl+H > Find - > Replace with a space > Replace All", "Not matched = 0. Every naira now has a standard payer; 3 spellings left"),
-    ("Ask: 'COUNTIF is happy. Are we done?'", "No: Power Query and EXACT are case-sensitive. Finish with a helper =PROPER(…) or =UPPER(…) column (tasks below)"),
+    ("COUNTIF is happy. Are we done?", "No: Power Query and EXACT are case-sensitive. Finish with a helper =PROPER(…) or =UPPER(…) column (tasks below)"),
 ], reset="Reset: Ctrl+Z twice",
     cf=[("@E5:@F5", "=@E$5>0", "bad"), ("@E5:@F5", "=@E$5=0", "good")])]
 
@@ -887,7 +887,7 @@ I["2.5.9"] = [LV("Is it a date or does it only look like one?", [
     ("Read @F2", "2025.02.04 is text: dots are not a date separator Excel knows"),
     ("Type 04/02/2025 in @F1", "On a Nigerian/UK setting: 4 February. On a US setting: 2 April. The same keys, two different dates"),
     ("Type 2025-02-04 in @F1", "✔ on every PC: year-month-day is never ambiguous"),
-    ("Point at @F9:@F10", f"MIN of the text column returns 0: text is invisible to maths. Rebuilt: {d.Submitted_text.iloc[0]}"),
+    ("Look at @F9:@F10", f"MIN of the text column returns 0: text is invisible to maths. Rebuilt: {d.Submitted_text.iloc[0]}"),
     ("Change @F5 to other rows", "DATE rebuilds each one from its pieces; TEXT(…,\"dddd\") proves it is a real date"),
 ], reset="Reset: type 2025.02.04 in @F1 (it stays text); 1 in @F5",
     dv=[("@F5", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": len(d)})],
@@ -913,7 +913,7 @@ I["2.5.10"] = [LV("Swap it back: which month really was busy?", [
     ("Read @F2:@F4", f"{d.BookingID[0]}: imported {d.CheckIn_imported[0]:%d %b}, really {d.CheckIn_imported[0].replace(month=d.CheckIn_imported[0].day, day=d.CheckIn_imported[0].month):%d %b}"),
     ("Read @F7:@F8 for April", f"Imported says {_m4i} check-in(s) in April; corrected says {_m4c}. Staffing planned on the wrong month"),
     ("Change @F6 through the months", "Every month's count moves: one bad import distorts the whole calendar"),
-    ("Ask: 'Why did 25/04/2025 not get swapped?'", "There is no month 25: Excel left it as text. Swaps hide only in days 1-12, so check those first"),
+    ("Why did 25/04/2025 not get swapped?", "There is no month 25: Excel left it as text. Swaps hide only in days 1-12, so check those first"),
 ], reset=f"Reset: {d.BookingID[0]} in @F1; 4 in @F6", dv=[("@F1", list(d.BookingID)), ("@F6", list(range(1, 13)))],
     cf=[("@F7:@F8", "=@$F$7<>@$F$8", "pick")])]
 
@@ -938,7 +938,7 @@ I["2.5.11"] = [LV("Same ratings, three averages: you decide", [
     ("Read @F7", f"Leaving them out: {sum(_real) / len(_real):.2f} from {len(_real)} riders"),
     ("Change @F6 to 'Count them as 0'", f"{sum(_real) / len(d):.2f}: the riders look terrible because customers skipped the survey"),
     ("Change @F6 to 'Fill with 3 (neutral)'", "A made-up number: it looks tidy but invents data"),
-    ("Ask: 'Which would you put in the board report?'", "Leave them out, and always report n beside the average"),
+    ("Which would you put in the board report?", "Leave them out, and always report n beside the average"),
 ], reset="Reset: 'Leave them out' in @F6", dv=[("@F6", ["Leave them out", "Count them as 0", "Fill with 3 (neutral)"])],
     cf=[("@F7", '=@$F$6<>"Leave them out"', "bad"), ("@F7", '=@$F$6="Leave them out"', "good")])]
 
@@ -993,7 +993,7 @@ I["2.5.14"] = [LV("Double-counting detector", [
     [SP("Check"), None, None, None, OUT('=IF(@F3=@F4,"✔ no double counting","✘ the report is "&TEXT(@F3/@F4,"0.0")&" × too big")', span=4)],
 ], [
     ("Read @F3:@F6", f"SUM is ₦{int(sum(v for v in d.Amount if not isinstance(v, str))):,}: every page TOTAL is added on top of its own rows. The real figure is ₦{int(_tx.Amount.sum()):,}"),
-    ("Point at @F5:@G5", "Even the average is wrong: the TOTAL rows look like huge transactions"),
+    ("Look at @F5:@G5", "Even the average is wrong: the TOTAL rows look like huge transactions"),
     ("Filter {TxnID:}: tick only TOTAL and TxnID > select the visible rows > Delete Row > clear the filter", "✔: the two totals agree and the column is one clean list"),
 ], reset="Reset: Ctrl+Z (the deleted rows come back)",
     cf=[("@F6", '=LEFT(@F6,1)="✔"', "good"), ("@F6", '=LEFT(@F6,1)="✘"', "bad"), ("@F1:@F2", "=@F1>0", "bad")])]
@@ -1014,7 +1014,7 @@ I["2.5.15"] = [LV("Preview the split before you click Finish", [
      OUT('=IF(@F9="Same place (default)",IF(@F2="FullName","✘ Part 2 overwrites the Office column","✔ nothing to the right of Office"),"✔ safe: the split lands in empty columns")', span=4)],
 ], [
     ("Read rows 6-7 for row 1", f"{d.FullName[0].split(',')[0]} | ·{d.FullName[0].split(',')[1].strip()}: the part after the comma starts with a space (TRIM it)"),
-    ("Point at @F10", "✘: Text to Columns writes Part 2 into the next column, which is Office. Excel only asks once and many click OK"),
+    ("Look at @F10", "✘: Text to Columns writes Part 2 into the next column, which is Office. Excel only asks once and many click OK"),
     ("Change @F9 to 'An empty column (Destination box)'", "✔: always give Text to Columns an empty destination"),
     ("Change @F2 to Office and step @F1 through the rows", "Area | State, with a space on each side of the dash"),
     ("Do it for real: select {FullName:} > Data > Text to Columns > Delimited > Comma > Destination: an empty column > Finish", "Two new columns; Office is untouched"),
@@ -1061,7 +1061,7 @@ I["2.5.17"] = [LV("Type it as a number, type it as text", [
     ("Type 08031234567 in @F3 (already formatted as Text)", "08031234567, length 11: ✔"),
     ("Type 4187451234567891 in @F4", "Excel keeps 15 digits: it ends in 0. Card and long account numbers must be text"),
     ("Change @F6 through the customers", "TEXT pads the lost zeros back, because a Nigerian phone number is always 11 digits"),
-    ("Ask: 'Where is the best place to stop this?'", "At import: Power Query or From Text/CSV, set the column to Text before loading (2.1.7)"),
+    ("Where is the best place to stop this?", "At import: Power Query or From Text/CSV, set the column to Text before loading (2.1.7)"),
 ], reset="Reset: delete @F2:@F4", dv=[("@F6", list(d.Customer))],
     cf=[("@I2:@I4", '=LEFT(@I2,1)="✔"', "good"), ("@I2:@I4", '=LEFT(@I2,1)="✘"', "bad")])]
 
@@ -1110,10 +1110,10 @@ I["2.5.19"] = [LV("Break it, then catch it", [
     [SP("Verdict", 3), None, None, OUT('=IF(COUNTIF(@G2:@G7,"✘")=0,"✔ CLEAN: safe to share","✘ "&COUNTIF(@G2:@G7,"✘")&" check(s) failed")', span=3)],
 ], [
     ("Read the checklist", "All ✔: the cleaned file matches the source system"),
-    ("Ask the class to look away. A volunteer changes ONE cell (delete a Sales value, retype an OrderID as another, type 2.5 in Qty, or type a date as text)",
+    ("Look away while one person changes ONE cell (delete a Sales value, retype an OrderID as another, type 2.5 in Qty, or type a date as text)",
      "One or two checks turn ✘"),
-    ("The class reads which check failed and finds the cell", "The checklist points to the kind of fault, not just 'something is wrong'"),
-    ("Ctrl+Z and repeat with another volunteer", "Every fault is caught by at least one check"),
+    ("Read which check failed and find the cell", "The checklist points to the kind of fault, not just 'something is wrong'"),
+    ("Ctrl+Z and repeat with another cell", "Every fault is caught by at least one check"),
 ], reset="Reset: Ctrl+Z after each round; all checks ✔",
     cf=[("@G2:@G7", '=@G2="✔"', "good"), ("@G2:@G7", '=@G2="✘"', "bad"), ("@E9", '=LEFT(@E9,1)="✔"', "good"), ("@E9", '=LEFT(@E9,1)="✘"', "bad")])]
 
@@ -1152,7 +1152,7 @@ I["2.6.1"] = [LV("Robust or fragile? Next month's export decides", [
 ], [
     ("Do the topic steps in the editor: remove Notes and SyncCode, Remove Bottom Rows 2", f"{len(d) - _ntest} staff, 5 columns"),
     ("Change @F1 to 3 (an extra test row next month)", "✘ one TEST row reaches the payroll. Change it to 1: ✘ a real employee is deleted"),
-    ("Ask: 'Which step never needs editing?'", "The filter on StaffID: it removes by meaning, not by position"),
+    ("Which step never needs editing?", "The filter on StaffID: it removes by meaning, not by position"),
     ("Set @F2 to Yes", "Remove Columns lets a new column through; Remove Other Columns drops it. Choose deliberately"),
 ], reset=f"Reset: {_ntest} in @F1; No in @F2", dv=[("@F2", ["Yes", "No"])],
     cf=[("@F5:@F8", '=LEFT(@F5,1)="✔"', "good"), ("@F5:@F8", '=LEFT(@F5,1)="✘"', "bad")])]
@@ -1170,7 +1170,7 @@ I["2.6.2"] = [LV("Blank, or does it only look blank?", [
 ], [
     ("Read @F1:@F4", f"{_nb} blank rows: Remove Blank Rows leaves {len(d) - _nb} bookings"),
     (f"Click {{BookingID@{d.index[d.BookingID.isna()][1] + 1}}} and type a single space, Enter", "It still looks empty, but ✘: Power Query sees a value and keeps the row"),
-    ("Ask: 'How do you catch this in Power Query?'", "Select all columns > Format > Trim first, then Remove Blank Rows"),
+    ("How do you catch this in Power Query?", "Select all columns > Format > Trim first, then Remove Blank Rows"),
     ("Do the topic steps in the editor", "The row with a space survives until Trim runs first"),
 ], reset=f"Reset: select {{BookingID@{d.index[d.BookingID.isna()][1] + 1}}} and press Delete",
     cf=[("@F5", '=LEFT(@F5,1)="✔"', "good"), ("@F5", '=LEFT(@F5,1)="✘"', "bad")])]
@@ -1193,7 +1193,7 @@ I["2.6.3"] = [LV("Which columns decide what a duplicate is?", [
 ], [
     ("Read the table", f"TxnID or all columns: {d.TxnID.nunique()} rows. Agent: {d.Agent.nunique()}: the wrong key wipes out real transactions"),
     (f"Change {{Amount@{_dupr}}} (a repeated {d.TxnID[_dupr - 1]}) to 117000", "TxnID only still keeps 15 (one of the two amounts is thrown away); all columns keeps 16: ✘ a conflict"),
-    ("Ask: 'Which amount does TxnID-only keep?'", "The first one it meets. When values differ it is not a duplicate: ask the agent which is right"),
+    ("Which amount does TxnID-only keep?", "The first one it meets. When values differ it is not a duplicate: ask the agent which is right"),
     ("Remember: Power Query is case-sensitive", "tx90039 and TX90039 are different to Remove Duplicates in Power Query, the same to Excel's"),
 ], reset=f"Reset: {{Amount@{_dupr}}} back to {d.Amount[_dupr - 1]}",
     cf=[("@G2:@G4", '=LEFT(@G2,1)="✔"', "good"), ("@G2:@G4", '=LEFT(@G2,1)="✘"', "bad")])]
@@ -1311,7 +1311,7 @@ I["2.6.8"] = [LV("Merge Columns or a custom & formula?", [
     ("Read rows 5-7", f"{d.FirstName[0]} {d.Surname[0]} either way"),
     ("Change @F2 to Surname, FirstName and @F3 to Comma", f"{d.Surname[0]}, {d.FirstName[0]}: the order you Ctrl+click the columns is the order they merge"),
     ("Delete the Surname of row 1 in tMergeCol ({Surname@1})", "Merge Columns gives just the first name; the & formula gives null: one missing part blanks the whole name"),
-    ("Ask: 'When would you use Add Column > Merge Columns instead of Transform?'", "When you still need FirstName and Surname afterwards: Transform replaces them"),
+    ("When would you use Add Column > Merge Columns instead of Transform?", "When you still need FirstName and Surname afterwards: Transform replaces them"),
 ], reset=f"Reset: Ctrl+Z (or type {d.Surname[0]} in {{Surname@1}}); 1, FirstName Surname, Space in @F1:@F3",
     dv=[("@F1", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": len(d)}), ("@F2", ["FirstName Surname", "Surname, FirstName"]),
         ("@F3", ["Space", "Comma"])],
@@ -1518,7 +1518,7 @@ I["2.6.17"] = [LV("Sort first, or keep first?", _g2617, [
 
 d = B("2.6.18")
 _ren = [("kwh_used", "kWh"), ("amt_due", "Bill"), ("meter_no", "MeterNo"), ("disco", "Disco"), ("tariff_band", "Band")]
-_g2618 = [[H("System name", span=2), None, H("Class's new name", span=2), None, H("Check", span=3)]]
+_g2618 = [[H("System name", span=2), None, H("New name", span=2), None, H("Check", span=3)]]
 for i, (o, _) in enumerate(_ren, 2):
     _g2618.append([C(o, span=2), None, IN(None, span=2), None,
                    OUT(f'=IF(@D{i}="","",IF(COUNTIF(@D$2:@D${len(_ren) + 1},@D{i})>1,"✘ duplicate name",IF(ISNUMBER(FIND("_",@D{i})),"✘ no underscores",'
@@ -1528,7 +1528,7 @@ _g2618 += [[None], [SP("Next month the export spells meter_no as MeterNumber?", 
            [SP("Refresh", 4), None, None, None,
             OUT(f'=IF(@F{_n18 + 2}="Yes","✘ Expression.Error: The column \'meter_no\' of the table wasn\'t found.","✔ Renamed Columns step runs")', span=4)]]
 I["2.6.18"] = [LV("Name the columns, then break the rename", _g2618, [
-    ("The class proposes a name for each system column in column D", "Each is checked: no underscores, no spaces, short and unique"),
+    ("Propose a name for each system column in column D", "Each is checked: no underscores, no spaces, short and unique"),
     (f"Suggested set: {', '.join(n for _, n in _ren)}", "Short, readable, no spaces to fight in formulas"),
     (f"Set @F{_n18 + 2} to Yes", "✘: the Renamed Columns step looks for the OLD name. A renamed source breaks the query"),
     ("Do it for real: load tRen, rename in the editor, Close & Load; then rename meter_no in tRen itself and Refresh All", "The same error. Ctrl+Z the header and Refresh again"),
@@ -1601,7 +1601,7 @@ I["2.7.1"] = [LV("One cell, one formula, instant result", [
     ("Read @F4:@F6", f"'{d.State[0]}' becomes '{' '.join(d.State[0].split()).title()}': one formula, visible in the formula bar"),
     ("Change @F2 to Phone, then @F1 to 3", f"{d.Phone[2]} becomes {d.Phone[2].replace('-', '').replace(' ', '')}: the leading 0 survives because the result is text"),
     ("Change @F2 back to State. Type '   KANO  ' over {State@1} in the export", "@F6 updates the moment you press Enter: no Refresh. That speed is Excel's strength for a one-off fix"),
-    ("Ask: what happens when next month's export arrives?", "Every formula is pasted, filled down and pasted as values again: fine once, costly every month (2.7.3)"),
+    ("What happens when next month's export arrives?", "Every formula is pasted, filled down and pasted as values again: fine once, costly every month (2.7.3)"),
 ], reset=f"Reset: 1, State in @F1:@F2; Ctrl+Z on {{State@1}} (or retype it as lagos with a trailing space)",
     dv=[("@F1", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": len(d)}), ("@F2", _cols271)])]
 
@@ -1641,7 +1641,7 @@ def math_ceil(x):
 _g273 = [[SP("Manual cleaning, minutes each month"), None, None, None, IN(20, "int")],
          [SP("Power Query: minutes to build once"), None, None, None, IN(45, "int")],
          [SP("Power Query: minutes to refresh each month"), None, None, None, IN(1, "int")],
-         [SP("The class's guess: Power Query is cheaper from month"), None, None, None, IN(None, "int")],
+         [SP("Your guess: Power Query is cheaper from month"), None, None, None, IN(None, "int")],
          [None],
          [SP("Break-even month"), None, None, None, OUT('=IF(@F1<=@F3,"never",ROUNDUP(@F2/(@F1-@F3),0))', "int")],
          [SP("Guess"), None, None, None, OUT('=IF(@F4="","",IF(@F4=@F6,"✔ spot on",IF(ISNUMBER(@F6),"✘ off by "&ABS(@F4-@F6)&" month(s)","✘ it never pays back")))', span=3, ans="")],
@@ -1653,7 +1653,7 @@ for mth in range(1, 13):
     _g273.append([C(mth, "int"), OUT(f"=@$F$1*@B{r}", "int", span=2), None, OUT(f"=@$F$2+@$F$3*@B{r}", "int", span=2), None,
                   OUT(f'=IF(@C{r}>@E{r},"Power Query",IF(@C{r}=@E{r},"tie","Excel"))')])
 I["2.7.3"] = [LV("Predict the break-even, then change the job", _g273, [
-    ("Before anything else, the class guesses the month Power Query becomes cheaper; type it in @F4", "@F7 marks the guess"),
+    ("Before anything else, guess the month Power Query becomes cheaper; type it in @F4", "@F7 marks the guess"),
     ("Read @F6 and the highlighted month", f"Month {_be(20, 45, 1)}: from then on every month is time saved (about 3 hours in year 1, @F8)"),
     ("Change @F1 to 5 (a tiny monthly fix)", f"Month {_be(5, 45, 1)}: for a 5-minute job Power Query barely pays back in a year"),
     ("Set @F1 back to 20; change @F2 to 120 (a complex query)", f"Month {_be(20, 120, 1)}: still worth it for a report that runs for years"),
@@ -1676,7 +1676,7 @@ _g274 += [[C("Total reported", span=3), None, None, None, None, OUT(f"=SUM(@G2:@
           [SP("Can every naira be explained?"), None, None, None,
            OUT(f'=IF(@G{_n274 + 1}=@F{_n274 + 3},"✔ every naira is explained","✘ ₦"&TEXT(ABS(@G{_n274 + 1}-@F{_n274 + 3}),"#,##0")&" cannot be explained: a typed number")', span=4)]]
 I["2.7.4"] = [LV("Audit trail: find the typed number", _g274, [
-    ("Ask: all six Sales cells look the same. Which one was typed?", f"Take votes. The total is ₦{_tot:,} and @F{_n274 + 4} says ✔: a typed number hides until something changes"),
+    ("All six Sales cells look the same. Which one was typed?", f"The total is ₦{_tot:,} and @F{_n274 + 4} says ✔: a typed number hides until something changes"),
     ("Press Ctrl+` (Show Formulas). Press it again to switch back", f"Five Sales cells show =E×F; {_drug[_typed][0]} shows a bare number: no trail to follow"),
     (f"Change {_drug[_typed][0]} units @E{_typed + 2} to 75", f"Its Sales does not move; the audit line turns ✘ ₦{15 * _drug[_typed][2]:,}. In a meeting, nobody can prove where the old number came from"),
     ("Contrast Power Query: open any query from 2.6 and read Applied Steps", "Every change is a named step you can click and replay: that is auditability"),
@@ -1697,10 +1697,10 @@ for i, (q, a, why) in enumerate(_q275, 2):
                   OUT(f'=IF(@F{i}="","",IF(@F{i}="{a}","✔ {why}","✘ think again"))', span=2)])
 _n275 = len(_q275) + 1
 _g275 += [[None], [SP("Score"), None, None, None, OUT(f'=COUNTIF(@H2:@H{_n275},"✔*")&" / {len(_q275)}"', ans=f"0 / {len(_q275)}")]]
-I["2.7.5"] = [LV("Excel or Power Query? Class vote", _g275, [
-    ("Read a situation; the class votes; pick the winning answer in column F", "✔ shows the reason; ✘ means discuss once more"),
+I["2.7.5"] = [LV("Excel or Power Query? Vote", _g275, [
+    ("Read a situation, vote, and pick the winning answer in column F", "✔ shows the reason; ✘ means think again"),
     ("After all 8, read the score", "The pattern: one-off and small → Excel; repeats, many files or must be proved → Power Query"),
-    ("Ask the class for a situation from their own work and vote on it", "Most real jobs repeat, which is why Power Query is worth the build time"),
+    ("Add a situation from your own work and vote on it", "Most real jobs repeat, which is why Power Query is worth the build time"),
 ], reset=f"Reset: select @F2:@F{_n275} and press Delete", dv=[(f"@F2:@F{_n275}", ["Excel", "Power Query"])],
     cf=[(f"@H2:@H{_n275}", '=LEFT(@H2,1)="✔"', "good"), (f"@H2:@H{_n275}", '=LEFT(@H2,1)="✘"', "bad")], heights={i: 30 for i in range(2, _n275 + 1)})]
 
@@ -1793,7 +1793,7 @@ I["2.8.3"] = [LV("Stack the conditions: SUMIFS can only shrink", [
     [SP("The formula"), None, None, None,
      OUT(f'="=SUMIFS(Sales"&IF(@F1="{_A}","",", Zone, """&@F1&"""")&IF(@F2="{_A}","",", Category, """&@F2&"""")&IF(@F3="{_A}","",", Payment, """&@F3&"""")&")"', span=5)],
 ], [
-    ("Ask first: can adding a condition ever make the total bigger?", "No: every extra condition can only remove orders"),
+    ("First: can adding a condition ever make the total bigger?", "No: every extra condition can only remove orders"),
     ("Read @F5:@F6 with everything (any)", f"₦{d.Sales.sum():,} from {len(d)} orders"),
     ("Set @F1 to South-West", f"₦{d[d.Zone == 'South-West'].Sales.sum():,} from {(d.Zone == 'South-West').sum()} orders"),
     ("Add @F2 = Electronics", f"₦{_sw.Sales.sum():,} from {len(_sw)} orders: the first task's answer"),
@@ -1873,7 +1873,7 @@ I["2.8.7"] = [LV("The invisible entry: a space that COUNTA counts", [
     ("Read @F1:@F5", f"{len(d)} tickets, {len(d) - len(_bl7)} scores: {(len(d) - len(_bl7)) / len(d):.0%} response"),
     (f"Click {{CSAT@{_bl7[0]}}}, press Space, then Enter", f"The cell still looks empty, but COUNTA says {len(d) - len(_bl7) + 1} and @F6 turns ✘"),
     ("Press Delete on that cell", "✔ again: Delete empties a cell; Space does not"),
-    ("Ask: which counter is 'scores given'?", "COUNT for a number column; COUNTA for a text column like TicketID"),
+    ("Which counter is 'scores given'?", "COUNT for a number column; COUNTA for a text column like TicketID"),
 ], reset=f"Reset: select {{CSAT@{_bl7[0]}}} and press Delete",
     cf=[("@F6", '=LEFT(@F6,1)="✔"', "good"), ("@F6", '=LEFT(@F6,1)="✘"', "bad")])]
 
@@ -1913,8 +1913,8 @@ for i, (q, col, crit, _) in enumerate(_q9, 2):
 _n9 = len(_q9) + 1
 _g9 += [[None], [SP("Score"), None, None, None, OUT(f'=COUNTIF(@H2:@H{_n9},"✔")&" / {len(_q9)}"', ans=f"0 / {len(_q9)}")]]
 I["2.8.9"] = [LV("Guess, then COUNTIF: five kinds of condition", _g9, [
-    ("Read a question and its condition; the class guesses; type the guess in column F", "The actual count appears only after a guess"),
-    ("Point at the condition types", "Exact text, 'not equal' (<>), a number comparison, a wildcard (* = any characters)"),
+    ("Read a question and its condition; guess; type the guess in column F", "The actual count appears only after a guess"),
+    ("Look at the condition types", "Exact text, 'not equal' (<>), a number comparison, a wildcard (* = any characters)"),
     ("Answers", " · ".join(f"{lab} {a}" for lab, (_, _, _, a) in zip(["defaulted", "not current", "above ₦5m", "branch I*", "under ₦1m"], _q9))),
 ], reset=f"Reset: select @F2:@F{_n9} and press Delete",
     cf=[(f"@H2:@H{_n9}", '=@H2="✔"', "good"), (f"@H2:@H{_n9}", '=LEFT(@H2,1)="✘"', "bad")], heights={i: 30 for i in range(2, _n9 + 1)})]
@@ -1980,13 +1980,13 @@ I["2.8.12"] = [LV("One mansion: does the 'typical' rent change?", [
 ], [
     ("Read @F3:@F5", f"Median ₦{_np.median(_ar):,.0f}, average ₦{_np.mean(_ar):,.0f}: already {_np.mean(_ar) / _np.median(_ar) - 1:.0%} apart"),
     (f"Type {_lux} in @F1", f"The average jumps to ₦{_np.mean(_ar + [_lux]):,.0f}; the median only moves to ₦{_np.median(_ar + [_lux]):,.0f}"),
-    ("Ask: a family earning ₦6m a year asks 'what does rent cost here?' Which number do you give?", "The median: half the listings are cheaper, half dearer"),
+    ("A family earning ₦6m a year asks 'what does rent cost here?' Which number do you give?", "The median: half the listings are cheaper, half dearer"),
 ], reset="Reset: delete @F1", cf=[("@F6", '=LEFT(@F6,6)="MEDIAN"', "pick")])]
 
 d = B("2.8.13")
 _nc = d.Nights.value_counts()
 I["2.8.13"] = [LV("Guess the typical stay, then break the mode", [
-    [SP("The class's guess: most common number of nights"), None, None, None, IN(None, "int")],
+    [SP("Your guess: most common number of nights"), None, None, None, IN(None, "int")],
     [SP("MODE.SNGL(Nights)"), None, None, None, OUT('=IF(@F1="","?",MODE.SNGL({Nights:}))', "int", ans="?")],
     [SP("Check"), None, None, None, OUT('=IF(@F1="","",IF(@F1=@F2,"✔","✘"))', ans="")],
     [SP("Bookings with that many nights"), None, None, None, OUT('=IF(@F1="","",COUNTIF({Nights:},@F2))', "int", ans="")],
@@ -1994,9 +1994,9 @@ I["2.8.13"] = [LV("Guess the typical stay, then break the mode", [
     [None],
     [SP("Most common party size =MODE.SNGL(Guests)"), None, None, None, OUT("=MODE.SNGL({Guests:})", "int")],
 ], [
-    ("The class guesses; type it in @F1", f"MODE.SNGL says {int(_nc.idxmax())} nights ({int(_nc.max())} bookings); the runner-up has {int(_nc.iloc[1])}"),
+    ("Guess; type it in @F1", f"MODE.SNGL says {int(_nc.idxmax())} nights ({int(_nc.max())} bookings); the runner-up has {int(_nc.iloc[1])}"),
     (f"Type 5 over {{Nights@1}} (a {d.Nights[0]}-night booking)", f"The mode flips to 5: with {int(_nc.max())} vs {int(_nc.iloc[1])}, one booking decides. On small data the mode is fragile"),
-    ("Ask: when is the mode the right 'typical'?", "For counts and categories (nights, party size, shoe size), where an average like 3.4 nights means nothing"),
+    ("When is the mode the right 'typical'?", "For counts and categories (nights, party size, shoe size), where an average like 3.4 nights means nothing"),
 ], reset=f"Reset: delete @F1; retype {d.Nights[0]} in {{Nights@1}}",
     cf=[("@F3", '=@F3="✔"', "good"), ("@F3", '=@F3="✘"', "bad")])]
 
@@ -2046,7 +2046,7 @@ I["2.8.15"] = [LV("Cheapest, dearest, and the gap between", [
     ("Read @F4:@F8", f"₦{d.PricePerLitre.min():,} ({d.State[d.PricePerLitre.idxmin()]}, {d.Month[d.PricePerLitre.idxmin()]}) to ₦{d.PricePerLitre.max():,}: ₦{(d.PricePerLitre.max() - d.PricePerLitre.min()) * 50:,} difference on one tank"),
     ("Change @F2 to Jun", f"₦{_jun.min():,} to ₦{_jun.max():,} across the five states in one month"),
     ("Set @F1 to Borno, @F2 to (all)", f"₦{_bo.min():,} to ₦{_bo.max():,}: one state over six months"),
-    ("Ask: which gap is bigger, between states or across months?", "Compare @F6 for one month against one state: distance from the depots matters as much as time"),
+    ("Which gap is bigger, between states or across months?", "Compare @F6 for one month against one state: distance from the depots matters as much as time"),
 ], reset="Reset: (all) in @F1:@F2", dv=[("@F1", _st), ("@F2", _mo)])]
 
 d = B("2.8.16")
@@ -2082,9 +2082,9 @@ for k in range(1, 8):
                   OUT(f'=IF({k}>@$F$1,"",@C{r}/@F{r})', "dec1", **(a or dict(ans=float(_f17.ActualMins[k - 1] / _f17.Km[k - 1]))))])
 I["2.8.17"] = [LV("The fastest deliveries: fastest riders, or shortest trips?", _g217, [
     ("Read the list", f"{_f17.Rider[0]}: {int(_f17.ActualMins[0])} minutes, but only {_f17.Km[0]} km"),
-    ("Point at Min per km", f"{_f17.Rider[4]}'s {int(_f17.ActualMins[4])} minutes covered {_f17.Km[4]} km: {_f17.ActualMins[4] / _f17.Km[4]:.1f} min/km, the best pace on the list"),
+    ("Look at Min per km", f"{_f17.Rider[4]}'s {int(_f17.ActualMins[4])} minutes covered {_f17.Km[4]} km: {_f17.ActualMins[4] / _f17.Km[4]:.1f} min/km, the best pace on the list"),
     ("Change @F1 to 7", "Two more rows; SMALL(range, k) needs no sorting"),
-    ("Ask: what should the bonus reward?", "SMALL finds the smallest number, not the best performer. Choose the measure first"),
+    ("What should the bonus reward?", "SMALL finds the smallest number, not the best performer. Choose the measure first"),
 ], reset="Reset: 5 in @F1", dv=[("@F1", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": 7})])]
 
 d = B("2.8.18")
@@ -2406,8 +2406,8 @@ _g231 += [[None], [SP("Rows a fixed n gets right"), None, None, None, OUT(f'=COU
           [SP("City code =LEFT(OrderCode, 3)", text=False), None, None, None, OUT("=LEFT({OrderCode@1},3)")]]
 I["2.8.31"] = [LV("Find the n that works for every row (there isn't one)", _g231, [
     ("Read the Same? column at n = 5", f"{sum(a == l[:5] for a, l in zip(_area, d.Location))} / {len(d)}: right for 5-letter areas only"),
-    ("Let the class call out other values of n; type each in @F1", f"No n beats {sum(a == l[:_best] for a, l in zip(_area, d.Location))} / {len(d)}: area names have different lengths"),
-    ("Point at column G", "LEFT(text, FIND(\",\", text) − 1) adapts to each row: n comes from the data"),
+    ("Try other values of n; type each in @F1", f"No n beats {sum(a == l[:_best] for a, l in zip(_area, d.Location))} / {len(d)}: area names have different lengths"),
+    ("Look at column G", "LEFT(text, FIND(\",\", text) − 1) adapts to each row: n comes from the data"),
     ("Read @F14", "City codes are always 3 letters, so a fixed LEFT(…, 3) is safe there"),
 ], reset="Reset: 5 in @F1", cf=[(f"@I{_a31}:@I{_b31}", f'=@I{_a31}="✔"', "good"), (f"@I{_a31}:@I{_b31}", f'=@I{_a31}="✘"', "bad")])]
 
@@ -2504,7 +2504,7 @@ I["2.8.36"] = [LV("FIND vs SEARCH on the same list", _g236, [
     ("Read the counts for gmail", f"FIND {sum('gmail' in e for e in d.Email)}, SEARCH {sum('gmail' in e.lower() for e in d.Email)}: SEARCH ignores case, so GMAIL counts"),
     ("Type y?hoo in @F1", f"SEARCH: {sum('yahoo' in e.lower() for e in d.Email)} (? = any one character); FIND treats ? literally: 0"),
     ("Type eteh.ng in @F1", "Our own staff: the same in both because the case already matches"),
-    ("Ask: when would you WANT FIND?", "When case matters, e.g. telling the code 'Ab' from 'AB'"),
+    ("When would you WANT FIND?", "When case matters, e.g. telling the code 'Ab' from 'AB'"),
 ], reset="Reset: gmail in @F1",
     cf=[(f"@E{_a36}:@F{_b36}", f'=@E{_a36}="✔"', "good")])]
 
@@ -2592,10 +2592,10 @@ for i, (x, a) in enumerate(_q241, 2):
 _n241 = len(_q241) + 1
 _g241 += [[None], [SP("Score"), None, None, None, OUT(f'=COUNTIF(@H2:@H{_n241},"✔")&" / {len(_q241)}"', ans=f"0 / {len(_q241)}")]]
 I["2.8.41"] = [LV("PROPER's surprises: vote on each result", _g241, [
-    ("For each row the class decides: is PROPER's result good enough, or does it need a hand fix? Pick in column G", "✔ / ✘ appears"),
-    ("Discuss the ✘ rows", "Row 1 is fine: TRIM removes the spaces before PROPER sees them. 'Ii' should be II; 'Mcdonald' should be McDonald; 'Unilag' loses the acronym"),
-    ("Point at 'O'Neil Ibe' and '12B Allen Avenue'", "PROPER capitalises after an apostrophe or a digit, which is right here"),
-    ("Ask: when is PROPER safe?", "For ordinary names and places; keep a short list of exceptions for acronyms and Mc/Mac names"),
+    ("For each row, decide: is PROPER's result good enough, or does it need a hand fix? Pick in column G", "✔ / ✘ appears"),
+    ("Why is each ✘ row wrong?", "Row 1 is fine: TRIM removes the spaces before PROPER sees them. 'Ii' should be II; 'Mcdonald' should be McDonald; 'Unilag' loses the acronym"),
+    ("Look at 'O'Neil Ibe' and '12B Allen Avenue'", "PROPER capitalises after an apostrophe or a digit, which is right here"),
+    ("When is PROPER safe?", "For ordinary names and places; keep a short list of exceptions for acronyms and Mc/Mac names"),
 ], reset=f"Reset: select @G2:@G{_n241} and press Delete", dv=[(f"@G2:@G{_n241}", ["Yes", "No"])],
     cf=[(f"@H2:@H{_n241}", '=@H2="✔"', "good"), (f"@H2:@H{_n241}", '=@H2="✘"', "bad")])]
 
@@ -2634,7 +2634,7 @@ I["2.8.43"] = [LV("Sign-up check: is this email already registered?", [
     ("Read @F3:@F5", "Adaeze is already on file as Adaeze.Okafor@GMAIL.com; a case-sensitive system sees a different email"),
     ("Type Adaeze.Okafor@GMAIL.com in @F1 (exactly as stored)", "Both counts are 1: ✔ already registered"),
     ("Type ngozi.eze@gmail.com", "✔ new customer"),
-    ("Point at @F6", "Store every email with LOWER(TRIM()) at entry and the duplicate never happens"),
+    ("Look at @F6", "Store every email with LOWER(TRIM()) at entry and the duplicate never happens"),
 ], reset="Reset: type adaeze.okafor@gmail.com in @F1",
     cf=[("@F5", '=LEFT(@F5,1)="✔"', "good"), ("@F5", '=LEFT(@F5,1)="✘"', "bad")])]
 
@@ -2655,7 +2655,7 @@ I["2.8.44"] = [LV("Text that looks like money", _g244, [
     ("Read @F2", "₦1,200 fails: VALUE understands commas and decimals, not currency signs"),
     ("Type =SUBSTITUTE(\"₦1,200\",\"₦\",\"\") in @F1", "1,200 now converts: strip the symbol, then VALUE"),
     ("Read the table and the two sums", f"Every Is a number? is FALSE, so SUM gives 0; the VALUE column adds to {_tot44:,.0f}. 0045 becomes 45 and 3,200 becomes 3200"),
-    ("Point at the --text column", "Two minus signs do the same job as VALUE, a common shortcut"),
+    ("Look at the --text column", "Two minus signs do the same job as VALUE, a common shortcut"),
 ], reset="Reset: type ₦1,200 in @F1", cf=[(f"@D{_a44}:@D{_b44}", f"=@D{_a44}=FALSE", "bad"), (f"@F{_b44 + 2}", f"=@F{_b44 + 2}=0", "bad")])]
 
 d = B("2.8.45")
@@ -2673,7 +2673,7 @@ I["2.8.45"] = [LV("TEXTBEFORE, the Excel 2021 way", _g245, [
     ("Read the right column with @", "Usernames: everything before the @"),
     ("Change @F1 to .", "First names for most rows; b.adeyemi gives just b, and ifeoma_obi has no dot, so the whole email shows"),
     ("Change @F1 to _ and @F2 to (error)", "Only one row has an underscore; the rest show #N/A, as TEXTBEFORE does without if_not_found"),
-    ("Point at @F3", "In Microsoft 365 one function does it; in Excel 2021 LEFT + FIND + IFERROR do the same"),
+    ("Look at @F3", "In Microsoft 365 one function does it; in Excel 2021 LEFT + FIND + IFERROR do the same"),
 ], reset="Reset: @ in @F1; (whole email) in @F2", dv=[("@F1", _dl45), ("@F2", ["(whole email)", "(blank)", "(error)"])])]
 
 d = B("2.8.46")
@@ -2693,7 +2693,7 @@ I["2.8.46"] = [LV("TEXTAFTER the Excel 2021 way: who uses which provider?", _g24
     ("Read the Domain column", "MID from one after the @, LOWER so GMAIL.com and gmail.com count together"),
     ("Read the counts", f"gmail.com {_dom.count('gmail.com')}, company addresses {sum(x == 'eteh.ng' for x in _dom)}"),
     (f"Change @F{_b46 + 2} to yahoo.com, then eteh.ng", f"{_dom.count('yahoo.com')} and {_dom.count('eteh.ng')}"),
-    ("Ask: why would marketing care?", "Free addresses bounce less but change more often; company addresses tie a lead to an employer"),
+    ("Why would marketing care?", "Free addresses bounce less but change more often; company addresses tie a lead to an employer"),
 ], reset=f"Reset: gmail.com in @F{_b46 + 2}", dv=[(f"@F{_b46 + 2}", sorted(set(_dom)))])]
 
 import datetime as _dt2
@@ -2709,7 +2709,7 @@ I["2.8.47"] = [LV("Live date or frozen date?", [
 ], [
     ("Read @F2 and @F5", "TODAY() is the computer's date: open the file tomorrow and both change"),
     ("Click @F3 and press Ctrl+; then Enter", "Today's date typed as a value: it never changes"),
-    ("Ask: which belongs on an invoice, which on a countdown?", "Invoice date: frozen. Days to the exam: live"),
+    ("Which belongs on an invoice, which on a countdown?", "Invoice date: frozen. Days to the exam: live"),
     ("Change @F1 to your next class date", "The countdown follows; working days skip weekends"),
 ], reset="Reset: delete @F3; =DATE(2026,12,31) in @F1")]
 
@@ -2724,7 +2724,7 @@ I["2.8.48"] = [LV("NOW() ticks; Ctrl+Shift+; does not", [
     ("Type the real start time of today's class in @F1 (e.g. 10:30)", "@F4 counts the minutes since then"),
     ("Press F9 a few times", "@F2:@F4 move: NOW recalculates on every change in the workbook"),
     ("In @F5 press Ctrl+; then Space then Ctrl+Shift+; then Enter", "A frozen date-and-time stamp for a log"),
-    ("Ask: where does NOW belong?", "Dashboards that say 'as at'. Never in a record that must not change"),
+    ("Where does NOW belong?", "Dashboards that say 'as at'. Never in a record that must not change"),
 ], reset="Reset: delete @F5; type 09:00 in @F1")]
 
 d = B("2.8.49")
@@ -2954,7 +2954,7 @@ I["2.8.56"] = [LV("INDEX as coordinates: watch the crosshair in the table above"
     ("Read @F6, then look at the data table above", f"{int(d.Leads[4]):,}: row 5 is Google Search, column 6 is Leads. The green cell is the answer; the blue cross is its row and column"),
     ("Change @F1 to 3 and @F2 to 5", "0 clicks for Billboard Ikeja: INDEX does not search, it just goes to an address"),
     ("Change @F1 to 0 (keep column 5, then try 7)", f"Row 0 means the whole column: {int(d.Clicks.sum()):,} clicks, then ₦{int(d.Sales.sum()):,} sales"),
-    ("Ask: how would you find the row for TV Spot NTA without counting?", "MATCH: the next topic. INDEX + MATCH together replace VLOOKUP"),
+    ("How would you find the row for TV Spot NTA without counting?", "MATCH: the next topic. INDEX + MATCH together replace VLOOKUP"),
 ], reset="Reset: 5 in @F1; 6 in @F2",
     dv=[("@F1", {"validate": "integer", "criteria": "between", "minimum": 0, "maximum": len(d)}),
         ("@F2", {"validate": "integer", "criteria": "between", "minimum": 0, "maximum": 7})],
@@ -3057,7 +3057,7 @@ I["2.8.59"] = [LV("UNIQUE + COUNTIF: a live mini-pivot", _g259, [
     ("Change @F1 to Store", f"{d.Store.nunique()} stores; {_st59.idxmax()} has {_st59.max()} orders"),
     ("Change @F2 to Yes", f"Only {', '.join(_st59[_st59 == 1].index)}: UNIQUE's third argument keeps values that appear exactly once"),
     ("Change @F1 to Category with @F2 still Yes", "Empty, count 0: every category repeats"),
-    ("Ask: why not a pivot table?", "This updates the moment data changes, with no Refresh. A pivot is better for big, many-field summaries"),
+    ("Why not a pivot table?", "This updates the moment data changes, with no Refresh. A pivot is better for big, many-field summaries"),
 ], reset="Reset: Payment in @F1; No in @F2", dv=[("@F1", _c59), ("@F2", ["No", "Yes"])])]
 assert list(_st59[_st59 == 1].index) == ["Sabon Gari"] and (d.Category.value_counts() > 1).all()
 
@@ -3081,10 +3081,10 @@ for k in range(1, len(d) + 1):
 _b60 = len(_g260)
 _mz = [x.FarmID for x in d.itertuples() if x.Crop == "Maize"]
 I["2.8.60"] = [LV("SORT control panel", _g260, [
-    ("Read the list", f"{_rows60[0].FarmID} ({_rows60[0].Crop}) leads with {_rows60[0].YieldTonnes} t. Ask: is cassava tonnage comparable with rice?"),
+    ("Read the list", f"{_rows60[0].FarmID} ({_rows60[0].Crop}) leads with {_rows60[0].YieldTonnes} t. Is cassava tonnage comparable with rice?"),
     ("Change @F3 to 3", f"Top 3: {', '.join(f'{x.FarmID} {x.YieldTonnes}' for x in _rows60[:3])}"),
     ("Back to 10. Set @F1 to Crop and @F2 to Ascending", f"Cassava, then Maize ({', '.join(_mz)}), then Rice: ties keep their original order"),
-    ("Point at the data table above", "Unchanged. SORT returns a sorted copy; Data > Sort rearranges the original"),
+    ("Look at the data table above", "Unchanged. SORT returns a sorted copy; Data > Sort rearranges the original"),
 ], reset="Reset: YieldTonnes, Descending, 10 in @F1:@F3",
     dv=[("@F1", _c60), ("@F2", ["Descending", "Ascending"]), ("@F3", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": len(d)})],
     cf=[(f"@B{_a60}:@F{_b60}", f'=AND(@B{_a60}<>"",@B{_a60}<=3)', "good")])]
@@ -3135,7 +3135,7 @@ _clk = [("Remove Columns (Notes)", "Table.RemoveColumns", 'Table.RemoveColumns(S
         ("Format > Trim (Ward)", "Table.TransformColumns", 'Table.TransformColumns(Typed, {{"Ward", Text.Trim, type text}})'),
         ("Sort Descending (LOS)", "Table.Sort", 'Table.Sort(Long, {{"LOS", Order.Descending}})'),
         ("Group By Ward (count rows)", "Table.Group", 'Table.Group(Long, {"Ward"}, {{"Patients", each Table.RowCount(_), Int64.Type}})')]
-_g291 = [[H("You click…", span=3), None, None, H("Class guess: the M function", span=3), None, None, H("✔ / ✘")]]
+_g291 = [[H("You click…", span=3), None, None, H("Your guess: the M function", span=3), None, None, H("✔ / ✘")]]
 _c291 = []
 for c, f, m in _clk:
     r = len(_g291) + 1
@@ -3144,10 +3144,10 @@ for c, f, m in _clk:
     _g291.append([C("   M it writes:"), OUT(f'=IF(@E{r}="","?",{_x(m)})', span=6, ans="?")])
 _g291 += [[None], [SP("Score"), None, None, None, OUT("=" + "+".join(f'(@H{r}="✔")' for r in _c291) + f'&" / {len(_clk)}"', ans=f"0 / {len(_clk)}")]]
 I["2.9.1"] = [LV("Match the click to the M it writes", _g291, [
-    ("The class matches each click to a function. Pick their answer in each yellow cell", "✔ / ✘, and the real line of M appears underneath"),
+    ("Match each click to a function. Pick the answer in each yellow cell", "✔ / ✘, and the real line of M appears underneath"),
     ("Read the revealed lines", "Family.Action names: the click Sort writes Table.Sort, the click Group By writes Table.Group"),
-    ("Point at the first argument of each line (Source, Typed, Long)", "Every step names the step it builds on: that is the chain in 2.9.5"),
-    ("Point at the Trim line", "A Text function (Text.Trim) inside a Table function: Power Query applies it to every row of Ward"),
+    ("Look at the first argument of each line (Source, Typed, Long)", "Every step names the step it builds on: that is the chain in 2.9.5"),
+    ("Look at the Trim line", "A Text function (Text.Trim) inside a Table function: Power Query applies it to every row of Ward"),
 ], reset=f"Reset: delete the guesses in {', '.join('@E' + str(r) for r in _c291)}", dv=[(f"@E{r}", sorted(f for _, f, _ in _clk)) for r in _c291],
     cf=[(f"@H2:@H{_c291[-1]}", '=@H2="✔"', "good"), (f"@H2:@H{_c291[-1]}", '=@H2="✘"', "bad")], ok_empty=[f"E{r}" for r in _c291])]
 
@@ -3183,7 +3183,7 @@ I["2.9.2"] = [LV("Case-sensitivity tester", _g292, [
     ("Read @F6:@F7", "Excel says TRUE; M says false. 'Lagos' and 'lagos' are different values in M"),
     ("Read the city counts and the three group totals",
      f"Excel sees {sum(c.lower() == 'lagos' for c in _cities)} Lagos and {len({c.lower() for c in _cities})} groups; Group By in Power Query makes {len(set(_cities))} groups"),
-    ("Point at 'Groups after Text.Proper'", "Standardise case first (Transform > Format), then group or merge"),
+    ("Look at 'Groups after Text.Proper'", "Standardise case first (Transform > Format), then group or merge"),
 ], reset=f"Reset: text.upper in @F1; Lagos and lagos in @F4:@F5; the six cities in @B{_a292}:@B{_b292}",
     cf=[("@F2", '=LEFT(@F2,1)="✔"', "good"), ("@F2", '=LEFT(@F2,1)="✘"', "bad")])]
 
@@ -3195,7 +3195,7 @@ _bug = {"Version A": (2, "a missing comma at the end: M reads Source and Typed a
         "Version E": (3, "Expression.Error: The name 'source' wasn't recognized: step names are case-sensitive too", {3: _LET[2].replace("(Source", "(source")}),
         "Version F": (0, "nothing: this is the correct query", {})}
 _g293 = [[SP("Version"), None, None, None, IN("Version A", span=2)],
-         [SP("Class vote: which line is broken? (0 = none)"), None, None, None, IN(None, "int")],
+         [SP("Vote: which line is broken? (0 = none)"), None, None, None, IN(None, "int")],
          [SP("Verdict"), None, None, None,
           OUT('=IF(@F2="","?",IF(@F2=' + f"CHOOSE(MATCH(@F1,{_arr(_vers)},0)," + ",".join(str(_bug[v][0]) for v in _vers) + '),"✔ line "&@F2&": "&'
               + f"CHOOSE(MATCH(@F1,{_arr(_vers)},0)," + ",".join(_x(_bug[v][1]) for v in _vers) + '),"✘ not line "&@F2&": look again"))', span=4, wrap=True, ans="?")],
@@ -3208,10 +3208,10 @@ for i, ln in enumerate(_LET, 1):
 _b293 = len(_g293)
 _wl = f"CHOOSE(MATCH(@$F$1,{_arr(_vers)},0)," + ",".join(str(_bug[v][0]) for v in _vers) + ")"
 I["2.9.3"] = [LV("Find the bug: six versions of the same query", _g293, [
-    ("Version A. Compare with the correct code above; the class votes a line number into @F2", "Line 2: the comma is missing. ✔ lights the broken line"),
+    ("Version A. Compare with the correct code above; vote a line number into @F2", "Line 2: the comma is missing. ✔ lights the broken line"),
     ("Pick Version B, clear @F2, vote again", "Line 4: a comma after the last step"),
     ("Versions C, D and E", "C: table.SelectRows (case). D: in names a step that does not exist. E: source is not Source"),
-    ("Version F", "Vote 0: nothing is broken. The class has now seen every common M syntax error"),
+    ("Version F", "Vote 0: nothing is broken. That covers every common M syntax error"),
 ], reset="Reset: Version A in @F1; delete @F2",
     dv=[("@F1", _vers), ("@F2", {"validate": "integer", "criteria": "between", "minimum": 0, "maximum": len(_LET)})],
     cf=[(f"@C{_a293}:@C{_b293}", f'=AND(LEFT(@$F$3,1)="✔",@$B{_a293}={_wl})', "good"),
@@ -3225,7 +3225,7 @@ _smp = [("08031234567", "text", "A phone number is a label: as a number the lead
         ("14/03/2025", "date", "As a date, Date.Year and date maths work"),
         ("true", "logical", "true / false values are logical"),
         ("00123", "text", "A code with leading zeros stays text, like a phone number")]
-_g294 = [[H("Value in the column", span=2), None, H("Class guess: M type", span=2), None, H("✔ / ✘"), H("Why", span=3)]]
+_g294 = [[H("Value in the column", span=2), None, H("Your guess: M type", span=2), None, H("✔ / ✘"), H("Why", span=3)]]
 for v, a, why in _smp:
     r = len(_g294) + 1
     _g294.append([C(v, span=2, text=True), None, IN(None, span=2), None, OUT(f'=IF(@D{r}="","",IF(@D{r}={_x(a)},"✔","✘"))', ans=""),
@@ -3234,9 +3234,9 @@ _n294 = len(_g294)
 _g294 += [[None], [SP("Score"), None, None, None, OUT(f'=COUNTIF(@F2:@F{_n294},"✔")&" / {len(_smp)}"', ans=f"0 / {len(_smp)}")],
           [SP("08031234567 loaded as Int64.Type shows"), None, None, None, OUT('=VALUE("08031234567")', "0")]]
 I["2.9.4"] = [LV("Type detective: which M type should each column get?", _g294, [
-    ("The class picks a type for each value in column D", "✔ / ✘ and the reason appear"),
-    ("Discuss any ✘ on the phone or 00123 rows", "Numbers you never add up (phones, codes, IDs) stay text"),
-    (f"Point at @F{_n294 + 3}", "8031234567: the leading 0 is gone for good once the column is typed as a number"),
+    ("Pick a type for each value in column D", "✔ / ✘ and the reason appear"),
+    ("Why is each ✘ on the phone or 00123 rows wrong?", "Numbers you never add up (phones, codes, IDs) stay text"),
+    (f"Look at @F{_n294 + 3}", "8031234567: the leading 0 is gone for good once the column is typed as a number"),
     ("In Power Query, click the type icon (ABC/123) on a column header", "The same five choices; the icon is the quickest way to set the type"),
 ], reset=f"Reset: delete @D2:@D{_n294}", dv=[(f"@D2:@D{_n294}", _ty)],
     cf=[(f"@F2:@F{_n294}", '=@F2="✔"', "good"), (f"@F2:@F{_n294}", '=@F2="✘"', "bad")])]
@@ -3248,7 +3248,7 @@ _k95 = lambda op, v: int(sum(_opf[op](x, v) for x in d.LOS))
 _keep = f"CHOOSE(MATCH(@F1,{_arr(_ops)},0),{{LOS:}}>@F2,{{LOS:}}>=@F2,{{LOS:}}<@F2,{{LOS:}}<=@F2,{{LOS:}}=@F2)"
 _g295 = [[SP("Operator"), None, None, None, IN(">", text=True)],
          [SP("LOS value"), None, None, None, IN(7, "int")],
-         [SP("Class prediction: rows kept"), None, None, None, IN(None, "int")],
+         [SP("Your prediction: rows kept"), None, None, None, IN(None, "int")],
          [None],
          [SP("Rows kept (Excel check)"), None, None, None, OUT('=IF(@F3="","?",COUNTIF({LOS:},@F1&@F2))', "int", ans="?")],
          [SP("Prediction"), None, None, None, OUT('=IF(@F3="","",IF(@F3=@F5,"✔ right","✘ off by "&ABS(@F3-@F5)))', ans="")],
@@ -3263,7 +3263,7 @@ for i, ln in enumerate(_LET):
         _g295.append([C(ln, span=8)])
 _b295 = len(_g295)
 I["2.9.5"] = [LV("Predict, then prove it in Power Query", _g295, [
-    ("The class predicts how many admissions have LOS > 7. Type it in @F3", f"{_k95('>', 7)} rows: MSH-2011 and MSH-2014, the fractures"),
+    ("Predict how many admissions have LOS > 7. Type it in @F3", f"{_k95('>', 7)} rows: MSH-2011 and MSH-2014, the fractures"),
     ("Change @F2 to 5, clear @F3 and predict again", f"{_k95('>', 5)} rows. Line 4 of the code changes with it"),
     ("Change @F1 to >= and @F2 to 7", f"{_k95('>=', 7)} rows: the 7-day stays come back in"),
     (f"Data > Get Data > From Other Sources > Blank Query > Home > Advanced Editor. Copy @B{_a295}:@B{_b295}, paste over everything, Done",
@@ -3335,7 +3335,7 @@ _xf = [t[0] for t in _tr]
 _pk = lambda j: f"INDEX({_arr([t[j] for t in _tr])},MATCH(@F1,{_arr(_xf)},0))"
 _st8 = [7, 6, 6, 7, 7]
 _g298 = [[SP("Excel function"), None, None, None, IN("TRIM", span=2)],
-         [SP("Class guess: which M family?"), None, None, None, IN(None, span=2)],
+         [SP("Your guess: which M family?"), None, None, None, IN(None, span=2)],
          [SP("Family"), None, None, None, OUT(f'=IF(@F2="","?",IF(@F2={_pk(1)},"✔ ","✘ ")&{_pk(1)})', span=2, ans="?")],
          [SP("M twin"), None, None, None, OUT(f'=IF(@F2="","?",{_pk(2)})', span=3, ans="?")],
          [SP("Example"), None, None, None, OUT(f'=IF(@F2="","?",{_pk(3)})', span=4, wrap=True, ans="?")],
@@ -3346,7 +3346,7 @@ _lst = '"{"&@C7&", "&@D7&", "&@E7&", "&@F7&", "&@G7&"})"'
 for fn, xl in [("List.Sum", "SUM"), ("List.Max", "MAX"), ("List.Count", "COUNT"), ("List.Average", "AVERAGE")]:
     _g298.append([OUT(f'="= {fn}("&{_lst}', span=5), None, None, None, None, OUT(f"={xl}(@C7:@G7)", span=2)])
 I["2.9.8"] = [LV("Excel → M translator, and live List functions", _g298, [
-    ("TRIM in @F1. The class guesses the family in @F2", "Text: Text.Trim. The family says what the function works on"),
+    ("TRIM in @F1. Guess the family in @F2", "Text: Text.Trim. The family says what the function works on"),
     ("Pick SUM, then guess", "List, not Number: M adds up a LIST of values, List.Sum"),
     ("Pick IF, then VLOOKUP", "if … then … else is a lower-case keyword, not a function; VLOOKUP's twin is a Merge (Table.NestedJoin)"),
     ("Change one stay in @C7:@G7 to 16", "The M expressions and results update together"),
@@ -3474,7 +3474,7 @@ _v101 = _ch("@$F$2", ["Sales", "Qty"])
 _z = _ts.groupby("Zone").Sales.sum()
 _g2101 = [[SP("Rows field"), None, None, None, IN("Zone", span=2)],
           [SP("Values field (Sum of …)"), None, None, None, IN("Sales", span=2)],
-          [SP("Class guess: how many summary rows?"), None, None, None, IN(None, "int")],
+          [SP("Your guess: how many summary rows?"), None, None, None, IN(None, "int")],
           [None],
           [SP("Raw table rows (DATA)"), None, None, None, OUT(f"=COUNTA({_S('OrderID')})", "int")],
           [SP("Summary rows (INFORMATION)"), None, None, None,
@@ -3496,11 +3496,11 @@ _g2101 += [[None], [SP("Summary total = raw total?"), None, None, None,
                     OUT(f'=IF(SUM(@D{_a2101}:@D{_b2101})=SUM({_v101}),"✔ "&TEXT(SUM({_v101}),"#,##0")&" in both: nothing lost","✘")', span=4, dyn=True,
                         ans=f"✔ {_ts.Sales.sum():,} in both: nothing lost")]]
 I["2.10.1"] = [LV("80 rows in, a handful out: what a PivotTable does", _g2101, [
-    ("Ask: 80 orders summarised by zone gives how many rows? Type the class's guess in @F3", f"{len(_zi)}: one row per zone"),
+    ("80 orders summarised by zone gives how many rows? Type your guess in @F3", f"{len(_zi)}: one row per zone"),
     ("Read the summary", f"South-West ₦{int(_z['South-West']):,}, the same as the INFORMATION table above; the check says nothing was lost"),
     ("Change @F1 to Store, then Payment", f"{len(_stores)} rows, then {_ts.Payment.nunique()}: the same 80 orders answer a different question"),
     ("Change @F2 to Qty", f"Units instead of naira: {int(_ts.Qty.sum())} items in total"),
-    ("Ask: what did we type to get this?", "Nothing per row. A PivotTable does this with drags; 2.10.5 builds the real one"),
+    ("What did we type to get this?", "Nothing per row. A PivotTable does this with drags; 2.10.5 builds the real one"),
 ], reset="Reset: Zone in @F1; Sales in @F2; delete @F3", dv=[("@F1", _f101), ("@F2", ["Sales", "Qty"])], ok_empty=["F3"])]
 
 _q102 = [("Sales by store", "Store", "", "sum", 2), ("Sales by category", "Category", "", "sum", 2), ("Orders by payment method", "Payment", "", "count", 2),
@@ -3586,7 +3586,7 @@ _qn4 = [q[0] for q in _q104]
 _m4 = f"MATCH(@$F$1,{_arr(_qn4)},0)"
 _g2104 = [[SP("Question"), None, None, None, IN(_qn4[0], span=4)],
           [None],
-          [H("Field", span=2), None, H("Class: which area?", span=2), None, H("✔ / ✘")]]
+          [H("Field", span=2), None, H("Which area?", span=2), None, H("✔ / ✘")]]
 _a4 = len(_g2104) + 1
 for j in range(4):
     r = len(_g2104) + 1
@@ -3594,13 +3594,13 @@ for j in range(4):
                    OUT(f'=IF(@D{r}="","",IF(@D{r}=CHOOSE({_m4},' + ",".join(_x(q[1][j][1]) for q in _q104) + '),"✔","✘"))', ans="")])
 _b4 = len(_g2104)
 _lay = lambda a: f'=TEXTJOIN(", ",TRUE,IF(@D{_a4}:@D{_b4}="{a}",@B{_a4}:@B{_b4},""))'
-_g2104 += [[None], [H("The Field List, as the class built it", span=8)],
+_g2104 += [[None], [H("The Field List, as built", span=8)],
            [C("Filters", span=2), None, OUT(_lay("Filters"), span=2, dyn=True, ans=""), None, C("Columns"), OUT(_lay("Columns"), span=2, dyn=True, ans="")],
            [C("Rows", span=2), None, OUT(_lay("Rows"), span=2, dyn=True, ans=""), None, C("Values"), OUT(_lay("Values"), span=2, dyn=True, ans="")],
            [None], [SP("Score"), None, None, None, OUT(f'=COUNTIF(@F{_a4}:@F{_b4},"✔")&" / 4"', ans="0 / 4")]]
 I["2.10.4"] = [LV("Drag where? Put each field in its area", _g2104, [
-    ("Read the question. The class says where each field goes; pick it in column D", "✔ / ✘, and the four-area sketch fills in like the real Field List"),
-    ("Discuss the ✘s", "Rows go down, Columns across, Values are the numbers, Filters cut the whole report"),
+    ("Read the question. Say where each field goes; pick it in column D", "✔ / ✘, and the four-area sketch fills in like the real Field List"),
+    ("Why is each ✘ wrong?", "Rows go down, Columns across, Values are the numbers, Filters cut the whole report"),
     ("Pick the second question, clear column D, play again", "Category is not needed: (not used) is a valid answer. OrderID in Values gives a Count"),
     ("Third question", "Dates in Rows give the trend (grouped by month in 2.10.11); Electronics only = Category in Filters"),
     ("Build the first answer in the real PivotTable", "Same layout as the sketch"),
@@ -3866,7 +3866,7 @@ I["2.10.13"] = [LV("Why does it say Count? Find and fix the cells that cause it"
     ("Read @F8", f"{', '.join(_bad)}: two blanks and one n/a"),
     ("Type 0 in the Revenue cells of those three bookings in the table above", "@F3 drops to 0; the default flips to Sum of Revenue"),
     ("Refresh the PivotTable and remove and re-add Revenue", f"Sum of Revenue = ₦{_tot13:,} by default"),
-    ("Ask: is 0 right for a blank?", "Only if the guest truly paid nothing. Otherwise find the real figure; never guess"),
+    ("Is 0 right for a blank?", "Only if the guest truly paid nothing. Otherwise find the real figure; never guess"),
 ], reset=f"Reset: clear the Revenue cells of {_bad[0]} and {_bad[2]}; type n/a for {_bad[1]}",
     cf=[("@F9", '=LEFT(@F9,1)="✔"', "good"), ("@F9", '=LEFT(@F9,1)="✘"', "bad"), ("{Revenue:}", '=NOT(ISNUMBER({Revenue@1}))', "bad")])]
 
@@ -4001,7 +4001,7 @@ I["2.10.18"] = [LV("Slicer buttons and a timeline", _g2118, [
     ("Read the Grand Total", f"All zones, January to June: ₦{_tot:,}"),
     ("Set every zone to No except South-West", f"Only Bodija, Ikeja and Lekki remain: ₦{int(_zt['South-West']):,}, as in the step above"),
     (f"Set all zones back to Yes. Set @F{_m1} and @F{_m2} to Mar", f"March only: ₦{_mar:,}. That is what the Timeline does"),
-    ("Ask: who benefits from slicers?", "People who never open the Field List: they click buttons"),
+    ("Who benefits from slicers?", "People who never open the Field List: they click buttons"),
     ("In the PivotTable: PivotTable Analyze > Insert Slicer > Zone, then Insert Timeline > OrderDate", "The real buttons and timeline"),
 ], reset=f"Reset: Yes in every zone; Jan in @F{_m1}; Jun in @F{_m2}",
     dv=[(f"@E2:@E{len(_zones) + 1}", ["Yes", "No"]), (f"@F{_m1}", _mn), (f"@F{_m2}", _mn)],
@@ -4046,7 +4046,7 @@ _CHK = lambda rng: [(rng, f'=LEFT(@{rng.split(":")[0][1:]},1)="✔"', "good"), (
 # ---------------------------------------------------------------- 2.11.1 the chart follows its table
 _g2111b = [[SP("Axis field (PivotTable Rows)"), None, None, None, IN("RoomType", span=2)],
            [SP("Values"), None, None, None, IN("Revenue", span=2)],
-           [SP("Class guess: the tallest column"), None, None, None, IN(None, span=2)],
+           [SP("Your guess: the tallest column"), None, None, None, IN(None, span=2)],
            [SP("Chart title (live)"), None, None, None, OUT('=IF(@F2="Bookings","Number of bookings","Sum of "&@F2)&" by "&@F1', span=6, ans="Sum of Revenue by RoomType")],
            [None],
            [H("Axis item", span=2), None, H("Value", span=2), None, H("Share")]]
@@ -4066,11 +4066,11 @@ _bk = _agg(_hb, "RoomType", "Bookings")
 _ch1 = _agg(_hb, "Channel", "Bookings")
 _st1 = _agg(_hb, "Status", "Revenue")
 I["2.11.1"] = [LV("The chart follows its table: change the table, the chart redraws", _g2111b, [
-    ("Ask: 'Which room type earns the most?' Type the class's guess in @F3", f"{_t1[0]}: ₦{_t1[1]:,} ({_t1[1] / _rv.sum():.0%}); the check says ✔ or names it"),
+    ("Which room type earns the most? Type your guess in @F3", f"{_t1[0]}: ₦{_t1[1]:,} ({_t1[1] / _rv.sum():.0%}); the check says ✔ or names it"),
     ("Change @F2 to Bookings", f"The chart redraws by itself: {_top(_bk)[0]} is now tallest ({_top(_bk)[1]} bookings). Nobody re-selected any cells"),
     ("Change @F1 to Channel", f"New columns, same chart: {_top(_ch1)[0]} leads with {_top(_ch1)[1]} of 50 bookings"),
     ("Change @F1 to Status and @F2 to Revenue", f"Only Stayed has a visible column (₦{int(_st1['Stayed']):,}): Cancelled and No-show bookings earn ₦0, so their columns are flat"),
-    ("Say: 'A PivotChart works like this, but the table is a PivotTable'", "Drag a field in the Field List and both the PivotTable and the chart change; 2.11.2 builds the real one"),
+    ("A PivotChart works like this, but the table is a PivotTable", "Drag a field in the Field List and both the PivotTable and the chart change; 2.11.2 builds the real one"),
 ], reset=f"Reset: RoomType in @F1; Revenue in @F2; clear @F3", dv=[("@F1", _flds), ("@F2", _meas), ("@F3", {"validate": "list", "source": f"=@$B${_a1}:@$B${_b1}"})],
     cf=[(f"@B{_a1}:@F{_b1}", f"=AND(@$D{_a1}<>\"\",@$D{_a1}=MAX(@$D${_a1}:@$D${_b1}))", "pick")] + _CHK(f"@F{_b1 + 3}"),
     chart=dict(type="column", cats=f"@B{_a1}:@B{_b1}", vals=[f"@D{_a1}:@D{_b1}"], title_ref="@F4", labels=True, y_fmt="#,##0", height=260))]
@@ -4098,7 +4098,7 @@ I["2.11.2"] = [LV("One chart, five views: the Channel button", _g2112, [
     ("Change @F1 to OTA", f"The chart redraws: {_oc.index[0]} leads (₦{int(_oc.iloc[0]):,}), {_oc.index[1]} second (₦{int(_oc.iloc[1]):,})"),
     ("Change @F1 to Walk-in", f"{_wc.index[0]} leads (₦{int(_wc.iloc[0]):,}): the answer depends on the channel"),
     ("Change @F1 to Corporate", f"{_cc.index[0]} ₦{int(_cc.iloc[0]):,} against {_cc.index[1]} ₦{int(_cc.iloc[1]):,}: only ₦{int(_cc.iloc[0] - _cc.iloc[1]):,} apart. Without data labels nobody could tell"),
-    ("Ask: 'Without a PivotChart, how many charts would this take?'", "Five (all channels plus one per channel), or re-selecting cells five times. A PivotChart is one chart with a button"),
+    ("Without a PivotChart, how many charts would this take?", "Five (all channels plus one per channel), or re-selecting cells five times. A PivotChart is one chart with a button"),
     ("In the real PivotChart from the step above: drag Channel to Filters, then use the Channel button on the chart", "The same five views"),
 ], reset="Reset: (All) in @F1", dv=[("@F1", ["(All)"] + _chans)],
     cf=[(f"@B{_a2}:@F{_b2}", f"=@$D{_a2}=MAX(@$D${_a2}:@$D${_b2})", "pick")],
@@ -4124,7 +4124,7 @@ I["2.11.3"] = [LV("Normal chart vs PivotChart: which one keeps up?", _g2113, [
     ("Change @F1 to Direct", f"The PivotChart bars drop (Executive ₦{int(_dr['Executive']):,}); the normal chart's bars stay put: {len(_rooms)} of {len(_rooms)} out of date"),
     ("Set @F1 back to (All). In tBookingsPC (topic 2.11.2) change AP-5032's Revenue from " + f"{int(_p32.Revenue):,} to {int(_p32.Revenue) + 100000:,}",
      f"{_p32.RoomType} jumps to ₦{int(_rv[_p32.RoomType]) + 100000:,} in the live column only: 1 of {len(_rooms)} out of date"),
-    ("Say: 'In Excel the PivotChart updates when you Refresh (Alt+F5)'", "The normal chart never updates by itself: its cells were typed from an old report"),
+    ("In Excel the PivotChart updates when you Refresh (Alt+F5)", "The normal chart never updates by itself: its cells were typed from an old report"),
     ("Change AP-5032 back to " + f"{int(_p32.Revenue):,}", "Both columns agree again"),
 ], reset=f"Reset: (All) in @F1; AP-5032's Revenue back to {int(_p32.Revenue):,}", dv=[("@F1", ["(All)"] + _chans)],
     cf=_CHK(f"@H{_a3}:@H{_b3}"),
@@ -4150,9 +4150,9 @@ for c in _chans:
 _b4 = len(_g2114)
 _t4c = _top(_rc4)
 I["2.11.4"] = [LV("Put the five creation steps in order: the chart appears when they are right", _g2114, [
-    ("Read the five steps. The class calls out the order; type 1 to 5 in column G", "A ✔ or ✘ per step"),
+    ("Read the five steps. Put them in order; type 1 to 5 in column G", "A ✔ or ✘ per step"),
     ("Fix any ✘ until the score is 5 / 5", f"The PivotTable and its chart appear: {_t4c[0]} brings the most revenue (₦{_t4c[1]:,})"),
-    ("Ask: 'Why click inside the table first?'", "Excel then picks the whole table as the source, including rows added later"),
+    ("Why click inside the table first?", "Excel then picks the whole table as the source, including rows added later"),
     ("Clear one answer", "Everything turns back to ?: no PivotTable, no chart"),
     ("Do it for real on tBookingsPC (topic 2.11.2)", "The same four columns and the same numbers"),
 ], reset=f"Reset: select @G2:@G{_n4} and press Delete", dv=[(f"@G2:@G{_n4}", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": len(_shown4)})],
@@ -4172,9 +4172,9 @@ for i, (p, w, d) in enumerate(_parts5, 2):
     _g2115.append([C(p, span=4), None, None, None, IN(None, span=2), None, CHK(tick(f"@F{i}", w).replace("✘ think again", f"✘ {w}")),
                    OUT(f'=IF(@F{i}="","",{_x(d)})', span=5, ans="")])
 _n5 = len(_parts5) + 1
-_g2115 += [[None], [SP("Class score"), None, None, None, OUT(f'=COUNTIF(@H2:@H{_n5},"✔*")&" / {len(_parts5)}"', ans=f"0 / {len(_parts5)}")]]
+_g2115 += [[None], [SP("Score"), None, None, None, OUT(f'=COUNTIF(@H2:@H{_n5},"✔*")&" / {len(_parts5)}"', ans=f"0 / {len(_parts5)}")]]
 I["2.11.5"] = [LV("Where is it? Find the parts of the PivotChart screen", _g2115, [
-    ("Read each part. The class says where it lives; pick it in column F", "A tick or the right place, and column I explains what the part does"),
+    ("Read each part. Say where it lives; pick it in column F", "A tick or the right place, and column I explains what the part does"),
     ("Click a real PivotChart and point at each part as it is answered", "The PivotChart Analyze and Design tabs appear only while the chart is selected"),
     ("Click a cell away from the chart", "The tabs and the Field List disappear: the most common 'where did it go?' moment"),
     ("PivotChart Analyze > Field Buttons > Hide All", "The grey buttons go: tidy for a report, but the filter still works from the PivotTable"),
@@ -4231,13 +4231,13 @@ for i, (a, yn, why) in enumerate(_sync, 2):
     _g2117.append([C(a, span=4), None, None, None, IN(None, span=2), None, CHK(tick(f"@F{i}", yn).replace("✘ think again", f"✘ {yn}")),
                    OUT(f'=IF(@F{i}="","",{_x(why)})', span=5, ans="")])
 _n7 = len(_sync) + 1
-_g2117 += [[None], [SP("Class score"), None, None, None, OUT(f'=COUNTIF(@H2:@H{_n7},"✔*")&" / {len(_sync)}"', ans=f"0 / {len(_sync)}")]]
+_g2117 += [[None], [SP("Score"), None, None, None, OUT(f'=COUNTIF(@H2:@H{_n7},"✔*")&" / {len(_sync)}"', ans=f"0 / {len(_sync)}")]]
 _ny = sum(1 for s in _sync if s[1] == "Yes")
 I["2.11.7"] = [LV("Two-way sync: predict before you click", _g2117, [
-    ("Read each action. The class votes Yes or No; type it in column F", "A tick or the right answer, and the reason in column I"),
+    ("Read each action. Vote Yes or No; type it in column F", "A tick or the right answer, and the reason in column I"),
     ("Do the first action on the real PivotChart (Channel button > OTA)", "The PivotTable filters at the same moment"),
     ("Clear the filter in the PivotTable instead", "The chart shows every channel again: it works both ways"),
-    ("Ask: 'What is the rule?'", f"The {_ny} Yes actions change the data or layout (filters, sorts, fields, summaries). Looks (chart type, cell colours) stay where you made them"),
+    ("What is the rule?", f"The {_ny} Yes actions change the data or layout (filters, sorts, fields, summaries). Looks (chart type, cell colours) stay where you made them"),
     ("Do the last action: delete the PivotTable (Ctrl+Z after)", "The chart keeps its columns but loses its field buttons: it is a normal chart now"),
 ], reset=f"Reset: select @F2:@F{_n7} and press Delete", dv=[(f"@F2:@F{_n7}", ["Yes", "No"])], cf=_CHK(f"@H2:@H{_n7}"))]
 
@@ -4269,8 +4269,8 @@ I["2.11.8"] = [LV("A title that states the finding, and a clutter check", _g2118
     ("Compare @F2 with @F3", f"'Total' says nothing. The chart below uses @F3: '{_t1[0]} rooms lead on revenue…'"),
     ("Change @F1 to Bookings", f"The title rewrites itself: {_top(_bk)[0]} rooms lead on bookings ({_top(_bk)[1] / 50:.0%}). It is a formula, so it never goes stale"),
     ("Show how: click the chart title, type = in the formula bar, click @F3, Enter", "The title is now linked to the cell"),
-    (f"Go down the clutter check; the class votes Yes or No in @F{_c8}:@F{_d8}", "A ✔ or ✘ per line and a score"),
-    (f"Ask: 'Why is 3-D a No?'", "3-D tilts the columns: the back ones look shorter than they are"),
+    (f"Go down the clutter check; vote Yes or No in @F{_c8}:@F{_d8}", "A ✔ or ✘ per line and a score"),
+    (f"Why is 3-D a No?", "3-D tilts the columns: the back ones look shorter than they are"),
     ("In the real PivotChart: + > Chart Title and Data Labels; PivotChart Analyze > Field Buttons > Hide All", "A chart that can be read in five seconds"),
 ], reset=f"Reset: Revenue in @F1; select @F{_c8}:@F{_d8} and press Delete", dv=[("@F1", _meas), (f"@F{_c8}:@F{_d8}", ["Yes", "No"])],
     cf=_CHK(f"@G{_c8}:@G{_d8}") + _CHK(f"@F{_d8 + 1}"),
@@ -4289,7 +4289,7 @@ for i, (q, a, why) in enumerate(_sc9, 2):
     _g2119.append([C(q, span=4), None, None, None, IN(None, span=2), None, CHK(tick(f"@F{i}", a).replace("✘ think again", f"✘ {a}")),
                    OUT(f'=IF(@F{i}="","",{_x(why)})', span=5, ans="")])
 _n9 = len(_sc9) + 1
-_g2119 += [[None], [SP("Class score"), None, None, None, OUT(f'=COUNTIF(@H2:@H{_n9},"✔*")&" / {len(_sc9)}"', ans=f"0 / {len(_sc9)}")],
+_g2119 += [[None], [SP("Score"), None, None, None, OUT(f'=COUNTIF(@H2:@H{_n9},"✔*")&" / {len(_sc9)}"', ans=f"0 / {len(_sc9)}")],
            [None], [H("RoomType", span=2), None, H("Revenue", span=2), None, H("Share")]]
 _a9 = len(_g2119) + 1
 for rm in _rooms:
@@ -4299,10 +4299,10 @@ for rm in _rooms:
 _b9 = len(_g2119)
 _mo9 = _hb.groupby(pd.to_datetime(_hb.CheckIn).dt.month).size()
 I["2.11.9"] = [LV("Which chart type? Six real questions", _g2119, [
-    ("Read each question. The class picks a chart type in column F", "A tick or the right type, and why"),
-    ("Point at the pie below the table", "; ".join(f"{k} {v / _rv.sum():.0%}" for k, v in _rv.items()) + ": 4 parts of one whole, so a pie is fine"),
-    ("Ask about the last question: 'Why not a pie for 8 stores?'", "Eight thin slices of similar size: nobody can compare them. Sorted bars can"),
-    ("Ask about months: 'Why a line?'", f"{_mo9.iloc[0]}, {_mo9.iloc[1]}, {_mo9.iloc[2]} bookings in March, April, May: the line shows the drop at a glance"),
+    ("Read each question. Pick a chart type in column F", "A tick or the right type, and why"),
+    ("Look at the pie below the table", "; ".join(f"{k} {v / _rv.sum():.0%}" for k, v in _rv.items()) + ": 4 parts of one whole, so a pie is fine"),
+    ("The last question: why not a pie for 8 stores?", "Eight thin slices of similar size: nobody can compare them. Sorted bars can"),
+    ("Months: why a line?", f"{_mo9.iloc[0]}, {_mo9.iloc[1]}, {_mo9.iloc[2]} bookings in March, April, May: the line shows the drop at a glance"),
     ("In a real PivotChart: Design > Change Chart Type > Pie, then Bar", "Same PivotTable, new picture: the chart type never changes the numbers"),
 ], reset=f"Reset: select @F2:@F{_n9} and press Delete", dv=[(f"@F2:@F{_n9}", _types)], cf=_CHK(f"@H2:@H{_n9}"),
     chart=dict(type="pie", cats=f"@B{_a9}:@B{_b9}", vals=[f"@D{_a9}:@D{_b9}"], title="Revenue share by room type", labels="pct", height=250, width=420))]
@@ -4372,10 +4372,10 @@ _g21111 += [[None], [N("The same steps every time: click in the table > Insert >
 _ws = _wd.groupby("Ward").LOS.sum()
 I["2.11.11"] = [LV("One recipe, three datasets", _g21111, [
     ("Read the Hospital view (tWardPc above)", f"{_w1[0]} has the longest average stay ({_wa.max():.1f} days); " + ", ".join(f"{k} {v:.1f}" for k, v in _wa.sort_values(ascending=False).items() if k != _w1[0])),
-    ("Ask: 'Why Average, not Sum?'", f"Sum would crown {_ws.idxmax()} ({int(_ws.max())} days) only because it has {int((_wd.Ward == _ws.idxmax()).sum())} of the {len(_wd)} patients"),
+    ("Why Average, not Sum?", f"Sum would crown {_ws.idxmax()} ({int(_ws.max())} days) only because it has {int((_wd.Ward == _ws.idxmax()).sum())} of the {len(_wd)} patients"),
     ("Change @F1 to Hotel", f"tBookingsPC, RoomType, Sum of Revenue: {_t1[0]} ₦{_t1[1]:,}. The title rewrites itself"),
     ("Change @F1 to Retail", f"tSales (2.10), 8 stores: {_st.idxmax()} sells the most (₦{int(_st.max()):,})"),
-    ("Ask: 'What changed between the three?'", "Only the table and two fields. The recipe on the note line is the same every time"),
+    ("What changed between the three?", "Only the table and two fields. The recipe on the note line is the same every time"),
     ("Build the Hospital chart for real from tWardPc", "The same four averages as the Hospital view"),
 ], reset="Reset: Hospital in @F1", dv=[("@F1", _ds)],
     chart=dict(type="column", cats=f"@B{_a11b}:@B{_b11b}", vals=[f"@D{_a11b}:@D{_b11b}"], title_ref="@F5", labels=True, height=260))]

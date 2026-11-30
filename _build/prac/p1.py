@@ -42,7 +42,7 @@ P1 = {
          "A window lists the three files with their dates and sizes: Excel is reading the folder, not one file"),
         ("Combine ▾ > Combine & Load To… > Table > Existing worksheet =$A$1 > OK (accept the sample file)",
          f"One table of {_nq1} orders from all three months, with a Source.Name column saying which file each row came from"),
-        ("Point at Data > Get Data > From Database",
+        ("Look at Data > Get Data > From Database",
          "Databases (SQL Server, Access, ODBC) are connected the same way: Week 3"),
     ])),
     "1.5.4": dict(steps=None, practical=dict(sheet=False, file=["formats\\supermart_q1.xlsx", "formats\\supermart_q1.csv",
@@ -56,7 +56,7 @@ P1 = {
         ("Go back to the .xlsx > F12 > Save as type: CSV UTF-8 > Save",
          "Excel warns that only the active sheet is saved and features may be lost. Click Cancel: this is why you never "
          "keep working files as CSV"),
-        ("Close the three files without saving", "The originals stay as they are for the next class"),
+        ("Close the three files without saving", "The originals stay as they are"),
     ])),
     "1.9.1": dict(practical=dict(sheet=False, file="branch_report_untidy.xlsx", steps=[
         ("File > Open > Week1_Data\\branch_report_untidy.xlsx",
@@ -65,7 +65,7 @@ P1 = {
          "Excel refuses: 'To do this, all the merged cells need to be the same size.'"),
         ("Click any sales figure > Insert > PivotTable > OK",
          "Excel refuses: 'The PivotTable field name is not valid.' The header row has merged and empty cells"),
-        ("Point at each problem and name its law",
+        ("Look at each problem and name its law",
          "Title and two header rows (Law 4), merged cells (Law 11), zone and subtotal rows inside the data (Laws 1, 8), a "
          "blank spacer row (Law 5), 'Ikeja, Lagos' in one cell (Law 3), months across columns (Law 2), audit dates typed "
          "three ways (Law 6), 'N/A' and blanks (Law 7), the zone written four ways (Law 9), a typed total that is wrong "
