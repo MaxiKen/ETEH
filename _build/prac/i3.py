@@ -2936,4 +2936,210 @@ I["3.8.17"] = [LV("QA: break the cards, then catch the errors", _g3817, [
 ], reset=f"Reset: {_sH:,} in @F1; {_oH} in @F2; {round(_sH / _oH):,} in @F3", cf=_CHK("@F5:@F8"))]
 
 
+import w3b as W3B
+# ============================================================================================================== 3.9
+_narr = lambda xs: "{" + ",".join(str(int(v)) if float(v).is_integer() else str(v) for v in xs) + "}"
+_d25 = _DM[_DM.y == 2025]
+
+# ---------------------------------------------------------------- 3.9.1 SuperMart blueprint, live
+_zs9 = ["(All)"] + sorted(_d25.zone.unique())
+_cs9 = ["(All)"] + sorted(_d25.category.unique())
+_f9 = ('tSalesDM[date],">="&DATE(2025,1,1),tSalesDM[zone],IF(@$F$1="(All)","*",@$F$1),tSalesDM[category],IF(@$F$2="(All)","*",@$F$2)')
+_g391 = [[SP("Slicer: Zone"), None, None, None, IN("(All)", span=2)],
+         [SP("Slicer: Category"), None, None, None, IN("(All)", span=2)],
+         [None],
+         [H("Sales", span=3), None, None, H("Orders", span=2), None, H("AOV", span=3), None, None, H("Return rate", span=3)],
+         [OUT(f'=SUMIFS(tSalesDM[sales],{_f9})', "#,##0", span=3, ans=int(_d25.sales.sum())), None, None,
+          OUT(f"=COUNTIFS({_f9})", "int", span=2, ans=len(_d25)), None,
+          OUT('=IF(@E5=0,0,@B5/@E5)', "#,##0", span=3, ans=_d25.sales.sum() / len(_d25)), None, None,
+          OUT(f'=IF(@E5=0,0,COUNTIFS({_f9},tSalesDM[returned],"Yes")/@E5)', "pct1", span=3, ans=(_d25.returned == "Yes").mean())],
+         [None],
+         [H("Month", span=2), None, H("Sales", span=3)]]
+_a391 = len(_g391) + 1
+for m in range(1, 7):
+    r = len(_g391) + 1
+    _g391.append([C(_MON6[m - 1], span=2), None,
+                  OUT(f'=SUMIFS(tSalesDM[sales],tSalesDM[date],">="&DATE(2025,{m},1),tSalesDM[date],"<"&DATE(2025,{m + 1},1),tSalesDM[zone],IF(@$F$1="(All)","*",@$F$1),tSalesDM[category],IF(@$F$2="(All)","*",@$F$2))',
+                      "#,##0", span=3, ans=int(_d25.sales[_d25.m == m].sum()))])
+_b391 = len(_g391)
+_e9 = _d25[_d25.category == "Electronics"]
+_sw9 = _d25[_d25.zone == "South-West"]
+_sw9e = _sw9[_sw9.category == "Electronics"]
+I["3.9.1"] = [LV("Blueprint 1 brought to life: cards + line + slicers", _g391, [
+    ("Read the card row", f"₦{int(_d25.sales.sum()):,} · {len(_d25)} orders · AOV ₦{_d25.sales.sum() / len(_d25):,.0f} · {(_d25.returned == 'Yes').mean():.1%} returned"),
+    ("Change @F2 to Electronics", f"₦{int(_e9.sales.sum()):,}, {len(_e9)} orders and {(_e9.returned == 'Yes').mean():.1%} returned: Electronics carries the sales and the returns"),
+    ("Change @F1 to South-West", f"{len(_sw9e)} orders; the line chart redraws: every card and chart follows both slicers"),
+    ("Ask: 'The blueprint has 4 cards, 2 charts, 2 slicers. Which question does each answer?'", "How much? How many? How big an order? How many came back? When? Where?"),
+], reset="Reset: (All) in @F1:@F2", dv=[("@F1", _zs9), ("@F2", _cs9)],
+    chart=dict(type="line", cats=f"@B{_a391}:@B{_b391}", vals=[f"@D{_a391}:@D{_b391}"], title="Sales by month, 2025 (follows the slicers)", y_fmt="#,##0", height=240))]
+
+# ---------------------------------------------------------------- 3.9.2 Kingsway: the pass-mark what-if
+_U = W3B.UNIV
+_tot, _fac, _lev = _narr(_U.Total), _arr(_U.Faculty), _narr(_U.Level)
+_lv9 = ["(All)", "100", "200", "300", "400"]
+_fl = f'((@$F$2="(All)")+({_lev}&""=@$F$2&"")>0)'
+_g392 = [[SP("Pass mark"), None, None, None, IN(50, "int")],
+         [SP("Slicer: Level"), None, None, None, IN("(All)", span=2)],
+         [None],
+         [H("Students", span=2), None, H("Pass rate", span=3), None, None, H("Average score", span=3), None, None, H("Borderline (pass by < 5)", span=4)],
+         [OUT(f"=SUMPRODUCT({_fl}*1)", "int", span=2, ans=len(_U)), None,
+          OUT(f"=IF(@B5=0,0,SUMPRODUCT({_fl}*({_tot}>=@$F$1))/@B5)", "pct", span=3, ans=(_U.Total >= 50).mean()), None, None,
+          OUT(f"=IF(@B5=0,0,SUMPRODUCT({_fl}*{_tot})/@B5)", "dec1", span=3, ans=_U.Total.mean()), None, None,
+          OUT(f"=SUMPRODUCT({_fl}*({_tot}>=@$F$1)*({_tot}<@$F$1+5))", "int", span=4, ans=int(((_U.Total >= 50) & (_U.Total < 55)).sum()))],
+         [None],
+         [H("Faculty", span=3), None, None, H("Pass rate", span=2), None, H("", span=6)]]
+_a392 = len(_g392) + 1
+_facs = sorted(_U.Faculty.unique())
+for fa in _facs:
+    r = len(_g392) + 1
+    sub = _U[_U.Faculty == fa]
+    pr = (sub.Total >= 50).mean()
+    _g392.append([C(fa, span=3), None, None,
+                  OUT(f'=IFERROR(SUMPRODUCT({_fl}*({_fac}=@B{r})*({_tot}>=@$F$1))/SUMPRODUCT({_fl}*({_fac}=@B{r})),"")', "pct0", span=2, ans=pr), None,
+                  BAR(f'=IF(@E{r}="","",REPT("█",ROUND(@E{r}*20,0)))', span=6, ans="█" * int(pr * 20 + 0.5))])
+_b392 = len(_g392)
+_p55 = (_U.Total >= 55).mean()
+_wf = min(_facs, key=lambda f: (_U.Total[_U.Faculty == f] >= 50).mean())
+I["3.9.2"] = [LV("Blueprint 2 brought to life: what if the pass mark changes?", _g392, [
+    ("Read the cards", f"{len(_U)} students, {(_U.Total >= 50).mean():.0%} pass, average {_U.Total.mean():.1f}; weakest faculty: {_wf}"),
+    ("Ask: 'If the pass mark rises to 55, what happens to the pass rate?' Then type 55 in @F1", f"{_p55:.0%}: the borderline card shows who is closest to the line"),
+    ("Change @F2 to 100", f"{int((_U.Level == 100).sum())} first-year students only: every card and bar follows the slicer"),
+    ("Ask: 'Which card would a head of department act on first?'", "Borderline: these students can still be helped before the exam"),
+], reset="Reset: 50 in @F1; (All) in @F2", dv=[("@F2", _lv9)])]
+
+# ---------------------------------------------------------------- 3.9.3 Mercyland: occupancy with a bed count
+_HS = W3B.HOSP
+_los, _wd3, _rd = _narr(_HS.LOS), _arr(_HS.Ward), _arr(_HS.Readmitted)
+_days3 = (pd.Timestamp(_HS.DischargeDate.max()) - pd.Timestamp(_HS.AdmitDate.min())).days
+_fw = f'((@$F$1="(All)")+({_wd3}=@$F$1)>0)'
+_g393 = [[SP("Slicer: Ward"), None, None, None, IN("(All)", span=2)],
+         [SP("Beds in the ward(s)"), None, None, None, IN(5, "int")],
+         [SP("Days in the period"), None, None, None, C(_days3, "int")],
+         [None],
+         [H("Admissions", span=3), None, None, H("ALOS (days)", span=3), None, None, H("Occupancy", span=3), None, None, H("Readmission", span=3)],
+         [OUT(f"=SUMPRODUCT({_fw}*1)", "int", span=3, ans=len(_HS)), None, None,
+          OUT(f"=IF(@B6=0,0,SUMPRODUCT({_fw}*{_los})/@B6)", "dec2", span=3, ans=_HS.LOS.mean()), None, None,
+          OUT(f"=SUMPRODUCT({_fw}*{_los})/(@F2*@F3)", "pct1", span=3, ans=_HS.LOS.sum() / (5 * _days3)), None, None,
+          OUT(f'=IF(@B6=0,0,SUMPRODUCT({_fw}*({_rd}="Yes"))/@B6)', "pct1", span=3, ans=(_HS.Readmitted == "Yes").mean())],
+         [None],
+         [SP("Occupancy verdict"), None, None, None, CHK('=IF(@H6>0.9,"✘ over 90%: no room for emergencies. Add beds or shorten stays",IF(@H6<0.75,"✘ under 75%: beds and staff sit idle","✔ 75–90%: busy but safe"))')],
+         [SP("Bed-days used"), None, None, None, OUT(f"=SUMPRODUCT({_fw}*{_los})", "#,##0", ans=int(_HS.LOS.sum()))]]
+_occ = lambda b, w=None: (_HS.LOS.sum() if w is None else _HS.LOS[_HS.Ward == w].sum()) / (b * _days3)
+_ob = _HS[_HS.Ward == "Obeche"]
+I["3.9.3"] = [LV("Blueprint 3 brought to life: occupancy needs a bed count", _g393, [
+    ("Read the cards", f"{len(_HS)} admissions, ALOS {_HS.LOS.mean():.2f}, occupancy {_occ(5):.1%}: ✘ over 90%"),
+    ("Ask: 'Occupancy needs one number the data does not have. Which?' Then type 6 in @F2", f"The bed count: {_occ(6):.1%} ✔. Occupancy = bed-days used ÷ (beds × days)"),
+    ("Change @F1 to Obeche and @F2 to 2", f"{len(_ob)} admissions, ALOS {_ob.LOS.mean():.2f}, occupancy {_occ(2, 'Obeche'):.1%} ✘, readmission {(_ob.Readmitted == 'Yes').mean():.1%}"),
+    ("Ask: 'ALOS goes up. Is that bad?'", "Not by itself: check the case mix (3.7.22). Mahogany patients stay longer for good reasons"),
+], reset="Reset: (All) in @F1; 5 in @F2", dv=[("@F1", ["(All)"] + sorted(_HS.Ward.unique()))], cf=_CHK("@F8"))]
+
+# ============================================================================================================== 3.10
+_EX = W3B.EXT
+_cols10 = list(_EX.columns)
+
+
+def _prof10(c):
+    s = _EX[c]
+    return dict(n=len(s), u=int(s.nunique()), b=int(s.isna().sum()), sp=int(sum(1 for v in s if isinstance(v, str) and v != v.strip())))
+
+
+_ch10 = "CHOOSE(MATCH(@$F$1," + _arr(_cols10) + ",0)," + ",".join(f"{{{c}:}}" for c in _cols10) + ")"
+_p0 = _prof10("visit_id")
+_g3101 = [[SP("Profile column"), None, None, None, IN("visit_id", span=2)],
+          [None],
+          [SP("Rows"), None, None, None, OUT(f"=ROWS({_ch10})", "int", ans=_p0["n"])],
+          [SP("Blank cells"), None, None, None, OUT(f"=COUNTBLANK({_ch10})", "int", ans=_p0["b"])],
+          [SP("Distinct values"), None, None, None, OUT(f'=ROWS(UNIQUE(FILTER({_ch10},{_ch10}<>"")))', "int", ans=_p0["u"], dyn=True)],
+          [SP("Values with stray spaces"), None, None, None, OUT(f'=SUMPRODUCT(--(LEN({_ch10})<>LEN(TRIM({_ch10}))))', "int", ans=_p0["sp"])],
+          [SP("What it tells you"), None, None, None,
+           OUT('=IF(AND(@F1="visit_id",@F5<@F3),"✘ an ID should be unique: "&(@F3-@F5)&" duplicate row(s)",IF(@F6>0,"✘ "&@F6&" value(s) with stray spaces: TRIM them",IF(@F4>0,"✘ "&@F4&" blank(s): decide to fill or drop",IF(@F1="ward","✔ but check: "&@F5&" spellings for "&4&" wards","✔ nothing alarming"))))',
+               span=8, ans=f"✘ an ID should be unique: {_p0['n'] - _p0['u']} duplicate row(s)")]]
+_pw, _pd10 = _prof10("ward"), _prof10("discharge")
+I["3.10.1"] = [LV("Profile any column before loading", _g3101, [
+    ("Read visit_id", f"{_p0['n']} rows but {_p0['u']} distinct IDs: ✘ {_p0['n'] - _p0['u']} duplicates"),
+    ("Change @F1 to ward", f"{_pw['u']} distinct values for 4 wards and {_pw['sp']} with a stray space: spelling problems"),
+    ("Change @F1 to discharge", f"{_pd10['b']} blank: a patient with no discharge date cannot have a length of stay"),
+    ("Ask: 'Why profile before loading, not after?'", "Fixing once at the source is cheaper than explaining a wrong dashboard later"),
+], reset="Reset: visit_id in @F1", dv=[("@F1", _cols10)], cf=_CHK("@F7"))]
+
+# ---------------------------------------------------------------- 3.10.2 a CSV line, and the comma trap
+_g3102 = [[SP("Row of the extract (1-18)"), None, None, None, IN(3, "int")],
+          [SP("Change its ward to"), None, None, None, IN(None, span=3)],
+          [None],
+          [SP("Ward used"), None, None, None, OUT(f'=IF(@F2="",INDEX({_arr(_EX.ward)},@F1),@F2)', span=3, ans=_EX.ward.iloc[2])],
+          [SP("CSV line"), None, None, None,
+           OUT(f'=INDEX({_arr(_EX.visit_id)},@F1)&","&@F4&","&INDEX({_arr(_EX.admit)},@F1)&","&INDEX({_arr(_EX.discharge.fillna(""))},@F1)&","&INDEX({_arr(_EX.readmit)},@F1)', span=9,
+               ans=",".join(str(v) for v in _EX.iloc[2].fillna("")))],
+          [SP("Fields DB Browser will see"), None, None, None, OUT('=LEN(@F5)-LEN(SUBSTITUTE(@F5,",",""))+1', "int", ans=5)],
+          [SP("Import check"), None, None, None, CHK('=IF(@F6=5,"✔ 5 fields, 5 columns","✘ "&@F6&" fields: a comma inside a value splits it. Wrap the value in quotes")')],
+          [SP("Safe CSV line"), None, None, None,
+           OUT(f'=INDEX({_arr(_EX.visit_id)},@F1)&","&IF(ISNUMBER(SEARCH(",",@F4)),CHAR(34)&@F4&CHAR(34),@F4)&","&INDEX({_arr(_EX.admit)},@F1)&","&INDEX({_arr(_EX.discharge.fillna(""))},@F1)&","&INDEX({_arr(_EX.readmit)},@F1)', span=9,
+               ans=",".join(str(v) for v in _EX.iloc[2].fillna("")))]]
+I["3.10.2"] = [LV("What DB Browser reads: one CSV line at a time", _g3102, [
+    ("Read row 3", f"'{','.join(str(v) for v in _EX.iloc[2].fillna(''))}': the stray space after Iroko survives into the CSV"),
+    ("Type Iroko, East Wing in @F2", "✘ 6 fields: the comma splits the ward into two columns"),
+    ("Read Safe CSV line", "Excel's Save As CSV adds the quotes for you; hand-typed CSVs often forget"),
+    (f"Clear @F2; type {int(_EX.discharge.isna().idxmax()) + 1} in @F1", "The row with no discharge: two commas in a row (,,) import as an empty field"),
+    ("Do it: save visits.csv > DB Browser > File > Import > Table from CSV > tick 'Column names in first line'", f"Table visits with {len(_EX)} rows"),
+], reset="Reset: 3 in @F1; clear @F2", ok_empty=["@F2"], cf=_CHK("@F7"))]
+
+# ---------------------------------------------------------------- 3.10.3 the cleaning pipeline
+_nd, _nb, _nsp = W3B._ndup, W3B._nblank, int(_EX.ward.nunique())
+_g3103 = [[H("Power Query step", span=6), None, None, None, None, None, H("Apply?"), None, H("SQL that finds it", span=5)],
+          [C("Remove Duplicates (visit_id)", span=6), None, None, None, None, None, IN("No"), None, C("GROUP BY visit_id HAVING COUNT(*) > 1", span=5)],
+          [C("Trim + Replace Values on ward", span=6), None, None, None, None, None, IN("No"), None, C("SELECT ward, COUNT(*) … GROUP BY ward", span=5)],
+          [C("Filter out blank discharge", span=6), None, None, None, None, None, IN("No"), None, C("WHERE discharge IS NULL OR discharge = ''", span=5)],
+          [None],
+          [SP("Rows left"), None, None, None, OUT(f'={len(_EX)}-IF(@H2="Yes",{_nd},0)-IF(@H4="Yes",{_nb},0)', "int", ans=len(_EX))],
+          [SP("Ward spellings left"), None, None, None, OUT(f'=IF(@H3="Yes",4,{_nsp})', "int", ans=_nsp)],
+          [SP("ALOS can be calculated?"), None, None, None, CHK('=IF(@H4="Yes","✔ every row has a discharge date","✘ one row has no discharge: its length of stay is blank")')],
+          [SP("Clean?"), None, None, None, CHK(f'=IF(AND(@F6={len(W3B.CLEAN)},@F7=4),"✔ {len(W3B.CLEAN)} clean visits in 4 wards: load it","✘ not yet: "&@F6&" rows, "&@F7&" ward spellings")')]]
+I["3.10.3"] = [LV("Cleaning pipeline: switch each step on", _g3103, [
+    ("Read the results", f"{len(_EX)} rows, {_nsp} ward spellings: ✘ not clean"),
+    ("Ask: 'Which SQL check found each problem?' Read column I", "Each Power Query step answers one SQL check"),
+    ("Change @H2 to Yes", f"{len(_EX) - _nd} rows: duplicates gone"),
+    ("Change @H3 and @H4 to Yes", f"✔ {len(W3B.CLEAN)} clean visits in 4 wards"),
+    ("Ask: 'Why not fix it in the SQL database instead?'", "You can, if you own it. If not, clean in Power Query so the fix reruns on every refresh"),
+], reset="Reset: No in @H2:@H4", dv=[("@H2:@H4", ["Yes", "No"])], cf=_CHK("@F8:@F9") + [("@H2:@H4", '=@H2="Yes"', "good")])]
+
+# ---------------------------------------------------------------- 3.10.4 KPIs by ward, and the long-stay effect
+_V = W3B.VIS
+_g3104 = [[SP("Ward"), None, None, None, IN("(All)", span=2)],
+          [SP("Only stays up to (days, blank = all)"), None, None, None, IN(None, "int")],
+          [None],
+          [SP("Visits"), None, None, None, OUT('=COUNTIFS(tVisits[ward],IF(@F1="(All)","*",@F1),tVisits[days],IF(@F2="",">=0","<="&@F2))', "int", ans=len(_V))],
+          [SP("ALOS"), None, None, None, OUT('=IF(@F4=0,"",AVERAGEIFS(tVisits[days],tVisits[ward],IF(@F1="(All)","*",@F1),tVisits[days],IF(@F2="",">=0","<="&@F2)))', "dec2", ans=_V.days.mean())],
+          [SP("Readmission rate"), None, None, None, OUT('=IF(@F4=0,"",COUNTIFS(tVisits[ward],IF(@F1="(All)","*",@F1),tVisits[days],IF(@F2="",">=0","<="&@F2),tVisits[readmit],"Yes")/@F4)', "pct", ans=(_V.readmit == "Yes").mean())],
+          [SP("Median stay (robust)"), None, None, None, OUT('=MEDIAN(IF((tVisits[ward]=@F1)+(@F1="(All)"),IF((@F2="")+(tVisits[days]<=@F2),tVisits[days])))', "dec1", ans=float(_V.days.median()), dyn=True)],
+          [SP("Visits left out"), None, None, None, OUT(f'=IF(@F1="(All)",{len(_V)},COUNTIF(tVisits[ward],@F1))-@F4', "int", ans=0)]]
+_v10 = _V[_V.days <= 10]
+_mh = _V[_V.ward == "Mahogany"]
+I["3.10.4"] = [LV("Hospital KPIs by ward, and what long stays do", _g3104, [
+    ("Read All", f"{len(_V)} visits, ALOS {_V.days.mean():.2f}, median {_V.days.median():.0f}, readmission {(_V.readmit == 'Yes').mean():.0%}"),
+    ("Change @F1 to Mahogany", f"ALOS {_mh.days.mean():.1f}, as in the PivotTable step"),
+    ("Change @F1 to (All); type 10 in @F2", f"ALOS drops to {_v10.days.mean():.2f}; {len(_V) - len(_v10)} long stays left out, but the median stays at {_v10.days.median():.0f}"),
+    ("Ask: 'Should the dashboard leave long stays out?'", "No: report them. Show the median beside the mean so long stays do not hide the typical patient"),
+], reset="Reset: (All) in @F1; clear @F2", ok_empty=["@F2"], dv=[("@F1", ["(All)"] + sorted(_V.ward.unique()))])]
+
+# ---------------------------------------------------------------- 3.10.5 reconcile: diagnose the gap
+_nC = len(W3B.CLEAN)
+_g3105 = [[SP("Rows in extract"), None, None, None, C(len(_EX), "int")],
+          [SP("Duplicates removed"), None, None, None, C(_nd, "int")],
+          [SP("Blank discharge removed"), None, None, None, C(_nb, "int")],
+          [SP("Dashboard admissions card shows"), None, None, None, IN(_nC, "int")],
+          [None],
+          [SP("Expected card"), None, None, None, OUT("=@F1-@F2-@F3", "int", ans=_nC)],
+          [SP("Gap (card − expected)"), None, None, None, OUT("=@F4-@F6", "+0;-0;0", ans=0)],
+          [SP("Diagnosis"), None, None, None,
+           OUT(f'=IF(@F7=0,"✔ reconciles: send it",IF(@F7=@F2,"✘ duplicates were not removed",IF(@F7=@F3,"✘ the blank-discharge row is still in",IF(@F7=@F2+@F3,"✘ neither cleaning step ran: the card counts the raw extract",IF(@F7<0,"✘ rows lost: a filter or slicer is still on","✘ unexplained gap: trace row by row")))))',
+               span=8, ans="✔ reconciles: send it")]]
+I["3.10.5"] = [LV("Reconcile: diagnose the gap from its size", _g3105, [
+    ("Read the diagnosis", f"✔ {_nC} = {len(_EX)} − {_nd} − {_nb}"),
+    (f"Type {_nC + _nd} in @F4", f"Gap +{_nd}: ✘ duplicates were not removed"),
+    (f"Type {len(_EX)} in @F4", f"Gap +{_nd + _nb}: ✘ the raw extract was loaded"),
+    (f"Type {_nC - 5} in @F4", "Gap −5: ✘ a slicer is still filtering the card"),
+    ("Ask: 'Why does the size of the gap point to the cause?'", "Each cleaning step removes a known number of rows: match the gap to the step"),
+], reset=f"Reset: {_nC} in @F4", cf=[("@F8", '=LEFT(@F8,1)="✔"', "good"), ("@F8", '=LEFT(@F8,1)="✘"', "bad")])]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
