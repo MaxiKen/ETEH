@@ -1068,4 +1068,215 @@ I["4.5.9"] = [LV("Choose the method from the shape of the series", _g459, [
 ], reset="Reset: Yes in @F1:@F2; 36 in @F3", dv=[("@F1:@F2", ["Yes", "No"])], cf=_CHK("@F9"))]
 
 
+# ============================================================================================================== 4.6
+_BK = dict(P=1200, C=750, U=2400, F=650000)
+_pf = lambda P=1200, C=750, U=2400, F=650000: U * (P - C) - F
+_NG = '"₦#,##0;-₦#,##0"'
+_ngf = "₦#,##0;-₦#,##0"
+_ng = lambda v: f"₦{v:,.0f}" if v >= 0 else f"−₦{-v:,.0f}"
+
+# ---------------------------------------------------------------- 4.6.1 base vs what-if, side by side
+_g461 = [[H("", span=4), None, None, None, H("Base", span=2), None, H("What-if (type here)", span=2)],
+         [SP("Price per loaf (₦)"), None, None, None, OUT("=1200", "naira", span=2, ans=1200), None, IN(1200, "naira", span=2)],
+         [SP("Cost per loaf (₦)"), None, None, None, OUT("=750", "naira", span=2, ans=750), None, IN(750, "naira", span=2)],
+         [SP("Units sold"), None, None, None, OUT("=2400", "int", span=2, ans=2400), None, IN(2400, "int", span=2)],
+         [SP("Fixed costs (₦)"), None, None, None, OUT("=650000", "naira", span=2, ans=650000), None, IN(650000, "naira", span=2)],
+         [None],
+         [SP("Profit = Units × (Price − Cost) − Fixed"), None, None, None, OUT("=@F4*(@F2-@F3)-@F5", _ngf, span=2, ans=430000), None, OUT("=@H4*(@H2-@H3)-@H5", _ngf, span=2, ans=430000)],
+         [SP("Change in profit"), None, None, None, None, None, OUT("=@H7-@F7", "+₦#,##0;-₦#,##0;₦0", span=2, ans=0)],
+         [SP("Verdict"), None, None, None, CHK('=IF(@H7=@F7,"✔ no change yet: type a what-if in column H",IF(@H7<0,"✘ the bakery now makes a loss",IF(@H7>@F7,"✔ better by "&TEXT(@H7/@F7-1,"0%"),"✘ worse by "&TEXT(1-@H7/@F7,"0%"))))', span=6)]]
+I["4.6.1"] = [LV("What-if: change one input, keep the base beside it", _g461, [
+    ("Ask: 'Price up ₦100, or 600 more loaves: which helps more?' Take a vote", "Hands up for each"),
+    ("Type 1300 in @H2", f"Profit {_ng(_pf(P=1300))}: +₦240,000"),
+    ("Retype 1200 in @H2; type 3000 in @H4", f"{_ng(_pf(U=3000))}: +₦270,000. More loaves wins, just"),
+    ("Retype 2400 in @H4; type 800 in @H3 (flour goes up ₦50)", f"{_ng(_pf(C=800))}: ✘ worse by 28%. A small cost rise bites hard"),
+], reset="Reset: 1200, 750, 2400, 650000 in @H2:@H5", cf=_CHK("@F9"))]
+
+# ---------------------------------------------------------------- 4.6.2 Goal Seek, worked out exactly + your guess
+_lev = ["Units", "Price", "Cost"]
+_g462 = [[SP("Target profit (₦)"), None, None, None, IN(0, "naira")],
+         [SP("Input to change"), None, None, None, IN("Units")],
+         [None],
+         [SP("Goal Seek's answer"), None, None, None, OUT('=CHOOSE(MATCH(@F2,{"Units","Price","Cost"},0),(@F1+650000)/(1200-750),750+(@F1+650000)/2400,1200-(@F1+650000)/2400)', "#,##0.0", ans=650000 / 450)],
+         [SP("Your guess for that input"), None, None, None, IN(None, "#,##0.0")],
+         [SP("Profit with your guess"), None, None, None, OUT('=IF(@F5="","",CHOOSE(MATCH(@F2,{"Units","Price","Cost"},0),@F5*(1200-750),2400*(@F5-750),2400*(1200-@F5))-650000)', _ngf, ans="")],
+         [SP("Hot or cold?"), None, None, None,
+          CHK('=IF(@F5="","type a guess in F5",IF(ABS(@F6-@F1)<1000,"✔ on target: that is what Goal Seek finds",IF(ABS(@F6-@F1)<50000,"🔥 hot: ","❄ cold: ")&"₦"&TEXT(ABS(@F6-@F1),"#,##0")&IF(@F6>@F1," too high"," too low")))', span=6, ans="type a guess in F5")]]
+I["4.6.2"] = [LV("Goal Seek: race Excel to the target", _g462, [
+    ("Ask: 'How many loaves to break even?' A learner types a guess in @F5", "Hot or cold, and how far off"),
+    ("Keep guessing until it says on target. Then read @F4", "1,444.4 loaves: Goal Seek does this guessing for you, in a split second"),
+    ("Type 500000 in @F1 (target profit ₦500,000)", f"{(500000 + 650000) / 450:,.1f} loaves"),
+    ("Change @F2 to Price", f"₦{750 + 1150000 / 2400:,.2f} a loaf would do it with 2,400 loaves"),
+    ("Do it: Data > What-If Analysis > Goal Seek: Set cell = profit, To value 0, By changing = units", "1,444.4: the same answer"),
+], reset="Reset: 0 in @F1; Units in @F2; delete @F5", dv=[("@F2", _lev)], cf=_CHK("@F7"), ok_empty=["@F5"])]
+
+# ---------------------------------------------------------------- 4.6.3 limitation: two answers, Goal Seek gives one
+# Units fall as price rises: Units = 7200 − 4 × Price. Profit = (7200 − 4P)(P − 750) − 650,000; peak at P = 1275.
+_pk = (7200 - 4 * 1275) * (1275 - 750) - 650000
+_roots = lambda T: ((10200 - np.sqrt(10200 ** 2 - 16 * (5400000 + 650000 + T))) / 8, (10200 + np.sqrt(10200 ** 2 - 16 * (5400000 + 650000 + T))) / 8)
+_g463 = [[SP("Target profit (₦)"), None, None, None, IN(430000, "naira")],
+         [SP("Goal Seek starts from price (₦)"), None, None, None, IN(1200, "naira")],
+         [None],
+         [SP("Units at a price (demand)"), None, None, None, C("Units = 7,200 − 4 × Price", span=6)],
+         [SP("Highest profit possible"), None, None, None, OUT("=(7200-4*1275)*(1275-750)-650000", _ngf, ans=_pk), None, OUT('="at ₦1,275"', ans="at ₦1,275")],
+         [SP("Prices that hit the target"), None, None, None,
+          OUT('=IF(10200^2-16*(6050000+@F1)<0,"none",TEXT((10200-SQRT(10200^2-16*(6050000+@F1)))/8,"₦#,##0")&" and "&TEXT((10200+SQRT(10200^2-16*(6050000+@F1)))/8,"₦#,##0"))', span=5, ans="₦1,200 and ₦1,350")],
+         [SP("Goal Seek reports"), None, None, None,
+          OUT('=IF(10200^2-16*(6050000+@F1)<0,"\'may not have found a solution\'",TEXT((10200+IF(@F2<=1275,-1,1)*SQRT(10200^2-16*(6050000+@F1)))/8,"₦#,##0")&" only")', span=5, ans="₦1,200 only")],
+         [SP("Verdict"), None, None, None,
+          CHK('=IF(10200^2-16*(6050000+@F1)<0,"✘ no price reaches it: Goal Seek gives up","✘ one answer shown, one hidden: it depends on where you start")', span=6, ans="✘ one answer shown, one hidden: it depends on where you start")]]
+I["4.6.3"] = [LV("Goal Seek's limits: one answer, from where you start", _g463, [
+    ("Read the target ₦430,000", "Two prices work, ₦1,200 and ₦1,350; Goal Seek reports only ₦1,200"),
+    ("Type 1400 in @F2", "Now it reports ₦1,350: same model, different start, different answer"),
+    ("Type 500000 in @F1", f"✘ the best possible is {_ng(_pk)}: Goal Seek says it 'may not have found a solution'"),
+    ("Ask: 'Name two more limits'", "Only one input at a time, and it overwrites your input: note the old value or press Ctrl+Z"),
+], reset="Reset: 430000 in @F1; 1200 in @F2", cf=_CHK("@F8"))]
+
+# ---------------------------------------------------------------- 4.6.4 one-variable data table (live column chart)
+_g464 = [[SP("First price (₦)"), None, None, None, IN(1000, "naira")],
+         [SP("Step (₦)"), None, None, None, IN(100, "naira")],
+         [None],
+         [H("Price", span=2), None, H("Profit", span=2), None, H("", span=6)]]
+_a464 = len(_g464) + 1
+for k in range(7):
+    r = len(_g464) + 1
+    P = 1000 + 100 * k
+    _g464.append([OUT(f"=@$F$1+{k}*@$F$2", "naira", span=2, ans=P), None, OUT(f"=2400*(@B{r}-750)-650000", _ngf, span=2, ans=_pf(P=P)), None,
+                  BAR(f'=IF(@D{r}<0,"loss",REPT("█",ROUND(@D{r}/100000,0)))', span=6, ans="loss" if _pf(P=P) < 0 else "█" * int(_pf(P=P) / 100000 + .5))])
+_b464 = len(_g464)
+_g464 += [[None],
+          [SP("Break-even price"), None, None, None, OUT("=750+650000/2400", "₦#,##0.00", ans=750 + 650000 / 2400)],
+          [SP("Each extra ₦1 on price adds"), None, None, None, OUT(f"=(@D{_a464 + 1}-@D{_a464})/@F2", _ngf, ans=2400.0)]]
+I["4.6.4"] = [LV("One-variable data table: profit at every price", _g464, [
+    ("Ask: 'At ₦1,000 a loaf, profit or loss?' Then read the table", f"Loss: {_ng(_pf(P=1000))}. Break-even is ₦{750 + 650000 / 2400:,.2f}"),
+    ("Type 1000 in @F1 and 10 in @F2", "Zoom in: the loss turns to profit between ₦1,020 and ₦1,030"),
+    ("Ask: 'Why are the steps between rows all the same?'", "Profit is a straight line in price: every ₦1 adds 2,400 loaves × ₦1"),
+    ("Do it: in an empty area, prices down a column, =profit formula one row up and one cell right; select > Data > What-If Analysis > Data Table > Column input = price cell",
+     "Excel fills in {=TABLE(,B2)}: the same numbers"),
+], reset="Reset: 1000 in @F1; 100 in @F2", cf=[(f"@D{_a464}:@D{_b464}", f"@D{_a464}<0", "bad")],
+    chart=dict(type="column", cats=f"@B{_a464}:@B{_b464}", vals=[f"@D{_a464}:@D{_b464}"], names=["Profit"], title="Profit by price", y_fmt="₦#,##0", height=230))]
+
+# ---------------------------------------------------------------- 4.6.5 two-variable data table with live heat
+_g465 = [[SP("Cost per loaf (₦)"), None, None, None, IN(750, "naira")],
+         [SP("Target profit (₦)"), None, None, None, IN(500000, "naira")],
+         [None],
+         [H("Price \\ Units", span=2), None, H(1800, span=2), None, H(2400, span=2), None, H(3000, span=2)]]
+_a465 = len(_g465) + 1
+_us = [1800, 2400, 3000]
+for k in range(5):
+    P = 1000 + 100 * k
+    row = [C(P, "naira", span=2), None]
+    for j, U in enumerate(_us):
+        col = "DFH"[j]
+        row += [OUT(f"={U}*(@B{len(_g465) + 1}-@$F$1)-650000", _ngf, span=2, ans=_pf(P=P, U=U)), None]
+    _g465.append(row[:-1])
+_b465 = len(_g465)
+_loss = lambda c: sum(_pf(P=1000 + 100 * k, U=U, C=c) < 0 for k in range(5) for U in _us)
+_hit = lambda c, t: sum(_pf(P=1000 + 100 * k, U=U, C=c) >= t for k in range(5) for U in _us)
+_g465 += [[None],
+          [SP("Loss-making cells (red)"), None, None, None, OUT(f'=COUNTIF(@D{_a465}:@H{_b465},"<0")', "int", ans=_loss(750))],
+          [SP("Cells at or above target (green)"), None, None, None, OUT(f'=COUNTIF(@D{_a465}:@H{_b465},">="&@F2)', "int", ans=_hit(750, 500000))]]
+I["4.6.5"] = [LV("Two-variable data table: price × units", _g465, [
+    ("Read the grid", f"{_loss(750)} red cells (loss), {_hit(750, 500000)} green (≥ ₦500,000)"),
+    ("Ask: 'Flour costs ₦50 more. How many reds?' Then type 800 in @F1", f"{_loss(800)} red, {_hit(800, 500000)} green: the safe area shrinks"),
+    ("Type 700 in @F1", f"{_loss(700)} red, {_hit(700, 500000)} green"),
+    ("Ask: 'The owner can only reach 1,800 loaves. What must the price be?'", "Read down the 1,800 column: at least ₦1,200 for a profit"),
+], reset="Reset: 750 in @F1; 500000 in @F2",
+    cf=[(f"@D{_a465}:@H{_b465}", f"AND(ISNUMBER(@D{_a465}),@D{_a465}<0)", "bad"), (f"@D{_a465}:@H{_b465}", f"AND(ISNUMBER(@D{_a465}),@D{_a465}>=@$F$2)", "good")])]
+
+# ---------------------------------------------------------------- 4.6.6 tornado: rank the levers, then check
+_sw = lambda P, C, U, F, p: {"Price": 2 * p * U * P, "Cost": 2 * p * U * C, "Units": 2 * p * U * (P - C), "Fixed": 2 * p * F}
+_rk = lambda d: {k: 1 + sum(v2 > v for v2 in d.values()) for k, v in d.items()}
+_s0 = _sw(1200, 750, 2400, 650000, 0.1)
+_g466 = [[SP("Swing each input by ±"), None, None, None, IN(0.1, "pct0")],
+         [SP("Base cost per loaf (₦)"), None, None, None, IN(750, "naira")],
+         [None],
+         [H("Input", span=2), None, H("Profit swing", span=2), None, H("Your rank (1-4)", span=2), None, H("Real rank", span=1), H("Check", span=1), H("", span=3)]]
+_a466 = len(_g466) + 1
+_swf = {"Price": "2*@$F$1*2400*1200", "Cost": "2*@$F$1*2400*@$F$2", "Units": "2*@$F$1*2400*(1200-@$F$2)", "Fixed": "2*@$F$1*650000"}
+for k, nm in enumerate(_swf):
+    r = len(_g466) + 1
+    _g466.append([C(nm, span=2), None, OUT("=" + _swf[nm], _ngf, span=2, ans=float(_s0[nm])), None, IN(None, "int", span=2), None,
+                  OUT(f"=RANK(@D{r},@D{_a466}:@D{_a466 + 3})", "int", ans=_rk(_s0)[nm]),
+                  CHK(f'=IF(@F{r}="","",IF(@F{r}=@H{r},"✔","✘"))', ans=""),
+                  BAR(f'=REPT("█",ROUND(@D{r}/50000,0))', span=3, ans="█" * int(_s0[nm] / 50000 + .5))])
+_b466 = len(_g466)
+_s1 = _sw(1200, 1000, 2400, 650000, 0.1)
+_g466 += [[None], [SP("Score"), None, None, None, OUT(f'=COUNTIF(@I{_a466}:@I{_b466},"✔")&" / 4"', ans="0 / 4")]]
+I["4.6.6"] = [LV("Sensitivity: rank the levers, then check", _g466, [
+    ("Ask the class to rank the four inputs by how much a 10% change moves profit. Type their ranks in @F5:@F8", "A tick for each one right"),
+    ("Read the real ranks", "Price > Cost > Units > Fixed: price wins because every loaf carries it"),
+    ("Type 1000 in @F2 (cost ₦1,000)", f"Fixed now ranks {_rk(_s1)['Fixed']} and Units {_rk(_s1)['Units']}: ✘ thin margins make fixed costs matter more"),
+    ("Type 20% in @F1", "Every bar doubles, but the order stays the same: the ranking is what you report"),
+], reset="Reset: 10% in @F1; 750 in @F2; delete @F5:@F8", cf=_CHK(f"@I{_a466}:@I{_b466}"), ok_empty=[f"@F{_a466}:@F{_b466}"])]
+
+# ---------------------------------------------------------------- 4.6.7 Scenario Manager, live (column chart)
+_sc = [("Worst", 1100, 800, 1800), ("Base", 1200, 750, 2400), ("Best", 1300, 720, 3000)]
+_g467 = [[SP("Show scenario"), None, None, None, IN("Base")],
+         [None],
+         [H("Scenario", span=2), None, H("Price", span=1), H("Cost", span=1), H("Units", span=1), H("Profit", span=2)]]
+_a467 = len(_g467) + 1
+for nm, P, Cc, U in _sc:
+    r = len(_g467) + 1
+    _g467.append([C(nm, span=2), None, C(P, "naira"), C(Cc, "naira"), C(U, "int"), OUT(f"=@F{r}*(@D{r}-@E{r})-650000", _ngf, span=2, ans=_pf(P=P, C=Cc, U=U))])
+r = len(_g467) + 1
+_g467.append([C("Custom (type)", span=2), None, IN(1250, "naira"), IN(760, "naira"), IN(2200, "int"), OUT(f"=@F{r}*(@D{r}-@E{r})-650000", _ngf, span=2, ans=_pf(P=1250, C=760, U=2200))])
+_b467 = len(_g467)
+_g467 += [[None],
+          [SP("Showing: profit"), None, None, None, OUT(f'=INDEX(@G{_a467}:@G{_b467},MATCH(@F1&"*",@B{_a467}:@B{_b467},0))', _ngf, ans=430000)],
+          [SP("Gap, worst to best"), None, None, None, OUT(f"=@G{_a467 + 2}-@G{_a467}", _ngf, ans=1200000)],
+          [SP("Verdict"), None, None, None, CHK(f'=IF(@F{_b467 + 2}<0,"✘ this scenario loses money: what would we do?","✔ profitable in this scenario")')]]
+I["4.6.7"] = [LV("Scenarios: Worst, Base, Best and your own", _g467, [
+    ("Ask: 'Before we look: in the worst case, profit or loss?'", "Most guess a small profit"),
+    ("Change @F1 to Worst", "−₦110,000: ✘ a loss. Plan for it: a cash buffer, or cheaper flour"),
+    (f"Change @F1 to Custom; ask a learner for a price, cost and units; type them in @D{_b467}:@F{_b467}", "Their scenario's profit and bar in the chart"),
+    ("Do it: Data > What-If Analysis > Scenario Manager > Add Worst/Base/Best (changing cells Price, Cost, Units) > Show", "The same numbers, switched by Excel"),
+], reset=f"Reset: Base in @F1; 1250, 760, 2200 in @D{_b467}:@F{_b467}", dv=[("@F1", ["Worst", "Base", "Best", "Custom"])], cf=_CHK(f"@F{_b467 + 4}"),
+    chart=dict(type="column", cats=f"@B{_a467}:@B{_b467}", vals=[f"@G{_a467}:@G{_b467}"], names=["Profit"], title="Profit by scenario", y_fmt="₦#,##0", height=230))]
+
+# ---------------------------------------------------------------- 4.6.8 summary report + how likely is each?
+_pp = [-110000, 430000, 1090000]
+_g468 = [[H("Scenario", span=2), None, H("Profit", span=2), None, H("Chance (type)", span=2), None, H("Weighted", span=2)]]
+_a468 = 2
+for k, (nm, w) in enumerate(zip(["Worst", "Base", "Best"], [0.25, 0.5, 0.25])):
+    r = len(_g468) + 1
+    _g468.append([C(nm, span=2), None, C(_pp[k], _ngf, span=2), None, IN(w, "pct0", span=2), None, OUT(f"=@D{r}*@F{r}", _ngf, span=2, ans=_pp[k] * w)])
+_g468 += [[None],
+          [SP("Chances add up to"), None, None, None, OUT("=SUM(@F2:@F4)", "0%", ans=1.0)],
+          [SP("Expected profit"), None, None, None, OUT("=SUM(@H2:@H4)", _ngf, ans=460000.0)],
+          [SP("Chance of a loss"), None, None, None, OUT("=@F2", "0%", ans=0.25)],
+          [SP("Check"), None, None, None, CHK('=IF(ROUND(@F6,4)<>1,"✘ the chances must add up to 100%","✔ a summary report plus how likely each case is")')]]
+I["4.6.8"] = [LV("Scenario summary: add how likely each case is", _g468, [
+    ("Read 25% / 50% / 25%", "Expected profit ₦460,000, a 1-in-4 chance of a loss"),
+    ("Ask: 'The owner is worried. Worst case 50%, Base 40%, Best 10%?' Type them in @F2:@F4", f"Expected {_ng(0.5 * -110000 + 0.4 * 430000 + 0.1 * 1090000)}: still positive, but a coin-flip chance of a loss"),
+    ("Type 50% in @F2 and leave the rest", "✘ the chances add to 125%: fix them first"),
+    ("Do it: Scenario Manager > Summary > Result cells: Profit", "A new sheet with all three side by side. It does not say which is likely: add that yourself"),
+], reset="Reset: 25%, 50%, 25% in @F2:@F4", cf=_CHK("@F9"))]
+
+# ---------------------------------------------------------------- 4.6.9 documentation card builder + checker
+_g469 = [[SP("Run by"), None, None, None, IN(None, span=4)],
+         [SP("Date run"), None, None, None, IN(None, "date")],
+         [SP("Changing cells and their range"), None, None, None, IN("Price 1,000-1,400", span=6)],
+         [SP("Result cell"), None, None, None, IN("Profit", span=4)],
+         [SP("Assumption (one line)"), None, None, None, IN(None, span=8)],
+         [None],
+         [SP("Has a name"), None, None, None, CHK('=IF(LEN(TRIM(@F1))>1,"✔","✘ who ran it?")', ans="✘ who ran it?")],
+         [SP("Has a real date"), None, None, None, CHK('=IF(ISNUMBER(@F2),"✔","✘ when? (a date, not text)")', ans="✘ when? (a date, not text)")],
+         [SP("Says what changed, with numbers"), None, None, None, CHK('=IF(SUMPRODUCT(--ISNUMBER(SEARCH({0,1,2,3,4,5,6,7,8,9},@F3)))>0,"✔","✘ give the range tried")', ans="✔")],
+         [SP("Names the result"), None, None, None, CHK('=IF(LEN(TRIM(@F4))>0,"✔","✘ which output?")')],
+         [SP("States an assumption"), None, None, None, CHK('=IF(LEN(TRIM(@F5))>10,"✔","✘ e.g. Fixed costs stay at ₦650,000")', ans="✘ e.g. Fixed costs stay at ₦650,000")],
+         [None],
+         [SP("Note to paste beside the model"), None, None, None,
+          OUT('=@F4&" tested by changing "&@F3&". "&IF(@F5="","",@F5&". ")&"Run by "&IF(@F1="","?",@F1)&" on "&IF(ISNUMBER(@F2),TEXT(@F2,"d mmm yyyy"),"?")&"."', span=9, wrap=True,
+              ans="Profit tested by changing Price 1,000-1,400. Run by ? on ?.")],
+         [SP("Score"), None, None, None, OUT('=COUNTIF(@F7:@F11,"✔")&" / 5"', ans="2 / 5")]]
+I["4.6.9"] = [LV("Document the what-if: build the note, get it checked", _g469, [
+    ("Read the score", "2 / 5: no name, no date, no assumption"),
+    ("Ask a learner for their name and today's date. Type them in @F1 and @F2", "4 / 5, and the note fills in"),
+    ("Ask: 'What did we assume stays fixed?' Type the answer in @F5", "5 / 5: e.g. 'Fixed costs stay at ₦650,000; cost per loaf ₦750'"),
+    ("Type the date as text, e.g. 27th Nov, in @F2", "✘ not a real date: Excel cannot sort or check it"),
+    ("Do it: paste the note in a cell next to the model; File > Info > Properties > Comments", "The next person knows what was tested, when and by whom"),
+], reset="Reset: delete @F1, @F2, @F5; Price 1,000-1,400 in @F3; Profit in @F4", cf=_CHK("@F7:@F11"), ok_empty=["@F1", "@F2", "@F5"])]
+
+
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
