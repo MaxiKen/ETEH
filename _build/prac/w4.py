@@ -3,3 +3,8 @@ import w4a
 import w4b
 
 MODULES = w4a.MODULES + w4b.MODULES
+
+from pkit import apply_text  # noqa: E402
+import t4  # noqa: E402
+
+apply_text(MODULES, t4)

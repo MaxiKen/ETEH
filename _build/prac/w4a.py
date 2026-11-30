@@ -163,10 +163,11 @@ m43 = M("4.3 Correlation", "Module 4.3 Correlation", [
              (f"r without {_big.FarmID} =CORREL(C~1:C~{len(_fm) - 1},D~1:D~{len(_fm) - 1})", f"=CORREL(C~1:C~{len(_fm) - 1},D~1:D~{len(_fm) - 1})", "dec2")],
       chart=dict(type="scatter", cats="C~1:C~n", vals=["D~1:D~n"], title="One farm sits far above the rest", x_title="Fertiliser (kg)", y_title="Tonnes")),
     T("4.3.6", "Correlation Is Not Causation", "In Kano, fan sales and cold-drink sales move together because both follow the heat, not because "
-      "one causes the other.", data=[blk(HEAT)],
-      tasks=[("Fans vs cold drinks =CORREL(D~1:D~n,E~1:E~n)", "=CORREL(D~1:D~n,E~1:E~n)", "dec2")]),
-    T("4.3.7", "Confounding Variables", "Temperature is the confounder: it drives both. (Same Kano table as 4.3.6.)", data=[blk(HEAT)],
-      tasks=[("Temp vs fans =CORREL(C~1:C~n,D~1:D~n)", "=CORREL(C~1:C~n,D~1:D~n)", "dec2"), ("Temp vs cold drinks =CORREL(C~1:C~n,E~1:E~n)", "=CORREL(C~1:C~n,E~1:E~n)", "dec2")]),
+      "one causes the other.", data=[blk(HEAT, table="tHeat")],
+      tasks=[("Fans vs cold drinks =CORREL(tHeat[Fans],tHeat[ColdDrinks])", "=CORREL(tHeat[Fans],tHeat[ColdDrinks])", "dec2")]),
+    T("4.3.7", "Confounding Variables", "Temperature is the confounder: it drives both. Use tHeat (the Kano table in 4.3.6).",
+      tasks=[("Temp vs fans =CORREL(tHeat[MaxTempC],tHeat[Fans])", "=CORREL(tHeat[MaxTempC],tHeat[Fans])", "dec2"),
+             ("Temp vs cold drinks =CORREL(tHeat[MaxTempC],tHeat[ColdDrinks])", "=CORREL(tHeat[MaxTempC],tHeat[ColdDrinks])", "dec2")]),
     T("4.3.8", "Reporting Correlation Responsibly", "Say r, n, the picture, and 'linked with', not 'causes'.",
       data=[["Weak", "Responsible"], ["Distance causes slow deliveries",
                                      f"Across {len(DL)} deliveries, longer trips were linked with longer delivery times (r = {r_km:.2f}); traffic and "
