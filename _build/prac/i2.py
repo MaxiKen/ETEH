@@ -882,7 +882,7 @@ I["2.5.9"] = [LV("Is it a date or does it only look like one?", [
     [SP("Earliest submission: MIN of the text column"), None, None, None, OUT("=MIN({Submitted_text:})", "int")],
     [SP("Earliest submission: MIN of the rebuilt dates"), None, None, None,
      OUT("=MIN(DATE(RIGHT({Submitted_text:},4),MID({Submitted_text:},4,2),LEFT({Submitted_text:},2)))", "date",
-         ans=(pd.to_datetime(d.Submitted_text, format="%d/%m/%Y").min() - pd.Timestamp("1899-12-30")).days)],
+         ans=(pd.to_datetime(d.Submitted_text, format="%d/%m/%Y").min() - pd.Timestamp("1899-12-30")).days, dyn=True)],
 ], [
     ("Read @F2", "2025.02.04 is text: dots are not a date separator Excel knows"),
     ("Type 04/02/2025 in @F1", "On a Nigerian/UK setting: 4 February. On a US setting: 2 April. The same keys, two different dates"),
