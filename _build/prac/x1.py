@@ -512,7 +512,8 @@ X15 = {
                    result="Form controls and macros available"),
         why="The Developer tab is needed later for form controls and macros.",
         mistake="Changing so many settings that the learner's Excel no longer matches the tutor's screen.",
-        tip="File > Options > Customize Ribbon > Reset puts everything back to normal."),
+        tip="Customize Ribbon > Reset > Reset all customizations puts the ribbon and Quick Access Toolbar back to normal. "
+            "Other File > Options changes must be undone one by one, so note each one you make."),
 }
 
 X16 = {

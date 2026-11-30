@@ -1,0 +1,156 @@
+{
+  "source": "SuperMart Nigeria order API",
+  "exported": "2025-07-01",
+  "orders": [
+    {
+      "OrderID": "SM-1001",
+      "OrderDate": "2025-01-02",
+      "Store": "Wuse",
+      "Category": "Home",
+      "Product": "Gas cooker",
+      "Qty": 2,
+      "UnitPrice": 120000,
+      "Sales": 240000
+    },
+    {
+      "OrderID": "SM-1002",
+      "OrderDate": "2025-01-03",
+      "Store": "Ikeja",
+      "Category": "Groceries",
+      "Product": "Rice 50kg",
+      "Qty": 4,
+      "UnitPrice": 78000,
+      "Sales": 312000
+    },
+    {
+      "OrderID": "SM-1003",
+      "OrderDate": "2025-01-05",
+      "Store": "Ogui",
+      "Category": "Electronics",
+      "Product": "Laptop",
+      "Qty": 1,
+      "UnitPrice": 520000,
+      "Sales": 494000
+    },
+    {
+      "OrderID": "SM-1004",
+      "OrderDate": "2025-01-06",
+      "Store": "Lekki",
+      "Category": "Home",
+      "Product": "Standing fan",
+      "Qty": 2,
+      "UnitPrice": 42000,
+      "Sales": 84000
+    },
+    {
+      "OrderID": "SM-1005",
+      "OrderDate": "2025-01-09",
+      "Store": "Trans-Amadi",
+      "Category": "Electronics",
+      "Product": "Power bank",
+      "Qty": 1,
+      "UnitPrice": 18500,
+      "Sales": 18500
+    },
+    {
+      "OrderID": "SM-1006",
+      "OrderDate": "2025-01-09",
+      "Store": "Wuse",
+      "Category": "Home",
+      "Product": "Standing fan",
+      "Qty": 1,
+      "UnitPrice": 42000,
+      "Sales": 37800
+    },
+    {
+      "OrderID": "SM-1007",
+      "OrderDate": "2025-01-11",
+      "Store": "Bodija",
+      "Category": "Electronics",
+      "Product": "Laptop",
+      "Qty": 1,
+      "UnitPrice": 520000,
+      "Sales": 520000
+    },
+    {
+      "OrderID": "SM-1008",
+      "OrderDate": "2025-01-12",
+      "Store": "Sabon Gari",
+      "Category": "Electronics",
+      "Product": "Blender",
+      "Qty": 1,
+      "UnitPrice": 38000,
+      "Sales": 34200
+    },
+    {
+      "OrderID": "SM-1009",
+      "OrderDate": "2025-01-15",
+      "Store": "Bodija",
+      "Category": "Electronics",
+      "Product": "Blender",
+      "Qty": 3,
+      "UnitPrice": 38000,
+      "Sales": 114000
+    },
+    {
+      "OrderID": "SM-1010",
+      "OrderDate": "2025-01-17",
+      "Store": "Trans-Amadi",
+      "Category": "Electronics",
+      "Product": "Android phone",
+      "Qty": 3,
+      "UnitPrice": 145000,
+      "Sales": 435000
+    },
+    {
+      "OrderID": "SM-1011",
+      "OrderDate": "2025-01-18",
+      "Store": "Garki",
+      "Category": "Electronics",
+      "Product": "Blender",
+      "Qty": 3,
+      "UnitPrice": 38000,
+      "Sales": 108300
+    },
+    {
+      "OrderID": "SM-1012",
+      "OrderDate": "2025-01-19",
+      "Store": "Ogui",
+      "Category": "Home",
+      "Product": "Standing fan",
+      "Qty": 1,
+      "UnitPrice": 42000,
+      "Sales": 42000
+    },
+    {
+      "OrderID": "SM-1013",
+      "OrderDate": "2025-01-19",
+      "Store": "Lekki",
+      "Category": "Home",
+      "Product": "Gas cooker",
+      "Qty": 1,
+      "UnitPrice": 120000,
+      "Sales": 120000
+    },
+    {
+      "OrderID": "SM-1014",
+      "OrderDate": "2025-01-23",
+      "Store": "Trans-Amadi",
+      "Category": "Groceries",
+      "Product": "Vegetable oil 5L",
+      "Qty": 1,
+      "UnitPrice": 16500,
+      "Sales": 16500
+    },
+    {
+      "OrderID": "SM-1015",
+      "OrderDate": "2025-01-23",
+      "Store": "Bodija",
+      "Category": "Fashion",
+      "Product": "Ankara 6 yards",
+      "Qty": 1,
+      "UnitPrice": 15000,
+      "Sales": 15000
+    }
+  ]
+}

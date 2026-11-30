@@ -1,4 +1,5 @@
 """Week 2 PRACTICAL blocks and the real files they use (00_Tutor_Practicals/Week2_Data)."""
+import json
 import os
 
 import numpy as np
@@ -52,7 +53,81 @@ _bm = BIG.groupby(BIG.OrderDate.str[5:7]).Sales.sum()
 _mname = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 _top_m, _low_m = _mname[int(_bm.idxmax()) - 1], _mname[int(_bm.idxmin()) - 1]
 
+# ---- orders.json: the same 15 orders as orders.csv, nested inside a record (what an API returns)
+ORDERS_JSON = {"source": "SuperMart Nigeria order API", "exported": "2025-07-01",
+               "orders": [{k: (v.isoformat() if hasattr(v, "isoformat") else (int(v) if isinstance(v, (int, np.integer)) else str(v)))
+                           for k, v in row.items()} for row in A._csv.to_dict("records")]}
+_n_ord, _n_ordc = len(A._csv), A._csv.shape[1]
+_pg_rows = len(A.PAGED)
+_pg_true = int(A.PAGED[~A.PAGED.TxnID.isin(["TOTAL", "TxnID"])].Amount.astype(int).sum())
+_pg_n = int((~A.PAGED.TxnID.isin(["TOTAL", "TxnID"])).sum())
+_long_n = len(A.BUL) * 4
+
 P2 = {
+    "2.1.2": dict(practical=dict(file=["orders.csv", "orders.json", "hotel_bookings.xlsx", "market_bulletin.pdf"], steps=[
+        ("Open Week2_Data in File Explorer > View > Show > tick File name extensions",
+         "Every name now ends in its format: .csv, .txt, .json, .xlsx, .xls, .pdf, .html"),
+        ("Right-click orders.csv > Open with > Notepad", f"Plain text: a header line and {_n_ord} lines of values separated by commas. No formulas, no formatting"),
+        ("Open orders.json in Notepad", f"The same {_n_ord} orders, but nested: braces {{ }} around each order, every value labelled with its field "
+         "name, and the orders inside a list [ ]"),
+        ("Open hotel_bookings.xlsx in Notepad, then close it without saving",
+         "Unreadable characters starting with PK: an .xlsx is a zipped package of sheets, styles and tables, not plain text"),
+        ("Double-click market_bulletin.pdf", "A printed page: you can read the table but cannot click a cell. Excel has to extract it (module 2.4)"),
+        ("Back in Excel: Data > Get Data > From File > From JSON > orders.json",
+         "The Power Query Editor shows one Record: source, exported, and orders = List"),
+        ("Click List next to orders > To Table > OK > click the expand icon on Column1 > untick 'Use original column name as prefix' > OK, "
+         "then " + CLOSE_LOAD, f"{_n_ord} rows, {_n_ordc} columns: the nested file is now a flat table"),
+    ])),
+    "2.2.5": dict(practical=dict(file="orders.csv", steps=[
+        ("Data > From Text/CSV > orders.csv", "A preview window with three buttons: Load, Load ▾ and Transform Data"),
+        ("Click Transform Data", f"The Power Query Editor opens: the query 'orders' in the Queries pane, {_n_ord} rows and {_n_ordc} columns, and "
+         "Applied Steps Source, Promoted Headers, Changed Type"),
+        (CLOSE_LOAD, f"{_n_ord} orders in a green table; the editor closes"),
+        ("Reopen it: Data > Queries & Connections > double-click 'orders'", "The same editor, with the same steps: the query is saved in the workbook"),
+        ("Close the editor (top-right X; Keep if asked), then Data > Get Data > Launch Power Query Editor",
+         "A third way in. Ask: 'Which route will you use most?' (from a file: Transform Data; later: double-click the query)"),
+    ])),
+    "2.2.10": dict(steps=None, practical=dict(file="orders.csv", steps=[
+        ("Data > From Text/CSV > orders.csv > Load ▾ > Load To…",
+         "The Import Data box: Table, PivotTable Report, PivotChart, Only Create Connection, and a tick box 'Add this data to the Data Model'"),
+        ("Table > Existing worksheet =$A$1 > OK", f"{_n_ord} rows in a green table. Queries & Connections says 'orders: {_n_ord} rows loaded'"),
+        ("In Queries & Connections right-click orders > Load To… > Only Create Connection > OK > OK to the data-loss warning",
+         "The table disappears from the sheet; the pane now says 'Connection only'. The query and its steps are still there"),
+        ("Right-click orders > Load To… > Only Create Connection and tick Add this data to the Data Model > OK",
+         f"'{_n_ord} rows loaded' again, but no sheet: the rows live in the Data Model. Data > Manage Data Model shows them"),
+        ("Ask: 'One million rows, used only in a PivotTable. Which choice?'",
+         "Connection only + Data Model: a sheet holds at most 1,048,576 rows; the Data Model has no such limit"),
+    ])),
+    "2.4.3": dict(practical=dict(file="market_bulletin.pdf", steps=[
+        ("Data > Get Data > From File > From PDF > market_bulletin.pdf > Table001 > Transform Data",
+         f"The bulletin as it was printed: {len(A.BUL)} rows; Market, Item, Jan, Feb, Mar, Apr. Wide: one column per month"),
+        ("Click Market, Ctrl+click Item > Transform > Unpivot Columns ▾ > Unpivot Other Columns",
+         f"{_long_n} rows: Market, Item, Attribute, Value. Each price now has its own row"),
+        ("Double-click the Attribute header > type Month; Value > Price. Check Price is a whole number (123 icon)",
+         "Market | Item | Month | Price: tidy, ready for a PivotTable or a chart"),
+        (CLOSE_LOAD, f"{_long_n} tidy rows on the new sheet, the same as the result below"),
+        ("Ask: 'Next month's PDF adds a May column. What breaks?'",
+         "Nothing: Unpivot OTHER Columns keeps Market and Item and turns every other column into rows, so May is picked up on Refresh"),
+    ])),
+    "2.5.14": dict(practical=dict(file="paged_export.csv", steps=[
+        ("Open paged_export.csv in Notepad", "The export prints the header again on each page and a TOTAL line after each page"),
+        ("Data > From Text/CSV > paged_export.csv > Transform Data",
+         f"{_pg_rows} rows. Amount shows ABC (text), because the repeated 'Amount' header lines are text"),
+        ("TxnID filter arrow > untick TOTAL and TxnID > OK", f"{_pg_n} rows: only the real transactions"),
+        ("Amount type icon > Whole Number, then " + CLOSE_LOAD, f"{_pg_n} transactions; numbers now line up on the right"),
+        ("In an empty cell: =SUM of the Amount column", f"₦{_pg_true:,}: the right total, half of the wrong SUM in the task below (₦{2 * _pg_true:,}). Next month's export is cleaned by Refresh"),
+    ])),
+    "2.5.17": dict(practical=dict(file=["customers_bank.csv", "naira_prices.csv"], steps=[
+        ("Data > From Text/CSV > customers_bank.csv > Transform Data",
+         "Phone shows 8031234567 and AccountNo 123456789: the zeros are already gone"),
+        ("In Applied Steps click Changed Type and read the formula bar",
+         "{\"Phone\", Int64.Type}: Power Query guessed the types and turned the IDs into whole numbers"),
+        ("Delete Changed Type (the X beside it)", "08031234567 and 0123456789 are back: every column is text again"),
+        ("Set only OpenedOn: type icon > Using Locale… > Date, English (United Kingdom) > OK, then " + CLOSE_LOAD,
+         "Phones and accounts stay text with their zeros; =LEN on any phone gives 11"),
+        ("Data > From Text/CSV > naira_prices.csv: look at File Origin before loading",
+         "If you see 'â‚¦', the encoding is wrong: choose 65001: Unicode (UTF-8) here, before loading. Then Cancel"),
+    ])),
     "2.1.3": dict(steps=None, about="The same 25 bookings that sit in Week2_Data\\hotel_bookings.xlsx as the table tBookings.",
                   practical=dict(file=["hotel_bookings.xlsx", "hotel_bookings_2003.xls"], steps=[
         ("Data > Get Data > From File > From Workbook > hotel_bookings.xlsx > Import",
@@ -241,3 +316,6 @@ def write(folder):
                 notes=["Unity Trust Bank Plc (fictional). Please report any discrepancy within 14 days."],
                 org="UNITY TRUST BANK", widths=[80, 50, 80, 90, 90])
     K.write_csv(j("supermart_sales_2025.csv"), BIG)
+    with open(j("orders.json"), "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps(ORDERS_JSON, indent=2, ensure_ascii=False) + "\n")
+    K.write_csv(j("paged_export.csv"), A.PAGED)
