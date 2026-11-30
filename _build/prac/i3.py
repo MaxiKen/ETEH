@@ -53,7 +53,7 @@ def _CHK(rng):
     return [(rng, f'=LEFT(@{a},1)="✔"', "good"), (rng, f'=LEFT(@{a},1)="✘"', "bad")]
 
 
-def quiz(rows, head=("Question", "Class answer", "Check", "Why"), score=True):
+def quiz(rows, head=("Question", "Your answer", "Check", "Why"), score=True):
     """Question | blue answer (F:G) | ✔/✘ (H) | reason revealed once answered (I:M). rows = [(question, answer, why)]."""
     g = [[H(head[0], span=4), None, None, None, H(head[1], span=2), None, H(head[2])] + ([H(head[3], span=5)] if head[3] else [])]
     for i, (q, a, why) in enumerate(rows, 2):
@@ -63,7 +63,7 @@ def quiz(rows, head=("Question", "Class answer", "Check", "Why"), score=True):
         g.append(row)
     n = len(rows) + 1
     if score:
-        g += [[None], [SP("Class score"), None, None, None, OUT(f'=COUNTIF(@H2:@H{n},"✔*")&" / {len(rows)}"', ans=f"0 / {len(rows)}")]]
+        g += [[None], [SP("Score"), None, None, None, OUT(f'=COUNTIF(@H2:@H{n},"✔*")&" / {len(rows)}"', ans=f"0 / {len(rows)}")]]
     return g, n
 
 
@@ -101,7 +101,7 @@ I["3.1.1"] = [LV("Ask the database: one question, two tables", _g311, [
     ("Change @F1 to SM-1003", f"{_o3.customer_id}: {_c3['name']}, {_c3.city}. The answer always needs both tables"),
     ("Read Question 2", f"{_q2} is {_cid2}: {int((_od.customer_id == _cid2).sum())} orders, ₦{int(_od.sales[_od.customer_id == _cid2].sum()):,}"),
     (f"Change @F7 to {_none[-1]}", "0 orders: the database knows the customer before they ever buy"),
-    ("Ask: 'If there were only one table, where would the name and city go?'", "Typed again on every order: the flat file of 3.1.5"),
+    ("If there were only one table, where would the name and city go?", "Typed again on every order: the flat file of 3.1.5"),
 ], reset=f"Reset: {_q1} in @F1; {_q2} in @F7",
     dv=[("@F1", {"validate": "list", "source": "=${2:order_id}${2:1}:${2:order_id}${2:n}"}),
         ("@F7", {"validate": "list", "source": "=${name}${1:1}:${name}${1:n}"})])]
@@ -115,15 +115,15 @@ _rows2 = [("Everything about customers: all 12 rows", "Table", "One kind of thin
           (f"'{_cu.city.iloc[5]}' in one cell", "Value", "One fact about one customer"),
           (f"Everything SuperMart knows about {_cu.name.iloc[-1]}", "Record (row)", "A record is all the fields of one item"),
           ("The segment of every customer", "Field (column)", "A field runs down the table")]
-_g312, _n2 = quiz(_rows2, head=("Point at…", "It is a…", "Check", "Why"))
+_g312, _n2 = quiz(_rows2, head=("This part…", "It is a…", "Check", "Why"))
 _g312 += [[None], [SP("Records (rows)"), None, None, None, OUT("=ROWS({customer_id:})", "int", ans=len(_cu))],
           [SP("Fields (columns)"), None, None, None, OUT("=COLUMNS({customer_id}{h}:{joined}{h})", "int", ans=len(_cu.columns))],
           [SP("Values (cells) = records × fields"), None, None, None, OUT(f"=@F{_n2 + 4}*@F{_n2 + 5}", "int", ans=len(_cu) * len(_cu.columns))]]
 I["3.1.2"] = [LV("Point and name it: table, record, field or value?", _g312, [
-    ("Point at the part on the customers table above. The class names it; pick the answer in column F", "A tick or the right word, and why"),
+    ("Look at the part on the customers table above. Name it; pick the answer in column F", "A tick or the right word, and why"),
     ("Read the three counts", f"{len(_cu)} records × {len(_cu.columns)} fields = {len(_cu) * len(_cu.columns)} values"),
-    ("Ask: 'Is the header row a record?'", "No: the header holds the field names; records start under it"),
-    ("Ask: 'Add one customer: what grows?'", f"Records go to {len(_cu) + 1}; fields stay {len(_cu.columns)}. Tables grow down, not across"),
+    ("Is the header row a record?", "No: the header holds the field names; records start under it"),
+    ("Add one customer: what grows?", f"Records go to {len(_cu) + 1}; fields stay {len(_cu.columns)}. Tables grow down, not across"),
 ], reset=f"Reset: select @F2:@F{_n2} and press Delete", dv=[(f"@F2:@F{_n2}", _parts)], cf=_CHK(f"@H2:@H{_n2}"))]
 
 # ---------------------------------------------------------------- 3.1.3 key tester
@@ -142,7 +142,7 @@ I["3.1.3"] = [LV("Key tester: can this field be the primary key?", _g313, [
     ("Read the verdict for customer_id", f"✔ {len(_cu)} rows, {len(_cu)} different values, no blanks"),
     ("Change @F1 to city", f"✘ only {_cu.city.nunique()} cities for {len(_cu)} customers: {len(_cu) - _cu.city.nunique()} repeats"),
     ("Change @F1 to segment", f"✘ {_cu.segment.nunique()} values: every customer is Retail or Corporate"),
-    ("Change @F1 to name", "✔ unique today. Ask: 'Would you trust it?' Two people called Chinedu Etim can join tomorrow; an ID is made to be unique"),
+    ("Change @F1 to name", "✔ unique today. Would you trust it? Two people called Chinedu Etim can join tomorrow; an ID is made to be unique"),
     ("Change @F7 to C005", "✘ already exists: a database refuses a second C005"),
     ("Clear @F7", "✘ a key cannot be blank"),
 ], reset="Reset: customer_id in @F1; C013 in @F7", dv=[("@F1", _kf)], cf=_CHK("@F5") + _CHK("@F8"))]
@@ -163,7 +163,7 @@ I["3.1.4"] = [LV("Orphan checker: does the customer exist?", _g314, [
     ("Read @F2", f"✔ C008 is {_nm4['C008']}: his first order. Customers with no order drop from {len(_noord)} to {len(_noord) - 1}"),
     ("Change @F1 to C013", "✘ orphan. A database with a foreign-key rule refuses this order; without the rule it shows up as a blank customer in every report"),
     ("Change @F1 to C001", f"✔ {_nm4['C001']}: an existing customer, so the 'no order yet' list is back to {len(_noord)}"),
-    ("Ask: 'Which way round is allowed?'", "A customer with no orders is fine (a new sign-up). An order with no customer is a broken link"),
+    ("Which way round is allowed?", "A customer with no orders is fine (a new sign-up). An order with no customer is a broken link"),
 ], reset="Reset: C008 in @F1", cf=_CHK("@F2"))]
 
 # ---------------------------------------------------------------- 3.1.5 update anomaly
@@ -190,7 +190,7 @@ _g315 += [[None],
 I["3.1.5"] = [LV("Chinedu moves house: fix the flat file, fix the relational design", _g315, [
     ("Read the two city columns", f"3 of 10 rows fixed: the flat file says Chinedu lives in Abuja AND Lagos. Only ₦{_s3:,} of his ₦{_sa:,} counts as Abuja"),
     ("Change @F2 to 10", "✔ consistent, after 10 edits. The relational design needed 1 (his row in customers)"),
-    ("Ask: 'What happens when one row is missed in a 60,000-row file?'", "Reports split him across two cities and nobody notices"),
+    ("What happens when one row is missed in a 60,000-row file?", "Reports split him across two cities and nobody notices"),
     ("Set @F2 back to 3. Change @F1 to Ibadan", "The relational column changes all 10 rows at once; the flat file only the rows someone typed"),
 ], reset="Reset: Abuja in @F1; 3 in @F2", dv=[("@F2", {"validate": "integer", "criteria": "between", "minimum": 0, "maximum": 10})],
     cf=[(f"@G{_a5}:@G{_b5}", f"=@$G{_a5}<>@$I{_a5}", "bad")] + _CHK(f"@G{_b5 + 5}") + _CHK(f"@I{_b5 + 5}"))]
@@ -207,9 +207,9 @@ _rows6 = [("Name, city and segment are typed again on every order", "Repetition"
           ("The flat file grows to 180,000 customer cells at 60,000 orders", "Repetition", "Repeats grow with every order (3.1.7)")]
 _g316, _n6 = quiz(_rows6, head=("What goes wrong in the flat file", "Problem", "Check", "Why"))
 I["3.1.6"] = [LV("Name the problem: four ways a flat file goes wrong", _g316, [
-    ("Read each line. The class names the problem; pick it in column F", "A tick or the right name, and why"),
-    ("Ask: 'How many customers can the flat file in 3.1.5 show?'", f"{_fl.name.nunique()}. The customers table has {len(_cu)}: {len(_cu) - _fl.name.nunique()} are invisible because they never ordered (insert anomaly)"),
-    ("Ask: 'What fixes all four?'", "Store each fact once, in its own table, and link with keys: change once, correct everywhere"),
+    ("Read each line. Name the problem; pick it in column F", "A tick or the right name, and why"),
+    ("How many customers can the flat file in 3.1.5 show?", f"{_fl.name.nunique()}. The customers table has {len(_cu)}: {len(_cu) - _fl.name.nunique()} are invisible because they never ordered (insert anomaly)"),
+    ("What fixes all four?", "Store each fact once, in its own table, and link with keys: change once, correct everywhere"),
 ], reset=f"Reset: select @F2:@F{_n6} and press Delete", dv=[(f"@F2:@F{_n6}", _an)], cf=_CHK(f"@H2:@H{_n6}"))]
 
 # ---------------------------------------------------------------- 3.1.7 growth calculator
@@ -231,7 +231,7 @@ I["3.1.7"] = [LV("Growth calculator: how big does the flat file get?", _g317, [
     ("Change @F1 to 60000 and @F2 to 4000", "180,000 against 12,000: 168,000 saved (93%), the figure in the table above"),
     ("Change @F3 to 8 (add phone, email, address, date of birth, ward)", f"Saved jumps to {8 * 60000 - 8 * 4000:,}: every extra field is copied 60,000 times"),
     ("Change @F2 to 60000 (every customer buys once)", "Saving 0%: relational design pays off when the same customer repeats"),
-    ("Ask: 'What is SuperMart's ratio?'", f"{len(_od) / len(_cu):.1f} orders per customer today, and it rises every month"),
+    ("What is SuperMart's ratio?", f"{len(_od) / len(_cu):.1f} orders per customer today, and it rises every month"),
 ], reset="Reset: 30 in @F1; 12 in @F2; 3 in @F3")]
 
 # ---------------------------------------------------------------- 3.1.8 follow the keys
@@ -267,8 +267,8 @@ _st8b = _story(_ordr("SM-1008"))[3]
 I["3.1.8"] = [LV("Follow the keys: one order, four tables", _g318, [
     ("Read the four hops", f"{_st8}. Every hop uses a key stored on the order"),
     ("Change @F1 to SM-1008", f"{_st8b}"),
-    ("Ask: 'Can you go from customers straight to stores?'", "No: no column links them. You always pass through orders, the table in the middle"),
-    ("Point at the table above", "orders holds three foreign keys (customer_id, store_id, product_id): it is the fact table; the other three are lookups"),
+    ("Can you go from customers straight to stores?", "No: no column links them. You always pass through orders, the table in the middle"),
+    ("Look at the table above", "orders holds three foreign keys (customer_id, store_id, product_id): it is the fact table; the other three are lookups"),
 ], reset=f"Reset: {_q8} in @F1", dv=[("@F1", {"validate": "list", "source": "=INDIRECT(\"tOrders[order_id]\")"})])]
 
 # ---------------------------------------------------------------- 3.1.9 type detective and the date-sort trap
@@ -308,11 +308,11 @@ def _trap(a, b):
 
 _t1, _t2 = _trap(_dA, _dt.date(2025, 2, 10)), _trap(_dA, _dt.date(2024, 12, 25))
 I["3.1.9"] = [LV("Type detective, then the date-sort trap", _g319, [
-    ("Read each value. The class picks the SQLite type in column F", "A tick or the right type, and why"),
+    ("Read each value. Pick the SQLite type in column F", "A tick or the right type, and why"),
     ("Read the trap rows", f"A = 4 Feb, B = 15 Jan. ISO text puts B first {_trap(_dA, _dB)[0]}; day-first text puts '04/02/2025' first {_trap(_dA, _dB)[1]}: text is compared character by character"),
     (f"Change @F{_rb} to 10 Feb 2025", f"ISO {_t1[0]}, day-first {_t1[1]}: the trap hides while the months match"),
     (f"Change @F{_rb} to 25 Dec 2024", f"ISO {_t2[0]}, day-first {_t2[1]}: '04…' sorts before '25…', so a 2025 date lands before a 2024 one"),
-    ("Ask: 'Why does ISO always work?'", "Year, then month, then day: the biggest unit comes first, so text order = date order"),
+    ("Why does ISO always work?", "Year, then month, then day: the biggest unit comes first, so text order = date order"),
 ], reset=f"Reset: select @F2:@F{_n9} and press Delete; 4 Feb 2025 in @F{_ra}; 15 Jan 2025 in @F{_rb}", dv=[(f"@F2:@F{_n9}", _types)],
     cf=_CHK(f"@H2:@H{_n9}") + _CHK(f"@L{_r1}:@L{_r2}"))]
 
@@ -350,9 +350,9 @@ _rows11 = [("fSales: one row per sale, with qty and sales", "Fact table", "Event
            ("Which table do the SUMs in a PivotTable come from?", "Fact table", "Values come from the fact; labels from dimensions")]
 _g3111, _n11 = quiz(_rows11, head=("Item", "It is…", "Check", "Why"))
 I["3.1.11"] = [LV("Fact, dimension, recording or star? Sort them", _g3111, [
-    ("Read each line. The class picks; type the answer in column F", "A tick or the right answer, and why"),
-    ("Ask: 'Who needs which design?'", "The till needs the recording design; the analyst reshapes it into a star for PivotTables (3.5)"),
-    ("Ask: 'In a star, what is in the middle?'", "The fact table: who, what, where and when sit around it as dimensions"),
+    ("Read each line. Pick the answer; type it in column F", "A tick or the right answer, and why"),
+    ("Who needs which design?", "The till needs the recording design; the analyst reshapes it into a star for PivotTables (3.5)"),
+    ("In a star, what is in the middle?", "The fact table: who, what, where and when sit around it as dimensions"),
 ], reset=f"Reset: select @F2:@F{_n11} and press Delete", dv=[(f"@F2:@F{_n11}", _kinds)], cf=_CHK(f"@H2:@H{_n11}"))]
 
 
@@ -378,7 +378,7 @@ _g321 += [[None], [SP("Show me (columns)"), None, None, None, IN("order_id, sale
           [SP("The SQL"), None, None, None, OUT(f'="SELECT "&@F{_s1}&" FROM "&@F{_s1 + 1}&IF(@F{_s1 + 2}="",""," WHERE "&@F{_s1 + 2})&";"', span=8,
                                                 ans="SELECT order_id, sales FROM orders WHERE store_id = 'ST01';")]]
 I["3.2.1"] = [LV("SQL is a question: match each clause to its job, then write one", _g321, [
-    ("Read each question. The class names the clause; pick it in column F", "A tick or the right clause, and what it does"),
+    ("Read each question. Name the clause; pick it in column F", "A tick or the right clause, and what it does"),
     (f"Read @F{_s1 + 3}", f"A full SQL question, built from plain words: {_n1(chr(10).join(['SELECT COUNT(*) FROM orders', 'WHERE store_id = ' + chr(39) + 'ST01' + chr(39)]))} rows in DB Browser (3.2.7)"),
     (f"Clear @F{_s1 + 2}", f"The WHERE part disappears: every row comes back ({len(_od)})"),
     (f"Change @F{_s1 + 1} to customers and @F{_s1} to name, city", "SELECT name, city FROM customers; the same pattern for any table"),
@@ -405,7 +405,7 @@ I["3.2.2"] = [LV("Script reader: what will this one file contain?", _g322, [
     ("Read the orders rows", f"Primary key order_id, {_crt('orders').count(',') + 1} columns, {_crt('orders').count('REFERENCES')} foreign keys, {_cnt('orders')} rows"),
     ("Change @F1 to customers", f"Key customer_id, no foreign keys, {_cnt('customers')} rows: a lookup table"),
     ("Change @F1 to stores, then products", f"{_cnt('stores')} and {_cnt('products')} rows. All four tables come from {len(_scr)} lines"),
-    ("Ask: 'Where is the database server?'", "There is none: SQLite keeps the whole database in one .db file. Copy the file and you have copied the database"),
+    ("Where is the database server?", "There is none: SQLite keeps the whole database in one .db file. Copy the file and you have copied the database"),
     ("As in the PRACTICAL above: New Database > shop_test.db > Execute SQL > paste this script > Run", "The same four tables appear; then delete shop_test.db"),
 ], reset="Reset: orders in @F1", dv=[("@F1", ["customers", "products", "stores", "orders"])], heights={2: 48})]
 
@@ -419,8 +419,8 @@ _rows323 = [("Look at the tables and try a query, clicking", "DB Browser", "Poin
             ("Type .tables to list the tables", "sqlite3 command line", "Dot-commands belong to the command-line tool")]
 _g323, _n323 = quiz(_rows323, head=("The job", "Tool", "Check", "Why"))
 I["3.2.3"] = [LV("Pick the tool for the job", _g323, [
-    ("Read each job. The class picks the tool in column F", "A tick or the right tool, and why"),
-    ("Ask: 'Do the three tools see different data?'", "No: they all open the same shop.db file. Only the way you work changes"),
+    ("Read each job. Pick the tool in column F", "A tick or the right tool, and why"),
+    ("Do the three tools see different data?", "No: they all open the same shop.db file. Only the way you work changes"),
     ("Open DB Browser and point at Execute SQL", "This is where the rest of 3.2 happens"),
 ], reset=f"Reset: select @F2:@F{_n323} and press Delete", dv=[(f"@F2:@F{_n323}", _tools)], cf=_CHK(f"@H2:@H{_n323}"))]
 
@@ -431,13 +431,13 @@ _rows324 = [("Type of qty in orders", "INTEGER", "Whole numbers"),
             ("Type of order_date", "TEXT", "ISO text, as in 3.1.9"),
             ("Number of columns in orders", "8", "order_id … returned"),
             ("The orders column that points to customers", "customer_id", "REFERENCES customers(customer_id)")]
-_g324, _n324 = quiz(_rows324, head=("Find in Database Structure", "Class answer (type it)", "Check", "Where it shows"))
+_g324, _n324 = quiz(_rows324, head=("Find in Database Structure", "Your answer (type it)", "Check", "Where it shows"))
 for i, (q, a, why) in enumerate(_rows324, 2):
     _g324[i - 1][6] = CHK(f'=IF(@F{i}="","",IF(TRIM(@F{i}&"")="{a}","✔ right","✘ {a}"))')
 I["3.2.4"] = [LV("Read the schema: answer from the Database Structure tab", _g324, [
     ("Open shop.db > Database Structure > expand each table", "Every column with its type; keys say PRIMARY KEY or REFERENCES"),
-    ("The class reads the answers off the screen; type them in column F", "A tick, or the right answer and where it shows"),
-    ("Ask: 'Why look here before writing a query?'", "Exact column names and types: a typo such as order_dte is an error, and a TEXT date needs quotes"),
+    ("Read the answers off the screen; type them in column F", "A tick, or the right answer and where it shows"),
+    ("Why look here before writing a query?", "Exact column names and types: a typo such as order_dte is an error, and a TEXT date needs quotes"),
 ], reset=f"Reset: select @F2:@F{_n324} and press Delete", cf=_CHK(f"@H2:@H{_n324}"))]
 
 # ---------------------------------------------------------------- 3.2.5 profile a column before you query
@@ -540,7 +540,7 @@ I["3.2.7"] = [LV("WHERE builder: field, test, value", _g327, [
     ("Change @F3 to ST03", f"{_e7b[0]} rows, ₦{_e7b[1]:,}: Bodija is the busiest store"),
     ("Change @F1 to sales, @F2 to at least, @F3 to 400000", f"{_e7c[0]} rows. The WHERE line has no quotes: numbers are written bare"),
     ("Change @F1 to returned, @F2 to equals, @F3 to Yes", f"{_e7d[0]} returned orders: {', '.join(_e7d[2])}"),
-    ("Ask: 'Why 'ST01' in quotes but 400000 without?'", "Text goes in single quotes; numbers do not. WHERE store_id = ST01 without quotes is an error ('no such column')"),
+    ("Why 'ST01' in quotes but 400000 without?", "Text goes in single quotes; numbers do not. WHERE store_id = ST01 without quotes is an error ('no such column')"),
 ], reset="Reset: store_id in @F1; equals in @F2; ST01 in @F3", dv=[("@F1", _wf), ("@F2", _opw)], heights={8: 32})]
 
 # ---------------------------------------------------------------- 3.2.8 AND / OR / NOT: the 2 × 2 grid
@@ -584,7 +584,7 @@ I["3.2.8"] = [LV("AND, OR, NOT: watch which boxes light up", _g328, [
     ("Change @F2 to OR", f"Three boxes light up: {_c8(200000, 'or', 1)} rows. OR is generous: either test is enough"),
     ("Change @F3 to No (and @F2 back to AND)", f"Big orders that WERE returned: {_c8(200000, 'and', 0)} row" + ("s" if _c8(200000, 'and', 0) != 1 else "") + ". NOT flips condition B"),
     ("Set AND, NOT = Yes, then change @F1 to 400000", f"{_c8(400000, 'and', 1)} rows: a stricter A shrinks the green box"),
-    ("Ask: 'Which word makes results smaller, AND or OR?'", "AND (both must pass) shrinks; OR (either passes) grows"),
+    ("Which word makes results smaller, AND or OR?", "AND (both must pass) shrinks; OR (either passes) grows"),
 ], reset="Reset: 200000 in @F1; AND in @F2; Yes in @F3", dv=[("@F2", ["AND", "OR"]), ("@F3", ["Yes", "No"])],
     cf=[(c.replace("@", "@"), f"={_inc(a, b)}", "good") for (a, b), c in _cells8.items()])]
 
@@ -615,7 +615,7 @@ I["3.2.9"] = [LV("ORDER BY lab: pick a column and a direction", _g329, [
     ("Change @F2 to ASC", f"Smallest first: {_a9s[0][0]} ₦{int(_a9s[0][1]):,}"),
     ("Change @F1 to order_date and @F2 to DESC", f"Newest first: {_d9[0][0]} on {_d9[0][1]}. ISO text dates sort correctly (3.1.9)"),
     ("Change @F1 to qty", f"{_q9[0][0]} ({_q9[0][1]}) then a run of {_q9[1][1]}s: ties. Excel keeps table order; SQLite may return ties in any order"),
-    ("Ask: 'How do you make ties predictable?'", "Add a second column: ORDER BY qty DESC, sales DESC"),
+    ("How do you make ties predictable?", "Add a second column: ORDER BY qty DESC, sales DESC"),
 ], reset="Reset: sales in @F1; DESC in @F2", dv=[("@F1", _sf9), ("@F2", ["ASC", "DESC"])])]
 
 # ---------------------------------------------------------------- 3.2.10 LIMIT, with and without ORDER BY
@@ -643,7 +643,7 @@ I["3.2.10"] = [LV("LIMIT keeps the first n rows: but first by what?", _g3210, [
     ("Change @F2 to No", f"SM-1001 to SM-1005: just the first five rows stored, ₦{_f5:,}. ✘ not a top 5"),
     ("Set @F2 back to Yes. Change @F1 to 1", f"The single biggest order: {_top.order_id[0]}"),
     ("Change @F1 to 10", f"Ten rows. Look at #5 and #6: {_top.order_id[4]} and {_top.order_id[5]} tie at ₦{int(_top.sales[4]):,}, so LIMIT 5 keeps only one. A second sort column decides which"),
-    ("Ask: 'What does ORDER BY order_date DESC LIMIT 1 give?'", f"The newest order: {_od.sort_values('order_date').order_id.iloc[-1]}"),
+    ("What does ORDER BY order_date DESC LIMIT 1 give?", f"The newest order: {_od.sort_values('order_date').order_id.iloc[-1]}"),
 ], reset="Reset: 5 in @F1; Yes in @F2", dv=[("@F1", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": 10}), ("@F2", ["Yes", "No"])],
     cf=[(f"@G{_a10}:@G{_b10}", f'=LEFT(@G{_a10},1)="✔"', "good")] + _CHK(f"@F{_b10 + 4}"))]
 
@@ -731,7 +731,7 @@ I["3.2.13"] = [LV("DISTINCT counter: one copy of each row", _g3213, [
     ("Change @F2 to returned", f"{_pairs} rows: DISTINCT works on the whole row, so C001+No and C001+Yes are both kept"),
     ("Set @F2 to (none). Change @F1 to store_id, then returned", f"{_od.store_id.nunique()}, then {_od.returned.nunique()}: the list of different values"),
     ("Change @F1 to product_id", f"{_od.product_id.nunique()} of the {len(_P)} products have been sold: a quick way to find what never sells"),
-    ("Ask: 'DISTINCT or GROUP BY?'", "DISTINCT only lists; GROUP BY lists and lets you COUNT or SUM each value (3.2.11)"),
+    ("DISTINCT or GROUP BY?", "DISTINCT only lists; GROUP BY lists and lets you COUNT or SUM each value (3.2.11)"),
 ], reset="Reset: customer_id in @F1; (none) in @F2", dv=[("@F1", _df), ("@F2", ["(none)"] + _df)], heights={7: 32})]
 
 # ---------------------------------------------------------------- 3.2.14 put the clauses in order
@@ -752,10 +752,10 @@ for row in _res14[1:]:
                    OUT(f'=IF(@B{r}="?","?",SUMPRODUCT(COUNTIFS(tCustomers[customer_id],tOrders[customer_id],tCustomers[city],@B{r})*(tOrders[returned]="No")*tOrders[sales]))', "#,##0",
                        span=2, ans="?")])
 I["3.2.14"] = [LV("Put the six lines in order: the result appears when the query would run", _g3214, [
-    ("Read the scrambled lines. The class numbers them; type 1 to 6 in column G", "A ✔ or ✘ per line"),
+    ("Read the scrambled lines. Number them; type 1 to 6 in column G", "A ✔ or ✘ per line"),
     ("Fix any ✘ until 6 / 6", f"The result appears: {_res14[1][0]} {_res14[1][1]} orders, ₦{_res14[1][2]:,}, then {_res14[2][0]}: as in DB Browser"),
-    ("Ask: 'Why must WHERE come before GROUP BY?'", "WHERE throws rows away before they are grouped. To filter groups afterwards you need HAVING"),
-    ("Ask: 'Which line would you change to see returns only?'", "WHERE o.returned = 'Yes'. One clause per line makes that easy to find"),
+    ("Why must WHERE come before GROUP BY?", "WHERE throws rows away before they are grouped. To filter groups afterwards you need HAVING"),
+    ("Which line would you change to see returns only?", "WHERE o.returned = 'Yes'. One clause per line makes that easy to find"),
 ], reset=f"Reset: select @G2:@G{_n14} and press Delete", dv=[(f"@G2:@G{_n14}", {"validate": "integer", "criteria": "between", "minimum": 1, "maximum": 6})],
     cf=_CHK(f"@H2:@H{_n14}"))]
 
@@ -784,7 +784,7 @@ I["3.2.15"] = [LV("SQL did the grouping; Excel does the rest", _g3215, [
     ("Read the table and the chart", f"{_st15.store[0]} alone is {_st15.total[0] / _tot15:.0%} of sales; {_n80} stores make up 80%"),
     ("Change @F1 to 50%", f"{_c50} stores: half the sales come from very few places"),
     ("Change {total@1} (the pasted Bodija total) to 1000000", "Share, cumulative, the group and the chart all recalculate: pasted numbers are ordinary cells now"),
-    ("Ask: 'What did SQL do and what did Excel do?'", "SQL filtered, joined and grouped 30 raw rows. Excel added shares, a running total and a chart"),
+    ("What did SQL do and what did Excel do?", "SQL filtered, joined and grouped 30 raw rows. Excel added shares, a running total and a chart"),
 ], reset=f"Reset: 80% in @F1; {int(_st15.total[0])} back in {{total@1}}", dv=[("@F1", {"validate": "decimal", "criteria": "between", "minimum": 0.05, "maximum": 1})],
     cf=[(f"@B{_a15}:@H{_b15}", f'=@$H{_a15}="✔"', "pick")],
     chart=dict(type="bar", cats=f"@B{_a15}:@B{_b15}", vals=[f"@D{_a15}:@D{_b15}"], title="Sales by store (pasted from the SQL result)", labels=True, y_fmt="#,##0", height=260))]
@@ -813,7 +813,7 @@ I["3.3.1"] = [LV("One plug, many databases: what changes and what does not", _g3
     ("Read the chain for SQLite", f"Excel talks to ODBC, ODBC talks to the {_dbs[0][1]}, the driver reads shop.db"),
     ("Change @F1 to SQL Server", f"A different driver ({_dbs[1][1]}) and a password, but the same click in Excel"),
     ("Change @F1 to MySQL, then Oracle", "Only the driver changes. That is what a standard plug means"),
-    ("Ask: 'Is ODBC a database?'", "No: it stores nothing. It is the adaptor between Excel and whatever database sits behind it"),
+    ("Is ODBC a database?", "No: it stores nothing. It is the adaptor between Excel and whatever database sits behind it"),
 ], reset="Reset: SQLite in @F1", dv=[("@F1", _dbn)])]
 
 # ---------------------------------------------------------------- 3.3.2 match the bits
@@ -851,7 +851,7 @@ I["3.3.3"] = [LV("DSN builder: one saved connection, used by every workbook", _g
     ("Read @F5 and @F6", "With a DSN the workbook only stores DSN=shop; without one it carries the driver and the full path"),
     (r"Change @F3 to C:\Users\Ada\Desktop\shop.db", "✘ only Ada can refresh: the common mistake in this topic"),
     ("Change @F1 to shop db", "✘ avoid spaces: names with spaces are easy to mistype in connection strings"),
-    ("Ask: 'The file moves to a new drive. What do you change?'", "Only the DSN, once. Every workbook that says DSN=shop keeps working"),
+    ("The file moves to a new drive. What do you change?", "Only the DSN, once. Every workbook that says DSN=shop keeps working"),
 ], reset=f"Reset: shop in @F1; SQLite3 ODBC Driver in @F2; {_path0} in @F3", cf=_CHK("@F8:@F10"))]
 
 # ---------------------------------------------------------------- 3.3.4 where does the password go?
@@ -866,7 +866,7 @@ _s4 = _n334 + 4
 _g334 += [[None], [SP("Scan a connection string"), None, None, None, IN("DSN=shop;", span=8)],
           [SP("Scanner says"), None, None, None, CHK(f'=IF(OR(ISNUMBER(SEARCH("PWD=",@F{_s4})),ISNUMBER(SEARCH("Password=",@F{_s4}))),"✘ a password is stored inside the file","✔ no password in the file")')]]
 I["3.3.4"] = [LV("Safe or unsafe? Where credentials should live", _g334, [
-    ("Read each line. The class votes Safe or Unsafe in column F", "A tick or the right answer, and why"),
+    ("Read each line. Vote Safe or Unsafe in column F", "A tick or the right answer, and why"),
     (f"Read @F{_s4 + 1}", "✔ DSN=shop; has no password: SQLite has none, and the DSN holds no secrets"),
     (f"Type DSN=sales;UID=ada;PWD=Lagos123 in @F{_s4}", "✘ a password is stored inside the file: anyone with the workbook has it"),
     ("Data > Get Data > Data Source Settings", "Saved credentials live here, per user, not in the file"),
@@ -897,7 +897,7 @@ I["3.3.5"] = [LV("Whole table or SQL? Count what crosses the wire", _g335, [
     ("Change @F3 to SQL", f"8 rows × 2 columns = 16 cells: the totals below, already added up by the database"),
     ("Set @F3 to Whole table. Change @F1 to 2000000", "✘ 2,000,000 rows will not fit on a sheet"),
     ("Change @F3 to SQL", "8 rows, whatever the size of the database: the work happens where the data is"),
-    ("Ask: 'When would you still import the whole table?'", "When you need the detail: every order, to slice many ways in a PivotTable"),
+    ("When would you still import the whole table?", "When you need the detail: every order, to slice many ways in a PivotTable"),
 ], reset="Reset: 30 in @F1; 8 in @F2; Whole table in @F3", dv=[("@F3", ["Whole table", "SQL"])], cf=_CHK("@F8"))]
 
 # ---------------------------------------------------------------- 3.3.6 refresh: who is up to date?
@@ -932,9 +932,9 @@ _rows337 = [("Data source name not found and no default driver specified", "32/6
             ("Login failed for user 'ada'", "Wrong password", "Re-enter it in Data Source Settings (3.3.4)")]
 _g337, _n337 = quiz(_rows337, head=("Error message", "Most likely cause", "Check", "Fix"))
 I["3.3.7"] = [LV("Diagnose the message: cause and fix", _g337, [
-    ("Read each message aloud. The class names the cause in column F", "A tick or the right cause, and the fix"),
-    ("Ask: 'Which word in each message gives it away?'", "'driver' → bits; 'open' → path; 'locked' → DB Browser; 'no such' → spelling; 'Login' → password"),
-    ("Ask: 'Why not reinstall everything?'", "Most fixes take one change: the path, the bits, or closing DB Browser"),
+    ("Read each message. Name the cause in column F", "A tick or the right cause, and the fix"),
+    ("Which word in each message gives it away?", "'driver' → bits; 'open' → path; 'locked' → DB Browser; 'no such' → spelling; 'Login' → password"),
+    ("Why not reinstall everything?", "Most fixes take one change: the path, the bits, or closing DB Browser"),
 ], reset=f"Reset: select @F2:@F{_n337} and press Delete", dv=[(f"@F2:@F{_n337}", _causes)], cf=_CHK(f"@H2:@H{_n337}"))]
 
 # ---------------------------------------------------------------- 3.3.8 a CSV is a snapshot
@@ -952,7 +952,7 @@ I["3.3.8"] = [LV("A CSV is a snapshot: how old is yours?", _g338, [
     ("Read the verdict", "7 days old and 4 orders missing: ✘ re-export before you report"),
     ("Change @F3 to 0 and @F2 to 3 Mar 2025", "✔ fresh enough: a day-old export with nothing new"),
     ("Change @F1 to 9 Mar 2025 and @F2 to 9 Mar 2025", "The file name changes to orders_2025-03-09.csv: the date in the name shows its age at a glance"),
-    ("Ask: 'When is CSV the right route?'", "No driver allowed, a one-off analysis, or sending data to someone outside the network"),
+    ("When is CSV the right route?", "No driver allowed, a one-off analysis, or sending data to someone outside the network"),
 ], reset="Reset: 2 Mar 2025 in @F1; 9 Mar 2025 in @F2; 4 in @F3", cf=_CHK("@F8"))]
 
 # ---------------------------------------------------------------- 3.3.9 reconcile the imported table with the SQL result
@@ -985,8 +985,8 @@ I["3.3.9"] = [LV("Reconcile: does Excel agree with the SQL result?", _g339, [
     ("Read the three rows", f"Wuse: {len(_w)} orders, ₦{int(_w.sales.sum()):,}: Excel and SQL agree ✔"),
     ("Change @F3 to No", f"✘ Excel now shows {len(_wr)} orders, ₦{int(_wr.sales.sum()):,}: one Wuse order was returned. The SQL total counted it"),
     ("Change @F1 to Bodija", "✔ again: no Bodija order was returned, so both definitions agree"),
-    ("Ask: 'Which stores would show ✘ with returns excluded?'", f"{', '.join(_rs.store)}: one return each"),
-    ("Ask: 'Which number goes in the report?'", "Agree the definition first (with or without returns), then make SQL and Excel use the same one"),
+    ("Which stores would show ✘ with returns excluded?", f"{', '.join(_rs.store)}: one return each"),
+    ("Which number goes in the report?", "Agree the definition first (with or without returns), then make SQL and Excel use the same one"),
 ], reset="Reset: Wuse in @F1; Yes in @F3", dv=[("@F1", _sl), ("@F3", ["Yes", "No"])], cf=_CHK(f"@H6:@H{_n9b}"))]
 
 
@@ -1013,17 +1013,17 @@ _g341 += [[None], [SP("Rows before: table A"), None, None, None, IN(30, "int"), 
            OUT(f'=IF(@F{_s1 + 2}="Merge",@F{_s1}&" rows × "&(@J{_s1}+@J{_s1 + 1}-1)&" columns (one key column shared)",(@F{_s1}+@F{_s1 + 1})&" rows × "&@J{_s1}&" columns (if the columns match)")',
                span=8, ans="30 rows × 11 columns (one key column shared)")]]
 I["3.4.1"] = [LV("Merge or Append? Columns or rows", _g341, [
-    ("Read each job. The class says Merge or Append in column F", "A tick or the right answer, and why"),
+    ("Read each job. Say Merge or Append in column F", "A tick or the right answer, and why"),
     (f"Read @F{_s1 + 3}", "Merge 30 orders with 12 customers: still 30 rows, now 11 columns: merge makes the table WIDER"),
     (f"Change @F{_s1 + 2} to Append and @J{_s1 + 1} to 8", "42 rows × 8 columns: append makes the table LONGER"),
-    ("Ask: 'Which Excel habit does each one replace?'", "Merge replaces XLOOKUP; Append replaces copy-paste underneath"),
+    ("Which Excel habit does each one replace?", "Merge replaces XLOOKUP; Append replaces copy-paste underneath"),
 ], reset=f"Reset: select @F2:@F{_n341} and press Delete; 30, 8, 12, 4 in the size cells; Merge in @F{_s1 + 2}",
     dv=[(f"@F2:@F{_n341}", ["Merge", "Append"]), (f"@F{_s1 + 2}", ["Merge", "Append"])], cf=_CHK(f"@H2:@H{_n341}"))]
 
 # ---------------------------------------------------------------- 3.4.2 inner join: predict, then prove
 _ord_ids = list(_LO.order_id)
 _kl = lambda t: f"INDEX({t}[customer_id],MATCH(@F4,{t}[order_id],0))"
-_g342 = [[SP("Class guess: rows an Inner join returns"), None, None, None, IN(None, "int")],
+_g342 = [[SP("Your guess: rows an Inner join returns"), None, None, None, IN(None, "int")],
          [SP("Rows Inner really returns"), None, None, None, OUT("=SUMPRODUCT(--(COUNTIF(tRight[customer_id],tLeft[customer_id])>0))", "int", ans=len(_okL))],
          [SP("Verdict"), None, None, None, CHK('=IF(@F1="","",IF(@F1=@F2,"✔ spot on","✘ it is "&@F2&": "&(12-@F2)&" orders have no matching customer"))')],
          [SP("Check one order"), None, None, None, IN(_bad.order_id.iloc[0], span=2)],
@@ -1032,11 +1032,11 @@ _g342 = [[SP("Class guess: rows an Inner join returns"), None, None, None, IN(No
           CHK(f'=IF(COUNTIF(tRight[customer_id],@F5)>0,"✔ kept: "&INDEX(tRight[name],MATCH(@F5,tRight[customer_id],0)),"✘ dropped: no customer "&@F5)')],
          [SP("Sales lost by the Inner join"), None, None, None, OUT("=SUM(tLeft[sales])-SUMPRODUCT((COUNTIF(tRight[customer_id],tLeft[customer_id])>0)*tLeft[sales])", "naira", span=2, ans=int(_bad.sales.sum()))]]
 I["3.4.2"] = [LV("Inner join: predict the row count, then prove it", _g342, [
-    ("Ask: 'tLeft has 12 orders. How many rows will Inner return?' Type the guess in @F1", f"✔ or ✘ it is {len(_okL)}"),
+    ("tLeft has 12 orders. How many rows will Inner return? Type the guess in @F1", f"✔ or ✘ it is {len(_okL)}"),
     (f"Read @F6 for {_bad.order_id.iloc[0]}", f"✘ dropped: no customer {_bad.customer_id.iloc[0]}"),
     (f"Change @F4 to {_bad.order_id.iloc[1]}, then to {_okL.order_id.iloc[0]}", f"{_bad.order_id.iloc[1]} is dropped too ({_bad.customer_id.iloc[1]}); {_okL.order_id.iloc[0]} is kept"),
     ("Read @F7", f"{ng(_bad.sales.sum())} silently vanishes: Inner never warns you"),
-    ("Ask: 'When is Inner the right choice?'", "When rows without a match are genuinely not wanted, and you have checked how many there are"),
+    ("When is Inner the right choice?", "When rows without a match are genuinely not wanted, and you have checked how many there are"),
 ], reset=f"Reset: clear @F1; {_bad.order_id.iloc[0]} in @F4", dv=[("@F4", _ord_ids)], cf=_CHK("@F3") + _CHK("@F6"))]
 
 # ---------------------------------------------------------------- 3.4.3 left outer: what fills the blanks?
@@ -1057,7 +1057,7 @@ I["3.4.3"] = [LV("Left Outer: every order stays; blanks show the gaps", _g343, [
     (f"Read row 4 for {_o3.order_id}", f"{_c3['name']}, {_c3.city}: a normal match"),
     (f"Change @F1 to {_bad.order_id.iloc[0]}", f"null, null, null: the order stays, but nothing matched {_bad.customer_id.iloc[0]}"),
     ("Read @F6:@F8", f"Still {len(_LO)} rows; {len(_bad)} have null names; {ng(_bad.sales.sum())} kept that Inner would lose"),
-    ("Ask: 'Why do analysts default to Left Outer?'", "Totals still reconcile with the source, and the nulls point at the data to fix"),
+    ("Why do analysts default to Left Outer?", "Totals still reconcile with the source, and the nulls point at the data to fix"),
 ], reset=f"Reset: {_o3.order_id} in @F1", dv=[("@F1", _ord_ids)], cf=_CHK("@F9"))]
 
 # ---------------------------------------------------------------- 3.4.4 the join-kind switcher (all six kinds)
@@ -1083,7 +1083,7 @@ I["3.4.4"] = [LV("Join-kind switcher: which pieces does each join keep?", _g344,
     ("Change @F1 to Inner, then Left Outer", f"{_tot44['Inner']} rows, then {_tot44['Left Outer']}: Left Outer adds the orders with no customer"),
     ("Change @F1 to Right Outer", f"{_tot44['Right Outer']} rows: the matched orders plus {', '.join(_onlyR.customer_id)}, customers who never ordered"),
     ("Change @F1 to Left Anti, then Right Anti", f"{_tot44['Left Anti']} and {_tot44['Right Anti']}: only the leftovers, the rows to investigate"),
-    ("Ask: 'Which join answers: which customers have never ordered?'", "Right Anti (or Left Anti with the customer list first)"),
+    ("Which join answers: which customers have never ordered?", "Right Anti (or Left Anti with the customer list first)"),
 ], reset="Reset: Full Outer in @F1", dv=[("@F1", _kinds)], cf=[(f"@G{_a44}:@G{_b44}", f'=@G{_a44}="Yes"', "good")])]
 
 # ---------------------------------------------------------------- 3.4.5 left anti: fix the problem rows
@@ -1098,10 +1098,10 @@ _g345 += [[None],
           [SP("Status"), None, None, None, CHK('=IF(@F5=0,"✔ clean: an Inner join would now keep every order","✘ "&@F5&" order(s) still have no customer")', ans="✘ 2 order(s) still have no customer")]]
 I["3.4.5"] = [LV("Left Anti: list the problem rows, then fix them", _g345, [
     ("Read the two rows", f"The Left Anti result: {_b1.order_id} ({_b1.customer_id}) and {_b2.order_id} ({_b2.customer_id}) point at customers that do not exist"),
-    (f"Ask the class to guess the typo. Type C009 in @F2", f"✔ {_LC.set_index('customer_id').loc['C009', 'name']}: one fixed, one still to go"),
+    (f"Guess the typo. Type C009 in @F2", f"✔ {_LC.set_index('customer_id').loc['C009', 'name']}: one fixed, one still to go"),
     ("Type C777 in @F3", "✘ C777 is not in tRight4 either: a guess is not a fix"),
     ("Type C007 in @F3", "✔ clean: Left Anti returns 0 rows"),
-    ("Ask: 'Where should the real fix happen?'", "In the source system, after checking with whoever entered the order. Anti joins find the rows; people confirm the fix"),
+    ("Where should the real fix happen?", "In the source system, after checking with whoever entered the order. Anti joins find the rows; people confirm the fix"),
 ], reset="Reset: clear @F2:@F3", cf=_CHK("@H2:@H3") + _CHK("@F6"))]
 
 # ---------------------------------------------------------------- 3.4.6 expand or aggregate?
@@ -1124,7 +1124,7 @@ I["3.4.6"] = [LV("Expand or Aggregate? Count the rows", _g346, [
     ("Read the counts for C001 with Expand", f"{int(_ag.loc[_cid6, 'count'])} rows for C001 and {len(_w3a.ORD) + len(_nev)} rows in total: one per order, plus one null row for each of {', '.join(_nev)}"),
     ("Change @F2 to Aggregate", f"C001 collapses to 1 row (₦{int(_ag.loc[_cid6, 'sum']):,}); the whole result is {len(_LC)} rows, one per customer"),
     (f"Change @F1 to {_nev[0]}", "0 orders: Sum of sales shows null, as in the PRACTICAL above"),
-    ("Ask: 'Which one feeds a PivotTable, which one a customer list?'", "Expand feeds a PivotTable (detail); Aggregate is already the summary"),
+    ("Which one feeds a PivotTable, which one a customer list?", "Expand feeds a PivotTable (detail); Aggregate is already the summary"),
 ], reset=f"Reset: {_cid6} in @F1; Expand in @F2", dv=[("@F1", list(_LC.customer_id)), ("@F2", ["Expand", "Aggregate"])])]
 
 # ---------------------------------------------------------------- 3.4.7 the duplicate-key simulator
@@ -1147,7 +1147,7 @@ I["3.4.7"] = [LV("Duplicate-key simulator: watch the total inflate", _g347, [
     ("Change @F1 to C001", f"C001 has {len(_c1)} orders, so a duplicate C001 adds {len(_c1)} rows and ₦{int(_c1.sales.sum()):,}"),
     ("Change @F2 to 3", "Each extra copy multiplies again: this is how a report doubles without anyone noticing"),
     ("Change @F2 to 1", "✔ unique key: the fix is Remove Duplicates on customer_id in the lookup BEFORE the merge"),
-    ("Ask: 'How do you catch it?'", "Compare row counts before and after any merge. A Left Outer join should never add rows"),
+    ("How do you catch it?", "Compare row counts before and after any merge. A Left Outer join should never add rows"),
 ], reset="Reset: C002 in @F1; 2 in @F2", dv=[("@F1", _base_ids)], cf=_CHK("@F8"))]
 
 # ---------------------------------------------------------------- 3.4.8 append: break the headers
@@ -1168,7 +1168,7 @@ I["3.4.8"] = [LV("Append: break the headers and watch the nulls", _g348, [
     ("Type Amount in @E6 (February calls Sales 'Amount')", f"6 columns and {_nJ + _nF} nulls: January's Amount is empty and February's Sales is empty"),
     ("Type sales (lower case) in @E6", "✘ still: Power Query matches headers exactly, case included"),
     ("Type Sales followed by a space in @E6", "✘ again: an invisible trailing space is enough"),
-    ("Ask: 'How do you fix it?'", "Rename the column in the February query before appending, so both say Sales"),
+    ("How do you fix it?", "Rename the column in the February query before appending, so both say Sales"),
 ], reset=f"Reset: retype {', '.join(_cols8)} in @E2:@E{_z8}", cf=_CHK(f"@H2:@H{_z8}"))]
 
 # ---------------------------------------------------------------- 3.4.9 append three: pick the months
@@ -1190,7 +1190,7 @@ I["3.4.9"] = [LV("Append three: pick the months, check the totals", _g349, [
     ("Read the Appended row", f"{len(_w3a._q1)} rows, ₦{int(_w3a._q1.Sales.sum()):,}: the same as the PRACTICAL above"),
     ("Change Feb (@D3) to No", f"{len(_nofeb)} rows, ₦{int(_nofeb.Sales.sum()):,}: forgetting one file is easy, so always check the row count"),
     ("Set @D3 back to Yes. Change @F7 to Bodija", f"Bodija across the quarter: ₦{int(_g9['Bodija']):,}, most of it in February"),
-    ("Ask: 'Next quarter there are 12 files. What then?'", "Get Data > From Folder: drop the files in one folder and Power Query appends them all on refresh"),
+    ("Next quarter there are 12 files. What then?", "Get Data > From Folder: drop the files in one folder and Power Query appends them all on refresh"),
 ], reset="Reset: Yes in @D2:@D4; Wuse in @F7", dv=[("@D2:@D4", ["Yes", "No"]), ("@F7", _stores9)])]
 
 # ---------------------------------------------------------------- 3.4.10 clean the keys: row by row
@@ -1218,7 +1218,7 @@ I["3.4.10"] = [LV("Clean the keys: why 4 of 8 fail, and how Trim + Uppercase fix
     ("Read the two Matched counts", f"Raw keys: {_exact} / {len(_d10)}; after Trim + Uppercase: {len(_d10)} / {len(_d10)}"),
     (f"Read @F{_z10 + 5} for ' c003'", "✘: Excel ignores case, but the leading space still stops it"),
     (f"Type c003 (no space) in @F{_z10 + 3}", "✔ in Excel, yet Power Query would still say no: it is case-sensitive"),
-    ("Ask: 'Where do you clean: one table or both?'", "Both keys, always: a dirty key on either side breaks the match"),
+    ("Where do you clean: one table or both?", "Both keys, always: a dirty key on either side breaks the match"),
 ], reset=f"Reset: type a space then c003 in @F{_z10 + 3}", cf=_CHK(f"@F2:@F{_z10}") + _CHK(f"@I2:@I{_z10}") + _CHK(f"@F{_z10 + 5}"))]
 
 
@@ -1246,7 +1246,7 @@ _g351 += [[C("Grand Total", span=4), None, None, None, OUT("=SUM(fSales[sales])"
 I["3.5.1"] = [LV("Forget the relationship: what the PivotTable shows", _g351, [
     ("Read the zone totals", f"South-West ₦{int(_zs['South-West']):,} … they add up to the grand total ₦{_tot5:,}"),
     ("Change @F1 to No", f"✘ every zone shows ₦{_tot5:,}: without a relationship the model cannot tell which sales belong to which zone"),
-    ("Ask: 'What does the yellow bar in the Field List say?'", "Relationships between tables may be needed: Excel's hint to link fSales to dStore"),
+    ("What does the yellow bar in the Field List say?", "Relationships between tables may be needed: Excel's hint to link fSales to dStore"),
     ("Change @F1 to Yes", "✔ again: one relationship on store_id, and dStore can slice fSales"),
 ], reset="Reset: Yes in @F1", dv=[("@F1", ["Yes", "No"])], cf=_CHK(f"@H{_a51}:@H{_b51}"))]
 
@@ -1269,7 +1269,7 @@ I["3.5.2"] = [LV("Which column can be the 'one' side?", _g352, [
     ("Read the result for store_id", f"8 rows, no duplicates, all {len(_F5)} fact rows match: ✔ one-to-many"),
     ("Change @F1 to zone", f"✘ {_dz} of 8 rows share a zone with another store: a zone cannot be the ONE side"),
     ("Change @F1 to store", "Unique, but ✘ no matches: names like Ikeja never equal ST01. The key must hold the same values on both sides"),
-    ("Ask: 'Which way does the arrow point, and why?'", "From the one (dStore) to the many (fSales): one store, many sales"),
+    ("Which way does the arrow point, and why?", "From the one (dStore) to the many (fSales): one store, many sales"),
 ], reset="Reset: store_id in @F1", dv=[("@F1", _cols2)], cf=_CHK("@F6") + _CHK("@F8"))]
 
 # ---------------------------------------------------------------- 3.5.3 fact or dimension?
@@ -1287,8 +1287,8 @@ _g353 += [[None], [SP("Measure"), None, None, None, IN("sales", span=2), None, S
           [SP("Answer from fSales alone"), None, None, None, OUT(f'=IF(@F{_s3}="sales",SUMIFS(fSales[sales],fSales[store_id],@J{_s3}),SUMIFS(fSales[qty],fSales[store_id],@J{_s3}))', "#,##0", span=2,
                                                                  ans=int(_F5.sales[_F5.store_id == "ST03"].sum()))]]
 I["3.5.3"] = [LV("Fact or Dimension? Sort the columns", _g353, [
-    ("Read each column. The class says Fact, Dimension or Both in column F", "A tick or the right answer, and why"),
-    ("Ask: 'What is one row of fSales?'", "One order: the grain. Every number in the row belongs to that one sale"),
+    ("Read each column. Say Fact, Dimension or Both in column F", "A tick or the right answer, and why"),
+    ("What is one row of fSales?", "One order: the grain. Every number in the row belongs to that one sale"),
     (f"Read @F{_s3 + 1}", f"Bodija (ST03) sales ₦{int(_F5.sales[_F5.store_id == 'ST03'].sum()):,}: keys and numbers are enough to add up"),
     (f"Change @F{_s3} to qty", f"{int(_F5.qty[_F5.store_id == 'ST03'].sum())} units: the same key, another measure"),
 ], reset=f"Reset: select @F2:@F{_n353} and press Delete; sales in @F{_s3}; ST03 in @J{_s3}",
@@ -1341,7 +1341,7 @@ for k in range(4):
 _late = int(sum(1 for d in _F5.order_date if d > _dt5.date(2025, 1, 14)))
 I["3.5.5"] = [LV("Does the date table cover every order?", _g355, [
     ("Read the check", f"✘ 14 days stop at 14 Jan, but fSales runs to {_dmax:%d %b %Y}: {_late} orders have no date row"),
-    (f"Ask: 'How many days do we need?' Read @F8, then type it in @F2", f"{_need}: ✔ every order finds its day"),
+    (f"How many days do we need? Read @F8, then type it in @F2", f"{_need}: ✔ every order finds its day"),
     ("Type 365 in @F2", "✔ still: a full year is the usual choice, and it leaves room for new orders"),
     ("Change @F1 to 1 Feb 2025", "✘ the January orders fall off the front: the table must start on or before the first order"),
 ], reset="Reset: 1 Jan 2025 in @F1; 14 in @F2", cf=_CHK("@F7"))]
@@ -1368,7 +1368,7 @@ I["3.5.6"] = [LV("Sort by Column and hide keys: tidy the model", _g356, [
     ("Read column H", f"{', '.join(_alpha)}: text sorts alphabetically, so April comes first"),
     ("Change @F1 to MonthNumber", "Jan, Feb, Mar, Apr, May, Jun: Sort by Column uses the number behind each name"),
     ("Change @F2 to Yes", "store_id and product_id disappear from fSales: users take store and product from the dimensions instead"),
-    ("Ask: 'Why hide store_id in fSales?'", "Someone dragging fSales[store_id] gets a slicer that ignores the relationship; dStore[store] is the one to use"),
+    ("Why hide store_id in fSales?", "Someone dragging fSales[store_id] gets a slicer that ignores the relationship; dStore[store] is the one to use"),
 ], reset="Reset: Month (A→Z) in @F1; No in @F2", dv=[("@F1", ["Month (A→Z)", "MonthNumber"]), ("@F2", ["Yes", "No"])], cf=_CHK(f"@F{_b56 + 3}"))]
 
 # ---------------------------------------------------------------- 3.5.7 copies: VLOOKUP vs a relationship
@@ -1417,9 +1417,9 @@ _rows361 = [("Clean a messy column (trim, split, change type)", "Power Query", "
             ("Show sales as % of Grand Total", "PivotTable", "Value Field Settings > Show Values As")]
 _g361, _n361 = quiz(_rows361, head=("The job", "Which window?", "Check", "Why"))
 I["3.6.1"] = [LV("Which window? Power Query, Power Pivot or PivotTable", _g361, [
-    ("Read each job. The class names the window in column F", "A tick or the right window, and why"),
-    ("Ask: 'Put the three in order, from raw file to report'", "Power Query (shape) → Power Pivot (model) → PivotTable (report)"),
-    ("Ask: 'Which one stores the data?'", "The Data Model, which you open and manage in Power Pivot. Power Query only describes the steps"),
+    ("Read each job. Name the window in column F", "A tick or the right window, and why"),
+    ("Put the three in order, from raw file to report", "Power Query (shape) → Power Pivot (model) → PivotTable (report)"),
+    ("Which one stores the data?", "The Data Model, which you open and manage in Power Pivot. Power Query only describes the steps"),
 ], reset=f"Reset: select @F2:@F{_n361} and press Delete", dv=[(f"@F2:@F{_n361}", ["Power Query", "Power Pivot", "PivotTable"])], cf=_CHK(f"@H2:@H{_n361}"))]
 
 # ---------------------------------------------------------------- 3.6.2 will the tab appear?
@@ -1483,7 +1483,7 @@ I["3.6.4"] = [LV("A live PivotTable: change the Rows field and the filter", _g36
     ("Read the zones", f"South-West ₦{int(_zv['South-West']):,}: {pc(_zv['South-West'] / _TOT)} of both years; the chart redraws from the green cells"),
     ("Change @F1 to category", f"4 rows: Electronics leads with ₦{int(_cs64['Electronics']):,}"),
     ("Change @F1 to store and @F2 to 2025", f"8 rows: {_st25.idxmax()} leads 2025 with ₦{int(_st25.max()):,}"),
-    ("Ask: 'What did we just do, in PivotTable words?'", "Dragged a different field to Rows and set a Report Filter: the same as the Field List"),
+    ("What did we just do, in PivotTable words?", "Dragged a different field to Rows and set a Report Filter: the same as the Field List"),
     ("Do it for real: Insert > PivotTable > From Data Model > zone to Rows, sales to Values", "The same numbers"),
 ], reset="Reset: zone in @F1; Both years in @F2", dv=[("@F1", _FLD), ("@F2", _YRS)], cf=_CHK(f"@F{_b64 + 2}"),
     chart=dict(type="bar", cats=f"@B{_a64}:@B{_b64}", vals=[f"@F{_a64}:@F{_b64}"], title="Sum of sales", labels=False, y_fmt="#,##0", height=260))]
@@ -1507,7 +1507,7 @@ I["3.6.5"] = [LV("Follow the relationship: from a dimension field to fact rows",
     ("Read steps 1-4 for Bodija", f"ST03 → {int((_f6.store_id == 'ST03').sum())} rows → ₦{int(_f6.sales[_f6.store_id == 'ST03'].sum()):,}: what the model does for every Row label"),
     ("Change @F1 to Lekki", f"Same zone, so the zone total stays ₦{int(_fm.sales[_fm.zone == 'South-West'].sum()):,}"),
     ("Change @F1 to Sabon Gari", f"North-West: {len(_sab)} row, ₦{int(_sab.sales.sum()):,}: the matching line of the PivotTable in the PRACTICAL above"),
-    ("Ask: 'Which table do Rows come from, and which do Values come from?'", "Rows from the dimension (dStore6), Values from the fact (fSales6): the relationship joins them"),
+    ("Which table do Rows come from, and which do Values come from?", "Rows from the dimension (dStore6), Values from the fact (fSales6): the relationship joins them"),
 ], reset="Reset: Bodija in @F1", dv=[("@F1", list(_d6.store))])]
 
 # ---------------------------------------------------------------- 3.6.6 custom column builder (M and its Excel twin)
@@ -1529,7 +1529,7 @@ I["3.6.6"] = [LV("Custom Column builder: M formula and its Excel twin", _g366, [
     ("Change @F1 to Date.MonthName, then Date.QuarterOfYear", f"{_d0:%B}, then {(_d0.month - 1) // 3 + 1}: one formula fills every row"),
     ("Change @F2 to 80 and @F1 to Date.Year", f"{_d80.year}: row 80 is past the first 64 rows of 2024"),
     ("Change @F1 to Date.DayOfWeekName", f"{_d80:%A}: useful for 'Which weekday sells most?'"),
-    ("Ask: 'Why add it in Power Query, not as an Excel formula?'", "It is rebuilt on every refresh and lands in the model as a real column"),
+    ("Why add it in Power Query, not as an Excel formula?", "It is rebuilt on every refresh and lands in the model as a real column"),
 ], reset=f"Reset: Date.Year in @F1; {_r6} in @F2", dv=[("@F1", [f[0] for f in _fn])])]
 
 # ---------------------------------------------------------------- 3.6.7 conditional column rule
@@ -1571,7 +1571,7 @@ I["3.6.8"] = [LV("Net, returned or all? Filter the PivotTable", _g368, [
     ("Change @F1 to Yes (Returned)", f"{_nret} orders, ₦{int(_DM.sales[_DM.returned == 'Yes'].sum()):,} sent back"),
     ("Change @F2 to 2025", f"{len(_r25)} returns in 2025 worth ₦{int(_r25.sales.sum()):,}"),
     ("Change @F1 to (All)", "Gross: Net + Returned. The label row says which one the report shows"),
-    ("Ask: 'Which number goes to the CEO?'", "Agree first. Net is usual; whichever it is, the title must say so"),
+    ("Which number goes to the CEO?", "Agree first. Net is usual; whichever it is, the title must say so"),
 ], reset="Reset: No (Net) in @F1; Both years in @F2", dv=[("@F1", ["(All)", "No (Net)", "Yes (Returned)"]), ("@F2", _YRS)])]
 
 # ---------------------------------------------------------------- 3.6.9 summarise by: who wins?
@@ -1598,14 +1598,14 @@ I["3.6.9"] = [LV("Summarise Values By: the winner changes", _g369, [
     ("Change @F1 to Count", f"{_w['Count']} still leads on orders ({int(_sv['Count'].max())}): Count counts rows, not naira"),
     ("Change @F1 to Average", f"{_w['Average']} jumps to the top (₦{int(_sv['Average'].max()):,} per order); {_w['Sum']} drops"),
     ("Change @F1 to Max", f"{int((_mx == _mx.max()).sum())} stores tie at ₦{int(_mx.max()):,}: a single big order"),
-    ("Ask: 'Which one shows the busiest store? The biggest-spending customers?'", "Count shows busy; Average shows big spenders. Pick the summary that answers the question"),
+    ("Which one shows the busiest store? The biggest-spending customers?", "Count shows busy; Average shows big spenders. Pick the summary that answers the question"),
 ], reset="Reset: Sum in @F1", dv=[("@F1", _fns9)], cf=[(f"@H{_a69}:@H{_b69}", f"=@H{_a69}=1", "good")])]
 
 # ---------------------------------------------------------------- 3.6.10 distinct count: guess, then reveal
 _dc10 = lambda c: (f'SUMPRODUCT(((tSalesDM[date]>={_ys(c)})*(tSalesDM[date]<={_ye(c)}))/(COUNTIFS(tSalesDM[customer_id],tSalesDM[customer_id],{_yc(c)})'
                    f'+((tSalesDM[date]<{_ys(c)})+(tSalesDM[date]>{_ye(c)})>0)))')
 _g3610 = [[SP("Year"), None, None, None, IN("2025", span=2)],
-          [SP("Class guess: distinct customers"), None, None, None, IN(None, "int")],
+          [SP("Your guess: distinct customers"), None, None, None, IN(None, "int")],
           [None],
           [SP("Count of customer_id (rows)"), None, None, None, OUT(f"=COUNTIFS({_yc('@F1')})", "int", ans=len(_y25))],
           [SP("Distinct Count of customer_id"), None, None, None, OUT("=" + _dc10("@F1"), "int", ans=int(_y25.customer_id.nunique()))],
@@ -1617,11 +1617,11 @@ _g3610 = [[SP("Year"), None, None, None, IN("2025", span=2)],
           [SP("Counted by Distinct Count as"), None, None, None, OUT('=IF(@F10>0,1,0)', "int", ans=1)]]
 _n24, _n25, _nall = _y24.customer_id.nunique(), _y25.customer_id.nunique(), _DM.customer_id.nunique()
 I["3.6.10"] = [LV("Distinct Count: guess, then reveal", _g3610, [
-    ("Ask: '80 orders in 2025. How many different customers?' Type the guess in @F2", f"✔ or ✘ it is {_n25}"),
+    ("80 orders in 2025. How many different customers? Type the guess in @F2", f"✔ or ✘ it is {_n25}"),
     ("Read @F7", f"{len(_y25) / _n25:.1f} orders per customer: Count would have said 80 'customers'"),
     (f"Read @F10 for C014", f"C014 ordered {int((_y25.customer_id == 'C014').sum())} times in 2025 but counts once"),
     ("Change @F1 to 2024, then Both years", f"{_n24}, then {_nall}, not {_n24} + {_n25} = {_n24 + _n25}: many customers bought in both years"),
-    ("Ask: 'Why does Distinct Count need the Data Model box?'", "A normal PivotTable has no Distinct Count; ticking 'Add this data to the Data Model' adds it"),
+    ("Why does Distinct Count need the Data Model box?", "A normal PivotTable has no Distinct Count; ticking 'Add this data to the Data Model' adds it"),
 ], reset="Reset: 2025 in @F1; clear @F2; C014 in @F9", dv=[("@F1", _YRS), ("@F9", sorted(_DM.customer_id.unique()))], cf=_CHK("@F6"))]
 
 # ---------------------------------------------------------------- 3.6.11 % of grand total, with a pie
@@ -1644,7 +1644,7 @@ I["3.6.11"] = [LV("% of Grand Total: each zone's share of the year", _g3611, [
     ("Read 2025", f"South-West {_z25['South-West'] / _z25.sum():.1%}: more than half of 2025, the PRACTICAL above"),
     ("Change @F1 to 2024", f"South-South was {_z24['South-South'] / _z24.sum():.1%} in 2024 against {_z25['South-South'] / _z25.sum():.1%} in 2025: the share fell"),
     ("Change @F2 to No Calculation", "Back to naira: the same field, two ways to show it"),
-    ("Ask: 'South-South fell from 2024 to 2025: did its sales fall too?'", f"Yes, in naira too: ₦{int(_z24['South-South']):,} → ₦{int(_z25['South-South']):,}. A share can also fall while sales rise, so check both"),
+    ("South-South fell from 2024 to 2025: did its sales fall too?", f"Yes, in naira too: ₦{int(_z24['South-South']):,} → ₦{int(_z25['South-South']):,}. A share can also fall while sales rise, so check both"),
 ], reset="Reset: 2025 in @F1; % of Grand Total in @F2", dv=[("@F1", _YRS), ("@F2", ["% of Grand Total", "No Calculation"])],
     chart=dict(type="pie", cats=f"@B{_a611}:@B{_b611}", vals=[f"@F{_a611}:@F{_b611}"], title="Share of sales by zone", labels="pct", height=260))]
 
@@ -1667,7 +1667,7 @@ I["3.6.12"] = [LV("Ratios beside the PivotTable: AOV and share", _g3612, [
     ("Read Bodija", f"AOV ₦{int(_p12.set_index('Store').loc['Bodija', 'aov']):,}, {pc(_p12.set_index('Store').loc['Bodija', 'Sales'] / _p12.Sales.sum(), 1)} of 2025 sales: ✔ above the chain's ₦{_avg12:,}"),
     (f"Change @F1 to {_lo12.Store}", f"✘ below: ₦{int(_lo12.aov):,} per order, the smallest baskets"),
     ("Compare @F7 and @F9", f"₦{_avg12:,} vs ₦{int(round((_p12.Sales / _p12.Orders).mean())):,}: averaging the eight AOVs gives every store equal weight. Divide the totals instead"),
-    ("Ask: 'Why not type the ratio into the PivotTable itself?'", "Cells inside a PivotTable are overwritten on refresh; ratios belong beside it (or in a measure)"),
+    ("Why not type the ratio into the PivotTable itself?", "Cells inside a PivotTable are overwritten on refresh; ratios belong beside it (or in a measure)"),
 ], reset="Reset: Bodija in @F1", dv=[("@F1", list(_p12.Store))], cf=_CHK("@F8"))]
 
 # ---------------------------------------------------------------- 3.6.13 bands: move the cut-offs
@@ -1696,7 +1696,7 @@ I["3.6.13"] = [LV("Bands: move the cut-offs, watch the counts", _g3613, [
     ("Read @F11 for exactly ₦200,000", "Large: 'under 200,000' means 200,000 itself goes up a band. Say 'under', not 'up to'"),
     ("Change @F1 to 100000 and @F2 to 500000", f"Small {_b2[0]}, Medium {_b2[1]}, Large {_b2[2]}: the same orders, a different story"),
     ("Change @F1 to 600000", "✘ check the cut-offs: Small must be below Medium, or the Medium band is empty"),
-    ("Ask: 'Which band brings in most of the money?'", f"Large: {_b0[2]} orders but ₦{_ssum[2]:,} of ₦{_TOT:,}"),
+    ("Which band brings in most of the money?", f"Large: {_b0[2]} orders but ₦{_ssum[2]:,} of ₦{_TOT:,}"),
 ], reset=f"Reset: {_cut1:,} in @F1; {_cut2:,} in @F2; 200,000 in @F10", cf=_CHK("@H8"))]
 
 # ---------------------------------------------------------------- 3.6.14 group by: before and after
@@ -1723,7 +1723,7 @@ I["3.6.14"] = [LV("Group By: 144 rows in, one row per group out", _g3614, [
     ("Change @F1 to zone, then category", "5 rows, then 4: one row per distinct value of the Group by column"),
     ("Change @F2 to Count Rows", f"The counts add back to {len(_DM)} ✔"),
     ("Change @F2 to Average", f"✘ adding averages gives nonsense: the overall average is ₦{round(_DM.sales.mean()):,}"),
-    ("Ask: 'Group By in Power Query, or a PivotTable?'", "Group By when the summary IS the table you need (smaller model); a PivotTable when people will slice the detail"),
+    ("Group By in Power Query, or a PivotTable?", "Group By when the summary IS the table you need (smaller model); a PivotTable when people will slice the detail"),
 ], reset="Reset: store in @F1; Sum in @F2", dv=[("@F1", _FLD), ("@F2", _ag14)], cf=_CHK(f"@F{_b614 + 4}"))]
 
 
@@ -1753,9 +1753,9 @@ _best = (_mt[2025] / _mt[2024] - 1)
 _cbest = (_mc[2025] / _mc[2024] - 1)
 I["3.6.15"] = [LV("Year × Month: two years side by side", _g3615, [
     ("Read Jan", f"₦{int(_mt.loc[1, 2024]):,} (2024) vs ₦{int(_mt.loc[1, 2025]):,} (2025): the PRACTICAL above. The chart shows both years per month"),
-    ("Ask: 'Which month grew most?' Then read column H", f"{_MON6[_best.idxmax() - 1]}: {_best.max():+.0%}"),
+    ("Which month grew most? Then read column H", f"{_MON6[_best.idxmax() - 1]}: {_best.max():+.0%}"),
     ("Change @F1 to Orders", f"Counts instead of naira: {_MON6[_cbest.idxmax() - 1]} has the biggest jump in orders ({_cbest.max():+.0%})"),
-    ("Ask: 'Why Year in Columns and Month in Rows, not the other way?'", "Six months read down, two years compare across: the eye compares neighbours"),
+    ("Why Year in Columns and Month in Rows, not the other way?", "Six months read down, two years compare across: the eye compares neighbours"),
 ], reset="Reset: Sales in @F1", dv=[("@F1", ["Sales", "Orders"])], cf=[(f"@H{_a615}:@H{_b615 + 1}", f"=@H{_a615}<0", "bad")],
     chart=dict(type="column", cats=f"@B{_a615}:@B{_b615}", vals=[f"@D{_a615}:@D{_b615}", f"@F{_a615}:@F{_b615}"], names=["2024", "2025"], title="2024 vs 2025 by month",
                y_fmt="#,##0", legend=True, height=260))]
@@ -1783,8 +1783,8 @@ I["3.6.16"] = [LV("Year to date: run the total to any month", _g3616, [
     ("Read YTD at Mar", f"2025 ₦{int(_ytd.loc[3, 2025]):,} vs 2024 ₦{int(_ytd.loc[3, 2024]):,}: {_yg[3]:+.0%}"),
     ("Change @F1 to Feb", f"2025 YTD ₦{int(_ytd.loc[2, 2025]):,}: the PRACTICAL's second number"),
     ("Change @F1 to Jun", f"Half-year: {_yg[6]:+.0%}. Each month's YTD is all months up to it"),
-    ("Ask: 'Why does Running Total In restart in January 2025?'", "It runs along Month inside each Year column: one running total per year"),
-    ("Ask: 'Why compare YTD, not single months?'", f"Single months jump about (Mar 2025 alone is {_best[3]:+.0%}); YTD smooths the story"),
+    ("Why does Running Total In restart in January 2025?", "It runs along Month inside each Year column: one running total per year"),
+    ("Why compare YTD, not single months?", f"Single months jump about (Mar 2025 alone is {_best[3]:+.0%}); YTD smooths the story"),
 ], reset="Reset: Mar in @F1", dv=[("@F1", _MON6)], cf=[(f"@H{_a616}:@H{_b616}", f'=@H{_a616}="✔"', "good")],
     chart=dict(type="line", cats=f"@B{_a616}:@B{_b616}", vals=[f"@D{_a616}:@D{_b616}", f"@F{_a616}:@F{_b616}"], names=["2024 YTD", "2025 YTD"], title="Running total by year",
                y_fmt="#,##0", legend=True, height=260))]
@@ -1809,7 +1809,7 @@ _mm = (_bm / _bm.shift(1) - 1)
 I["3.6.17"] = [LV("% Difference From: last year, or last month?", _g3617, [
     ("Read column H", f"Every 2025 month is up on 2024; Jan {_best[1]:+.0%}"),
     ("Change @F1 to (previous) month", f"A different question: Feb 2025 vs Jan 2025 is {_mm[2]:+.0%}; Jan is blank (no earlier month in the year)"),
-    ("Ask: 'Feb is down on Jan. Is that bad news?'", f"Not necessarily: Feb 2024 also fell {(_mt.loc[2, 2024] / _mt.loc[1, 2024] - 1):+.0%} on Jan. Seasonal dips show up month-on-month; year-on-year removes them"),
+    ("Feb is down on Jan. Is that bad news?", f"Not necessarily: Feb 2024 also fell {(_mt.loc[2, 2024] / _mt.loc[1, 2024] - 1):+.0%} on Jan. Seasonal dips show up month-on-month; year-on-year removes them"),
     ("Set @F1 back to (previous) year. Read @F" + str(_b617 + 2), f"{_mt[2025].sum() / _mt[2024].sum() - 1:+.0%} for the half-year: the headline growth number"),
 ], reset="Reset: (previous) year in @F1", dv=[("@F1", ["(previous) year", "(previous) month"])],
     cf=[(f"@H{_a617}:@H{_b617}", f'=AND(@H{_a617}<>"",@H{_a617}<0)', "bad"), (f"@H{_a617}:@H{_b617}", f'=AND(@H{_a617}<>"",@H{_a617}>=0)', "good")])]
@@ -1839,7 +1839,7 @@ I["3.6.18"] = [LV("% of Column, Row or Grand Total: three different questions", 
     ("Read South-South", f"{_ss[2024] / _zy[2024].sum():.1%} of 2024 but {_ss[2025] / _zy[2025].sum():.1%} of 2025: its share of each year fell"),
     ("Change @F1 to % of Row Total", f"Each zone's own split between the years: South-South made {_ss[2024] / _ss.sum():.0%} of its two-year sales in 2024"),
     ("Change @F1 to % of Grand Total", "Every cell as a share of both years together: the whole table adds to 100%"),
-    ("Ask: 'Which one answers: is South-West becoming more important?'", "% of Column Total: its share of each year, compared across years"),
+    ("Which one answers: is South-West becoming more important?", "% of Column Total: its share of each year, compared across years"),
 ], reset="Reset: % of Column Total in @F1", dv=[("@F1", _shows)])]
 
 # ---------------------------------------------------------------- 3.6.19 name and format the value field
@@ -1887,7 +1887,7 @@ I["3.6.20"] = [LV("A KPI card: number, comparison, target", _g3620, [
     ("Change @F1 to Average order value and @F2 to 250000", f"₦{_v25[2]:,.0f} per order (+{_v25[2] / _v24[2] - 1:.0%}) but ✘ off target"),
     ("Change @F1 to Return rate and type 8% in @F2", f"{_v25[3]:.1%} against {_v24[3]:.1%} last year: down, and lower is better, so ✔"),
     ("Type 5% in @F2", "✘ off target: the same number judged against a tougher target"),
-    ("Ask: 'What makes a number a KPI?'", "A clear definition, a value, and a comparison (last year or target) that says good or bad"),
+    ("What makes a number a KPI?", "A clear definition, a value, and a comparison (last year or target) that says good or bad"),
 ], reset="Reset: Sales in @F1; 18,000,000 in @F2", dv=[("@F1", _kpis)], cf=_CHK("@F8"))]
 
 # ---------------------------------------------------------------- 3.6.21 hospital KPIs: one long stay
@@ -1936,7 +1936,7 @@ I["3.6.22"] = [LV("University KPIs: move the pass mark", _g3622, [
     ("Read the table at 50", f"Overall {(_u.Total >= 50).mean():.0%}; Law {(_u.Total[_u.Faculty == 'Law'] >= 50).mean():.0%} stands out"),
     ("Change @F1 to 60", f"Overall {(_u.Total >= 60).mean():.0%}; Law {_p60['Law']:.0%}, Engineering {_p60['Engineering']:.0%}: a higher bar changes the ranking"),
     ("Change @F1 to 45", f"Overall {(_u.Total >= 45).mean():.0%}: the KPI depends on the definition"),
-    ("Ask: 'The average does not move. Why?'", f"{_u.Total.mean():.1f} is the same scores; only the pass definition changed. Report the pass mark with the rate"),
+    ("The average does not move. Why?", f"{_u.Total.mean():.1f} is the same scores; only the pass definition changed. Report the pass mark with the rate"),
 ], reset="Reset: 50 in @F1", cf=[(f"@H{_a622}:@H{_b622}", f"=@H{_a622}<0.75", "bad")])]
 
 # ---------------------------------------------------------------- 3.6.23 why doesn't the PivotTable tie?
@@ -1962,7 +1962,7 @@ I["3.6.23"] = [LV("Why doesn't the PivotTable tie? Diagnose it", _g3623, [
     ("Change @F1 to Yes", "✔ Grand Total = source: Refresh fixed it"),
     ("Change @F2 to returned = No", f"✘ off by ₦{int(_DM.sales[_DM.returned == 'Yes'].sum()):,}: a filter left on hides the returns"),
     ("Change @F2 to year = 2025", f"✘ off by ₦{int(_y24.sales.sum()):,}: all of 2024 is filtered out"),
-    ("Ask: 'Is a filtered total wrong?'", "Not if the title says so. The check is to explain every naira of difference"),
+    ("Is a filtered total wrong?", "Not if the title says so. The check is to explain every naira of difference"),
 ], reset="Reset: No in @F1; (none) in @F2", dv=[("@F1", ["Yes", "No"]), ("@F2", ["(none)", "returned = No", "year = 2025"])], cf=_CHK("@F7"))]
 
 # ---------------------------------------------------------------- 3.6.24 where does it live?
@@ -1976,9 +1976,9 @@ _rows3624 = [("Add a Year column to every row", _places[0], "A new column, rebui
              ("Flag returned orders as Not net", _places[0], "Conditional Column")]
 _g3624, _n3624 = quiz(_rows3624, head=("I need …", "Where?", "Check", "Path"))
 I["3.6.24"] = [LV("Where does it live? The quick reference as a quiz", _g3624, [
-    ("Read each need. The class picks the place in column F", "A tick or the right place, and the exact path"),
-    ("Ask: 'Two of the needs use Show Values As. Which ones?'", "Year to date and growth: Show Values As changes how a number is shown, not the data"),
-    ("Ask: 'Which places change the data that loads, and which only change the report?'", "Power Query changes the data; Value Field Settings and formulas only change the report"),
+    ("Read each need. Pick the place in column F", "A tick or the right place, and the exact path"),
+    ("Two of the needs use Show Values As. Which ones?", "Year to date and growth: Show Values As changes how a number is shown, not the data"),
+    ("Which places change the data that loads, and which only change the report?", "Power Query changes the data; Value Field Settings and formulas only change the report"),
 ], reset=f"Reset: select @F2:@F{_n3624} and press Delete", dv=[(f"@F2:@F{_n3624}", _places)], cf=_CHK(f"@H2:@H{_n3624}"))]
 
 
@@ -2013,7 +2013,7 @@ I["3.7.1"] = [LV("Chart linter: one message, sorted, no clutter", _g371, [
     ("Read the score", "0 / 3: the title only names the data, the bars are sorted by name, and there is a legend"),
     ("Change @F3 and @F4 to Yes", "✘ remove the legend and 3-D: one series needs no legend, and 3-D distorts the bars"),
     ("Set them back to No. Change @F2 to Largest first", "✔ sorted: the chart reorders itself"),
-    (f"Ask the class for a title that says the finding. Type e.g. South-West brings in {_sw:.0%} of sales in @F1", "✔ 3 / 3: the chart title updates too"),
+    (f"Write a title that says the finding. Type e.g. South-West brings in {_sw:.0%} of sales in @F1", "✔ 3 / 3: the chart title updates too"),
 ], reset="Reset: Sales by zone in @F1; A→Z in @F2; Yes in @F3; No in @F4", dv=[("@F2", _ORD3), ("@F3:@F4", ["Yes", "No"])], cf=_CHK("@F6:@F8"),
     chart=dict(type="column", cats=f"@B{_a71}:@B{_b71}", vals=[f"@F{_a71}:@F{_b71}"], title_ref="@F1", labels=False, y_fmt="#,##0", height=250))]
 
@@ -2029,9 +2029,9 @@ _rows372 = [("The whole box, edge to edge", "Chart area", "Click the white edge 
             ("The sentence at the top", "Chart title", "Write the finding, not just the topic")]
 _g372, _n372 = quiz(_rows372, head=("Description", "Part", "Check", "Tip"))
 I["3.7.2"] = [LV("Name the part: chart anatomy", _g372, [
-    ("Read each description. The class names the part in column F", "A tick or the right name, and a tip"),
+    ("Read each description. Name the part in column F", "A tick or the right name, and a tip"),
     ("Click the chart above > Format > Current Selection drop-down", "The same names, so you can select any part exactly"),
-    ("Ask: 'Which two parts compete for the same job?'", "Gridlines and data labels both help read values: keep one"),
+    ("Which two parts compete for the same job?", "Gridlines and data labels both help read values: keep one"),
 ], reset=f"Reset: select @F2:@F{_n372} and press Delete", dv=[(f"@F2:@F{_n372}", _parts7)], cf=_CHK(f"@H2:@H{_n372}"))]
 
 # ---------------------------------------------------------------- 3.7.3 chart area or plot area?
@@ -2043,9 +2043,9 @@ _rows373 = [("Move the chart to another spot on the sheet", "Chart area", "Drag 
             ("Make room on the left for long axis labels", "Plot area", "Shrink the plot area, not the chart")]
 _g373, _n373 = quiz(_rows373, head=("You want to …", "Select which?", "Check", "How"))
 I["3.7.3"] = [LV("Chart area or plot area? Pick the right one to click", _g373, [
-    ("Read each job. The class says Chart area or Plot area", "A tick or the right one, and how"),
+    ("Read each job. Say Chart area or Plot area", "A tick or the right one, and how"),
     ("On the PRACTICAL chart: click the white edge, then between the bars", "8 handles around the box (chart area), then an inner box (plot area)"),
-    ("Ask: 'You dragged and the whole chart moved, but you wanted the bars wider. What did you click?'", "The chart area: click inside, between the bars, to get the plot area"),
+    ("You dragged and the whole chart moved, but you wanted the bars wider. What did you click?", "The chart area: click inside, between the bars, to get the plot area"),
 ], reset=f"Reset: select @F2:@F{_n373} and press Delete", dv=[(f"@F2:@F{_n373}", ["Chart area", "Plot area"])], cf=_CHK(f"@H2:@H{_n373}"))]
 
 # ---------------------------------------------------------------- 3.7.4 the truncated axis
@@ -2069,7 +2069,7 @@ I["3.7.4"] = [LV("The truncated axis: how a minimum can lie", _g374, [
     ("Read the bars from 0", f"{_hi.Zone} is {_hi.Sales / _lo.Sales:.1f}× {_lo.Zone}, and the bars agree"),
     ("Type 1000000 in @F1", f"The bars now suggest {(_hi.Sales - _m1) / (_lo.Sales - _m1):.1f}×: ✘ the gap looks far bigger than it is"),
     ("Type 1100000 in @F1", f"{_lo.Zone}'s bar all but disappears: the small zone looks like nothing"),
-    ("Ask: 'When is a non-zero minimum OK?'", "On line charts of values that never go near 0 (e.g. a share price): lines show change, not size"),
+    ("When is a non-zero minimum OK?", "On line charts of values that never go near 0 (e.g. a share price): lines show change, not size"),
 ], reset="Reset: 0 in @F1", cf=_CHK(f"@F{_b74 + 4}"))]
 
 # ---------------------------------------------------------------- 3.7.5 gridlines: how many is too many?
@@ -2105,7 +2105,7 @@ I["3.7.6"] = [LV("The legend: needed or not?", _g376, [
     ("Read the verdict for this chart", "2 series: ✔ keep the legend (bottom or top)"),
     ("Change @F1 to 1", "✘ no: with one series the legend just repeats the title"),
     ("Change @F1 to 2 and @F3 to Yes", "Label each line at its end instead: the eye does not travel to a key"),
-    ("Ask: 'Where should a legend go?'", "Bottom or top, close to the data, in the same order as the series"),
+    ("Where should a legend go?", "Bottom or top, close to the data, in the same order as the series"),
 ], reset="Reset: 2 in @F1; No in @F2:@F3", dv=[("@F2:@F3", ["Yes", "No"])], cf=_CHK("@F5"),
     chart=dict(type="line", cats=f"@B{_a76}:@B{_b76}", vals=[f"@D{_a76}:@D{_b76}", f"@F{_a76}:@F{_b76}"], names=["2024", "2025"], title="Monthly sales, 2024 vs 2025",
                y_fmt="#,##0", legend=True, height=250))]
@@ -2128,7 +2128,7 @@ I["3.7.7"] = [LV("Data labels: make the numbers readable", _g377, [
     ("Read the labels", f"{_Z7.Sales.iloc[0]:,}: 10 characters on a narrow bar. ✘"),
     ("Change @F1 to Millions (m)", f"{_Z7.Sales.iloc[0] / 1e6:.1f}m: ✔ short, and still accurate enough to compare"),
     ("Change @F1 to Thousands (k)", f"{_Z7.Sales.iloc[0] / 1e3:,.0f}k: in between. Pick the shortest that keeps the differences visible"),
-    ("Ask: 'Where do you set this on a real chart?'", 'Format Data Labels > Number > Custom: 0.0,,"m"'),
+    ("Where do you set this on a real chart?", 'Format Data Labels > Number > Custom: 0.0,,"m"'),
 ], reset="Reset: Full in @F1", dv=[("@F1", [f[0] for f in _lf])], cf=_CHK(f"@F{_b77 + 2}"))]
 
 # ---------------------------------------------------------------- 3.7.8 title and annotation builder
@@ -2155,7 +2155,7 @@ _low = _ms.iloc[int(_ms.Sales.idxmin())]
 I["3.7.8"] = [LV("Titles and annotations: say the finding", _g378, [
     ("Read @F3:@F5", "A title that states the finding, a subtitle for what and when, and one labelled point. The chart title is live"),
     (f"Change @F1 to {_low.Month}", f"The label moves to the low point: ₦{int(_low.Sales):,} (rank 6 of 6)"),
-    ("Ask: 'Why label one point, not all six?'", "The annotation points the eye at the one fact you want remembered"),
+    ("Why label one point, not all six?", "The annotation points the eye at the one fact you want remembered"),
     ("Do it on the PRACTICAL chart: click the Jan point twice > + > Data Label", "Only Jan is labelled"),
 ], reset=f"Reset: {_ms.Month.iloc[_pk]} in @F1", dv=[("@F1", list(_ms.Month))], cf=[(f"@F{_a78}:@F{_b78}", f'=@F{_a78}<>""', "good")],
     chart=dict(type="line", cats=f"@B{_a78}:@B{_b78}", vals=[f"@D{_a78}:@D{_b78}"], title_ref="@F3", y_fmt="#,##0", height=250))]
@@ -2172,9 +2172,9 @@ _rows379 = [("How did sales move month by month?", "Line", "Change over time"),
             ("Sales (₦) and margin (%) on one chart", "Combo", "Two scales: secondary axis")]
 _g379, _n379 = quiz(_rows379, head=("The question", "Chart type", "Check", "Because"))
 I["3.7.9"] = [LV("Pick the chart for the question", _g379, [
-    ("Read each question. The class picks the chart type in column F", "A tick or the right type, and why"),
-    ("Ask: 'Which word in the question gives it away?'", "'move/over time' → line; 'share' → pie; 'spread' → histogram; 'does … mean' → scatter"),
-    ("Ask: 'Pie for 12 products?'", "No: too many slices. Use a sorted bar chart"),
+    ("Read each question. Pick the chart type in column F", "A tick or the right type, and why"),
+    ("Which word in the question gives it away?", "'move/over time' → line; 'share' → pie; 'spread' → histogram; 'does … mean' → scatter"),
+    ("Pie for 12 products?", "No: too many slices. Use a sorted bar chart"),
 ], reset=f"Reset: select @F2:@F{_n379} and press Delete", dv=[(f"@F2:@F{_n379}", _types)], cf=_CHK(f"@H2:@H{_n379}"))]
 
 # ---------------------------------------------------------------- 3.7.10 column chart: sort it live
@@ -2195,7 +2195,7 @@ I["3.7.10"] = [LV("Column chart: sort it and highlight one bar", _g3710, [
     ("Read the chart", "Zones A→Z; the gold bar is the highlighted zone (column H), the rest are teal (column J)"),
     ("Change @F2 to Largest first", "The bars descend: rank is visible at a glance"),
     ("Change @F1 to North-West", "The gold moves: one colour for the story, grey-ish for the rest"),
-    ("Ask: 'Why highlight with colour, not with 3-D or patterns?'", "Colour draws the eye to one bar without distorting lengths"),
+    ("Why highlight with colour, not with 3-D or patterns?", "Colour draws the eye to one bar without distorting lengths"),
 ], reset="Reset: South-East in @F1; A→Z in @F2", dv=[("@F1", list(_Z7.Zone)), ("@F2", _ORD3)],
     chart=dict(type="column", subtype="stacked", cats=f"@B{_a710}:@B{_b710}", vals=[f"@J{_a710}:@J{_b710}", f"@H{_a710}:@H{_b710}"], names=["Other zones", "Highlighted"],
                title="Sales by zone, 2025", y_fmt="#,##0", height=250, colors=["#2E8B8B", "#D4A017"]))]
@@ -2237,7 +2237,7 @@ I["3.7.12"] = [LV("Line chart with a target line", _g3712, [
     ("Read the chart", f"{int((_ms.Sales >= 3e6).sum())} of 6 months above the ₦3m line"),
     ("Type 2000000 in @F1", f"{int((_ms.Sales >= 2e6).sum())} of 6: the flat target line moves; the sales line does not"),
     ("Type 4000000 in @F1", f"{int((_ms.Sales >= 4e6).sum())} of 6: only the peaks"),
-    ("Ask: 'Why a line chart and not columns here?'", "Months are in order: a line shows the up-and-down pattern over time"),
+    ("Why a line chart and not columns here?", "Months are in order: a line shows the up-and-down pattern over time"),
 ], reset="Reset: 3,000,000 in @F1", cf=_CHK(f"@H{_a712}:@H{_b712}"),
     chart=dict(type="line", cats=f"@B{_a712}:@B{_b712}", vals=[f"@D{_a712}:@D{_b712}", f"@F{_a712}:@F{_b712}"], names=["Sales", "Target"], title="Monthly sales vs target, 2025",
                y_fmt="#,##0", legend=True, height=250))]
@@ -2260,7 +2260,7 @@ _b713 = len(_g3713)
 I["3.7.13"] = [LV("Area chart: monthly ups and downs, or the volume building up?", _g3713, [
     ("Read the area", "Monthly: the filled shape rises and falls with each month"),
     ("Change @F1 to Cumulative", f"The area only grows, to ₦{int(_ma.Sales.sum()):,} in Jun: the filled area now shows volume building up"),
-    ("Ask: 'Which version suits an area chart better?'", "Cumulative: the fill reads as 'how much so far'. For monthly ups and downs a line is cleaner"),
+    ("Which version suits an area chart better?", "Cumulative: the fill reads as 'how much so far'. For monthly ups and downs a line is cleaner"),
 ], reset="Reset: Monthly in @F1", dv=[("@F1", ["Monthly", "Cumulative"])],
     chart=dict(type="area", cats=f"@B{_a713}:@B{_b713}", vals=[f"@F{_a713}:@F{_b713}"], title_ref="@F1", y_fmt="#,##0", height=250))]
 
@@ -2287,7 +2287,7 @@ I["3.7.14"] = [LV("Pie chart: fold the small slices into Other", _g3714, [
     ("Read the pie", f"5 zones; South-West is {_zp.Sales.iloc[0] / _zpt:.1%}"),
     ("Type 12% in @F1", f"{', '.join(_sm.Zone)} fold into Other ({_sm.Sales.sum() / _zpt:.1%}): fewer, bigger slices"),
     ("Type 0% in @F1", "Back to 5 slices: still ✔ readable"),
-    ("Ask: 'Two zones are 12.7% and 10.1%. Can you tell which slice is bigger?'", "Barely: angles are hard to compare. If the exact order matters, use a bar chart"),
+    ("Two zones are 12.7% and 10.1%. Can you tell which slice is bigger?", "Barely: angles are hard to compare. If the exact order matters, use a bar chart"),
 ], reset="Reset: 0% in @F1", cf=_CHK(f"@F{_b714 + 4}"),
     chart=dict(type="pie", cats=f"@B{_a714}:@B{_b714 + 1}", vals=[f"@F{_a714}:@F{_b714 + 1}"], title="Share of 2025 sales by zone", labels="pct", height=260))]
 
@@ -2335,7 +2335,7 @@ I["3.7.16"] = [LV("Scatter: leave one point out and watch r", _g3716, [
     ("Read r with all 8", f"{_np7.corrcoef(_cp.Spend, _cp.Sales)[0, 1]:.2f}: strong positive, the same as CORREL"),
     (f"Change @F1 to {_loR}", f"r falls to {_rr[_loR]:.2f}: one big-spend point was carrying much of the pattern"),
     (f"Change @F1 to {_hiR}", f"r rises to {_rr[_hiR]:.2f}: it sat below the trend. Its sales per ₦1 is {_ci.loc[_hiR, 'Sales'] / _ci.loc[_hiR, 'Spend']:.2f}"),
-    ("Ask: 'With 8 points, how much should we trust r?'", "Carefully: one campaign moves it a lot. Look at the scatter, not only the number, and remember correlation is not causation"),
+    ("With 8 points, how much should we trust r?", "Carefully: one campaign moves it a lot. Look at the scatter, not only the number, and remember correlation is not causation"),
 ], reset="Reset: (none) in @F1", dv=[("@F1", _cps)],
     chart=dict(type="scatter", cats="{Spend:}", vals=["{Sales:}"], title="Spend vs sales, 8 campaigns", trend=True, x_title="Spend (₦)", y_title="Sales (₦)", y_fmt="#,##0", height=260))]
 
@@ -2362,7 +2362,7 @@ _smin = _cm.iloc[int(_cm.Sales.idxmin())]
 assert _smin.Month == _mmax.Month
 I["3.7.17"] = [LV("Combo chart: why the margin needs its own axis", _g3717, [
     ("Read @F6 and @F7 for Mar", f"Shared axis: {_mmax.Margin / 5e6:.7%} of the height, invisible. Secondary axis: {_mmax.Margin / 0.2:.0%}"),
-    ("Ask: 'Which month has the best margin, and which the lowest sales?'", f"{_mmax.Month} for both ({_mmax.Margin:.1%}, ₦{int(_smin.Sales):,}): the combo shows the trade-off at a glance"),
+    ("Which month has the best margin, and which the lowest sales?", f"{_mmax.Month} for both ({_mmax.Margin:.1%}, ₦{int(_smin.Sales):,}): the combo shows the trade-off at a glance"),
     ("Change @F1 to Apr", f"Margin {_cm.set_index('Month').loc['Apr', 'Margin']:.1%}: the lowest month"),
     ("Type 0.5 in @F3", "The line squashes to the bottom half: set the right axis to fit the data, and label both axes"),
 ], reset="Reset: Mar in @F1; 5,000,000 in @F2; 20% in @F3", dv=[("@F1", list(_cm.Month))], cf=_CHK("@F8"),
@@ -2404,8 +2404,8 @@ _be = _rev + _cogs - int(-_amt[3]) - int(-_amt[4])
 I["3.7.18"] = [LV("Waterfall: revenue down to profit (the stacked-column method)", _g3718, [
     ("Read the chart", f"Revenue ₦{_rev:,} steps down to profit ₦{int(_amt[-1]):,} ({_amt[-1] / _rev:.1%}). The base series is white, so the red steps float"),
     ("Type 1200000 in @F1 (staff costs rise)", f"Profit falls to ₦{int(_amt[-1] - (1200000 + _amt[2])):,}: every cost bar is a lever"),
-    (f"Ask: 'How high can staff costs go before we make a loss?' Type {_be:,} in @F1", "Profit ₦0: the break-even point"),
-    ("Ask: 'Why not use Insert > Waterfall?'", "Use it in Excel 2016 or later (the PRACTICAL above). This stacked method works in any version, and shows how the chart is built"),
+    (f"How high can staff costs go before we make a loss? Type {_be:,} in @F1", "Profit ₦0: the break-even point"),
+    ("Why not use Insert > Waterfall?", "Use it in Excel 2016 or later (the PRACTICAL above). This stacked method works in any version, and shows how the chart is built"),
 ], reset=f"Reset: {int(-_amt[2]):,} in @F1; {int(-_amt[3]):,} in @F2; {int(-_amt[4]):,} in @F3", cf=_CHK(f"@F{_b718 + 3}"),
     chart=dict(type="column", subtype="stacked", cats=f"@B{_a718}:@B{_b718}", vals=[f"@G{_a718}:@G{_b718}", f"@I{_a718}:@I{_b718}", f"@K{_a718}:@K{_b718}"],
                names=["Base", "Down", "Total"], colors=["#FFFFFF", "#C0392B", "#2E8B8B"], title="Revenue to profit, Jan-Jun 2025", y_fmt="#,##0", legend=True, height=270))]
@@ -2445,9 +2445,9 @@ _p10 = int(_s4 * _vis[4] / _vis[3] + 0.5)
 assert _wk == 2
 I["3.7.19"] = [LV("Funnel: find the leak, then fix it", _g3719, [
     ("Read the step rates", f"The weakest step is '{_fu.Stage.iloc[_wk]}': only {_rates[1]:.0%} of product viewers add to cart"),
-    ("Ask: 'Where would you spend effort first?'", f"On the weakest step: {_vis[1] - _vis[2]:,} people looked at a product and left"),
+    ("Where would you spend effort first?", f"On the weakest step: {_vis[1] - _vis[2]:,} people looked at a product and left"),
     ("Type 10% in @F1", f"Paid rises to {_p10:,} (+{_p10 - _vis[4]:,}) without one extra visitor: the later rates carry the gain down"),
-    ("Ask: 'Why a funnel, not a pie?'", "The stages are steps in order, each a subset of the one before: a funnel shows the drop at every step"),
+    ("Why a funnel, not a pie?", "The stages are steps in order, each a subset of the one before: a funnel shows the drop at every step"),
 ], reset="Reset: 0% in @F1", chart=dict(type="bar", cats=f"@B{_a719}:@B{_b719}", vals=[f"@F{_a719}:@F{_b719}"], title="SuperMart Online funnel, March 2025", labels=True, y_fmt="#,##0", height=250))]
 
 # ---------------------------------------------------------------- 3.7.20 treemap thinking: stores inside a zone
@@ -2471,7 +2471,7 @@ I["3.7.20"] = [LV("Treemap thinking: the size of the group and what is inside", 
     ("Read South-West", f"Its {len(_sw3)} stores make {_tmz['South-West'] / _tm.Sales.sum():.0%} of all sales; Lekki alone is {_sw3.Sales.max() / _tmz['South-West']:.0%} of the zone"),
     ("Change @F1 to North-Central", f"Wuse is {_tm.set_index('Store').loc['Wuse', 'Sales'] / _tmz['North-Central']:.0%} of its zone, but the whole zone is only {_tmz['North-Central'] / _tm.Sales.sum():.0%} of sales"),
     ("Change @F1 to North-West", "One store = 100% of its zone: a treemap box with nothing inside"),
-    ("Ask: 'When is a treemap a bad idea?'", "When boxes are close in size: areas are hard to compare. Use it for the big picture, then a bar chart for detail"),
+    ("When is a treemap a bad idea?", "When boxes are close in size: areas are hard to compare. Use it for the big picture, then a bar chart for detail"),
 ], reset="Reset: South-West in @F1", dv=[("@F1", sorted(_tm.Zone.unique()))])]
 
 # ---------------------------------------------------------------- 3.7.21 histogram: live bins
@@ -2505,7 +2505,7 @@ I["3.7.21"] = [LV("Histogram: change the bins, change the story", _g3721, [
     ("Read the bins", "≤50, then bands of 10: the tallest is (50, 60] with 17, as in the PRACTICAL above. The chart redraws"),
     ("Change @F2 to 5", f"Narrower bins: the tallest is {_lab5[int(_np7.argmax(_w5))]} ({max(_w5)}), but ✘ {len(_sc) - sum(_w5)} scores fall above the last bin"),
     ("Change @F2 to 20", "Only 3 useful bars: too wide, the shape disappears"),
-    ("Ask: 'Which bin width tells the truth?'", "None is 'the' truth: pick one that shows the shape without noise (10 for exam marks), and say what it is"),
+    ("Which bin width tells the truth?", "None is 'the' truth: pick one that shows the shape without noise (10 for exam marks), and say what it is"),
 ], reset="Reset: 50 in @F1; 10 in @F2", cf=_CHK(f"@F{_b721 + 3}"),
     chart=dict(type="column", cats=f"@B{_a721}:@B{_b721}", vals=[f"@E{_a721}:@E{_b721}"], title="Students per bin", labels=True, height=250))]
 
@@ -2537,7 +2537,7 @@ I["3.7.22"] = [LV("Box and whisker: five numbers and the outliers", _g3722, [
     ("Read All wards", f"Median {_qa[2]:.0f} days, box {_qa[1]:.0f}-{_qa[3]:.0f}; {int((_bx.LOS > _fa).sum())} stays above the {_fa:.1f}-day fence show as dots"),
     ("Change @F1 to Mahogany", f"Median {_mh[2]:.0f}, box {_mh[1]:.1f}-{_mh[3]:.1f}: a much wider box, and no outliers, because long stays are normal there"),
     ("Change @F1 to Iroko", f"A tight box ({_ir[1]:.1f}-{_ir[3]:.1f}): stays are predictable"),
-    (f"Ask: 'Why are the {int((_bx.LOS > _fa).sum())} dots in All not dots in Mahogany?'", "An outlier is unusual for its group: a 16-day stay is odd hospital-wide but typical for Mahogany"),
+    (f"Why are the {int((_bx.LOS > _fa).sum())} dots in All not dots in Mahogany?", "An outlier is unusual for its group: a 16-day stay is odd hospital-wide but typical for Mahogany"),
     ("Note", "These use QUARTILE.INC (as in the tasks above). Excel's chart defaults to Exclusive median, so its box can differ slightly: Format Data Series > Inclusive median matches these"),
 ], reset="Reset: All in @F1", dv=[("@F1", ["All"] + sorted(_bx.Ward.unique()))])]
 
@@ -2574,7 +2574,7 @@ I["3.7.23"] = [LV("Sparklines: each store's own scale, or one shared scale?", _g
     ("Read the text sparklines", f"Every store reaches a full bar: on its own scale, each row's best month looks equally big"),
     ("Change @F1 to Same for all", f"Small stores flatten ({', '.join(_flat)}): now the heights compare across rows"),
     ("Read @F" + str(_b723 + 2), f"{_up} of {len(_sp)}: the same answer as the PRACTICAL above"),
-    ("Ask: 'Which setting do Excel sparklines use by default?'", "Each its own (Automatic for each sparkline). Use Sparkline > Axis > Same for all when rows should be compared"),
+    ("Which setting do Excel sparklines use by default?", "Each its own (Automatic for each sparkline). Use Sparkline > Axis > Same for all when rows should be compared"),
 ], reset="Reset: Each store's own in @F1", dv=[("@F1", ["Each store's own", "Same for all"])], cf=_CHK(f"@J{_a723}:@J{_b723}"))]
 
 
@@ -2593,9 +2593,9 @@ _rows381 = [("Fits on one screen, no scrolling", "Dashboard", "Answers a few que
             ("Monthly narrative explaining each variance", "Report", "Words and depth, read slowly")]
 _g381, _n381 = quiz(_rows381, head=("Feature", "Dashboard or Report?", "Check", "Why"))
 I["3.8.1"] = [LV("Dashboard or report?", _g381, [
-    ("Read each feature. The class says Dashboard or Report", "A tick or the right answer, and why"),
-    ("Ask: 'What is the 5-second test?'", "Show the dashboard for 5 seconds: can someone say the main message? If not, simplify"),
-    ("Ask: 'Where does the detail go, then?'", "Behind it: a drill-down (3.8.13) or a separate report sheet"),
+    ("Read each feature. Say Dashboard or Report", "A tick or the right answer, and why"),
+    ("What is the 5-second test?", "Show the dashboard for 5 seconds: can someone say the main message? If not, simplify"),
+    ("Where does the detail go, then?", "Behind it: a drill-down (3.8.13) or a separate report sheet"),
 ], reset=f"Reset: select @F2:@F{_n381} and press Delete", dv=[(f"@F2:@F{_n381}", ["Dashboard", "Report"])], cf=_CHK(f"@H2:@H{_n381}"))]
 
 # ---------------------------------------------------------------- 3.8.2 design linter
@@ -2616,7 +2616,7 @@ I["3.8.2"] = [LV("Design linter: score a dashboard", _g382, [
     ("Read the score", "0 / 5: a cluttered first draft"),
     ("Change @F1 to Top-left and @F3 to 0", "2 / 5: placement and flat charts are quick wins"),
     ("Type 3 in @F2 and 5 in @F5; change @F4 to Yes", "5 / 5: fewer colours, fewer charts, one scale"),
-    ("Ask: 'Which fix makes the biggest difference?'", "Usually removing things: fewer charts and colours let the message stand out"),
+    ("Which fix makes the biggest difference?", "Usually removing things: fewer charts and colours let the message stand out"),
 ], reset="Reset: Bottom-right in @F1; 7 in @F2; 1 in @F3; No in @F4; 9 in @F5", dv=[("@F1", ["Top-left", "Top-right", "Bottom-left", "Bottom-right"]), ("@F4", ["Yes", "No"])],
     cf=_CHK("@F7:@F11"))]
 
@@ -2637,7 +2637,7 @@ I["3.8.3"] = [LV("Plan first: audience → question → decision", _g383, [
     ("Read the plan for the CEO", "A monthly, low-detail view: growth and target"),
     ("Change @F1 to Zone manager, then Store staff", "Different question, decision, refresh and detail: one dashboard rarely suits everyone"),
     (f"Type 9 in @F{_qrow}", "✘ too many questions: a dashboard answers a few well"),
-    ("Ask: 'Which line do people skip, and why does it matter most?'", "The decision: if no decision changes, the dashboard is decoration"),
+    ("Which line do people skip, and why does it matter most?", "The decision: if no decision changes, the dashboard is decoration"),
 ], reset=f"Reset: CEO in @F1; 3 in @F{_qrow}", dv=[("@F1", _aud)], cf=_CHK(f"@F{_qrow + 1}"))]
 
 # ---------------------------------------------------------------- 3.8.4 the grid calculator
@@ -2668,9 +2668,9 @@ _rows385 = [("Last year's bars, for context", "Grey", "Context should recede"),
             ("A decorative banner across the top", "Grey", "Never spend red/green on decoration")]
 _g385, _n385 = quiz(_rows385, head=("Element", "Colour", "Check", "Rule"))
 I["3.8.5"] = [LV("Colour system: grey, one brand colour, red/green for meaning", _g385, [
-    ("Read each element. The class picks the colour in column F", "A tick or the right colour, and the rule"),
-    ("Ask: 'Why not use red for the brand?'", "Then every chart looks like bad news: keep red and green for good and bad only"),
-    ("Ask: 'About 1 in 12 men cannot tell red from green. What else marks good and bad?'", "▲▼ arrows, + and − signs, or words: never colour alone (3.8.16)"),
+    ("Read each element. Pick the colour in column F", "A tick or the right colour, and the rule"),
+    ("Why not use red for the brand?", "Then every chart looks like bad news: keep red and green for good and bad only"),
+    ("About 1 in 12 men cannot tell red from green. What else marks good and bad?", "▲▼ arrows, + and − signs, or words: never colour alone (3.8.16)"),
 ], reset=f"Reset: select @F2:@F{_n385} and press Delete", dv=[(f"@F2:@F{_n385}", _cols5)], cf=_CHK(f"@H2:@H{_n385}"))]
 
 # ---------------------------------------------------------------- 3.8.6 type hierarchy check
@@ -2718,7 +2718,7 @@ I["3.8.7"] = [LV("KPI cards: big number, label, comparison", _g387, [
     ("Read the four cards", f"₦{_sH / 1e6:.1f}m, ▼ {_sH / _tH - 1:+.0%} vs target (just short, so the card is red), {_oH} orders, ₦{_sH / _oH:,.0f} per order"),
     ("Change @F1 to Apr", f"Q2 only: ₦{_q2.Sales.sum() / 1e6:.1f}m, ▲ {_q2.Sales.sum() / _q2.Target.sum() - 1:+.0%} vs target: the card turns green"),
     ("Change @F1 to Feb and @F2 to Mar", f"▼ {_f3.Sales.sum() / _f3.Target.sum() - 1:+.0%}: the weak months on their own"),
-    ("Ask: 'What makes a number a card and not just a number?'", "The label and the comparison: ₦3.6m means nothing until it says vs ₦6.0m target"),
+    ("What makes a number a card and not just a number?", "The label and the comparison: ₦3.6m means nothing until it says vs ₦6.0m target"),
     ("Do it: Insert > Shapes > Rectangle > formula bar: = then click a card cell", "The shape shows the live number"),
 ], reset="Reset: Jan in @F1; Jun in @F2", dv=[("@F1:@F2", list(_K8.Month))],
     cf=[(f"@E{_cr}", f'=LEFT(@E{_cr},1)="▲"', "good"), (f"@E{_cr}", f'=LEFT(@E{_cr},1)="▼"', "bad")])]
@@ -2733,9 +2733,9 @@ _rows388 = [("Sales month by month (trend)", "Line", "Time on the x-axis"),
             ("Orders per month (trend)", "Line", "Another trend over time")]
 _g388, _n388 = quiz(_rows388, head=("KPI", "Chart", "Check", "Why"))
 I["3.8.8"] = [LV("Which chart for which KPI?", _g388, [
-    ("Read each KPI. The class picks the chart in column F", "A tick or the right chart, and why"),
-    ("Ask: 'When is no chart the best chart?'", "A single number with its comparison: a card says it faster"),
-    ("Ask: 'Doughnut for 8 stores?'", "No: too many parts. Use a sorted bar"),
+    ("Read each KPI. Pick the chart in column F", "A tick or the right chart, and why"),
+    ("When is no chart the best chart?", "A single number with its comparison: a card says it faster"),
+    ("Doughnut for 8 stores?", "No: too many parts. Use a sorted bar"),
 ], reset=f"Reset: select @F2:@F{_n388} and press Delete", dv=[(f"@F2:@F{_n388}", _ct8)], cf=_CHK(f"@H2:@H{_n388}"))]
 
 # ---------------------------------------------------------------- 3.8.9 slicer simulator
@@ -2783,7 +2783,7 @@ I["3.8.10"] = [LV("Report Connections: one slicer, two PivotTables", _g3810, [
     ("Read both tables", "PivotTable 1 shows South-West only; PivotTable 2 still shows every zone: ✘ the two disagree"),
     ("Change @F2 to Yes", f"Both follow the slicer: South-West Electronics ₦{int(_sw10.Sales[_sw10.Category == 'Electronics'].sum()):,}"),
     ("Change @F1 to South-East", "Both update together"),
-    ("Ask: 'Why is a half-connected dashboard dangerous?'", "The reader assumes every chart is filtered; one that is not tells a different story silently"),
+    ("Why is a half-connected dashboard dangerous?", "The reader assumes every chart is filtered; one that is not tells a different story silently"),
     ("Do it: right-click the slicer > Report Connections > tick both PivotTables", "Both follow the slicer"),
 ], reset="Reset: South-West in @F1; No in @F2", dv=[("@F1", _zl[1:]), ("@F2", ["Yes", "No"])], cf=_CHK(f"@F{_b810 + 2}"))]
 
@@ -2802,7 +2802,7 @@ I["3.8.11"] = [LV("Timeline: drag a date range", _g3811, [
     ("Read FEB", f"₦{int(_TMx.Sales[_TMx.m == 2].sum()):,} from {int((_TMx.m == 2).sum())} orders: the PRACTICAL above"),
     ("Change @F1 to JAN and @F2 to MAR", f"The whole quarter: {len(_q1t)} orders, ₦{int(_q1t.Sales.sum()):,}"),
     ("Change @F1 to MAR and @F2 to JAN", "✘ the end is before the start: a timeline cannot do that, which is why it is safer than typed dates"),
-    ("Ask: 'Slicer on a Month column, or a Timeline?'", "Timeline for real dates: it handles days, months, quarters and years from one field"),
+    ("Slicer on a Month column, or a Timeline?", "Timeline for real dates: it handles days, months, quarters and years from one field"),
 ], reset="Reset: FEB in @F1:@F2", dv=[("@F1:@F2", _tml)], cf=_CHK("@F8"))]
 
 # ---------------------------------------------------------------- 3.8.12 report filter or slicer?
@@ -2818,7 +2818,7 @@ I["3.8.12"] = [LV("Report Filter or slicer? A quick decision", _g3812, [
     ("Read the recommendation", "4 points: a slicer"),
     ("Change @F1 to Tight and @F2 to Analysts only", "2 points: either. Slicers for the main field, Report Filters for the rest"),
     ("Change @F3 and @F4 to No", "Report Filter: compact, set once"),
-    ("Ask: 'What does a Report Filter hide that a slicer shows?'", "Which items are selected: a filter shows '(Multiple Items)'; a slicer lights up each button"),
+    ("What does a Report Filter hide that a slicer shows?", "Which items are selected: a filter shows '(Multiple Items)'; a slicer lights up each button"),
 ], reset="Reset: Plenty in @F1; Managers who click in @F2; Yes in @F3:@F4",
     dv=[("@F1", ["Plenty", "Tight"]), ("@F2", ["Managers who click", "Analysts only"]), ("@F3:@F4", ["Yes", "No"])])]
 
@@ -2845,7 +2845,7 @@ I["3.8.13"] = [LV("Drill-down: double-click a number to see the rows", _g3813, [
     ("Read @F4:@F6", f"South-West: {len(_sw10)} orders, ₦{int(_sw10.Sales.sum()):,}: what double-clicking the total would put on a new sheet"),
     ("Change @F2 to Yes", f"+ expands to the stores: {', '.join(_sws)}"),
     ("Change @F1 to North-Central", "Fewer rows; the stores list follows"),
-    ("Ask: 'The drill-down sheet: keep it or delete it?'", "Delete it after reading: it is a static copy and will not refresh"),
+    ("The drill-down sheet: keep it or delete it?", "Delete it after reading: it is a static copy and will not refresh"),
 ], reset="Reset: South-West in @F1; No in @F2", dv=[("@F1", sorted(_SL.Zone.unique())), ("@F2", ["Yes", "No"])])]
 
 # ---------------------------------------------------------------- 3.8.14 assembly checklist
@@ -2863,7 +2863,7 @@ I["3.8.14"] = [LV("Assembly checklist: build the sheet in order", _g3814, [
     ("Read Next step", f"{_items14[0]}: the list says what to do next"),
     ("Change the first three Done? cells to Yes", "Progress fills; Next step moves on"),
     ("Set all six to Yes", "✔ ready for QA: then run the 3.8.17 checks"),
-    ("Ask: 'Why cut and paste the PivotCharts rather than copy?'", "A cut chart stays linked to its PivotTable; copies multiply and confuse"),
+    ("Why cut and paste the PivotCharts rather than copy?", "A cut chart stays linked to its PivotTable; copies multiply and confuse"),
 ], reset=f"Reset: No in @H2:@H{_z14}", dv=[(f"@H2:@H{_z14}", ["Yes", "No"])], cf=[(f"@H2:@H{_z14}", '=@H2="Yes"', "good")])]
 
 # ---------------------------------------------------------------- 3.8.15 will it fit on one page?
@@ -2930,9 +2930,9 @@ _g3817 = [[SP("Sales card shows"), None, None, None, IN(_sH, "#,##0", span=2)],
 _jun = int(_K8.Sales.iloc[-1])
 I["3.8.17"] = [LV("QA: break the cards, then catch the errors", _g3817, [
     ("Read the checks", f"All ✔: ₦{_sH:,}, {_oH} orders, AOV ₦{round(_sH / _oH):,}"),
-    (f"Ask a learner to type {_sH - _jun:,} in @F1 (June missing)", f"✘ off by ₦{_jun:,}, and the AOV check fails too: one error shows up twice"),
+    (f"Type {_sH - _jun:,} in @F1 (June missing)", f"✘ off by ₦{_jun:,}, and the AOV check fails too: one error shows up twice"),
     (f"Set @F1 back to {_sH:,}. Type {_oH - 16} in @F2", "✘ orders off by 16 and AOV inconsistent: a slicer was left on June"),
-    ("Ask: 'Which check catches a slicer left on?'", "Tie every card back to the source total, with all slicers cleared"),
+    ("Which check catches a slicer left on?", "Tie every card back to the source total, with all slicers cleared"),
 ], reset=f"Reset: {_sH:,} in @F1; {_oH} in @F2; {round(_sH / _oH):,} in @F3", cf=_CHK("@F5:@F8"))]
 
 
@@ -2969,7 +2969,7 @@ I["3.9.1"] = [LV("Blueprint 1 brought to life: cards + line + slicers", _g391, [
     ("Read the card row", f"₦{int(_d25.sales.sum()):,} · {len(_d25)} orders · AOV ₦{_d25.sales.sum() / len(_d25):,.0f} · {(_d25.returned == 'Yes').mean():.1%} returned"),
     ("Change @F2 to Electronics", f"₦{int(_e9.sales.sum()):,}, {len(_e9)} orders and {(_e9.returned == 'Yes').mean():.1%} returned: Electronics carries the sales and the returns"),
     ("Change @F1 to South-West", f"{len(_sw9e)} orders; the line chart redraws: every card and chart follows both slicers"),
-    ("Ask: 'The blueprint has 4 cards, 2 charts, 2 slicers. Which question does each answer?'", "How much? How many? How big an order? How many came back? When? Where?"),
+    ("The blueprint has 4 cards, 2 charts, 2 slicers. Which question does each answer?", "How much? How many? How big an order? How many came back? When? Where?"),
 ], reset="Reset: (All) in @F1:@F2", dv=[("@F1", _zs9), ("@F2", _cs9)],
     chart=dict(type="line", cats=f"@B{_a391}:@B{_b391}", vals=[f"@D{_a391}:@D{_b391}"], title="Sales by month, 2025 (follows the slicers)", y_fmt="#,##0", height=240))]
 
@@ -3002,9 +3002,9 @@ _p55 = (_U.Total >= 55).mean()
 _wf = min(_facs, key=lambda f: (_U.Total[_U.Faculty == f] >= 50).mean())
 I["3.9.2"] = [LV("Blueprint 2 brought to life: what if the pass mark changes?", _g392, [
     ("Read the cards", f"{len(_U)} students, {(_U.Total >= 50).mean():.0%} pass, average {_U.Total.mean():.1f}; weakest faculty: {_wf}"),
-    ("Ask: 'If the pass mark rises to 55, what happens to the pass rate?' Then type 55 in @F1", f"{_p55:.0%}: the borderline card shows who is closest to the line"),
+    ("If the pass mark rises to 55, what happens to the pass rate? Then type 55 in @F1", f"{_p55:.0%}: the borderline card shows who is closest to the line"),
     ("Change @F2 to 100", f"{int((_U.Level == 100).sum())} first-year students only: every card and bar follows the slicer"),
-    ("Ask: 'Which card would a head of department act on first?'", "Borderline: these students can still be helped before the exam"),
+    ("Which card would a head of department act on first?", "Borderline: these students can still be helped before the exam"),
 ], reset="Reset: 50 in @F1; (All) in @F2", dv=[("@F2", _lv9)])]
 
 # ---------------------------------------------------------------- 3.9.3 Mercyland: occupancy with a bed count
@@ -3028,9 +3028,9 @@ _occ = lambda b, w=None: (_HS.LOS.sum() if w is None else _HS.LOS[_HS.Ward == w]
 _ob = _HS[_HS.Ward == "Obeche"]
 I["3.9.3"] = [LV("Blueprint 3 brought to life: occupancy needs a bed count", _g393, [
     ("Read the cards", f"{len(_HS)} admissions, ALOS {_HS.LOS.mean():.2f}, occupancy {_occ(5):.1%}: ✘ over 90%"),
-    ("Ask: 'Occupancy needs one number the data does not have. Which?' Then type 6 in @F2", f"The bed count: {_occ(6):.1%} ✔. Occupancy = bed-days used ÷ (beds × days)"),
+    ("Occupancy needs one number the data does not have. Which? Then type 6 in @F2", f"The bed count: {_occ(6):.1%} ✔. Occupancy = bed-days used ÷ (beds × days)"),
     ("Change @F1 to Obeche and @F2 to 2", f"{len(_ob)} admissions, ALOS {_ob.LOS.mean():.2f}, occupancy {_occ(2, 'Obeche'):.1%} ✘, readmission {(_ob.Readmitted == 'Yes').mean():.1%}"),
-    ("Ask: 'ALOS goes up. Is that bad?'", "Not by itself: check the case mix (3.7.22). Mahogany patients stay longer for good reasons"),
+    ("ALOS goes up. Is that bad?", "Not by itself: check the case mix (3.7.22). Mahogany patients stay longer for good reasons"),
 ], reset="Reset: (All) in @F1; 5 in @F2", dv=[("@F1", ["(All)"] + sorted(_HS.Ward.unique()))], cf=_CHK("@F8"))]
 
 # ============================================================================================================== 3.10
@@ -3059,7 +3059,7 @@ I["3.10.1"] = [LV("Profile any column before loading", _g3101, [
     ("Read visit_id", f"{_p0['n']} rows but {_p0['u']} distinct IDs: ✘ {_p0['n'] - _p0['u']} duplicates"),
     ("Change @F1 to ward", f"{_pw['u']} distinct values for 4 wards and {_pw['sp']} with a stray space: spelling problems"),
     ("Change @F1 to discharge", f"{_pd10['b']} blank: a patient with no discharge date cannot have a length of stay"),
-    ("Ask: 'Why profile before loading, not after?'", "Fixing once at the source is cheaper than explaining a wrong dashboard later"),
+    ("Why profile before loading, not after?", "Fixing once at the source is cheaper than explaining a wrong dashboard later"),
 ], reset="Reset: visit_id in @F1", dv=[("@F1", _cols10)], cf=_CHK("@F7"))]
 
 # ---------------------------------------------------------------- 3.10.2 a CSV line, and the comma trap
@@ -3096,10 +3096,10 @@ _g3103 = [[H("Power Query step", span=6), None, None, None, None, None, H("Apply
           [SP("Clean?"), None, None, None, CHK(f'=IF(AND(@F6={len(W3B.CLEAN)},@F7=4),"✔ {len(W3B.CLEAN)} clean visits in 4 wards: load it","✘ not yet: "&@F6&" rows, "&@F7&" ward spellings")')]]
 I["3.10.3"] = [LV("Cleaning pipeline: switch each step on", _g3103, [
     ("Read the results", f"{len(_EX)} rows, {_nsp} ward spellings: ✘ not clean"),
-    ("Ask: 'Which SQL check found each problem?' Read column I", "Each Power Query step answers one SQL check"),
+    ("Which SQL check found each problem? Read column I", "Each Power Query step answers one SQL check"),
     ("Change @H2 to Yes", f"{len(_EX) - _nd} rows: duplicates gone"),
     ("Change @H3 and @H4 to Yes", f"✔ {len(W3B.CLEAN)} clean visits in 4 wards"),
-    ("Ask: 'Why not fix it in the SQL database instead?'", "You can, if you own it. If not, clean in Power Query so the fix reruns on every refresh"),
+    ("Why not fix it in the SQL database instead?", "You can, if you own it. If not, clean in Power Query so the fix reruns on every refresh"),
 ], reset="Reset: No in @H2:@H4", dv=[("@H2:@H4", ["Yes", "No"])], cf=_CHK("@F8:@F9") + [("@H2:@H4", '=@H2="Yes"', "good")])]
 
 # ---------------------------------------------------------------- 3.10.4 KPIs by ward, and the long-stay effect
@@ -3118,7 +3118,7 @@ I["3.10.4"] = [LV("Hospital KPIs by ward, and what long stays do", _g3104, [
     ("Read All", f"{len(_V)} visits, ALOS {_V.days.mean():.2f}, median {_V.days.median():.0f}, readmission {(_V.readmit == 'Yes').mean():.0%}"),
     ("Change @F1 to Mahogany", f"ALOS {_mh.days.mean():.1f}, as in the PivotTable step"),
     ("Change @F1 to (All); type 10 in @F2", f"ALOS drops to {_v10.days.mean():.2f}; {len(_V) - len(_v10)} long stays left out, but the median stays at {_v10.days.median():.0f}"),
-    ("Ask: 'Should the dashboard leave long stays out?'", "No: report them. Show the median beside the mean so long stays do not hide the typical patient"),
+    ("Should the dashboard leave long stays out?", "No: report them. Show the median beside the mean so long stays do not hide the typical patient"),
 ], reset="Reset: (All) in @F1; clear @F2", ok_empty=["@F2"], dv=[("@F1", ["(All)"] + sorted(_V.ward.unique()))])]
 
 # ---------------------------------------------------------------- 3.10.5 reconcile: diagnose the gap
@@ -3138,7 +3138,7 @@ I["3.10.5"] = [LV("Reconcile: diagnose the gap from its size", _g3105, [
     (f"Type {_nC + _nd} in @F4", f"Gap +{_nd}: ✘ duplicates were not removed"),
     (f"Type {len(_EX)} in @F4", f"Gap +{_nd + _nb}: ✘ the raw extract was loaded"),
     (f"Type {_nC - 5} in @F4", "Gap −5: ✘ a slicer is still filtering the card"),
-    ("Ask: 'Why does the size of the gap point to the cause?'", "Each cleaning step removes a known number of rows: match the gap to the step"),
+    ("Why does the size of the gap point to the cause?", "Each cleaning step removes a known number of rows: match the gap to the step"),
 ], reset=f"Reset: {_nC} in @F4", cf=[("@F8", '=LEFT(@F8,1)="✔"', "good"), ("@F8", '=LEFT(@F8,1)="✘"', "bad")])]
 
 

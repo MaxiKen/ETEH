@@ -211,27 +211,26 @@ class _Render:
         ws.write("B3", "Tutor practicals: one small example per slide topic", self.f(italic=True, font_size=12, font_color=TEAL))
         data = f"Week{self.week}_Data"
         how = [
-            ("Who it is for", "You, the tutor. This is your demo script, not a learner handout: one example per slide topic, in "
-                              "slide order. Read the CONCEPT, show the example, say the CONCLUSION."),
+            ("What it is", "The class demo workbook: one example per slide topic, in slide order. Each topic starts with the "
+                              "CONCEPT, shows the example and ends with the CONCLUSION."),
             ("How a topic reads", "CONCEPT first. Then only what that topic needs: a PRACTICAL with a real file, THE DATA (a table "
                                   "on the sheet), Do this (formulas to type live), DO / YOU SHOULD SEE (mouse steps), a CONCLUSION "
                                   "or IN PRACTICE line, and sometimes a WHY IT MATTERS, COMMON MISTAKE or TIP. Talk-only topics "
                                   "are short on purpose."),
             ("PRACTICAL (green)", f"A real file from the {data} folder next to this workbook. The routine: insert a new sheet, "
-                                  "import the file onto it and show it, delete that sheet, then explain from the week sheet. "
+                                  "import the file onto it and look at it, delete that sheet, then go back to the week sheet. "
                                   "Copy the whole 00_Tutor_Practicals folder to the laptop so the files sit beside the workbook."),
-            ("Yellow cell", "TYPE HERE: type the formula live in front of the class."),
+            ("Yellow cell", "TYPE HERE: type the formula here."),
             ("Grey cell", "ANSWER: what the yellow cell should show. If you get the same, it worked."),
             ("+ button (left edge)", "Opens the hidden row under a formula: the finished version, already working. Use it if "
                                      "time is short."),
             ("DO / YOU SHOULD SEE", "Mouse steps (sort, filter, Power Query, PivotTables, charts) and what appears."),
             ("Pictures", "Diagrams that explain an idea at a glance: flows, before/after, click paths, joins, formula "
                          "anatomy and small charts drawn from the topic's own data."),
-            ("KEY POINTS", "At the end of every sheet: a short recap to read out before moving on."),
-            ("INTERACTIVE (purple)", "A live block the class can play with: you change a blue cell (or type into it) and the green "
-                                     "cells react at once. Follow the numbered steps: each says what to do, what to ask and what "
-                                     "the class will see. The last step resets the block for the next class. The full list is "
-                                     "under INTERACTIVE MENU below."),
+            ("KEY POINTS", "At the end of every sheet: a short recap of the module."),
+            ("INTERACTIVE (purple)", "A live block: change a blue cell (or type into it) and the green cells react at once. The "
+                                     "numbered steps say what to do and what appears; the last step resets the block. The full "
+                                     "list is under INTERACTIVE MENU below."),
             ("Excel version", "Built for Excel 2021 for Windows (Power Query From PDF and From Folder need the Windows desktop app)."),
         ]
         r = 5
@@ -290,7 +289,7 @@ class _Render:
             ws.write(r, 2, text, self.f(italic=True, font_color="#444444"))
             r += 1
         r += 1
-        for c, h in ((1, "Topic"), (2, "What the class does"), (3, "Go")):
+        for c, h in ((1, "Topic"), (2, "What it shows"), (3, "Go")):
             ws.write(r, c, h, self.f(bold=True, font_color="white", bg_color=LIVE, border=1))
         r += 1
         for code, title, sheet, row in idx:
@@ -457,7 +456,7 @@ class _Render:
                              "A blank sheet appears among the week's sheets. Import onto it, never onto the week sheet"))
             close = p.get("close") or ("Delete the sheet: right-click its tab > Delete"
                                        + (". Then Data > Queries & Connections > right-click the query > Delete" if p.get("query", True) else ""))
-            back = ("Explain the idea from the rows below on this sheet" if (t.get("data") or t.get("result") or t.get("tasks"))
+            back = ("The rows below on this sheet explain the idea" if (t.get("data") or t.get("result") or t.get("tasks"))
                     else "Back on this sheet, finish with the line below")
             steps.append((close, "The workbook is back as it was. " + back))
         for i, (do, see) in enumerate(steps, 1):
@@ -488,7 +487,7 @@ class _Render:
 
     def live(self, ws, sh, t, lv, r, h, ns, k=0):
         """INTERACTIVE block: a small live grid (input cells, typed cells, live formulas, dropdowns, conditional
-        formatting) and numbered tutor steps: what to point at, what to ask, what to change, what the class sees."""
+        formatting) and numbered steps: what to look at, what to change, and what appears."""
         if getattr(self, "live_index", None) is not None:
             self.live_index.append((t["code"], lv["title"], sh, r))
         ws.merge_range(r, 1, r, LAST, f"INTERACTIVE   ·   {lv['title']}",
@@ -590,7 +589,7 @@ class _Render:
         if lv.get("reset", True):
             steps.append((lv["reset"] if isinstance(lv.get("reset"), str) else
                           "Reset: press Ctrl+Z until the starting values are back (or retype them)",
-                          "The block is ready for the next class"))
+                          "Back to the starting values"))
         for i, (do, see) in enumerate(steps, 1):
             do, see = self._lv_tok(do, r0, h, ns), self._lv_tok(see, r0, h, ns)
             n = max(self.rows_for(do, 46), self.rows_for(see, 115))

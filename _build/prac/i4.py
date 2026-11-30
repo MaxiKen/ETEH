@@ -53,7 +53,7 @@ def _CHK(rng):
     return [(rng, f'=LEFT(@{a},1)="✔"', "good"), (rng, f'=LEFT(@{a},1)="✘"', "bad")]
 
 
-def quiz(rows, head=("Question", "Class answer", "Check", "Why"), score=True):
+def quiz(rows, head=("Question", "Your answer", "Check", "Why"), score=True):
     """Question | blue answer (F:G) | ✔/✘ (H) | reason revealed once answered (I:M). rows = [(question, answer, why)]."""
     g = [[H(head[0], span=4), None, None, None, H(head[1], span=2), None, H(head[2])] + ([H(head[3], span=5)] if head[3] else [])]
     for i, (q, a, why) in enumerate(rows, 2):
@@ -63,7 +63,7 @@ def quiz(rows, head=("Question", "Class answer", "Check", "Why"), score=True):
         g.append(row)
     n = len(rows) + 1
     if score:
-        g += [[None], [SP("Class score"), None, None, None, OUT(f'=COUNTIF(@H2:@H{n},"✔*")&" / {len(rows)}"', ans=f"0 / {len(rows)}")]]
+        g += [[None], [SP("Score"), None, None, None, OUT(f'=COUNTIF(@H2:@H{n},"✔*")&" / {len(rows)}"', ans=f"0 / {len(rows)}")]]
     return g, n
 
 
@@ -100,7 +100,7 @@ I["4.1.1"] = [LV("Five numbers describe 30 listings", _g411, [
     ("Read All", f"{len(_R)} listings, mean ₦{_rent.mean():,.0f}, median ₦{_rent.median():,.0f}: ✘ the mean sits above the median"),
     ("Change @F1 to Duplex", f"Only {len(_ty('Duplex'))} listings, SD ₦{_ty('Duplex').std():,.0f}: a tiny group with a huge spread"),
     ("Change @F1 to Mini flat", f"Median ₦{_ty('Mini flat').median():,.0f}, mean ₦{_ty('Mini flat').mean():,.0f}"),
-    ("Ask: 'Which number would you give a friend looking for a flat?'", "The median and the range: the mean is pulled by the few expensive ones"),
+    ("Which number would you give a friend looking for a flat?", "The median and the range: the mean is pulled by the few expensive ones"),
 ], reset="Reset: (All) in @F1", dv=[("@F1", _types)], cf=_CHK("@F8"))]
 
 # ---------------------------------------------------------------- 4.1.2 add a mansion: the mean moves
@@ -113,10 +113,10 @@ _g412 = [[SP("Add one more listing, rent (₦)"), None, None, None, IN(None, "#,
          [SP("Listings now below the mean"), None, None, None, OUT('=IF(@F1="","?",COUNTIF(tRent[AnnualRent],"<"&@F4)&" of "&(COUNT(tRent[AnnualRent])+1))', span=2, ans="?")]]
 _m50 = (_s + 50e6) / (_n + 1)
 I["4.1.2"] = [LV("Add a mansion: watch the mean move", _g412, [
-    ("Ask: 'One Banana Island mansion at ₦50,000,000 joins the list. How far does the average move?' Take guesses", "Write two or three guesses on the board"),
+    ("One Banana Island mansion at ₦50,000,000 joins the list. How far does the average move?", "Write two or three guesses on the board"),
     ("Type 50000000 in @F1", f"The mean jumps to ₦{_m50:,.0f} (+₦{_m50 - _rent.mean():,.0f}); {int((_rent < _m50).sum())} of {_n + 1} listings are now below 'average'"),
     ("Type 1000000 in @F1", f"A cheap one moves it down only ₦{_rent.mean() - (_s + 1e6) / (_n + 1):,.0f}: far values pull hardest"),
-    ("Ask: 'When is the mean still the right number?'", "When you need the total: budget = mean × count. For a 'typical' rent, use the median (4.1.3)"),
+    ("When is the mean still the right number?", "When you need the total: budget = mean × count. For a 'typical' rent, use the median (4.1.3)"),
 ], reset="Reset: clear @F1", ok_empty=["@F1"])]
 
 # ---------------------------------------------------------------- 4.1.3 the median, found by hand
@@ -136,7 +136,7 @@ _bb = lambda b: _R.AnnualRent[_R.Bedrooms == b].astype(float)
 I["4.1.3"] = [LV("The median: sort, then take the middle", _g413, [
     ("Read All", f"30 listings: even, so the median is the average of positions 15 and 16 = ₦{_rent.median():,.0f}"),
     ("Change @F1 to 2", f"{len(_bb(2))} listings: odd, one middle value. Mean is {_bb(2).mean() / _bb(2).median() - 1:+.0%} above the median"),
-    ("Ask: 'Which listing pulls the 2-bedroom mean up?' Look at tRent", "L204 (Lekki, ₦5,240,000) and L205 (Ikeja GRA, ₦4,700,000)"),
+    ("Which listing pulls the 2-bedroom mean up? Look at tRent", "L204 (Lekki, ₦5,240,000) and L205 (Ikeja GRA, ₦4,700,000)"),
     ("Change @F1 to 4", f"Mean {_bb(4).mean() / _bb(4).median() - 1:+.0%} vs the median: here the cheap Bodija and Surulere listings pull it down"),
 ], reset="Reset: (All) in @F1", dv=[("@F1", _bd)])]
 
@@ -163,7 +163,7 @@ I["4.1.4"] = [LV("Mode: great for categories, useless for prices", _g414, [
     ("Read Bedrooms", f"{_m4[0]} bedrooms, {_m4[1]} times: ✔ the most common size"),
     ("Change @F1 to Type", f"{_mt[0]} ({_mt[1]} of 30): the mode is the only 'average' a text column has"),
     ("Change @F1 to AnnualRent", "✘ no value repeats: every rent is different, so the mode means nothing"),
-    ("Ask: 'How could you get a useful mode for rents?'", "Band them first (₦1-2m, ₦2-3m, …) and take the most common band (4.2.3)"),
+    ("How could you get a useful mode for rents?", "Band them first (₦1-2m, ₦2-3m, …) and take the most common band (4.2.3)"),
 ], reset="Reset: Bedrooms in @F1", dv=[("@F1", _c4)], cf=_CHK("@F6"))]
 
 # ---------------------------------------------------------------- 4.1.5 the typo trap: range vs IQR
@@ -182,10 +182,10 @@ _g415 = [[SP("L215's rent, as typed (₦)"), None, None, None, IN(_r15, "#,##0",
 _rx = _rent.where(_R.ListingID != "L215", 106e6)
 I["4.1.5"] = [LV("The typo trap: one extra zero vs range and IQR", _g415, [
     ("Read both rows", f"Same numbers: range ₦{_rent.max() - _rent.min():,.0f}, IQR ₦{_q(_rent, .75) - _q(_rent, .25):,.0f}"),
-    ("Ask: 'Someone typed an extra zero for L215. Which measure will suffer?' Then type 106000000 in @F1",
+    ("Someone typed an extra zero for L215. Which measure will suffer? Then type 106000000 in @F1",
      f"Range ×{(_rx.max() - _rx.min()) / (_rent.max() - _rent.min()):.1f}; IQR ×{(_q(_rx, .75) - _q(_rx, .25)) / (_q(_rent, .75) - _q(_rent, .25)):.2f}"),
     ("Type 3000000 in @F1", "The range shrinks: L215 was the top listing, so the next one becomes the maximum"),
-    ("Ask: 'So which spread goes on a report about typical rents?'", "The IQR: it ignores the top and bottom quarter, so one bad value cannot wreck it"),
+    ("So which spread goes on a report about typical rents?", "The IQR: it ignores the top and bottom quarter, so one bad value cannot wreck it"),
 ], reset=f"Reset: {_r15:,.0f} in @F1", cf=_CHK("@F8"))]
 
 # ---------------------------------------------------------------- 4.1.6 SD: sample or population, and what 'typical distance' means
@@ -206,7 +206,7 @@ I["4.1.6"] = [LV("Standard deviation: the typical distance from the mean", _g416
     ("Read All", f"SD ₦{_rent.std():,.0f}: {int(((_rent - _rent.mean()).abs() <= _rent.std()).sum())} of 30 rents sit within one SD of the mean"),
     ("Change @F1 to Duplex", f"n = {len(_d4)}: STDEV.S is {_d4.std() / _d4.std(ddof=0) - 1:.1%} bigger than STDEV.P. Small samples need the correction"),
     ("Change @F2 to Every listing we care about", "STDEV.P: the choice depends on the question, not the data"),
-    ("Ask: 'Why not report the variance?'", f"It is in naira squared ({_rent.var():,.0f}): nobody can picture that. SD is back in naira"),
+    ("Why not report the variance?", f"It is in naira squared ({_rent.var():,.0f}): nobody can picture that. SD is back in naira"),
 ], reset="Reset: (All) in @F1; A sample of the market in @F2", dv=[("@F1", _types), ("@F2", ["A sample of the market", "Every listing we care about"])])]
 
 # ---------------------------------------------------------------- 4.1.7 CV: bigger spread, or bigger prices?
@@ -224,10 +224,10 @@ _g417 = [[SP("Area A"), None, None, None, IN("Bodija", span=3)],
          [SP("Judged by CV"), None, None, None, OUT('=IF(@F7>@I7,@F1,@F2)&" is more variable relative to its prices"', span=8, ans="Bodija is more variable relative to its prices")],
          [SP("Same verdict?"), None, None, None, CHK('=IF((@F6>@I6)=(@F7>@I7),"✔ SD and CV agree","✘ they disagree: the SD was just reflecting bigger prices")')]]
 I["4.1.7"] = [LV("Coefficient of variation: bigger spread, or bigger prices?", _g417, [
-    ("Ask: 'Bodija or Old GRA PH: where are rents less predictable?' Take a vote", "Most say Old GRA: its SD is 2.4× bigger"),
+    ("Bodija or Old GRA PH: where are rents less predictable?", "Most say Old GRA: its SD is 2.4× bigger"),
     ("Read the CV row", f"Bodija {467565 / 1668333:.1%} vs Old GRA {1132383 / 4832857:.1%}: ✘ relative to its prices, Bodija varies more"),
     ("Change @F2 to Lekki Phase 1", f"SD and CV agree: Lekki varies more on both ({2543163 / 7526000:.1%})"),
-    ("Ask: 'When must you use CV, not SD?'", "Whenever the groups have very different averages: rents in Lekki vs Bodija, or salaries vs bonuses"),
+    ("When must you use CV, not SD?", "Whenever the groups have very different averages: rents in Lekki vs Bodija, or salaries vs bonuses"),
 ], reset="Reset: Bodija in @F1; Old GRA PH in @F2", dv=[("@F1:@F2", _ars)], cf=_CHK("@F11"))]
 
 # ---------------------------------------------------------------- 4.1.8 percentiles and a budget
@@ -257,7 +257,7 @@ _g418 = [[SP("Percentile (0 to 1)"), None, None, None, IN(0.9, "0.00")],
 I["4.1.8"] = [LV("Percentiles: where does a value sit?", _g418, [
     ("Read P90", f"₦{_q(_rent, .9):,.0f}: 90% of listings rent for that or less"),
     ("Type 0.25 in @F1, then 0.75", f"Q1 ₦{_q(_rent, .25):,.0f} and Q3 ₦{_q(_rent, .75):,.0f}: quartiles are just the 25th and 75th percentiles"),
-    ("Ask: 'With ₦3m a year, how much of the market can you rent?'", f"{int((_rent <= 3e6).sum())} listings: ✘ below the median"),
+    ("With ₦3m a year, how much of the market can you rent?", f"{int((_rent <= 3e6).sum())} listings: ✘ below the median"),
     ("Type 5000000 in @F2", f"{int((_rent <= 5e6).sum())} listings: ✔ above the median"),
 ], reset="Reset: 0.9 in @F1; 3,000,000 in @F2", cf=_CHK("@F10"))]
 
@@ -278,7 +278,7 @@ I["4.1.9"] = [LV("The 1.5 × IQR fence: move it and see who is flagged", _g419, 
     ("Read 1.5", f"Upper fence ₦{_q3 + 1.5 * (_q3 - _q1):,.0f}: {', '.join(_fn(1.5))} flagged"),
     ("Type 1 in @F1", f"{len(_fn(1))} flagged: {', '.join(_fn(1))}. A tighter fence flags more"),
     ("Type 3 in @F1", f"{len(_fn(3)) or 'None'}: 3 × IQR is the 'extreme outlier' fence"),
-    ("Ask: 'L215 is flagged. Do we delete it?'", "No: check it. A ₦10.6m Lekki duplex is real. Delete only proven errors, and say so in the report"),
+    ("L215 is flagged. Do we delete it?", "No: check it. A ₦10.6m Lekki duplex is real. Delete only proven errors, and say so in the report"),
 ], reset="Reset: 1.5 in @F1", cf=_CHK("@F8"))]
 
 # ---------------------------------------------------------------- 4.1.10 ToolPak troubleshooter
@@ -295,7 +295,7 @@ _g4110 = [[SP("Symptom"), None, None, None, IN(_sym[0], span=8)],
 I["4.1.10"] = [LV("ToolPak troubleshooter: symptom → fix", _g4110, [
     ("Read the first symptom", "The usual case: it is installed but switched off"),
     ("Change @F1 to Using Excel on the web", "Not available online: the formulas still work"),
-    ("Ask the class: 'Who has the Data Analysis button now?' Hands up", "Those without it pick their symptom in @F1 and follow the fix"),
+    ("Who has the Data Analysis button now?", "Those without it pick their symptom in @F1 and follow the fix"),
     ("Do it: File > Options > Add-ins > Manage: Excel Add-ins > Go > tick Analysis ToolPak > OK", "Data > Data Analysis appears on the right"),
 ], reset=f"Reset: {_sym[0]} in @F1", dv=[("@F1", _sym)], cf=_CHK("@F4"))]
 
@@ -314,8 +314,8 @@ _z11 = len(_g4111)
 _g4111 += [[None], [SP("Lines that agree"), None, None, None, OUT(f'=COUNTIF(@J2:@J{_z11},"✔")&" / {len(_tp)}"', span=2, ans=f"{len(_tp)} / {len(_tp)}")]]
 I["4.1.11"] = [LV("Check the ToolPak output, line by line", _g4111, [
     ("Read the table", f"{len(_tp)} / {len(_tp)}: the orange cells are what the ToolPak printed; each agrees with its formula"),
-    ("Ask: 'Standard Error. What is it?'", f"SD ÷ √n = ₦{_rent.std() / np.sqrt(_n):,.0f}: how far the mean of another 30 listings might land"),
-    ("Ask: 'Skewness is positive. What does that say?'", f"{_ske:.2f}: a long right tail, the same story as mean > median"),
+    ("Standard Error. What is it?", f"SD ÷ √n = ₦{_rent.std() / np.sqrt(_n):,.0f}: how far the mean of another 30 listings might land"),
+    ("Skewness is positive. What does that say?", f"{_ske:.2f}: a long right tail, the same story as mean > median"),
     ("Type 2511790 in the Standard Deviation ToolPak cell, then 4075000 in Median", "✘ on both: a copied-wrong value is caught at once"),
 ], reset="Reset: retype the original values (or Ctrl+Z)", cf=[(f"@J2:@J{_z11}", '=LEFT(@J2,1)="✔"', "good"), (f"@J2:@J{_z11}", '=LEFT(@J2,1)="✘"', "bad")])]
 
@@ -336,7 +336,7 @@ I["4.1.12"] = [LV("Write the honest sentence", _g4112, [
     ("Read the sentence", "0 / 3: 'mean and SD' is the lazy default, and this data is skewed"),
     ("Change @F1 to Median", f"₦{_rent.median():,.0f}: closer to what most people pay"),
     ("Change @F2 to IQR and @F3 to Yes", "3 / 3: the honest version from the PRACTICAL above"),
-    ("Ask: 'When would mean and SD be fine?'", "When the mean ≈ the median and there are no outliers: symmetric data"),
+    ("When would mean and SD be fine?", "When the mean ≈ the median and there are no outliers: symmetric data"),
 ], reset="Reset: Mean in @F1; SD in @F2; No in @F3", dv=[("@F1", ["Mean", "Median"]), ("@F2", ["SD", "IQR"]), ("@F3", ["Yes", "No"])], cf=_CHK("@F7:@F9"))]
 
 
@@ -372,7 +372,7 @@ I["4.2.1"] = [LV("A distribution: how many students in each band", _g421, [
     ("Read All", f"{', '.join(map(str, _cnt(_tot)))} students in the 40s to 80s: three equal bands in the middle, thin tails"),
     ("Change @F1 to Arts", f"All {len(_fd('Arts'))} students in two bands ({_fd('Arts').min():.0f}–{_fd('Arts').max():.0f}): a tight distribution"),
     ("Change @F1 to Law", f"Spread over {sum(1 for c in _cnt(_fd('Law')) if c)} bands from {_fd('Law').min():.0f} to {_fd('Law').max():.0f}: same school, very different shape"),
-    ("Ask: 'Arts and Law: which average tells you more about a typical student?'", "Arts: the marks hug the average. In Law the average hides a wide spread"),
+    ("Arts and Law: which average tells you more about a typical student?", "Arts: the marks hug the average. In Law the average hides a wide spread"),
 ], reset="Reset: (All) in @F1", dv=[("@F1", _facs2)])]
 
 # ---------------------------------------------------------------- 4.2.2 the 68-95-99.7 rule, tested
@@ -388,11 +388,11 @@ _g422 = [[SP("Within ± how many SDs of the mean"), None, None, None, IN(1, "0.0
 _in = lambda k: float(((_tot >= _m - k * _sd) & (_tot <= _m + k * _sd)).mean())
 _ex = lambda k: _ndist(k, 0, 1) - _ndist(-k, 0, 1)
 I["4.2.2"] = [LV("The 68–95–99.7 rule: test it on real marks", _g422, [
-    ("Ask: 'If the marks were bell-shaped, what share would sit within 1 SD of the mean?'", "About 68%"),
+    ("If the marks were bell-shaped, what share would sit within 1 SD of the mean?", "About 68%"),
     ("Read @F5 and @F6", f"Expected {_ex(1):.1%}; actually {_in(1):.1%}: {'✔ close' if abs(_in(1) - _ex(1)) <= .08 else '✘ off'}"),
     ("Type 2 in @F1", f"Expected {_ex(2):.1%}; actually {_in(2):.1%}"),
     ("Type 0.5 in @F1", f"Expected {_ex(0.5):.1%}; actually {_in(0.5):.1%}: the centre is {'thinner' if _in(0.5) < _ex(0.5) else 'fuller'} than a bell"),
-    ("Ask: 'So can we use NORM.DIST on these marks?'", "Roughly, for big questions; check with a histogram (4.2.3) before relying on it"),
+    ("So can we use NORM.DIST on these marks?", "Roughly, for big questions; check with a histogram (4.2.3) before relying on it"),
 ], reset="Reset: 1 in @F1", cf=_CHK("@F7"))]
 
 # ---------------------------------------------------------------- 4.2.3 bin width changes the story (live chart)
@@ -451,10 +451,10 @@ _g424 += [[None],
           [SP("Products in the vital few"), None, None, None, OUT(f'=COUNTIF(@I{_a424}:@I{_b424},"✔")&" of {len(_P)}"', span=2, ans=f"{_nv(0.8)} of {len(_P)}")],
           [SP("Share of products"), None, None, None, OUT(f'=COUNTIF(@I{_a424}:@I{_b424},"✔")/{len(_P)}', "pct0", ans=_nv(0.8) / len(_P))]]
 I["4.2.4"] = [LV("Pareto: find the vital few", _g424, [
-    ("Ask: 'How many of the 12 products make 80% of sales?' Take guesses", f"{_nv(0.8)} ({_nv(0.8) / len(_P):.0%} of products): the 80/20 shape"),
+    ("How many of the 12 products make 80% of sales?", f"{_nv(0.8)} ({_nv(0.8) / len(_P):.0%} of products): the 80/20 shape"),
     ("Type 50% in @F1", f"{_nv(0.5)}: the laptop alone makes {_cum[0]:.0%} of sales"),
     ("Type 95% in @F1", f"{_nv(0.95)} products: the last few percent take many small lines"),
-    ("Ask: 'What would you do with the tail?'", "Keep them if customers expect them (noodles bring people in); just do not spend management time there"),
+    ("What would you do with the tail?", "Keep them if customers expect them (noodles bring people in); just do not spend management time there"),
     ("Do it: select the table > Insert > Statistic Chart > Pareto", "Bars largest first with a cumulative % line"),
 ], reset="Reset: 80% in @F1", cf=[(f"@I{_a424}:@I{_b424}", f'=@I{_a424}="✔"', "good")],
     chart=dict(type="column", cats=f"@B{_a424}:@B{_b424}", vals=[f"@E{_a424}:@E{_b424}"], names=["Sales"], title="Pareto: sales (columns) and cumulative % (line)",
@@ -476,7 +476,7 @@ I["4.2.5"] = [LV("Percentile rank: higher than what share of the class?", _g425,
     ("Read mark 70", f"Rank {_prk(_tot, 70):.1%}; the top band starts at {_q(_tot, .75):.0f}, so 70 is Upper middle"),
     ("Type 71 in @F1", f"Rank {_prk(_tot, 71):.1%}: Top 25%. One mark crosses the line"),
     ("Type 0.9 in @F2", f"Top band now starts at {_q(_tot, .9):.1f}: only {int((_tot >= _q(_tot, .9)).sum())} students make it"),
-    ("Ask: 'Two students both scored 63. Why is their rank the same?'", "Ties share a rank: PERCENTRANK counts the marks strictly below"),
+    ("Two students both scored 63. Why is their rank the same?", "Ties share a rank: PERCENTRANK counts the marks strictly below"),
 ], reset="Reset: 70 in @F1; 0.75 in @F2")]
 
 # ---------------------------------------------------------------- 4.2.6 z-scores: who did better, relative to their faculty?
@@ -497,10 +497,10 @@ _g426 = [[H("", span=4), None, None, None, H("Student A", span=3), None, None, H
          [SP("Better relative to their faculty"), None, None, None, OUT('=IF(@F7=@I7,"tie",IF(@F7>@I7,"A","B"))', ans="A" if _zp("Arts", 73) > _zp("Engineering", 76) else "B")],
          [SP("Unusual (|z| > 2)?"), None, None, None, CHK('=IF(MAX(ABS(@F7),ABS(@I7))>2,"✔ yes: more than 2 SDs from their faculty mean","✘ neither is unusual")')]]
 I["4.2.6"] = [LV("Z-scores: who did better, relative to their faculty?", _g426, [
-    ("Ask: 'Arts 73 or Engineering 76: who did better?' Take a vote", "Most say Engineering: 76 is the bigger number"),
+    ("Arts 73 or Engineering 76: who did better?", "Most say Engineering: 76 is the bigger number"),
     ("Read the z row", f"A {_zp('Arts', 73):+.2f} vs B {_zp('Engineering', 76):+.2f}: Arts marks are tightly packed (SD {_fd('Arts').std():.1f}), so 73 stands out more"),
     ("Change B to Law and 75", f"z {_zp('Law', 75):+.2f}: ✔ unusual, the top of a weak, wide faculty"),
-    ("Ask: 'When is comparing z-scores fair?'", "When both groups are roughly bell-shaped and big enough: Arts has only 7 students, so be careful"),
+    ("When is comparing z-scores fair?", "When both groups are roughly bell-shaped and big enough: Arts has only 7 students, so be careful"),
 ], reset="Reset: Arts and 73 for A; Engineering and 76 for B", dv=[("@F2", _fz), ("@I2", _fz)], cf=_CHK("@F11"))]
 
 # ---------------------------------------------------------------- 4.2.7 pick the summary for the shape
@@ -516,9 +516,9 @@ _r427 = len(_g427) + 2
 _g427 += [[None], [SP("Live test on tRent (4.1): mean ÷ median"), None, None, None, OUT("=AVERAGE(tRent[AnnualRent])/MEDIAN(tRent[AnnualRent])", "0.00", ans=_rent.mean() / _rent.median())],
           [SP("Rule of thumb"), None, None, None, CHK(f'=IF(ABS(@F{_r427}-1)<=0.1,"✔ within 10%: mean + SD is fine","✘ more than 10% apart: report median + IQR")')]]
 I["4.2.7"] = [LV("Pick the summary for the shape", _g427, [
-    ("Read each data set. The class picks the summary in column F", "A tick or the right summary, and why"),
+    ("Read each data set. Pick the summary in column F", "A tick or the right summary, and why"),
     ("Read the live test", f"Rents: mean is {_rent.mean() / _rent.median():.2f}× the median: ✘ report the median + IQR"),
-    ("Ask: 'What picture goes with each summary?'", "Mean + SD → histogram; median + IQR → box plot; top-N → Pareto"),
+    ("What picture goes with each summary?", "Mean + SD → histogram; median + IQR → box plot; top-N → Pareto"),
 ], reset=f"Reset: select @F2:@F{_n427} and press Delete", dv=[(f"@F2:@F{_n427}", _sm)], cf=_CHK(f"@H2:@H{_n427}") + _CHK(f"@F{_r427 + 1}"))]
 
 
@@ -546,7 +546,7 @@ _rr = lambda d, n: float(np.corrcoef(_xs, [d * 2 * x + n * e * 3 for x, e in zip
 _g431[3][4]["ans"] = _rr(1, 5)
 _g431[4][4]["ans"] = "moderate positive"
 I["4.3.1"] = [LV("r simulator: direction plus noise", _g431, [
-    ("Ask: 'Noise 5, going up. Guess r.' Then read @F4", f"r = {_rr(1, 5):+.2f}: moderate, even though the trend is obvious by eye"),
+    ("Noise 5, going up. Guess r. Then read @F4", f"r = {_rr(1, 5):+.2f}: moderate, even though the trend is obvious by eye"),
     ("Type 0 in @F2", "r = +1.00: a perfect straight line"),
     ("Type 2, then 20 in @F2", f"{_rr(1, 2):+.2f}, then {_rr(1, 20):+.2f}: the same trend drowned in noise"),
     ("Change @F1 to Down, noise 2", f"{_rr(-1, 2):+.2f}: the sign gives the direction, the size gives the tightness"),
@@ -573,7 +573,7 @@ I["4.3.2"] = [LV("Pearson's r, built by hand", _g432, [
     ("Read Km vs ActualMins", f"Step 1 is big and positive: long trips go with long times. r = {_rc('Km', 'ActualMins'):+.3f}"),
     ("Change @F2 to Rating", f"r = {_rc('Km', 'Rating'):+.3f}: step 1 is small, the pluses and minuses cancel"),
     ("Change @F2 to Km", "r = +1.000: anything correlates perfectly with itself (the matrix diagonal)"),
-    ("Ask: 'Why divide by steps 2 and 3?'", "To remove the units: km × minutes becomes a pure number between −1 and +1"),
+    ("Why divide by steps 2 and 3?", "To remove the units: km × minutes becomes a pure number between −1 and +1"),
 ], reset="Reset: Km in @F1; ActualMins in @F2", dv=[("@F1:@F2", _vars3)], cf=_CHK("@F9"))]
 
 # ---------------------------------------------------------------- 4.3.3 the matrix, per city (heat colours)
@@ -593,7 +593,7 @@ _g433 += [[None],
 _cityr = lambda c, a, b: _D[_D.City == c][a].astype(float).corr(_D[_D.City == c][b].astype(float))
 I["4.3.3"] = [LV("Correlation matrix: every pair at once", _g433, [
     ("Read the grid", f"Diagonal all 1; Km–Fee {_rc('Km', 'Fee'):.2f} (the fee is priced by distance); Km–ActualMins {_rc('Km', 'ActualMins'):.2f}; Rating weak with everything"),
-    ("Ask: 'Why is the grid a mirror image?'", "r(x, y) = r(y, x): the ToolPak shows only the lower half"),
+    ("Why is the grid a mirror image?", "r(x, y) = r(y, x): the ToolPak shows only the lower half"),
     ("Change @F1 to Abuja", f"Km–ActualMins drops to {_cityr('Abuja', 'Km', 'ActualMins'):.2f} on {int((_D.City == 'Abuja').sum())} deliveries: small groups wobble"),
     ("Change @F1 to Ibadan", f"Km–Rating {_cityr('Ibadan', 'Km', 'Rating'):+.2f}: check the group sizes before you read anything into small differences"),
 ], reset="Reset: (All) in @F1", dv=[("@F1", _cities)],
@@ -610,8 +610,8 @@ _r434 = len(_g434) + 2
 _g434 += [[None], [SP("ToolPak Km vs ActualMins (type it)"), None, None, None, IN(0.889, "0.000")],
           [SP("CORREL agrees?"), None, None, None, CHK(f'=IF(ABS(@F{_r434}-CORREL(tDeliv[Km],tDeliv[ActualMins]))<0.0005,"✔ "&TEXT(CORREL(tDeliv[Km],tDeliv[ActualMins]),"0.000"),"✘ CORREL gives "&TEXT(CORREL(tDeliv[Km],tDeliv[ActualMins]),"0.000"))')]]
 I["4.3.4"] = [LV("Read the ToolPak correlation triangle", _g434, [
-    ("Read each question. The class picks the answer in column F", "A tick or the right answer"),
-    ("Ask: 'Why not put City in the Input Range?'", "Correlation needs numbers: text columns make the ToolPak stop with an error"),
+    ("Read each question. Pick the answer in column F", "A tick or the right answer"),
+    ("Why not put City in the Input Range?", "Correlation needs numbers: text columns make the ToolPak stop with an error"),
     (f"Type 0.98 in @F{_r434}", "✘: a mis-copied value is caught against CORREL"),
     ("Do it: Data > Data Analysis > Correlation > Km:Rating with headers > Labels in first row", "The 4 × 4 triangle"),
 ], reset=f"Reset: select @F2:@F{_n434} and press Delete; 0.889 in @F{_r434}",
@@ -630,7 +630,7 @@ _g435 = [[SP("F115's yield, as typed (tonnes)"), None, None, None, IN(59.5, "0.0
          [SP("Verdict"), None, None, None, CHK('=IF(ABS(@F5)>3,"✘ F115 is "&TEXT(ABS(@F5),"0")&" SDs out: check it before trusting r",IF(ABS(@F3-@F4)>0.05,"✘ one farm still moves r by "&TEXT(ABS(@F3-@F4),"0.00"),"✔ F115 no longer distorts r"))')]]
 I["4.3.5"] = [LV("Look before you trust r: one typo hides a link", _g435, [
     ("Read 59.5", f"r = {_rf(59.5):+.2f} with F115, {_F5[_F5.FarmID != 'F115'].FertiliserKg.corr(_F5[_F5.FarmID != 'F115'].YieldTonnes):+.2f} without: ✘ one farm hides the link"),
-    ("Ask: 'F115 sits 5 SDs above the other farms. What probably happened?'", "A slipped decimal point: 5.95 typed as 59.5"),
+    ("F115 sits 5 SDs above the other farms. What probably happened?", "A slipped decimal point: 5.95 typed as 59.5"),
     ("Type 5.95 in @F1", f"r = {_rf(5.95):+.2f}: ✔ the link reappears"),
     ("Type 0.595 in @F1", f"r = {_rf(0.595):+.2f}: a small wrong value hurts much less than a huge one"),
     ("Do it: Insert > Scatter on the two columns", "F115 floats far above the cloud"),
@@ -652,9 +652,9 @@ _g436 = [[SP("Month"), None, None, None, IN("Mar", span=2)],
               ans="Both fit: with the real fan sales you cannot tell the stories apart")]]
 I["4.3.6"] = [LV("If fans caused cold drinks: ban the fans and see", _g436, [
     ("Read March", f"Actual 1,674 drinks. Both predictions are close ({max(0, _bF[1] + _bF[0] * 231):,.0f} and {_bT[1] + _bT[0] * 36.4:,.0f}): the data cannot tell the stories apart"),
-    ("Ask: 'A shop stops selling fans in March. What happens to cold drinks?' Type 0 in @F2",
+    ("A shop stops selling fans in March. What happens to cold drinks? Type 0 in @F2",
      f"The fan story predicts {max(0, _bF[1]):,.0f} drinks; the heat story still predicts {_bT[1] + _bT[0] * 36.4:,.0f}"),
-    ("Ask: 'Which would really happen?'", "People stay thirsty in 36°C heat: the heat drives both, fans do not drive drinks"),
+    ("Which would really happen?", "People stay thirsty in 36°C heat: the heat drives both, fans do not drive drinks"),
     ("Change @F1 to Aug and @F2 to 74", "A cool month: both predictions drop together, because both follow the temperature"),
 ], reset="Reset: Mar in @F1; 231 in @F2", dv=[("@F1", list(_Hh.Month))])]
 
@@ -678,7 +678,7 @@ I["4.3.7"] = [LV("Confounding: hold the temperature constant", _g437, [
     ("Read the raw r", f"{_r3.loc['Fans', 'ColdDrinks']:+.2f}: fans and cold drinks look tightly linked"),
     ("Change @F1 to Yes", f"{_p37:+.2f}: ✔ with temperature held constant, the link vanishes"),
     ("Type 35 in @F2", f"Only the {len(_hot(35))} hottest months: raw r falls to {_hot(35).Fans.corr(_hot(35).ColdDrinks):+.2f}. Fix the heat and the 'link' mostly goes"),
-    ("Ask: 'Name a confounder in your own work'", "Store size behind both sales and staff; age behind both income and blood pressure; rain behind both umbrellas and traffic"),
+    ("Name a confounder in your own work", "Store size behind both sales and staff; age behind both income and blood pressure; rain behind both umbrellas and traffic"),
 ], reset="Reset: No in @F1; clear @F2", ok_empty=["@F2"], dv=[("@F1", ["Yes", "No"])], cf=_CHK("@F7"))]
 
 # ---------------------------------------------------------------- 4.3.8 red pen: responsible or overclaiming?
@@ -691,9 +691,9 @@ _rows438 = [("Longer trips cause slow deliveries.", "Overclaims cause", "'Cause'
             ("Ratings are unrelated to distance.", "Missing r or n", "r = 0.10 on 39 trips: say 'weakly linked', with the numbers")]
 _g438, _n438 = quiz(_rows438, head=("Sentence", "Verdict", "Check", "Why"))
 I["4.3.8"] = [LV("Red pen: responsible or overclaiming?", _g438, [
-    ("Read each sentence. The class gives the verdict in column F", "A tick or the right verdict, and why"),
-    ("Ask: 'Which words are red flags?'", "causes, drives, leads to, because of, proves"),
-    ("Ask: 'What four things does a responsible sentence carry?'", "r, n, 'linked with', and what else might explain it (plus the scatter)"),
+    ("Read each sentence. Give the verdict in column F", "A tick or the right verdict, and why"),
+    ("Which words are red flags?", "causes, drives, leads to, because of, proves"),
+    ("What four things does a responsible sentence carry?", "r, n, 'linked with', and what else might explain it (plus the scatter)"),
 ], reset=f"Reset: select @F2:@F{_n438} and press Delete", dv=[(f"@F2:@F{_n438}", _ok3)], cf=_CHK(f"@H2:@H{_n438}"))]
 
 
@@ -715,10 +715,10 @@ _g441 = [[SP("Your intercept (minutes at 0 km)"), None, None, None, IN(30, "0.0"
          [SP("Verdict"), None, None, None, CHK('=IF(@F6<=0.02,"✔ as good as least squares","✘ "&TEXT(@F6,"0%")&" more error than the best line: keep adjusting")')],
          [SP("The best line (reveal last)"), None, None, None, OUT('="Minutes = "&TEXT(INTERCEPT({ActualMins:},{Km:}),"0.0")&" + "&TEXT(SLOPE({ActualMins:},{Km:}),"0.00")&" × km"', span=6, ans=f"Minutes = {_a4:.1f} + {_b4:.2f} × km")]]
 I["4.4.1"] = [LV("Fit the line by eye: beat least squares", _g441, [
-    ("Ask two learners for an intercept and a slope. Type them in @F1 and @F2", "Their squared error and how far from the best line"),
+    ("Pick an intercept and a slope. Type them in @F1 and @F2", "Their squared error and how far from the best line"),
     ("Type 20 in @F1 and 3 in @F2", f"{_sse(20, 3) / _sse(_a4, _b4) - 1:.0%} worse: close"),
     (f"Type {_a4:.1f} in @F1 and {_b4:.2f} in @F2", "✔ the least-squares line: no other line has a smaller squared error"),
-    ("Ask: 'Why square the errors?'", "So misses above and below do not cancel, and big misses count extra"),
+    ("Why square the errors?", "So misses above and below do not cancel, and big misses count extra"),
 ], reset="Reset: 30 in @F1; 2 in @F2", cf=_CHK("@F7"))]
 
 # ---------------------------------------------------------------- 4.4.2 one rule, every city?
@@ -762,9 +762,9 @@ _g443 = [[SP("Trip A (km)"), None, None, None, IN(5, "0.0")],
          [SP("Share of trip B that is fixed time"), None, None, None, OUT(f"={_IN4}/@H4", "0%", ans=_a4 / (_a4 + _b4 * 15))]]
 I["4.4.3"] = [LV("Read the coefficients in minutes", _g443, [
     ("Read A = 5 km, B = 15 km", f"{_a4 + _b4 * 5:.1f} vs {_a4 + _b4 * 15:.1f} minutes: 10 extra km = {_b4 * 10:.1f} extra minutes = slope × 10"),
-    ("Ask: 'A rider promises 30-minute delivery. Up to how many km?'", f"(30 − {_a4:.1f}) ÷ {_b4:.2f} ≈ {(30 - _a4) / _b4:.1f} km"),
+    ("A rider promises 30-minute delivery. Up to how many km?", f"(30 − {_a4:.1f}) ÷ {_b4:.2f} ≈ {(30 - _a4) / _b4:.1f} km"),
     ("Type 3 in @F2", f"{_a4 / (_a4 + _b4 * 3):.0%} of a 3 km trip is the fixed part: cutting handover time helps short trips most"),
-    ("Ask: 'Does the intercept mean a 0 km trip takes 20 minutes?'", "Not literally: no trip is 0 km. Read it as the fixed part of every trip"),
+    ("Does the intercept mean a 0 km trip takes 20 minutes?", "Not literally: no trip is 0 km. Read it as the fixed part of every trip"),
 ], reset="Reset: 5 in @F1; 15 in @F2")]
 
 # ---------------------------------------------------------------- 4.4.4 R²: explained vs unexplained
@@ -783,7 +783,7 @@ I["4.4.4"] = [LV("R²: how much of the variation the line explains", _g444, [
     ("Read Km", f"R² {_r2('Km'):.2f}: {_r2('Km'):.0%} explained, {1 - _r2('Km'):.0%} left to traffic, weather, waiting"),
     ("Change @F1 to Rating", f"R² {_r2('Rating'):.2f}: almost nothing explained"),
     ("Change @F1 to Fee", f"R² {_r2('Fee'):.2f}: the same as Km, because the fee is priced by distance"),
-    ("Ask: 'R² is 0.79. Is the model 79% accurate?'", "No: it explains 79% of the variation. Individual trips can still be 20 minutes off (4.4.5)"),
+    ("R² is 0.79. Is the model 79% accurate?", "No: it explains 79% of the variation. Individual trips can still be 20 minutes off (4.4.5)"),
 ], reset="Reset: Km in @F1", dv=[("@F1", ["Km", "Fee", "Rating"])])]
 
 # ---------------------------------------------------------------- 4.4.5 predict with a typical range
@@ -796,7 +796,7 @@ _g445 = [[SP("Trip length (km)"), None, None, None, IN(8, "0.0")],
          [SP("Inside the data (2.8–24.5 km)?"), None, None, None, CHK('=IF(AND(@F1>=MIN(tDeliv[Km]),@F1<=MAX(tDeliv[Km])),"✔ inside: the prediction is supported","✘ outside the data: the line is a guess here (4.4.6)")')]]
 _pp = lambda k: _a4 + _b4 * k
 I["4.4.5"] = [LV("Predict, and say how wrong it could be", _g445, [
-    ("Ask: 'An 8 km trip. How long?' Then read @F3", f"{_pp(8):.1f} minutes on average"),
+    ("An 8 km trip. How long? Then read @F3", f"{_pp(8):.1f} minutes on average"),
     ("Read @F5", f"Most such trips: {_pp(8) - 2 * _res_sd:.0f}–{_pp(8) + 2 * _res_sd:.0f} minutes. The single number hides a ±{2 * _res_sd:.0f}-minute range"),
     ("Type 20 in @F1", f"{_pp(20):.0f} minutes; promise within {int(np.ceil((_pp(20) + 2 * _res_sd) / 5) * 5)}"),
     ("Type 1 in @F1", "✘ outside the data: no trip that short was recorded"),
@@ -826,10 +826,10 @@ def _fit_plus(k, m):
 _h = _fit_plus(80, 120)
 _n2 = _fit_plus(12, 120)
 I["4.4.6"] = [LV("Limits: one far-out trip drags the whole line", _g446, [
-    ("Ask: 'One inter-city trip, 80 km in 120 minutes, joins the data. What happens to the slope?' Type 80 and 120", f"Slope {_b4:.2f} → {_h[1]:.2f}: ✘ one trip flattens the rule for all the city trips"),
+    ("One inter-city trip, 80 km in 120 minutes, joins the data. What happens to the slope? Type 80 and 120", f"Slope {_b4:.2f} → {_h[1]:.2f}: ✘ one trip flattens the rule for all the city trips"),
     ("Read the 10 km prediction", f"{_pp(10):.1f} → {_h[0] + _h[1] * 10:.1f} minutes: city customers get a worse promise because of one highway trip"),
     ("Type 12 in @F1 (keep 120)", f"Slope {_n2[1]:.2f}: a late trip in the middle of the range moves the slope much less than one far outside it"),
-    ("Ask: 'So what do we do with long-distance trips?'", "Model them separately: the city line is valid only for 2.8–24.5 km"),
+    ("So what do we do with long-distance trips?", "Model them separately: the city line is valid only for 2.8–24.5 km"),
 ], reset="Reset: clear @F1:@F2", ok_empty=["@F1", "@F2"], cf=_CHK("@F8"))]
 
 # ---------------------------------------------------------------- 4.4.7 report-line linter (type a sentence)
@@ -845,9 +845,9 @@ _g447 = [[SP("Report line (type your own)"), None, None, None, IN(_s0, span=9, w
          [SP("Score"), None, None, None, OUT('=COUNTIF(@F3:@F7,"✔")&" / 5"', ans="0 / 5")]]
 I["4.4.7"] = [LV("Report-line linter: type a sentence, get it marked", _g447, [
     ("Read the score", "0 / 5: true, but not a report line"),
-    ("Ask the class to dictate a better line. Type it in @F1", "Each element they add turns green"),
+    ("Suggest a better line. Type it in @F1", "Each element they add turns green"),
     ("Paste the line from the PRACTICAL above into @F1", "5 / 5: equation, R², n, valid range, association"),
-    ("Ask: 'Which missing piece is the most dangerous?'", "The valid range: without it someone will predict a 300 km trip"),
+    ("Which missing piece is the most dangerous?", "The valid range: without it someone will predict a 300 km trip"),
 ], reset=f"Reset: type '{_s0}' in @F1", cf=_CHK("@F3:@F7"))]
 
 
@@ -878,7 +878,7 @@ _g451 += [[None],
 I["4.5.1"] = [LV("A time series: this year against the year before", _g451, [
     ("Read 2025", f"₦{_yr(2025).sum():.1f}m, {_yr(2025).sum() / _yr(2024).sum() - 1:+.1%} on 2024; both lines rise to a December peak"),
     ("Type 2024 in @F1", f"{_yr(2024).sum() / _yr(2023).sum() - 1:+.1%} on 2023: the same shape, a little lower"),
-    ("Ask: 'Name the three things you can see in the chart'", "A rising trend, a December spike every year, and month-to-month noise"),
+    ("Name the three things you can see in the chart", "A rising trend, a December spike every year, and month-to-month noise"),
     ("Type 2023 in @F1", "No earlier year: the second line disappears (#N/A is not plotted)"),
 ], reset="Reset: 2025 in @F1", dv=[("@F1", [2023, 2024, 2025])], cf=_CHK(f"@F{_b451 + 4}"),
     chart=dict(type="line", cats=f"@B{_a451}:@B{_b451}", vals=[f"@D{_a451}:@D{_b451}", f"@F{_a451}:@F{_b451}"], names=["This year", "Year before"], title="Monthly sales (₦m)", legend=True, height=250))]
@@ -897,7 +897,7 @@ I["4.5.2"] = [LV("Trend: it depends on the window", _g452, [
     ("Read all 36 months", f"+₦{_win(1, 36):.2f}m a month (≈ ₦{_win(1, 36) * 12:.1f}m a year): ✔ the long-run direction"),
     ("Type 10 in @F1 and 12 in @F2", f"Oct–Dec 2023: {_win(10, 12):+.2f} a month: ✘ the run-up to December, not a trend"),
     ("Type 12 in @F1 and 14 in @F2", f"Dec 2023–Feb 2024: {_win(12, 14):+.2f}: ✘ 'sales are collapsing!'. Just January after Christmas"),
-    ("Ask: 'What is the shortest honest window for a trend in monthly sales?'", "At least 12 months, so every season is in it once"),
+    ("What is the shortest honest window for a trend in monthly sales?", "At least 12 months, so every season is in it once"),
 ], reset="Reset: 1 in @F1; 36 in @F2", cf=_CHK("@F7"))]
 
 # ---------------------------------------------------------------- 4.5.3 seasonal index, with and without the trend
@@ -920,9 +920,9 @@ _g453 += [[None],
           [SP("Weakest month"), None, None, None, OUT(f"=INDEX(@B{_a453}:@B{_b453},MATCH(MIN(@D{_a453}:@D{_b453}),@D{_a453}:@D{_b453},0))", ans=_MON12[int(np.argmin(_raw_ix))])]]
 I["4.5.3"] = [LV("Seasonality: a seasonal index for every month", _g453, [
     ("Read the raw index", f"Dec {_raw_ix[11]:.2f} (≈ {_raw_ix[11] - 1:+.0%} on an average month); weakest {_MON12[int(np.argmin(_raw_ix))]} {min(_raw_ix):.2f}"),
-    ("Ask: 'Is January really that weak, or is it just early in the year?'", "Early months come before a year of growth, so the raw index is biased"),
+    ("Is January really that weak, or is it just early in the year?", "Early months come before a year of growth, so the raw index is biased"),
     ("Change @F1 to Yes", f"Jan {_raw_ix[0]:.2f} → {_det_ix[0]:.2f}; Dec {_raw_ix[11]:.2f} → {_det_ix[11]:.2f}: with the trend removed, the season is cleaner"),
-    ("Ask: 'How would a shop use this?'", "Stock and staff December at about 1.3× an average month; plan promotions for the weak months"),
+    ("How would a shop use this?", "Stock and staff December at about 1.3× an average month; plan promotions for the weak months"),
 ], reset="Reset: No in @F1", dv=[("@F1", ["Yes", "No"])])]
 
 # ---------------------------------------------------------------- 4.5.4 moving average: pick the window (live chart, 2025)
@@ -944,7 +944,7 @@ I["4.5.4"] = [LV("Moving average: choose the window", _g454, [
     ("Read window 3", f"December: {_sm[35]:.1f} actual vs {_ma(36, 3):.1f} average: the spike is softened"),
     ("Type 12 in @F1", f"{_ma(36, 12):.1f} in December: a 12-month window removes the season completely and leaves the trend"),
     ("Type 1 in @F1", "The average equals the actual: no smoothing at all"),
-    ("Ask: 'What does a long window cost?'", "Lag: it reacts late. A 12-month average still shows the old level months after a change"),
+    ("What does a long window cost?", "Lag: it reacts late. A 12-month average still shows the old level months after a change"),
 ], reset="Reset: 3 in @F1",
     chart=dict(type="line", cats=f"@B{_a454}:@B{_b454}", vals=[f"@D{_a454}:@D{_b454}", f"@F{_a454}:@F{_b454}"], names=["Actual", "Moving average"], title="2025 sales and moving average (₦m)", legend=True, height=240))]
 
@@ -962,7 +962,7 @@ _g455 = [[SP("Forecast month t (37 = Jan 2026)"), None, None, None, IN(37, "int"
 _sg = lambda t: float(_sm[24 + (t - 1) % 12] * _yr(2025).sum() / _yr(2024).sum())
 I["4.5.5"] = [LV("Three forecasts for the same month", _g455, [
     ("Read January 2026", f"Line {_aT5 + _bT5 * 37:.1f} vs seasonal guess {_sg(37):.1f}: ✘ the line forgets January's dip after Christmas"),
-    ("Ask: 'Where will ETS land?' Then read @F6", "Near the seasonal guess: ETS learns both the trend and the 12-month pattern"),
+    ("Where will ETS land? Then read @F6", "Near the seasonal guess: ETS learns both the trend and the 12-month pattern"),
     ("Type 48 in @F1 (Dec 2026)", f"Line {_aT5 + _bT5 * 48:.1f} vs seasonal {_sg(48):.1f}: now the line is far too low for December"),
     ("Type 44 in @F1 (Aug 2026)", f"Line {_aT5 + _bT5 * 44:.1f} vs seasonal {_sg(44):.1f}: ✔ an ordinary month, where the methods agree"),
 ], reset="Reset: 37 in @F1", cf=_CHK("@F8"))]
@@ -1022,7 +1022,7 @@ _bw = lambda c, h: 2 * _z[c] * _sey * np.sqrt(1 + h / 6)
 I["4.5.7"] = [LV("Confidence band: honest about uncertainty", _g457, [
     ("Read 95%", f"Next month ₦{_aT5 + _bT5 * 37:.1f}m, but anywhere in a ₦{_bw(0.95, 1):.0f}m band; by month 6 the band is ₦{_bw(0.95, 6):.0f}m wide"),
     ("Type 80% in @F1", f"Narrower (₦{_bw(0.8, 1):.0f}m) but wrong more often: 1 month in 5 lands outside"),
-    ("Ask: 'Why does the band widen with time?'", "Errors pile up: the further ahead, the less the past tells you"),
+    ("Why does the band widen with time?", "Errors pile up: the further ahead, the less the past tells you"),
     ("Do it: select t and Sales_m > Data > Forecast Sheet > Forecast End 42 > Create", "Excel's own band (from ETS) on a new sheet"),
 ], reset="Reset: 95% in @F1", dv=[("@F1", {"validate": "list", "source": ["80%", "90%", "95%"]})],
     chart=dict(type="line", cats=f"@B{_a457}:@B{_b457}", vals=[f"@D{_a457}:@D{_b457}", f"@F{_a457}:@F{_b457}", f"@H{_a457}:@H{_b457}"], names=["Lower", "Forecast", "Upper"],
@@ -1043,9 +1043,9 @@ _g458 += [[None], [SP("Shock: sales drop by (from next month)"), None, None, Non
           [SP("What actually happens (₦m)"), None, None, None, OUT(f"=@F{_r458 + 1}*(1-@F{_r458})", "0.0", ans=_aT5 + _bT5 * 37)],
           [SP("Forecast error"), None, None, None, OUT(f"=@F{_r458 + 1}/@F{_r458 + 2}-1", "0%", ans=0)]]
 I["4.5.8"] = [LV("Which assumption broke?", _g458, [
-    ("Read each event. The class names the assumption it breaks", "A tick or the right assumption, and why"),
+    ("Read each event. Name the assumption it breaks", "A tick or the right assumption, and why"),
     (f"Type 20% in @F{_r458}", "The forecast is 25% too high: no method could have seen the shock coming"),
-    ("Ask: 'So is forecasting pointless?'", "No: write the assumptions down, watch for these events, and re-forecast when one happens"),
+    ("So is forecasting pointless?", "No: write the assumptions down, watch for these events, and re-forecast when one happens"),
 ], reset=f"Reset: select @F2:@F{_n458} and press Delete; 0% in @F{_r458}", dv=[(f"@F2:@F{_n458}", _as)], cf=_CHK(f"@H2:@H{_n458}"))]
 
 # ---------------------------------------------------------------- 4.5.9 method recommender + live check on tMonthly
@@ -1086,7 +1086,7 @@ _g461 = [[H("", span=4), None, None, None, H("Base", span=2), None, H("What-if (
          [SP("Change in profit"), None, None, None, None, None, OUT("=@H7-@F7", "+₦#,##0;-₦#,##0;₦0", span=2, ans=0)],
          [SP("Verdict"), None, None, None, CHK('=IF(@H7=@F7,"✔ no change yet: type a what-if in column H",IF(@H7<0,"✘ the bakery now makes a loss",IF(@H7>@F7,"✔ better by "&TEXT(@H7/@F7-1,"0%"),"✘ worse by "&TEXT(1-@H7/@F7,"0%"))))', span=6)]]
 I["4.6.1"] = [LV("What-if: change one input, keep the base beside it", _g461, [
-    ("Ask: 'Price up ₦100, or 600 more loaves: which helps more?' Take a vote", "Hands up for each"),
+    ("Price up ₦100, or 600 more loaves: which helps more?", "Vote on each"),
     ("Type 1300 in @H2", f"Profit {_ng(_pf(P=1300))}: +₦240,000"),
     ("Retype 1200 in @H2; type 3000 in @H4", f"{_ng(_pf(U=3000))}: +₦270,000. More loaves wins, just"),
     ("Retype 2400 in @H4; type 800 in @H3 (flour goes up ₦50)", f"{_ng(_pf(C=800))}: ✘ worse by 28%. A small cost rise bites hard"),
@@ -1103,7 +1103,7 @@ _g462 = [[SP("Target profit (₦)"), None, None, None, IN(0, "naira")],
          [SP("Hot or cold?"), None, None, None,
           CHK('=IF(@F5="","type a guess in the blue cell above",IF(ABS(@F6-@F1)<1000,"✔ on target: that is what Goal Seek finds",IF(ABS(@F6-@F1)<50000,"🔥 hot: ","❄ cold: ")&"₦"&TEXT(ABS(@F6-@F1),"#,##0")&IF(@F6>@F1," too high"," too low")))', span=6, ans="type a guess in the blue cell above")]]
 I["4.6.2"] = [LV("Goal Seek: race Excel to the target", _g462, [
-    ("Ask: 'How many loaves to break even?' A learner types a guess in @F5", "Hot or cold, and how far off"),
+    ("How many loaves to break even? Type a guess in @F5", "Hot or cold, and how far off"),
     ("Keep guessing until it says on target. Then read @F4", "1,444.4 loaves: Goal Seek does this guessing for you, in a split second"),
     ("Type 500000 in @F1 (target profit ₦500,000)", f"{(500000 + 650000) / 450:,.1f} loaves"),
     ("Change @F2 to Price", f"₦{750 + 1150000 / 2400:,.2f} a loaf would do it with 2,400 loaves"),
@@ -1129,7 +1129,7 @@ I["4.6.3"] = [LV("Goal Seek's limits: one answer, from where you start", _g463, 
     ("Read the target ₦430,000", "Two prices work, ₦1,200 and ₦1,350; Goal Seek reports only ₦1,200"),
     ("Type 1400 in @F2", "Now it reports ₦1,350: same model, different start, different answer"),
     ("Type 500000 in @F1", f"✘ the best possible is {_ng(_pk)}: Goal Seek says it 'may not have found a solution'"),
-    ("Ask: 'Name two more limits'", "Only one input at a time, and it overwrites your input: note the old value or press Ctrl+Z"),
+    ("Name two more limits", "Only one input at a time, and it overwrites your input: note the old value or press Ctrl+Z"),
 ], reset="Reset: 430000 in @F1; 1200 in @F2", cf=_CHK("@F8"))]
 
 # ---------------------------------------------------------------- 4.6.4 one-variable data table (live column chart)
@@ -1148,9 +1148,9 @@ _g464 += [[None],
           [SP("Break-even price"), None, None, None, OUT("=750+650000/2400", "₦#,##0.00", ans=750 + 650000 / 2400)],
           [SP("Each extra ₦1 on price adds"), None, None, None, OUT(f"=(@D{_a464 + 1}-@D{_a464})/@F2", _ngf, ans=2400.0)]]
 I["4.6.4"] = [LV("One-variable data table: profit at every price", _g464, [
-    ("Ask: 'At ₦1,000 a loaf, profit or loss?' Then read the table", f"Loss: {_ng(_pf(P=1000))}. Break-even is ₦{750 + 650000 / 2400:,.2f}"),
+    ("At ₦1,000 a loaf, profit or loss? Then read the table", f"Loss: {_ng(_pf(P=1000))}. Break-even is ₦{750 + 650000 / 2400:,.2f}"),
     ("Type 1000 in @F1 and 10 in @F2", "Zoom in: the loss turns to profit between ₦1,020 and ₦1,030"),
-    ("Ask: 'Why are the steps between rows all the same?'", "Profit is a straight line in price: every ₦1 adds 2,400 loaves × ₦1"),
+    ("Why are the steps between rows all the same?", "Profit is a straight line in price: every ₦1 adds 2,400 loaves × ₦1"),
     ("Do it: in an empty area, prices down a column, =profit formula one row up and one cell right; select > Data > What-If Analysis > Data Table > Column input = price cell",
      "Excel fills in {=TABLE(,B2)}: the same numbers"),
 ], reset="Reset: 1000 in @F1; 100 in @F2", cf=[(f"@D{_a464}:@D{_b464}", f"@D{_a464}<0", "bad")],
@@ -1178,9 +1178,9 @@ _g465 += [[None],
           [SP("Cells at or above target (green)"), None, None, None, OUT(f'=COUNTIF(@D{_a465}:@H{_b465},">="&@F2)', "int", ans=_hit(750, 500000))]]
 I["4.6.5"] = [LV("Two-variable data table: price × units", _g465, [
     ("Read the grid", f"{_loss(750)} red cells (loss), {_hit(750, 500000)} green (≥ ₦500,000)"),
-    ("Ask: 'Flour costs ₦50 more. How many reds?' Then type 800 in @F1", f"{_loss(800)} red, {_hit(800, 500000)} green: the safe area shrinks"),
+    ("Flour costs ₦50 more. How many reds? Then type 800 in @F1", f"{_loss(800)} red, {_hit(800, 500000)} green: the safe area shrinks"),
     ("Type 700 in @F1", f"{_loss(700)} red, {_hit(700, 500000)} green"),
-    ("Ask: 'The owner can only reach 1,800 loaves. What must the price be?'", "Read down the 1,800 column: at least ₦1,200 for a profit"),
+    ("The owner can only reach 1,800 loaves. What must the price be?", "Read down the 1,800 column: at least ₦1,200 for a profit"),
 ], reset="Reset: 750 in @F1; 500000 in @F2",
     cf=[(f"@D{_a465}:@H{_b465}", f"AND(ISNUMBER(@D{_a465}),@D{_a465}<0)", "bad"), (f"@D{_a465}:@H{_b465}", f"AND(ISNUMBER(@D{_a465}),@D{_a465}>=@$F$2)", "good")])]
 
@@ -1204,7 +1204,7 @@ _b466 = len(_g466)
 _s1 = _sw(1200, 1000, 2400, 650000, 0.1)
 _g466 += [[None], [SP("Score"), None, None, None, OUT(f'=COUNTIF(@I{_a466}:@I{_b466},"✔")&" / 4"', ans="0 / 4")]]
 I["4.6.6"] = [LV("Sensitivity: rank the levers, then check", _g466, [
-    ("Ask the class to rank the four inputs by how much a 10% change moves profit. Type their ranks in @F5:@F8", "A tick for each one right"),
+    ("Rank the four inputs by how much a 10% change moves profit. Type the ranks in @F5:@F8", "A tick for each one right"),
     ("Read the real ranks", "Price > Cost > Units > Fixed: price wins because every loaf carries it"),
     ("Type 1000 in @F2 (cost ₦1,000)", f"Fixed now ranks {_rk(_s1)['Fixed']} and Units {_rk(_s1)['Units']}: ✘ thin margins make fixed costs matter more"),
     ("Type 20% in @F1", "Every bar doubles, but the order stays the same: the ranking is what you report"),
@@ -1227,9 +1227,9 @@ _g467 += [[None],
           [SP("Gap, worst to best"), None, None, None, OUT(f"=@G{_a467 + 2}-@G{_a467}", _ngf, ans=1200000)],
           [SP("Verdict"), None, None, None, CHK(f'=IF(@F{_b467 + 2}<0,"✘ this scenario loses money: what would we do?","✔ profitable in this scenario")')]]
 I["4.6.7"] = [LV("Scenarios: Worst, Base, Best and your own", _g467, [
-    ("Ask: 'Before we look: in the worst case, profit or loss?'", "Most guess a small profit"),
+    ("Before we look: in the worst case, profit or loss?", "Most guess a small profit"),
     ("Change @F1 to Worst", "−₦110,000: ✘ a loss. Plan for it: a cash buffer, or cheaper flour"),
-    (f"Change @F1 to Custom; ask a learner for a price, cost and units; type them in @D{_b467}:@F{_b467}", "Their scenario's profit and bar in the chart"),
+    (f"Change @F1 to Custom; choose a price, cost and units; type them in @D{_b467}:@F{_b467}", "Their scenario's profit and bar in the chart"),
     ("Do it: Data > What-If Analysis > Scenario Manager > Add Worst/Base/Best (changing cells Price, Cost, Units) > Show", "The same numbers, switched by Excel"),
 ], reset=f"Reset: Base in @F1; 1250, 760, 2200 in @D{_b467}:@F{_b467}", dv=[("@F1", ["Worst", "Base", "Best", "Custom"])], cf=_CHK(f"@F{_b467 + 4}"),
     chart=dict(type="column", cats=f"@B{_a467}:@B{_b467}", vals=[f"@G{_a467}:@G{_b467}"], names=["Profit"], title="Profit by scenario", y_fmt="₦#,##0", height=230))]
@@ -1248,7 +1248,7 @@ _g468 += [[None],
           [SP("Check"), None, None, None, CHK('=IF(ROUND(@F6,4)<>1,"✘ the chances must add up to 100%","✔ a summary report plus how likely each case is")')]]
 I["4.6.8"] = [LV("Scenario summary: add how likely each case is", _g468, [
     ("Read 25% / 50% / 25%", "Expected profit ₦460,000, a 1-in-4 chance of a loss"),
-    ("Ask: 'The owner is worried. Worst case 50%, Base 40%, Best 10%?' Type them in @F2:@F4", f"Expected {_ng(0.5 * -110000 + 0.4 * 430000 + 0.1 * 1090000)}: still positive, but a coin-flip chance of a loss"),
+    ("The owner is worried. Worst case 50%, Base 40%, Best 10%? Type them in @F2:@F4", f"Expected {_ng(0.5 * -110000 + 0.4 * 430000 + 0.1 * 1090000)}: still positive, but a coin-flip chance of a loss"),
     ("Type 50% in @F2 and leave the rest", "✘ the chances add to 125%: fix them first"),
     ("Do it: Scenario Manager > Summary > Result cells: Profit", "A new sheet with all three side by side. It does not say which is likely: add that yourself"),
 ], reset="Reset: 25%, 50%, 25% in @F2:@F4", cf=_CHK("@F9"))]
@@ -1272,8 +1272,8 @@ _g469 = [[SP("Run by"), None, None, None, IN(None, span=4)],
          [SP("Score"), None, None, None, OUT('=COUNTIF(@F7:@F11,"✔")&" / 5"', ans="2 / 5")]]
 I["4.6.9"] = [LV("Document the what-if: build the note, get it checked", _g469, [
     ("Read the score", "2 / 5: no name, no date, no assumption"),
-    ("Ask a learner for their name and today's date. Type them in @F1 and @F2", "4 / 5, and the note fills in"),
-    ("Ask: 'What did we assume stays fixed?' Type the answer in @F5", "5 / 5: e.g. 'Fixed costs stay at ₦650,000; cost per loaf ₦750'"),
+    ("Type a name and today's date in @F1 and @F2", "4 / 5, and the note fills in"),
+    ("What did we assume stays fixed? Type the answer in @F5", "5 / 5: e.g. 'Fixed costs stay at ₦650,000; cost per loaf ₦750'"),
     ("Type the date as text, e.g. 27th Nov, in @F2", "✘ not a real date: Excel cannot sort or check it"),
     ("Do it: paste the note in a cell next to the model; File > Info > Properties > Comments", "The next person knows what was tested, when and by whom"),
 ], reset="Reset: delete @F1, @F2, @F5; Price 1,000-1,400 in @F3; Profit in @F4", cf=_CHK("@F7:@F11"), ok_empty=["@F1", "@F2", "@F5"])]
@@ -1313,9 +1313,9 @@ _g471 += [[None],
            OUT(f'=IF(@F{_r471 + 1}="Yes","South-South sales fell "&TEXT(1-@F{_a471 + 3}/@D{_a471 + 3},"0%")&" (₦"&TEXT(@D{_a471 + 3},"#,##0")&" → ₦"&TEXT(@F{_a471 + 3},"#,##0")&") while every other zone grew. Call the South-South manager today.","(hidden: set Show the story to Yes)")',
                span=9, wrap=True, ans="(hidden: set Show the story to Yes)")]]
 I["4.7.1"] = [LV("The 5-second test: a table against a story", _g471, [
-    ("Give the class 5 seconds on the table. Ask: 'Which zone needs action today?' Type their answer in @F" + str(_r471), "Many pick South-West (the biggest numbers) or are still reading"),
+    ("5 seconds on the table: which zone needs action today? Type the answer in @F" + str(_r471), "Many pick South-West (the biggest numbers) or are still reading"),
     (f"Change @F{_r471 + 1} to Yes", "The story: what happened, by how much, and what to do"),
-    ("Ask: 'Which version would a manager act on, and why?'", "The story: nobody has to dig for the problem"),
+    ("Which version would a manager act on, and why?", "The story: nobody has to dig for the problem"),
 ], reset=f"Reset: delete @F{_r471}; No in @F{_r471 + 1}", dv=[(f"@F{_r471}", _zn), (f"@F{_r471 + 1}", ["Yes", "No"])], cf=_CHK(f"@F{_r471 + 3}"), ok_empty=[f"@F{_r471}"],
     heights={len(_g471) - 1: 34})]
 
@@ -1333,9 +1333,9 @@ _g472 += [[None],
                ans="(number the sentences 1, 2 and 3)")],
           [SP("Score"), None, None, None, OUT('=COUNTIF(@G2:@G4,"✔*")&" / 3"', ans="0 / 3")]]
 I["4.7.2"] = [LV("Three acts: put the story in order", _g472, [
-    ("Ask the class: 'Which sentence comes first?' Number the three sentences 1, 2, 3 in @F2:@F4", "A tick and the act name for each correct one; the story reads in their order"),
+    ("Which sentence comes first? Number the three sentences 1, 2, 3 in @F2:@F4", "A tick and the act name for each correct one; the story reads in their order"),
     ("Try 2, 3, 1 (resolution first)", "'Audit South-South…' before anyone knows why: the reader is lost"),
-    ("Ask: 'Which word marks the conflict?'", "'But': it turns the good news into the problem"),
+    ("Which word marks the conflict?", "'But': it turns the good news into the problem"),
 ], reset="Reset: delete @F2:@F4", dv=[("@F2:@F4", [1, 2, 3])], cf=_CHK("@G2:@G4"), ok_empty=["@F2:@F4"], heights={1: 30, 2: 30, 3: 30, 5: 34})]
 
 # ---------------------------------------------------------------- 4.7.3 headline generator + word count
@@ -1365,8 +1365,8 @@ _g473 += [[None],
           [SP("Has a number?"), None, None, None, CHK(f'=IF(SUMPRODUCT(--ISNUMBER(SEARCH({{0,1,2,3,4,5,6,7,8,9}},IF(@F{_r473 + 3}="",@F{_r473 + 2},@F{_r473 + 3}))))>0,"✔","✘ add the number that proves it")', ans="✔")],
           [SP("Short enough?"), None, None, None, CHK(f'=IF(@F{_r473 + 5}<=15,"✔ a manager can remember it","✘ "&@F{_r473 + 5}&" words: cut to 15 or fewer")')]]
 I["4.7.3"] = [LV("The headline: one sentence they remember", _g473, [
-    ("Ask: 'Which headline should the Q2 report lead with?' Then read the four choices one by one in @F" + str(_r473), "Overall +35% / North-West tripled / South-South −91% / South-West 51%"),
-    ("Ask: 'Which one needs a decision?'", "South-South: the others are good news to note, not act on"),
+    ("Which headline should the Q2 report lead with? Then read the four choices one by one in @F" + str(_r473), "Overall +35% / North-West tripled / South-South −91% / South-West 51%"),
+    ("Which one needs a decision?", "South-South: the others are good news to note, not act on"),
     (f"Type 'Sales by zone for Q1 and Q2 2025' in @F{_r473 + 3}", "✘ no number: a label, not a message"),
     (f"Type a long sentence in @F{_r473 + 3} with every zone in it", "✘ over 15 words: nobody remembers it"),
 ], reset=f"Reset: Biggest faller in @F{_r473}; delete @F{_r473 + 3}", dv=[(f"@F{_r473}", list(_hl))], cf=_CHK(f"@F{_r473 + 6}:@F{_r473 + 7}"), ok_empty=[f"@F{_r473 + 3}"])]
@@ -1381,9 +1381,9 @@ _rows474 = [("South-South sales fell 91% in Q2: act now", "Headline", "The one t
             ("North-West grew 261%", "Support", "Good news that frames the total")]
 _g474, _n474 = quiz(_rows474, head=("Statement", "Level", "Check", "Why"))
 I["4.7.4"] = [LV("Message hierarchy: headline, support or detail?", _g474, [
-    ("Read each statement. The class picks Headline, Support or Detail", "A tick, or the right level and why"),
-    ("Ask: 'How many headlines can a report have?'", "One. Two headlines means no headline"),
-    ("Ask: 'Where do the details go?'", "Underneath, in a table or the appendix: there for checking, not for reading first"),
+    ("Read each statement. Pick Headline, Support or Detail", "A tick, or the right level and why"),
+    ("How many headlines can a report have?", "One. Two headlines means no headline"),
+    ("Where do the details go?", "Underneath, in a table or the appendix: there for checking, not for reading first"),
 ], reset=f"Reset: select @F2:@F{_n474} and press Delete", dv=[(f"@F2:@F{_n474}", _lv)], cf=_CHK(f"@H2:@H{_n474}"))]
 
 # ---------------------------------------------------------------- 4.7.5 same data, three audiences
@@ -1408,9 +1408,9 @@ _g475 += [[None],
                ans="The zone bars: one ▼, four that grew")]]
 I["4.7.5"] = [LV("Same data, three audiences", _g475, [
     ("Read Manager", "Zones, change and a bar each: South-South stands out"),
-    ("Ask: 'The CEO has one minute. What do we show?' Then change @F1 to CEO", "The table empties: one number and one decision"),
+    ("The CEO has one minute. What do we show? Then change @F1 to CEO", "The table empties: one number and one decision"),
     ("Change @F1 to Analyst", "Every figure: Q1, Q2 and the change, so they can check the work"),
-    ("Ask: 'What goes wrong if the CEO gets the analyst view?'", "They read numbers instead of deciding, or never finish"),
+    ("What goes wrong if the CEO gets the analyst view?", "They read numbers instead of deciding, or never finish"),
 ], reset="Reset: Manager in @F1", dv=[("@F1", _au)])]
 
 # ---------------------------------------------------------------- 4.7.6 titles that state the finding (live chart title)
@@ -1426,9 +1426,9 @@ _g476 += [[None],
            CHK(f'=IF(SUMPRODUCT(--ISNUMBER(SEARCH({{"%","fell","grew","rose","drop","up ","down","doubled","tripled","only"}},@F{_r476 + 2})))>0,"✔ says what the chart proves","✘ a label: the reader still has to find the point")',
                ans="✘ a label: the reader still has to find the point")]]
 I["4.7.6"] = [LV("Chart titles that state the finding", _g476, [
-    ("Ask: 'What does this chart tell you?' Read the title", "✘ 'Sales by zone' says what it shows, not what it means"),
+    ("What does this chart tell you? Read the title", "✘ 'Sales by zone' says what it shows, not what it means"),
     ("Change @F" + str(_r476) + " to the South-South title", "✔ the reader knows the point before looking at a bar"),
-    (f"Change @F{_r476} to Type my own; ask a learner for a title about North-West; type it in @F{_r476 + 1}", "✔ if it says what happened, e.g. 'North-West sales tripled'"),
+    (f"Change @F{_r476} to Type my own; write a title about North-West; type it in @F{_r476 + 1}", "✔ if it says what happened, e.g. 'North-West sales tripled'"),
 ], reset=f"Reset: Sales by zone in @F{_r476}; delete @F{_r476 + 1}", dv=[(f"@F{_r476}", _ttl)], cf=_CHK(f"@F{_r476 + 3}"), ok_empty=[f"@F{_r476 + 1}"],
     chart=dict(type="column", cats=f"@B{_a476}:@B{_b476}", vals=[f"@D{_a476}:@D{_b476}", f"@F{_a476}:@F{_b476}"], names=["Q1", "Q2"], title_ref=f"@F{_r476 + 2}",
                legend=True, y_fmt="₦#,##0", height=250))]
@@ -1450,7 +1450,7 @@ _g477 += [[None],
 I["4.7.7"] = [LV("Annotation: make one bar shout", _g477, [
     ("Read the chart", "Four grey bars, one red: eyes go straight to South-South, −91%"),
     ("Change @F1 to North-West", "The red moves; the callout says +261%. You choose where the reader looks"),
-    ("Ask: 'Why grey for the rest, not five colours?'", "Colour means 'look here'. Five colours means look everywhere"),
+    ("Why grey for the rest, not five colours?", "Colour means 'look here'. Five colours means look everywhere"),
     ("Do it: click one bar twice > Format Data Point > Fill: red; + > Data Labels; Insert > Shapes > Callout", "The same effect by hand"),
 ], reset="Reset: South-South in @F1", dv=[("@F1", _zn)],
     chart=dict(type="column", subtype="stacked", cats=f"@B{_a477}:@B{_b477}", vals=[f"@D{_a477}:@D{_b477}", f"@F{_a477}:@F{_b477}"], names=["Others", "Highlighted"],
@@ -1472,9 +1472,9 @@ _g478 = [[SP("Value axis starts at (₦)"), None, None, None, IN(0, "naira")],
          [SP("Chart title"), None, None, None, OUT('="Axis starts at ₦"&TEXT(@F1,"#,##0")', span=5, ans="Axis starts at ₦0")]]
 I["4.7.8"] = [LV("The axis that lies: the lie factor", _g478, [
     ("Read axis 0", f"Q2 is {_q2w / _q1w - 1:.0%} up, and the bars look it"),
-    ("Ask: 'Someone wants the growth to look dramatic. What do they do?' Then type 4500000 in @F1", f"The bars suggest +{(_q2w - 4.5e6) / (_q1w - 4.5e6) - 1:.0%}: lie factor {_lf(4.5e6):.0f}"),
+    ("Someone wants the growth to look dramatic. What do they do? Then type 4500000 in @F1", f"The bars suggest +{(_q2w - 4.5e6) / (_q1w - 4.5e6) - 1:.0%}: lie factor {_lf(4.5e6):.0f}"),
     ("Type 4700000 in @F1", f"Lie factor {_lf(4.7e6):.0f}: Q1 is a sliver"),
-    ("Ask: 'When is a non-zero axis OK?'", "Line charts of a level (like temperature). Bar length must always start at 0"),
+    ("When is a non-zero axis OK?", "Line charts of a level (like temperature). Bar length must always start at 0"),
 ], reset="Reset: 0 in @F1", cf=_CHK("@F10"),
     chart=dict(type="column", cats="@B4:@B5", vals=["@F4:@F5"], names=["Bar drawn"], title_ref="@F11", y_fmt="₦#,##0", height=220))]
 
@@ -1494,9 +1494,9 @@ _g479 = [[SP("Point"), None, None, None, IN(_pt[1], span=7)],
          [SP("Score"), None, None, None, OUT('=COUNTIF(@F5:@F7,"✔*")&" / 3"', ans="0 / 3")]]
 I["4.7.9"] = [LV("A paragraph: point, evidence, so what", _g479, [
     ("Read the paragraph", "0 / 3: it says nothing anyone can use"),
-    ("Ask the class to pick a better Point in @F1", "✔ 'South-South is the problem zone this quarter.'"),
+    ("Pick a better Point in @F1", "✔ 'South-South is the problem zone this quarter.'"),
     ("Now a better Evidence (@F2) and So what (@F3)", "3 / 3: claim, proof, action"),
-    ("Ask: 'Which part do weak reports leave out most?'", "The so-what: they describe and stop"),
+    ("Which part do weak reports leave out most?", "The so-what: they describe and stop"),
 ], reset=f"Reset: {_pt[1]} / {_ev[1]} / {_sw9[1]} in @F1:@F3", dv=[("@F1", _pt), ("@F2", _ev), ("@F3", _sw9)], cf=_CHK("@F5:@F7"), heights={8: 34})]
 
 
@@ -1519,9 +1519,9 @@ _g481 += [[None], [SP("Total pages (limit 10)"), None, None, None, OUT(f"=SUM(@D
           [SP("Check"), None, None, None, CHK(f'=IF(@F{_b481 + 2}=10,"✔ 10 pages","✘ "&@F{_b481 + 2}&" pages: the limit is 10")')]]
 I["4.8.1"] = [LV("Report structure: spend 10 pages wisely", _g481, [
     ("Read the plan", "✘ a 3-page executive summary: it is not a summary any more"),
-    ("Ask the class to fix it without going over 10 pages. Type their numbers in @D2:@D6", "e.g. 1, 1, 5, 1, 2: every check turns green"),
+    ("Fix it without going over 10 pages. Type the numbers in @D2:@D6", "e.g. 1, 1, 5, 1, 2: every check turns green"),
     ("Type 0 in @D6 (no appendix)", "✘ where do the method and the data go? And the total is now 9"),
-    ("Ask: 'The executive summary comes first. When do you write it?'", "Last: you can only summarise findings you already have"),
+    ("The executive summary comes first. When do you write it?", "Last: you can only summarise findings you already have"),
 ], reset="Reset: 1, 3, 3, 1, 2 in @D2:@D6", cf=_CHK(f"@J{_a481}:@J{_b481}") + _CHK(f"@F{_b481 + 3}"))]
 
 # ---------------------------------------------------------------- 4.8.2 executive summary: pick the sentences
@@ -1548,9 +1548,9 @@ _g482 += [[None],
           [SP("3 to 5 sentences"), None, None, None, CHK('=IF(AND(@F9>=3,@F9<=5),"✔ short enough","✘ "&@F9&" sentence(s)")')]]
 I["4.8.2"] = [LV("Executive summary: choose what goes in", _g482, [
     ("Read the summary", "✘ no problem zone, no recommendation, and the method is clogging it up"),
-    ("Ask: 'Which sentence must go? Which two must come in?' Change @D4 and @D5 to Yes, @D6 to No", "4 sentences, all green: answer, best, problem, action"),
+    ("Which sentence must go? Which two must come in? Change @D4 and @D5 to Yes, @D6 to No", "4 sentences, all green: answer, best, problem, action"),
     ("Change @D2 to No", "✘ the reader has to guess the result"),
-    ("Ask: 'Why do the numbers update by themselves?'", "Each sentence is a formula on tZoneQ: if the data change, the summary changes"),
+    ("Why do the numbers update by themselves?", "Each sentence is a formula on tZoneQ: if the data change, the summary changes"),
 ], reset="Reset: Yes, Yes, No, No, Yes in @D2:@D6", dv=[("@D2:@D6", ["Yes", "No"])], cf=_CHK("@F10:@F13"),
     heights={1: 30, 2: 22, 3: 22, 4: 30, 5: 30, 7: 64})]
 
@@ -1572,9 +1572,9 @@ _g483 = [[SP("Margins (cm)"), None, None, None, IN(1.0, "dec1")],
          [SP("Looks like"), None, None, None, BAR('=REPT("▇",MIN(10,ROUND(@F11/60,0)))&REPT("·",MAX(0,10-ROUND(@F11/60,0)))', span=6, ans="▇" * 10)]]
 I["4.8.3"] = [LV("Layout: a white-space meter", _g483, [
     ("Read the page", "0 / 5: tiny font, thin margins, 720 words on one page"),
-    ("Ask the class to fix one setting at a time. Start with @F4: type 70", "✔ paragraphs, and the page drops to 280 words"),
+    ("Fix one setting at a time. Start with @F4: type 70", "✔ paragraphs, and the page drops to 280 words"),
     ("Type 2.5, 11, 1.15 in @F1:@F3", "5 / 5: the page has white space"),
-    ("Ask: 'Is white space wasted paper?'", "No: it is what lets the eye find the next idea"),
+    ("Is white space wasted paper?", "No: it is what lets the eye find the next idea"),
 ], reset="Reset: 1, 9, 1, 180, 4 in @F1:@F5", cf=_CHK("@F7:@F10") + _CHK("@F12"))]
 
 # ---------------------------------------------------------------- 4.8.4 number format for a report table
@@ -1595,7 +1595,7 @@ _g484 += [[C("Total", span=2), None, OUT(f"=TEXT({_q1t},@$F$3)", span=2, ans=str
           [SP("Verdict"), None, None, None,
            CHK('=CHOOSE(MATCH(@F1,{"Raw","Thousands separator","Naira thousands","Naira millions"},0),"✘ count the digits: is that 1 million or 10 million?","✔ exact and readable: for a report table","✔ quick to scan; say ₦k in the heading","✔ for a slide; ✘ for an audit: rounding hides differences")', span=8)]]
 I["4.8.4"] = [LV("Table design: the number format", _g484, [
-    ("Ask: 'South-West Q2: how much is it?' Give 3 seconds", "Most have to count digits: 5514250"),
+    ("South-West Q2: how much is it? Give 3 seconds", "Most have to count digits: 5514250"),
     ("Change @F1 to Thousands separator", "5,514,250: read at a glance"),
     ("Change @F1 to Naira millions; type 0 in @F2", "North-Central and North-West both show ₦1m and South-South ₦0m: ✘ too much rounding for a table"),
     ("Do it: select the numbers > Ctrl+1 > Custom > paste the code from @F3; Home > Align Right; bold the Total row", "A report-ready table"),
@@ -1634,7 +1634,7 @@ _g486 = [[C("Workbook: Report (2 pages with a print area, 4 without) · Charts (
          [SP("Safe to send?"), None, None, None,
           CHK('=IF(@F3="Entire workbook","✘ RawData goes out too: 40 pages of customer phone numbers",IF(AND(@F3="Active sheet",@F4="No"),"✘ helper columns print too: set a print area","✔ only the report"))', span=8)]]
 I["4.8.6"] = [LV("Export to PDF: check what goes out", _g486, [
-    ("Ask: 'Entire workbook: what could go wrong?' Then read @F8", "✘ the raw data sheet, phone numbers included, goes to the client"),
+    ("Entire workbook: what could go wrong? Then read @F8", "✘ the raw data sheet, phone numbers included, goes to the client"),
     ("Change @F3 to Active sheet", "✔ 2 pages: just the report"),
     ("Change @F4 to No", "✘ 4 pages: the working columns print too"),
     ("Do it: File > Export > Create PDF/XPS > Options > Active sheet(s); open the PDF and scroll every page", "Never send a PDF you have not opened"),
@@ -1657,7 +1657,7 @@ I["4.8.7"] = [LV("Version control: build the file name", _g487, [
     ("Read the name", "✘ 'final': and the next edit becomes final_final2"),
     ("Delete the word final in @F2", "✔ ETEH_Q2_Sales_Report_2025-07-04_v1.xlsx"),
     ("Change @F4 to dd-mm-yyyy", "✘ day-first names do not sort by date in a folder"),
-    ("Ask: 'You fix a typo after sending. What is the new name?'", "Read @F8: _v2. Never overwrite a version someone already has"),
+    ("You fix a typo after sending. What is the new name?", "Read @F8: _v2. Never overwrite a version someone already has"),
 ], reset="Reset: Q2 Sales Report final in @F2; yyyy-mm-dd in @F4; 1 in @F5", dv=[("@F4", ["yyyy-mm-dd", "dd-mm-yyyy"])], cf=_CHK("@F10:@F12"))]
 
 # ---------------------------------------------------------------- 4.8.8 review: catch the planted errors
@@ -1678,7 +1678,7 @@ I["4.8.8"] = [LV("Review: catch the errors before the reader does", _g488, [
     ("Type 10741110 in @F2", "✔ ties"),
     ("Type South-East in @F4", "✘ South-East gained the most naira (+₦1.31m), but North-West grew fastest (+261%)"),
     ("Change @F6 to Yes", "5 / 5: ready to send"),
-    ("Ask: 'Why check against the table with a formula instead of by eye?'", "The eye reads 10,471,110 and 10,741,110 as the same"),
+    ("Why check against the table with a formula instead of by eye?", "The eye reads 10,471,110 and 10,741,110 as the same"),
 ], reset="Reset: 10471110, 35%, North-West, −91%, No in @F2:@F6", dv=[("@F4", _zn), ("@F6", ["Yes", "No"])], cf=_CHK("@H2:@H6"), heights={5: 30})]
 
 
@@ -1698,8 +1698,8 @@ _g491 += [[None],
           [SP("Score"), None, None, None, OUT('=COUNTIF(@F10:@F13,"✔*")&" / 4"', ans="0 / 4")]]
 I["4.9.1"] = [LV("Presentation structure: build the outline", _g491, [
     ("Read the outline", "0 / 4: the answer is on slide 6, and the method takes up slide 3"),
-    ("Ask the class to rebuild it. Change @C2:@C8 as they say", "Title, Headline, Finding, Finding, Finding, Recommendation, Questions: 4 / 4"),
-    ("Ask: 'Where does the agenda go?'", "In a short talk, nowhere: the headline is the agenda"),
+    ("Rebuild it: change @C2:@C8", "Title, Headline, Finding, Finding, Finding, Recommendation, Questions: 4 / 4"),
+    ("Where does the agenda go?", "In a short talk, nowhere: the headline is the agenda"),
 ], reset="Reset: Title, Agenda, Methodology, Finding, Finding, Headline, Questions in @C2:@C8", dv=[("@C2:@C8", _sty)], cf=_CHK("@F10:@F13"))]
 
 # ---------------------------------------------------------------- 4.9.2 match each slide title to the chart that proves it
@@ -1710,9 +1710,9 @@ _rows492 = [("South-South fell 91% while every other zone grew", "Zone change ba
             ("Garki and Ogui need a stock check this week", "Store table", "Exact values per store")]
 _g492, _n492 = quiz(_rows492, head=("Slide title (the message)", "Chart that proves it", "Check", "Why"))
 I["4.9.2"] = [LV("One message per slide: which chart proves the title?", _g492, [
-    ("Read each title. The class picks the one chart that proves it", "A tick, or the right chart and the reason"),
-    ("Ask: 'Can one slide carry two of these titles?'", "No: two messages means the audience remembers neither"),
-    ("Ask: 'Which part of the slide do people read first?'", "The title. So the title is the message, and the chart is the proof"),
+    ("Read each title. Pick the one chart that proves it", "A tick, or the right chart and the reason"),
+    ("Can one slide carry two of these titles?", "No: two messages means the audience remembers neither"),
+    ("Which part of the slide do people read first?", "The title. So the title is the message, and the chart is the proof"),
 ], reset=f"Reset: select @F2:@F{_n492} and press Delete", dv=[(f"@F2:@F{_n492}", _chs)], cf=_CHK(f"@H2:@H{_n492}"))]
 
 # ---------------------------------------------------------------- 4.9.3 will the back row read it?
@@ -1732,7 +1732,7 @@ _g493 = [[SP("Room depth (metres)"), None, None, None, IN(15, "int")],
          [SP("Score"), None, None, None, OUT('=COUNTIF(@F8:@F11,"✔*")&" / 4"', ans="0 / 4")]]
 I["4.9.3"] = [LV("Charts for projection: will the back row read it?", _g493, [
     ("Read the chart settings", "0 / 4: built for a laptop screen, not a 15 m hall"),
-    ("Ask the class what to change. Type 20 in @F2, 5 in @F3, No in @F4", "3 / 4"),
+    ("What should change? Type 20 in @F2, 5 in @F3, No in @F4", "3 / 4"),
     ("Change @F5 to Red on green", "✘ colour-blind viewers lose the message"),
     ("Change @F5 to Dark on light; type 25 in @F1", "✘ a bigger room needs 29 pt: the rule scales with the room"),
 ], reset="Reset: 15, 10, 12 in @F1:@F3; Yes in @F4; Light grey on white in @F5", dv=[("@F4", ["Yes", "No"]), ("@F5", _cont)], cf=_CHK("@F8:@F11"))]
@@ -1750,8 +1750,8 @@ _g494 = [[SP("Slide text (type or paste)"), None, None, None, IN(_slide, span=9,
          [SP("Verdict"), None, None, None, CHK('=IF(@F3<=30,"✔ the audience can read it and still listen","✘ "&@F3-30&" words too many: say them, do not show them")')]]
 I["4.9.4"] = [LV("Text density: count the words on the slide", _g494, [
     ("Read the count", f"{_nw} words: the audience reads for about {int(_nw / 4 + .5)} seconds and stops listening"),
-    ("Ask the class to cut it to one line. Type their version in @F1", "e.g. 'Q2 sales +35%; South-South −91%: act now' is 8 words"),
-    ("Ask: 'Where do the cut words go?'", "Into your mouth (say them) or into the speaker notes"),
+    ("Cut it to one line. Type the new version in @F1", "e.g. 'Q2 sales +35%; South-South −91%: act now' is 8 words"),
+    ("Where do the cut words go?", "Into your mouth (say them) or into the speaker notes"),
 ], reset="Reset: paste the original text back into @F1 (or press Ctrl+Z until it returns)", cf=_CHK("@F6"), heights={0: 64})]
 
 # ---------------------------------------------------------------- 4.9.5 consistency audit across five slides
@@ -1769,7 +1769,7 @@ for k, (f_, c_, p_) in enumerate(_sl):
 _g495 += [[None], [SP("Slides off-style"), None, None, None, OUT('=COUNTIF(@I3:@I6,"✘*")', "int", ans=3)]]
 I["4.9.5"] = [LV("Visual identity: spot the off-style slides", _g495, [
     ("Read the audit", "3 slides break the style: a font, a position and a colour"),
-    ("Ask: 'Would the audience notice?' Flip through mentally", "Yes: titles jump around and the eye has to search"),
+    ("Would the audience notice? Flip through mentally", "Yes: titles jump around and the eye has to search"),
     ("Fix the three cells", "0 off-style"),
     ("Change @C2 (the master) to Arial", "Now 4 are off: change the master and every slide must follow. That is what Slide Master does"),
 ], reset="Reset: Arial in @C4; Centre in @G5; Red in @E6 (and Calibri in @C2)", dv=[("@C2:@C6", _fonts), ("@E2:@E6", _cols), ("@G2:@G6", _pos)], cf=_CHK("@I3:@I6"))]
@@ -1803,11 +1803,11 @@ _rows497 = [("'What was total Q2 revenue?'", _resp[0], "Simple fact: answer it")
             ("'Can we talk about next year's budget?'", _resp[3], "Off-topic: keep the meeting on track"),
             ("'Are you sure South-South really fell 91%?'", _resp[1], "Show the evidence calmly"),
             ("'Why did North-West grow so fast?'", _resp[0], "Short answer; offer detail later")]
-_g497, _n497 = quiz(_rows497, head=("Question from the room", "Best response", "Check", "Why"))
+_g497, _n497 = quiz(_rows497, head=("Audience question", "Best response", "Check", "Why"))
 I["4.9.7"] = [LV("Handling questions: pick the best response", _g497, [
-    ("Read each question aloud as if from the CEO. A learner picks the response", "A tick, or the better response and why"),
-    ("Ask: 'Why repeat the question first?'", "Everyone hears it, and you get 3 seconds to think"),
-    ("Ask: 'What is the worst answer to the Garki question?'", "A guess. One wrong number and they doubt every number"),
+    ("Read each question as if from the CEO. Pick the response", "A tick, or the better response and why"),
+    ("Why repeat the question first?", "Everyone hears it, and you get 3 seconds to think"),
+    ("What is the worst answer to the Garki question?", "A guess. One wrong number and they doubt every number"),
 ], reset=f"Reset: select @F2:@F{_n497} and press Delete", dv=[(f"@F2:@F{_n497}", _resp)], cf=_CHK(f"@H2:@H{_n497}"))]
 
 # ---------------------------------------------------------------- 4.9.8 timing: does the talk fit the slot?
@@ -1824,7 +1824,7 @@ _g498 = [[SP("Slides"), None, None, None, IN(12, "int")],
          [SP("Verdict"), None, None, None, CHK('=IF(@F6<=@F7,"✔ fits, with "&TEXT(@F7-@F6,"0.0")&" minutes spare","✘ "&TEXT(@F6-@F7,"0.0")&" minutes over: the questions get cut, or the chair cuts you")', span=8)]]
 I["4.9.8"] = [LV("Timing: does the talk fit the slot?", _g498, [
     ("Read 12 slides at 1.5 minutes in a 15-minute slot", "✘ 18 minutes of talk, 10 available: the ▓ blocks are the overrun"),
-    ("Ask: 'Cut slides or talk faster?' Then type 6 in @F1", "✔ fits exactly: cut slides, never speed up"),
+    ("Cut slides or talk faster? Then type 6 in @F1", "✔ fits exactly: cut slides, never speed up"),
     ("Type 0 in @F4", "Fits, but no time for questions: the decision-makers' doubts are never answered"),
 ], reset="Reset: 12, 1.5, 15, 5 in @F1:@F4", cf=_CHK("@F10"))]
 
@@ -1873,9 +1873,9 @@ _g4910 += [[None],
            [SP("Within 3 minutes"), None, None, None, CHK('=IF(@F8<=180,"✔ "&@F8&" s","✘ "&@F8&" s: over by "&@F8-180)', span=8)]]
 I["4.9.10"] = [LV("Delivery: when does the answer arrive?", _g4910, [
     ("Read the rehearsal", "✘ the answer arrives at 60 s and there is no ask"),
-    ("Ask: 'What would you cut?' Type 5 in @F2", "✔ the answer at 5 s"),
+    ("What would you cut? Type 5 in @F2", "✔ the answer at 5 s"),
     ("Type 15 in @F6", "✔ a clear ask, and still under 3 minutes"),
-    ("Ask a learner to deliver it now: answer, three findings, recommendation, the ask", "Time it with a phone and type the real seconds"),
+    ("Deliver it now: answer, three findings, recommendation, the ask", "Time it with a phone and type the real seconds"),
 ], reset="Reset: 60, 20, 90, 20, 0 in @F2:@F6", cf=_CHK("@F9:@F11"))]
 
 
@@ -1893,10 +1893,10 @@ _g4101 = [[SP("Rule: open a second shop if profit is over (₦)"), None, None, N
           [SP("Decision"), None, None, None, OUT('=IF(@F5>@F1,"Open it","Do not open")', span=2, ans="Open it"), None, OUT('=IF(@H5>@F1,"Open it","Do not open")', span=2, ans="Do not open")],
           [SP("Audit result"), None, None, None, CHK('=IF(@F6=@H6,IF(@F5=@H5,"✔ no error","✘ wrong number, same decision: still wrong"),"✘ one cell flipped the decision: "&@F6&" became "&@H6)', span=8)]]
 I["4.10.1"] = [LV("Why audit: one wrong cell flips the decision", _g4101, [
-    ("Ask: 'Price typed as 1020 instead of 1200. Small slip, small effect?' Then read", f"Profit {_ng(_bugp['Price typed as 1020'])} instead of ₦430,000: ✘ 'Do not open'"),
+    ("Price typed as 1020 instead of 1200. Small slip, small effect? Then read", f"Profit {_ng(_bugp['Price typed as 1020'])} instead of ₦430,000: ✘ 'Do not open'"),
     ("Change @F2 to Units typed as 240", f"{_ng(_bugp['Units typed as 240'])}: one missing zero"),
     ("Change @F2 to Cost points at Price", f"{_ng(_bugp['Cost points at Price'])}: a reference one row off. The kind of error nobody sees by eye"),
-    ("Change @F2 to No error", "✔ the models agree. Ask: 'Which of these would you have caught before the meeting?'"),
+    ("Change @F2 to No error", "✔ the models agree. Which of these would you have caught before the meeting?"),
 ], reset="Reset: 400000 in @F1; Price typed as 1020 in @F2", dv=[("@F2", _bugs)], cf=_CHK("@F7"))]
 
 # ---------------------------------------------------------------- 4.10.2 trace precedents and dependents: guess first
@@ -1923,7 +1923,7 @@ _g4102 += [[None],
            [SP("Your guess"), None, None, None,
             CHK(f'=IF(@F{_r4102 + 1}="","",IF(@F{_r4102 + 1}=CHOOSE(MATCH(@F{_r4102},{{{",".join(_x(c) for c in _cells)}}},0),{",".join(str(_ndep[c]) for c in _cells)}),"✔ right","✘ count the arrows out again"))', span=6, ans="")]]
 I["4.10.2"] = [LV("Trace precedents and dependents: guess the arrows", _g4102, [
-    ("Ask: 'If I change Price, how many cells change with it?' Type the class guess in @F" + str(_r4102 + 1), "3: Margin, Revenue and Profit"),
+    ("If I change Price, how many cells change with it? Type your guess in @F" + str(_r4102 + 1), "3: Margin, Revenue and Profit"),
     (f"Change @F{_r4102} to Margin", "Precedents Price and Cost; ✘ no dependents: Margin is calculated but nothing uses it. A dead cell to remove or connect"),
     (f"Change @F{_r4102} to Profit", "Arrows in from Revenue and Total cost; nothing out: the final output"),
     ("Do it: build the model, click Profit > Formulas > Trace Precedents; click again for the next level", "Blue arrows, one level at a time; Remove Arrows to clear"),
@@ -1961,7 +1961,7 @@ _g4104 += [[None],
            [SP("Cells stored as text"), None, None, None, OUT("=SUMPRODUCT(--ISTEXT(@D2:@D7))", "int", ans=1)],
            [SP("Watch Window"), None, None, None, CHK('=IF(@F9=@F10,"✔ the totals agree","✘ SUM is short by ₦"&TEXT(@F10-@F9,"#,##0")&": fix the text cell")', span=6)]]
 I["4.10.4"] = [LV("Error checking: the number that is really text", _g4104, [
-    ("Ask: 'Total diesel for six months?' Read SUM", "₦955,100. Looks fine…"),
+    ("Total diesel for six months? Read SUM", "₦955,100. Looks fine…"),
     ("Read the SUMPRODUCT line", "₦1,158,100: ✘ March (₦203,000) was typed as text and SUM silently skipped it"),
     ("Retype 203000 in @D4 as a number", "✔ both totals agree"),
     ("Type '191200 (with the apostrophe) in @D5", "✘ a new text cell: this is how CSV imports break totals"),
@@ -2023,8 +2023,8 @@ _g4107 = [[SP("Macro name"), None, None, None, IN("FormatTable", span=3)],
           [SP("Says what it expects"), None, None, None, CHK('=IF(@F5<>"","✔","✘ e.g. Zone table starting at B2: it breaks if the table moves")', ans="✘ e.g. Zone table starting at B2: it breaks if the table moves")]]
 I["4.10.7"] = [LV("Document the macro: write its header", _g4107, [
     ("Read the header", "✘ 'formats': the next person has to run it to find out what it does"),
-    ("Ask the class for a better purpose. Type it in @F2", "e.g. 'Bolds the header, adds commas and autofits the zone table' ✔"),
-    ("Type a learner's name, today's date and 'Zone table at B2:D7' in @F3:@F5", "3 / 3 green: the header is complete"),
+    ("Write a better purpose. Type it in @F2", "e.g. 'Bolds the header, adds commas and autofits the zone table' ✔"),
+    ("Type a name, today's date and 'Zone table at B2:D7' in @F3:@F5", "3 / 3 green: the header is complete"),
     ("Do it: Alt+F11 > the module > paste the header above Sub FormatTable()", "Lines starting with ' are comments: VBA ignores them, people read them"),
 ], reset="Reset: formats in @F2; delete @F3:@F5", cf=_CHK("@F9:@F11"), ok_empty=["@F3", "@F4", "@F5"], heights={6: 34})]
 
@@ -2048,10 +2048,10 @@ _g4111 = [[SP("Task"), None, None, None, IN(_tasks[1], span=5)],
           [SP("Who checks"), None, None, None, OUT(f'=IF(@F3="Yes",CHOOSE(MATCH(@F1,{{{",".join(_x(t) for t in _tasks)}}},0),{",".join(_x(_tk[t][2]) for t in _tasks)}),"")', span=8, ans="")],
           [SP("Your guess was"), None, None, None, CHK('=IF(OR(@F2="",@F3<>"Yes"),"",IF(@F2=@F5,"✔ right","✘ not quite: read the why"))', span=4, ans="")]]
 I["4.11.1"] = [LV("What a co-pilot can and cannot do: guess first", _g4111, [
-    ("Read the task. The class votes Yes/No; type the majority in @F2", "Their guess"),
+    ("Read the task. Vote Yes/No; type the majority in @F2", "Your guess"),
     ("Change @F3 to Yes", "✘ No: it cannot see your data. Any figure it gives is made up"),
     ("Change @F3 to No; pick another task in @F1; vote again, then reveal", "Work through all six"),
-    ("Ask: 'What do all the Yes answers have in common?'", "Drafting and explaining. Checking and deciding stay with you"),
+    ("What do all the Yes answers have in common?", "Drafting and explaining. Checking and deciding stay with you"),
 ], reset=f"Reset: {_tasks[1]} in @F1; delete @F2; No in @F3", dv=[("@F1", _tasks), ("@F2", ["Yes", "No"]), ("@F3", ["Yes", "No"])], cf=_CHK("@F8"), ok_empty=["@F2"])]
 
 # ---------------------------------------------------------------- 4.11.2 prompt builder: what goes wrong without each part
@@ -2091,9 +2091,9 @@ _g4113 = [[SP("Text you are about to paste"), None, None, None, IN(_rec, span=9,
           [SP("Verdict"), None, None, None, OUT('=IF(COUNTIF(@F3:@F5,"✘*")=0,"Safe to paste","Do NOT paste")', ans="Do NOT paste")]]
 I["4.11.3"] = [LV("Schema prompts: is this safe to paste?", _g4113, [
     ("Read the verdict", "Do NOT paste: a name, a phone number and an email"),
-    ("Ask: 'What does the AI actually need to write the formula?'", "Only the table and column names, and their types"),
+    ("What does the AI actually need to write the formula?", "Only the table and column names, and their types"),
     (f"Replace @F1 with: {_sch}", "✔ ✔ ✔ Safe to paste"),
-    ("Ask: 'The name is gone but the phone number stays. Safe?'", "No: one phone number identifies a person"),
+    ("The name is gone but the phone number stays. Safe?", "No: one phone number identifies a person"),
 ], reset="Reset: paste the customer record back into @F1", cf=_CHK("@F3:@F5") + [("@F7", '@F7="Do NOT paste"', "bad"), ("@F7", '@F7="Safe to paste"', "good")], heights={0: 32})]
 
 # ---------------------------------------------------------------- 4.11.4 test the AI's formula on data you can check
@@ -2115,7 +2115,7 @@ _g4114 = [[SP("Store"), None, None, None, IN("Ogui", span=2)],
           [SP("Test"), None, None, None, CHK('=IF(@F7="","add the orders up by hand first",IF(@F7=@F5,"✔ the formula passes this test","✘ AI says "&TEXT(@F5,"#,##0")&", you say "&TEXT(@F7,"#,##0")&": find out who is wrong"))', span=8,
                                          ans="add the orders up by hand first")]]
 I["4.11.4"] = [LV("AI formulas: test on data you can check by hand", _g4114, [
-    ("Ask the class to find the Ogui March orders in the table above and add them. Type their total in @F7", f"₦{_o4('Ogui', 3):,} (275,500 + 9,800)"),
+    ("Find the Ogui March orders in the table above and add them. Type the total in @F7", f"₦{_o4('Ogui', 3):,} (275,500 + 9,800)"),
     ("Read the test", f"✘ the AI's version B says ₦{int(_O4[_O4.Store == 'Ogui'].Sales.sum()):,}: it forgot the dates"),
     ("Change @F3 to version C", "✘ 2: it counted the orders instead of adding the sales"),
     ("Change @F3 to version A", "✔ passes. Now change the store or month and test once more"),
@@ -2143,7 +2143,7 @@ _g4115[6][4]["v"] = f'=SUMIFS(@F{_a4115}:@F{_b4115},@D{_a4115}:@D{_b4115},@F1,@B
 I["4.11.5"] = [LV("AI's SQL: reconcile one number with Excel", _g4115, [
     ("Read the SQL the AI wrote", "Readable: the store, the dates, a SUM and a GROUP BY"),
     ("Read the reconcile line", "✘ the SQL gave 275,500, Excel 285,300: the 9,800 order on 18 March (in the list below) is missing"),
-    ("Ask: 'Why might SQL miss it?'", "e.g. order_date stored as text in one row, or a time part on a datetime with BETWEEN. Run SELECT * for that store and month to see"),
+    ("Why might SQL miss it?", "e.g. order_date stored as text in one row, or a time part on a datetime with BETWEEN. Run SELECT * for that store and month to see"),
     ("Type 285300 in @F6", "✔ agree: now the SQL can be reused"),
 ], reset="Reset: Ogui in @F1; 2025-03-01 and 2025-03-31 in @F2:@F3; 275500 in @F6", dv=[("@F1", sorted(_O5.Store.unique()))], cf=_CHK("@F8"), heights={4: 34})]
 
@@ -2161,10 +2161,10 @@ _g4116 += [[None], [SP("Test it: look up a store"), None, None, None, IN("ogui",
             OUT(f'=IFERROR(INDEX({{{",".join(_x(z) for _, z in _lk)}}},MATCH(@F{_r4116},{{{",".join(_x(s) for s, _ in _lk)}}},0)),"not found")', span=3, ans="South-East")],
            [SP("Stores in the lookup"), None, None, None, C(", ".join(s for s, _ in _lk), span=8)]]
 I["4.11.6"] = [LV("Explaining formulas: check the AI's explanation", _g4116, [
-    ("Read each claim. The class marks it Correct or Wrong", "A tick or the correction"),
+    ("Read each claim. Mark it Correct or Wrong", "A tick or the correction"),
     (f"Test the case claim: the lookup @F{_r4116} already says ogui in lower case", "South-East: ✘ the AI was wrong, MATCH ignores case"),
     (f"Type Ikeja in @F{_r4116}", "not found: ✘ no closest match, just IFERROR's message"),
-    ("Ask: 'How do you check an explanation without trusting it?'", "Test each claim on a case where you know the answer"),
+    ("How do you check an explanation without trusting it?", "Test each claim on a case where you know the answer"),
 ], reset=f"Reset: select @F2:@F{_n4116} and press Delete; ogui in @F{_r4116}", dv=[(f"@F2:@F{_n4116}", ["Correct", "Wrong"])], cf=_CHK(f"@H2:@H{_n4116}"))]
 
 # ---------------------------------------------------------------- 4.11.7 fact-check the AI's summary
@@ -2181,10 +2181,10 @@ _g4117 = [[SP("Facts you gave it"), None, None, None, C("Q2 sales ₦10,741,110,
           [None],
           [SP("Errors left"), None, None, None, OUT('=COUNTIF(@F4:@F7,"✘*")', "int", ans=3)]]
 I["4.11.7"] = [LV("AI narrative: check every number it writes", _g4117, [
-    ("Read the AI's summary aloud. Ask: 'Would you send this?'", "Most say yes: it sounds professional"),
+    ("Read the AI's summary. Would you send this?", "Most say yes: it sounds professional"),
     ("Read the checks", "3 errors: 53% (swapped digits), 216% (swapped digits), and a 'marketing campaign' it made up"),
-    ("Ask the class to dictate a fixed version. Type it in @F2", "0 errors left"),
-    ("Ask: 'Which error is the most dangerous?'", "The invented cause: someone may fund another campaign because of it"),
+    ("Suggest a fixed version. Type it in @F2", "0 errors left"),
+    ("Which error is the most dangerous?", "The invented cause: someone may fund another campaign because of it"),
 ], reset="Reset: paste the AI's original summary back into @F2", cf=_CHK("@F4:@F7"), heights={0: 30, 1: 46})]
 
 # ---------------------------------------------------------------- 4.11.8 redact before you paste
@@ -2198,10 +2198,10 @@ _g4118 = [[H("Field", span=2), None, H("Real value (never paste)", span=4), None
           [SP("Name leaked?"), None, None, None, CHK('=IF(ISNUMBER(SEARCH(LEFT(@D2,FIND(" ",@D2&" ")-1),@F7)),"✘ the name is still in the line","✔ no name")')],
           [SP("Full phone leaked?"), None, None, None, CHK('=IF(ISNUMBER(SEARCH(@D3,@F7)),"✘ the full phone number is in the line","✔ masked")')]]
 I["4.11.8"] = [LV("Confidential data: redact before you paste", _g4118, [
-    ("Ask: 'Can we paste this customer into ChatGPT to analyse?'", "Not as it is: name, phone and email are personal data (NDPA 2023)"),
+    ("Can we paste this customer into ChatGPT to analyse?", "Not as it is: name, phone and email are personal data (NDPA 2023)"),
     ("Read the line you may paste", "An ID, a masked phone, no email, rounded sales: still useful for the analysis"),
-    ("Type a learner's (made-up) name and phone in @D2:@D3", "The redacted line updates; both checks stay ✔"),
-    ("Ask: 'Even redacted, which data should never go in at all?'", "Patient records, student records, salaries and passwords: use an approved internal tool or none"),
+    ("Type a (made-up) name and phone in @D2:@D3", "The redacted line updates; both checks stay ✔"),
+    ("Even redacted, which data should never go in at all?", "Patient records, student records, salaries and passwords: use an approved internal tool or none"),
 ], reset="Reset: Adaeze Okafor, 08031234567, adaeze.okafor@gmail.com, 240000 in @D2:@D5", cf=_CHK("@F8:@F9"))]
 
 # ---------------------------------------------------------------- 4.11.9 does that function exist in Excel 2021?
@@ -2218,7 +2218,7 @@ I["4.11.9"] = [LV("AI limitations: does that function even exist?", _g4119, [
     ("Read TEXTSPLIT", "✘ Microsoft 365 only: in Excel 2021 the cell shows #NAME?"),
     ("Type XLOOKUP in @F1", "✔ yes"),
     ("Type SUMIFSX in @F1", "✘ not in either list: a typical invented function"),
-    ("Type GROUPBY in @F1", "✘ 365 only. Ask: 'How would the AI know which Excel you have?' Only if your prompt says so (4.11.2)"),
+    ("Type GROUPBY in @F1", "✘ 365 only. How would the AI know which Excel you have? Only if your prompt says so (4.11.2)"),
 ], reset="Reset: TEXTSPLIT in @F1", cf=_CHK("@F3"))]
 
 # ---------------------------------------------------------------- 4.11.10 the AI-assisted workflow: no step skipped
@@ -2233,9 +2233,9 @@ _g41110 += [[None],
             [SP("Ready to share?"), None, None, None, CHK('=IF(COUNTIF(@F2:@F5,"Done")=4,"✔ drafted by AI, checked by you","✘ "&COUNTIF(@F2:@F5,"Skipped")&" step(s) skipped: not yet")', span=6)]]
 I["4.11.10"] = [LV("An AI-assisted workflow: no step skipped", _g41110, [
     ("Read: drafted with AI, nothing else", "✘ 3 steps skipped: the most common way AI work goes wrong"),
-    ("Ask: 'Which step takes longest?' Then change @F3 to Done", "Testing: usually longer than the draft. That is normal"),
+    ("Which step takes longest? Then change @F3 to Done", "Testing: usually longer than the draft. That is normal"),
     ("Change @F4 and @F5 to Done", "✔ ready to share"),
-    ("Ask: 'If the AI saves 20 minutes and the checks take 10, was it worth it?'", "Yes: and the 10 minutes are what make it safe"),
+    ("If the AI saves 20 minutes and the checks take 10, was it worth it?", "Yes: and the 10 minutes are what make it safe"),
 ], reset="Reset: Done, Skipped, Skipped, Skipped in @F2:@F5", dv=[("@F2:@F5", ["Done", "Skipped"])], cf=_CHK("@H2:@H5") + _CHK("@F8"))]
 
 
@@ -2254,9 +2254,9 @@ _rows4121 = [("'AVERAGEIFS averages the cells that meet several conditions.'", "
              ("'XLOOKUP is available in Excel 2021.'", "Real", "Yes, since Excel 2021")]
 _g4121, _n4121 = quiz(_rows4121, head=("The AI said", "Real or hallucination?", "Check", "Why"))
 I["4.12.1"] = [LV("Hallucination: real or made up?", _g4121, [
-    ("Read each AI statement in a confident voice. The class votes Real or Hallucination", "A tick, or the right answer and why"),
-    ("Ask: 'Which ones sounded the most sure?'", "All of them: confidence tells you nothing about truth"),
-    ("Ask: 'How do you check the NBS claim?'", "Find the report yourself. No source found = treat it as invented"),
+    ("Read each AI statement. Vote Real or Hallucination", "A tick, or the right answer and why"),
+    ("Which ones sounded the most sure?", "All of them: confidence tells you nothing about truth"),
+    ("How do you check the NBS claim?", "Find the report yourself. No source found = treat it as invented"),
 ], reset=f"Reset: select @F2:@F{_n4121} and press Delete", dv=[(f"@F2:@F{_n4121}", _rh)], cf=_CHK(f"@H2:@H{_n4121}"))]
 
 # ---------------------------------------------------------------- 4.12.2 recalculate, reconcile: find the missing row
@@ -2267,7 +2267,7 @@ _g4122 = [[SP("The AI says total sales are (₦)"), None, None, None, IN(1804690
           [SP("A row exactly equal to the gap"), None, None, None, OUT('=IF(@F4=0,"(no gap)",IFERROR(INDEX({Store:},MATCH(ABS(@F4),{Sales:},0)),"no single row: look for two, or a typo"))', span=6, ans="Garki")],
           [SP("Verdict"), None, None, None, CHK('=IF(@F4=0,"✔ the AI total ties","✘ "&IF(@F4>0,"short","over")&" by ₦"&TEXT(ABS(@F4),"#,##0")&IF(ISNUMBER(MATCH(ABS(@F4),{Sales:},0)),": it skipped "&@F5,""))', span=8)]]
 I["4.12.2"] = [LV("Verify: recalculate and find the gap", _g4122, [
-    ("Ask: 'The AI says ₦18,046,900. Do we trust it?' Read the recalculation", f"₦{_tot12:,}: ✘ short by ₦652,260"),
+    ("The AI says ₦18,046,900. Do we trust it? Read the recalculation", f"₦{_tot12:,}: ✘ short by ₦652,260"),
     ("Read the matching row", "Garki: exactly the gap. The AI dropped the last row"),
     ("Type 18699160 in @F1 (a different AI run)", f"Gap {_tot12 - 18699160:+,}: ✔ ties"),
     ("Type 17543360 in @F1", f"Short by ₦{_tot12 - 17543360:,}: Trans-Amadi this time. Same tool, different mistake"),
@@ -2306,7 +2306,7 @@ _g4124 = [[SP("Treat Ogui's blank as"), None, None, None, IN("Zero (what the AI 
           [SP("Verdict"), None, None, None,
            CHK('=IF(@F2<>"","✔ the true average, from 8 real numbers",IF(LEFT(@F1,4)="Zero","✘ a zero that is not a zero: the average is "&TEXT(1-@F6/@F5,"0.0%")&" too low","✔ honest: average of 7, and say Ogui is missing"))', span=8)]]
 I["4.12.4"] = [LV("Plausible but wrong: the blank that became zero", _g4124, [
-    ("Ask: 'The AI says the average store made ₦1,960,058. Plausible?'", "Yes: it looks like a normal number. That is the danger"),
+    ("The AI says the average store made ₦1,960,058. Plausible?", "Yes: it looks like a normal number. That is the danger"),
     ("Read the verdict", f"✘ Ogui's blank counted as ₦0: {1 - (_sum7 / 8) / (_sum7 / 7):.1%} too low"),
     ("Change @F1 to Missing (skip it)", f"₦{_sum7 / 7:,.0f}: honest, with a note that Ogui is missing"),
     ("Type 3018700 in @F2 (Ogui's figure turned up)", f"₦{(_sum7 + 3018700) / 8:,.0f}: the true average"),
@@ -2326,9 +2326,9 @@ _g4125 += [[None],
            [SP("Log status"), None, None, None, CHK('=IF(COUNTIF(@L2:@L4,"✘*")=0,"✔ every AI use can be traced and repeated","✘ "&COUNTIF(@L2:@L4,"✘*")&" entry(ies) incomplete: someone reviewing this cannot check it")', span=8)]]
 I["4.12.5"] = [LV("Provenance: log every AI use", _g4125, [
     ("Read the log", "✘ row 2 says how it was changed but not how it was checked"),
-    ("Ask: 'Why does how I checked matter most?'", "It is the evidence: without it, the reviewer has to redo the work"),
+    ("Why does how I checked matter most?", "It is the evidence: without it, the reviewer has to redo the work"),
     ("Type 'Control total vs source' in @J3", "✔ both rows complete"),
-    ("Ask the class for today's AI use (real or invented). Fill row 3", "5 / 5: a log anyone can audit"),
+    ("Log today's AI use (real or invented). Fill row 3", "5 / 5: a log anyone can audit"),
 ], reset="Reset: delete @J3 and @B4:@J4", cf=[("@L2:@L4", 'LEFT(@L2,1)="✔"', "good"), ("@L2:@L4", 'LEFT(@L2,1)="✘"', "bad")] + _CHK("@F6"),
     ok_empty=["@J3", "@B4", "@D4", "@F4", "@H4", "@J4"], heights={1: 30, 2: 30, 3: 30})]
 
@@ -2360,9 +2360,9 @@ _rows4127 = [("'The AI said so.'", "No", "The AI is a tool; you are the analyst"
              ("'It was only a first draft.'", "No", "Not once it is in a report someone acts on")]
 _g4127, _n4127 = quiz(_rows4127, head=("When the number turns out wrong, you say", "A defence?", "Check", "Why"))
 I["4.12.7"] = [LV("Responsibility: is that a defence?", _g4127, [
-    ("Read each line as if to an angry finance director. The class decides: a defence or not?", "A tick, or the answer and why"),
-    ("Ask: 'What do the two Yes answers have in common?'", "Both are evidence of what you did, not of what the tool did"),
-    ("Ask: 'Who signs the report?'", "You. 'The AI said so' is never a defence"),
+    ("Read each line as if to an angry finance director. Decide: a defence or not?", "A tick, or the answer and why"),
+    ("What do the two Yes answers have in common?", "Both are evidence of what you did, not of what the tool did"),
+    ("Who signs the report?", "You. 'The AI said so' is never a defence"),
 ], reset=f"Reset: select @F2:@F{_n4127} and press Delete", dv=[(f"@F2:@F{_n4127}", ["Yes", "No"])], cf=_CHK(f"@H2:@H{_n4127}"))]
 
 # ---------------------------------------------------------------- 4.12.8 checklist: no tick without evidence
@@ -2379,7 +2379,7 @@ _g4128 += [[None],
            [SP("Share it?"), None, None, None, CHK('=IF(@F8=0,"✔ all five done, with evidence","✘ not yet: "&@F8&" open")', span=6)]]
 I["4.12.8"] = [LV("Verification checklist: no tick without evidence", _g4128, [
     ("Read the checklist", "3 open: two not done, and one ticked with no evidence"),
-    ("Ask: 'Control totals tie: Yes. Evidence?' Type 'Zone summary = source, ₦18,699,160' in @G3", "✔"),
+    ("Control totals tie: Yes. Evidence? Type 'Zone summary = source, ₦18,699,160' in @G3", "✔"),
     ("Change @F5 and @F6 to Yes", "✘ ticked without evidence, twice: a tick alone proves nothing"),
     ("Add evidence in @G5 and @G6, e.g. 'Schema only, no records' and 'Log row 3'", "✔ all five: share it"),
 ], reset="Reset: delete @G3, @F5:@G6", dv=[("@F2:@F6", ["Yes", "No"])], cf=_CHK("@L2:@L6") + _CHK("@F10"), ok_empty=["@G3", "@F5", "@F6", "@G5", "@G6"])]
@@ -2402,7 +2402,7 @@ _g4131 = [[SP("Organisation's annual gross revenue (₦)"), None, None, None, IN
           [SP("People harmed"), None, None, None, BAR('=REPT("👤",MIN(@F3,40))&IF(@F3>40," +"&TEXT(@F3-40,"#,##0"),"")', span=8, ans="👤" * 30)],
           [SP("What the fine does not cover"), None, None, None, C("Lost trust, patients who avoid the hospital, staff time, and the harm to each person", span=9, wrap=True)]]
 I["4.13.1"] = [LV("Why ethics: what one breach can cost", _g4131, [
-    ("Ask: 'A hospital leaks 30 patient records. Worst-case fine?' Take guesses, then read @F7", "₦40 million: 2% of ₦2 billion revenue, because that beats the ₦10 million floor"),
+    ("A hospital leaks 30 patient records. Worst-case fine? Read @F7", "₦40 million: 2% of ₦2 billion revenue, because that beats the ₦10 million floor"),
     ("Type 200000000 in @F1 (a smaller clinic)", "₦10 million: the floor applies"),
     ("Change @F2 to Ordinary; keep the small clinic", "₦4 million (2%) beats the ₦2 million floor"),
     ("Type 5000 in @F3", "The fine does not change with the count. But 5,000 people's diagnoses are out: the real harm is to them"),
@@ -2418,9 +2418,9 @@ _rows4132 = [("PatientID", "Direct identifier", "Links straight to one person in
              ("Diagnosis", "Health data (PHI)", "Extra-sensitive once linked to a person")]
 _g4132, _n4132 = quiz(_rows4132, head=("Column of tPatients", "What kind of data?", "Check", "Why"))
 I["4.13.2"] = [LV("Personal data: classify every column", _g4132, [
-    ("Point at each column of tPatients. The class picks the kind of data", "A tick, or the right class and why"),
-    ("Ask: 'Age on its own is harmless. True?'", "Not quite: age plus ward can point to one patient (see 4.13.3)"),
-    ("Ask: 'Which column makes the others dangerous?'", "Diagnosis: once a person is identified, their health is exposed"),
+    ("Look at each column of tPatients. Pick the kind of data", "A tick, or the right class and why"),
+    ("Age on its own is harmless. True?", "Not quite: age plus ward can point to one patient (see 4.13.3)"),
+    ("Which column makes the others dangerous?", "Diagnosis: once a person is identified, their health is exposed"),
 ], reset=f"Reset: select @F2:@F{_n4132} and press Delete", dv=[(f"@F2:@F{_n4132}", _cls)], cf=_CHK(f"@H2:@H{_n4132}"))]
 
 # ---------------------------------------------------------------- 4.13.3 singling out: no names, still identifiable
@@ -2440,10 +2440,10 @@ _g4133 = [[SP("Share Age as"), None, None, None, IN("Exact", span=2)],
           [SP("Singled out"), None, None, None, BAR('=REPT("█",@F5)&REPT("·",@F6-@F5)', span=8, ans="█" * _u(["Age", "Ward"]) + "·" * (30 - _u(["Age", "Ward"])))],
           [SP("Verdict"), None, None, None, CHK('=IF(@F5=0,"✔ nobody can be singled out from these columns","✘ "&@F5&" patient(s) identifiable without a name: their diagnosis is exposed")', span=8, ans=f"✘ {_u(['Age', 'Ward'])} patient(s) identifiable without a name: their diagnosis is exposed")]]
 I["4.13.3"] = [LV("Health data: no names, still identifiable", _g4133, [
-    ("Ask: 'Names and phones are gone. Safe to share Age, Ward and Diagnosis?' Then read", f"✘ {_u(['Age', 'Ward'])} of 30 patients are the only one of their age in their ward"),
+    ("Names and phones are gone. Safe to share Age, Ward and Diagnosis? Then read", f"✘ {_u(['Age', 'Ward'])} of 30 patients are the only one of their age in their ward"),
     ("Change @F1 to 10-year band", f"{_u(['band', 'Ward'])}: much better, still not safe"),
     ("Change @F2 to No", f"{_u(['band'])}: ✔ nobody stands out"),
-    ("Ask: 'Who could recognise patient 44, Baobab, pneumonia?'", "A neighbour, a colleague, a relative who visited: that is how PHI leaks"),
+    ("Who could recognise patient 44, Baobab, pneumonia?", "A neighbour, a colleague, a relative who visited: that is how PHI leaks"),
 ], reset="Reset: Exact in @F1; Yes in @F2", dv=[("@F1", ["Exact", "10-year band", "Not shared"]), ("@F2", ["Yes", "No"])], cf=_CHK("@F8"))]
 
 # ---------------------------------------------------------------- 4.13.4 data minimisation: keep only what the question needs
@@ -2463,7 +2463,7 @@ _b4134 = len(_g4134)
 _g4134 += [[None], [SP("Columns that should not be there"), None, None, None, OUT(f'=COUNTIFS(@D{_a4134}:@D{_b4134},"Yes",@F{_a4134}:@F{_b4134},"No")', "int", ans=4)]]
 I["4.13.4"] = [LV("Data minimisation: keep only what the question needs", _g4134, [
     ("Read: every column kept for 'Cases by ward'", "✘ 4 columns are not needed, including names and phones"),
-    (f"Ask the class which to delete. Change @D{_a4134}:@D{_b4134} to No as they say", "0: Ward and Diagnosis are enough"),
+    (f"Which columns can go? Change @D{_a4134}:@D{_b4134} to No", "0: Ward and Diagnosis are enough"),
     ("Change @F1 to Call patients for follow-up", "Now names and phones ARE needed, and Diagnosis is not: the question decides"),
 ], reset=f"Reset: {_qs[0]} in @F1; Yes in @D{_a4134}:@D{_b4134}", dv=[("@F1", _qs), (f"@D{_a4134}:@D{_b4134}", ["Yes", "No"])], cf=_CHK(f"@H{_a4134}:@H{_b4134}"))]
 
@@ -2489,7 +2489,7 @@ _g4135 += [[None],
            [SP("Publishable?"), None, None, None, CHK('=IF(@F1>=5,"✔ no group smaller than "&@F1&" can be singled out","✘ a threshold under 5 can reveal individuals")', span=8)]]
 I["4.13.5"] = [LV("Aggregation: hide the small counts", _g4135, [
     ("Read the table at threshold 5", f"{_nsup} cells show <5; only Obeche hypertension (11) and diabetes (5) can be published"),
-    ("Ask: 'The one malaria case in Iroko: why hide it?'", "Anyone who knows a malaria patient was in Iroko now knows who it is"),
+    ("The one malaria case in Iroko: why hide it?", "Anyone who knows a malaria patient was in Iroko now knows who it is"),
     ("Type 1 in @F1", "Every count shows: ✘ the table now reveals individuals"),
     ("Type 10 in @F1", "Only Obeche hypertension survives: safer, but less useful. The threshold is a trade-off"),
 ], reset="Reset: 5 in @F1", cf=[(f"@C{_a4135}:@{_last}{_b4135}", f'LEFT(@C{_a4135},1)="<"', "blue")] + _CHK(f"@F{_b4135 + 3}"))]
@@ -2504,9 +2504,9 @@ _rows4136 = [("Use ward counts to plan nurse rotas", "OK: same purpose", "Runnin
              ("Publish ward totals with small counts hidden", "OK: same purpose", "Aggregated and anonymised (4.13.5)")]
 _g4136, _n4136 = quiz(_rows4136, head=("Proposed use of tPatients", "Allowed?", "Check", "Why"))
 I["4.13.6"] = [LV("Consent and purpose: is this use allowed?", _g4136, [
-    ("Read each proposal. The class decides", "A tick, or the right answer and why"),
-    ("Ask: 'The data is already in our system. Why can't we use it for anything?'", "People gave it for their care, not for any purpose: the purpose limits the use"),
-    ("Ask: 'What is a lawful basis?'", "Consent, a contract, a legal duty, vital interests, a public task, or legitimate interest (NDPA s.25)"),
+    ("Read each proposal. Is it allowed?", "A tick, or the right answer and why"),
+    ("The data is already in our system. Why can't we use it for anything?", "People gave it for their care, not for any purpose: the purpose limits the use"),
+    ("What is a lawful basis?", "Consent, a contract, a legal duty, vital interests, a public task, or legitimate interest (NDPA s.25)"),
 ], reset=f"Reset: select @F2:@F{_n4136} and press Delete", dv=[(f"@F2:@F{_n4136}", _pur)], cf=_CHK(f"@H2:@H{_n4136}"))]
 
 # ---------------------------------------------------------------- 4.13.7 fairness: the four-fifths check
@@ -2524,8 +2524,8 @@ for st, n_, a_ in _LN:
 _b4137 = len(_g4137)
 _g4137 += [[None], [SP("States flagged"), None, None, None, OUT(f'=COUNTIF(@L{_a4137}:@L{_b4137},"✘*")', "int", ans=sum(a / n / _bestr < 0.8 for _, n, a in _LN))]]
 I["4.13.7"] = [LV("Fairness: compare rates, not counts", _g4137, [
-    ("Ask: 'Kano had 48 approvals, Borno 15. Which state is treated worst?' Then read the rates", "Borno 25%, Kano 32% vs Lagos 65%: both flagged (under 80% of the best)"),
-    ("Ask: 'Does a flag prove the rule is unfair?'", "No: it says look closer. Maybe income or documents differ. But you must check before using the rule"),
+    ("Kano had 48 approvals, Borno 15. Which state is treated worst? Then read the rates", "Borno 25%, Kano 32% vs Lagos 65%: both flagged (under 80% of the best)"),
+    ("Does a flag prove the rule is unfair?", "No: it says look closer. Maybe income or documents differ. But you must check before using the rule"),
     (f"Type 79 in @E{_a4137 + 2} (Kano approvals)", "53%, which is 81% of Lagos's 65%: the flag just clears. Kano needed 31 more approvals out of 150"),
     ("Type 45% in @F1", "Only Borno flagged: whoever picks the threshold decides who counts as treated unfairly"),
 ], reset=f"Reset: 80% in @F1; 156, 70, 48, 66, 15 in @E{_a4137}:@E{_b4137}", cf=_CHK(f"@L{_a4137}:@L{_b4137}"))]
@@ -2561,9 +2561,9 @@ _g4139 += [[None], [SP("Accounts to fix"), None, None, None, OUT('=COUNTIF(@J2:@
            [SP("Governance"), None, None, None, CHK('=IF(AND(@F8=0,@F9="Yes"),"✔ named owner, least privilege, and a log","✘ not yet")', span=6)]]
 I["4.13.9"] = [LV("Governance: who should see what?", _g4139, [
     ("Read the review", "3 accounts with more access than the job needs: the intern can see every diagnosis"),
-    ("Ask the class to fix each one. Change @F3, @F4 and @F6", "0 to fix"),
+    ("Fix each one: change @F3, @F4 and @F6", "0 to fix"),
     ("Change @F9 to Yes", "✔ a named owner, least privilege, and a log of who used what"),
-    ("Ask: 'Why does the analyst only need aggregated data?'", "Ward reports need counts, not names (4.13.4)"),
+    ("Why does the analyst only need aggregated data?", "Ward reports need counts, not names (4.13.4)"),
 ], reset="Reset: Full records in @F2:@F5; Aggregated only in @F6; No in @F9", dv=[("@F2:@F6", _acc), ("@F9", ["Yes", "No"])], cf=_CHK("@J2:@J6") + _CHK("@F10"))]
 
 
@@ -2586,7 +2586,7 @@ _g4141 = [[SP("Ours"), None, None, None, C("ALOS (days) · 2025 Q1 · adults on 
           [SP("Fitness"), None, None, None, OUT('=COUNTIF(@F4:@F6,"✔*")&" / 3"', ans="1 / 3")],
           [SP("Use it?"), None, None, None, CHK('=IF(COUNTIF(@F4:@F6,"✔*")=3,"✔ fit to compare",IF(LEFT(@F4,1)="✘","✘ a different measure: find another benchmark",IF(COUNTIF(@F4:@F6,"✔*")=2,"✘ not as it is: usable with a clear caveat","✘ find a better benchmark")))', span=8)]]
 I["4.14.1"] = [LV("Benchmark fitness: definition, period, population", _g4141, [
-    ("Ask: 'Which benchmark would you compare our ALOS with?' Take a vote, then read A", "1 / 3: the same measure, but a different year and patients"),
+    ("Which benchmark would you compare our ALOS with? Start with A", "1 / 3: the same measure, but a different year and patients"),
     ("Change @F2 to B", "2 / 3: usable with a caveat about the year"),
     ("Change @F2 to C", "✔ 3 / 3: a perfect match, and rare in real life"),
     ("Change @F2 to D", "✘ a different measure: no caveat can fix that"),
@@ -2605,9 +2605,9 @@ _g4142 = [[H("Ward type", span=2), None, H("Typed from the PDF", span=2)],
           [SP("Which row? Read each against the PDF"), None, None, None, C("Medical 5.2 · Surgical 4.8 · Maternity 2.5 · Paediatric 3.9", span=8)]]
 I["4.14.2"] = [LV("Extract and verify: re-add the PDF's figures", _g4142, [
     ("Read the verify line", "✘ the average is 5.00, the PDF says 4.1: something was typed wrong"),
-    ("Ask the class to compare each row with the PDF line", "Surgical: 8.4 typed, 4.8 in the PDF. Digits swapped"),
+    ("Compare each row with the PDF line", "Surgical: 8.4 typed, 4.8 in the PDF. Digits swapped"),
     ("Type 4.8 in @D3", "✔ 4.10: the copy matches"),
-    ("Ask: 'Why check against the PDF's own total, not just re-read?'", "Your eyes repeat the same mistake; the arithmetic does not"),
+    ("Why check against the PDF's own total, not just re-read?", "Your eyes repeat the same mistake; the arithmetic does not"),
 ], reset="Reset: 8.4 in @D3", cf=_CHK("@F9"))]
 
 # ---------------------------------------------------------------- 4.14.3 put both on the same period (and size)
@@ -2626,10 +2626,10 @@ _g4143 = [[H("Month (Q1 2025)", span=2), None, H("Our admissions", span=2)],
           [SP("Gap vs benchmark"), None, None, None, OUT("=@F11/@F6-1", "+0%;-0%", ans=60 / 220 - 1)],
           [SP("Verdict"), None, None, None, CHK('=IF(@F8="Raw (no conversion)","✘ a quarter against a year: of course we look tiny","✔ like with like: "&TEXT(@F12,"+0%;-0%")&" vs the benchmark")', span=8)]]
 I["4.14.3"] = [LV("Same period before you compare", _g4143, [
-    ("Ask: 'We had 60 admissions; the benchmark hospital has 220. Are we failing?' Read the raw gap", "−73%: ✘ but that is one quarter against a full year"),
+    ("We had 60 admissions; the benchmark hospital has 220. Are we failing? Read the raw gap", "−73%: ✘ but that is one quarter against a full year"),
     ("Change @F8 to Converted", f"Annualised 240: {240 / 220 - 1:+.0%}. We are slightly busier, not failing"),
     ("Change @F7 to quarter and type 55 in @F6", f"Same idea: our quarter is 60 against their 55, {60 / 55 - 1:+.0%}"),
-    ("Ask: 'What else must match besides the period?'", "Size: both are 40-bed hospitals, or compare per bed"),
+    ("What else must match besides the period?", "Size: both are 40-bed hospitals, or compare per bed"),
 ], reset="Reset: 24, 16, 20 in @D2:@D4; 220 in @F6; year in @F7; Raw (no conversion) in @F8",
     dv=[("@F7", ["year", "quarter", "month"]), ("@F8", ["Raw (no conversion)", "Converted"])], cf=_CHK("@F13"))]
 
@@ -2654,7 +2654,7 @@ I["4.14.4"] = [LV("Missing data: say how much, and what it could mean", _g4144, 
     ("Read the average", "8.1 days, from only 2 of 4 wards: ✘ half the hospital is missing"),
     ("Read 'Could really be'", "5.5 to 9.5 days: the honest answer is a range"),
     ("Type 4.2 in @D2 (Baobab arrives)", "3 of 4 wards, 25% missing: ✔ the range narrows"),
-    ("Ask: 'Why not just divide by 4 and treat the blanks as 0?'", "That claims two wards discharge patients instantly (the 4.12.4 trap)"),
+    ("Why not just divide by 4 and treat the blanks as 0?", "That claims two wards discharge patients instantly (the 4.12.4 trap)"),
 ], reset="Reset: delete @D2 and @D5; 2.9 in @F7; 10.9 in @F8", cf=_CHK("@F14"), ok_empty=["@D2", "@D5"])]
 
 # ---------------------------------------------------------------- 4.14.5 the decision memo, built from live numbers
@@ -2677,7 +2677,7 @@ I["4.14.5"] = [LV("The decision memo: finding, comparison, caveat, decision", _g
     ("Read the memo", "✘ no caveat, and a decision far stronger than the evidence"),
     (f"Change @F4 to: {_cav[0]}", "✔ the reader knows how far to trust the comparison"),
     (f"Change @F5 to the Mahogany audit", "✔ a proportionate next step"),
-    ("Type 5.1 in @F1", "The memo rewrites itself: 6% longer. Ask: 'Is a 6% gap worth an audit?'"),
+    ("Type 5.1 in @F1", "The memo rewrites itself: 6% longer. Is a 6% gap worth an audit?"),
 ], reset=f"Reset: 6.88, 60, 4.8 in @F1:@F3; {_cav[1]} in @F4; {_dec[1]} in @F5", dv=[("@F4", _cav), ("@F5", _dec)], cf=_CHK("@F12:@F13"))]
 
 

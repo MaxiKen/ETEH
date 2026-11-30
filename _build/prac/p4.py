@@ -15,7 +15,7 @@ P4 = {
                    practical=dict(sheet=False, file="shop.db", steps=[
         ("DB Browser > Open Database > Week4_Data\\shop.db (a copy: the Week 3 file stays untouched)", "The 4 SuperMart tables"),
         ("Execute SQL > paste the AI's SQL below > Execute (F5)", f"{len(B._sq) - 1} rows, one per store with March orders"),
-        ("Close Database without writing changes", "The copy is unchanged for the next class"),
+        ("Close Database without writing changes", "The copy is unchanged"),
     ])),
     "4.14.2": dict(about="The benchmark table inside Week4_Data\\benchmark_alos_2024.pdf, with the PDF's own average row.",
                    practical=dict(file="benchmark_alos_2024.pdf", steps=[
