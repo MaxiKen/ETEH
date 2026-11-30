@@ -101,6 +101,7 @@ def _is_date(v):
 
 class _Render:
     def __init__(self, path, week, title, modules, values=None, scratch=False):
+        self._dvx = {}                                    # hidden helper columns used per sheet for comma lists
         self.path, self.week, self.title, self.modules = path, week, title, modules
         self.values = values or {}
         self.scratch = scratch
@@ -556,6 +557,16 @@ class _Render:
         for rng, opt in lv.get("dv") or []:
             rr = self._lv_tok(rng, r0, h, ns)
             o = dict(opt) if isinstance(opt, dict) else {"validate": "list", "source": list(opt)}
+            items = [str(x) for x in o["source"]] if isinstance(o.get("source"), list) else None
+            if items and (any("," in x or '"' in x for x in items) or len(",".join(items)) > 255):
+                # Excel splits an inline list at every comma: put such lists in hidden helper cells and point to them
+                k = self._dvx.setdefault(ws.name, 0)
+                self._dvx[ws.name] = k + 1
+                hc = 60 + k                                   # column BI onwards, hidden
+                ws.set_column(hc, hc, None, None, {"hidden": True})
+                for j, x in enumerate(items):
+                    ws.write_string(r0 + j, hc, x)
+                o["source"] = "=" + xl_rowcol_to_cell(r0, hc, True, True) + ":" + xl_rowcol_to_cell(r0 + len(items) - 1, hc, True, True)
             for key in ("source", "value", "minimum", "maximum"):
                 if isinstance(o.get(key), str) and o[key].startswith("="):
                     o[key] = self._lv_tok(o[key], r0, h, ns)

@@ -282,7 +282,7 @@ I["4.1.9"] = [LV("The 1.5 × IQR fence: move it and see who is flagged", _g419, 
 ], reset="Reset: 1.5 in @F1", cf=_CHK("@F8"))]
 
 # ---------------------------------------------------------------- 4.1.10 ToolPak troubleshooter
-_sym = ["No Data Analysis button on the Data tab", "Analysis ToolPak is not in the Add-ins list", "Ticked it, still no button", "Using Excel on the web", "Using Excel for Mac"]
+_sym = ["No Data Analysis button on the Data tab", "Analysis ToolPak is not in the Add-ins list", "Ticked it but still no button", "Using Excel on the web", "Using Excel for Mac"]
 _fix = ["File > Options > Add-ins > Manage: Excel Add-ins > Go > tick Analysis ToolPak",
         "Run the Office installer (Modify) or ask IT: the add-in was not installed",
         "Close and reopen Excel; check File > Options > Add-ins > Disabled Items",
@@ -520,6 +520,181 @@ I["4.2.7"] = [LV("Pick the summary for the shape", _g427, [
     ("Read the live test", f"Rents: mean is {_rent.mean() / _rent.median():.2f}× the median: ✘ report the median + IQR"),
     ("Ask: 'What picture goes with each summary?'", "Mean + SD → histogram; median + IQR → box plot; top-N → Pareto"),
 ], reset=f"Reset: select @F2:@F{_n427} and press Delete", dv=[(f"@F2:@F{_n427}", _sm)], cf=_CHK(f"@H2:@H{_n427}") + _CHK(f"@F{_r427 + 1}"))]
+
+
+# ============================================================================================================== 4.3
+_D = B("4.3.2")
+_vars3 = ["Km", "ActualMins", "Fee", "Rating"]
+_Dn = _D[_vars3].astype(float)
+_cities = ["(All)"] + sorted(_D.City.unique())
+
+# ---------------------------------------------------------------- 4.3.1 r simulator: direction + noise (live scatter)
+_e = [0.8, -0.5, 0.3, -0.9, 0.6, 0.1, -0.7, 0.9, -0.2, -0.6, 0.4, -0.1]
+_dirs = ["Up", "Down", "None"]
+_g431 = [[SP("Direction"), None, None, None, IN("Up", span=2)],
+         [SP("Noise (0 = none, 20 = lots)"), None, None, None, IN(5, "int")],
+         [None],
+         [SP("r"), None, None, None, OUT(f'=IFERROR(CORREL(@B7:@B18,@D7:@D18),"no spread: r cannot be computed")', "+0.00;-0.00", span=4, ans=None)],
+         [SP("In words"), None, None, None,
+          OUT('=IF(ISTEXT(@F4),"a flat line has no correlation",IF(ABS(@F4)>=0.7,"strong",IF(ABS(@F4)>=0.3,"moderate","weak"))&IF(@F4>0," positive"," negative"))', span=6, ans=None)],
+         [H("x", span=2), None, H("y", span=2)]]
+_xs = list(range(1, 13))
+for k in range(12):
+    r = len(_g431) + 1
+    _g431.append([C(_xs[k], "int", span=2), None, OUT(f'=IF(@$F$1="Up",2,IF(@$F$1="Down",-2,0))*@B{r}+@$F$2*{_e[k]}*3', "0.0", span=2, ans=2 * _xs[k] + 5 * _e[k] * 3)])
+_rr = lambda d, n: float(np.corrcoef(_xs, [d * 2 * x + n * e * 3 for x, e in zip(_xs, _e)])[0, 1])
+_g431[3][4]["ans"] = _rr(1, 5)
+_g431[4][4]["ans"] = "moderate positive"
+I["4.3.1"] = [LV("r simulator: direction plus noise", _g431, [
+    ("Ask: 'Noise 5, going up. Guess r.' Then read @F4", f"r = {_rr(1, 5):+.2f}: moderate, even though the trend is obvious by eye"),
+    ("Type 0 in @F2", "r = +1.00: a perfect straight line"),
+    ("Type 2, then 20 in @F2", f"{_rr(1, 2):+.2f}, then {_rr(1, 20):+.2f}: the same trend drowned in noise"),
+    ("Change @F1 to Down, noise 2", f"{_rr(-1, 2):+.2f}: the sign gives the direction, the size gives the tightness"),
+    ("Change @F1 to None, noise 0", "No spread: r cannot be computed. A flat line has no correlation"),
+], reset="Reset: Up in @F1; 5 in @F2", dv=[("@F1", _dirs)],
+    chart=dict(type="scatter", cats="@B7:@B18", vals=["@D7:@D18"], title="y against x", x_title="x", y_title="y", height=240))]
+
+# ---------------------------------------------------------------- 4.3.2 r by hand
+_chX = "CHOOSE(MATCH(@$F$1," + _arr(_vars3) + ",0)," + ",".join(f"tDeliv[{c}]" for c in _vars3) + ")"
+_chY = _chX.replace("@$F$1", "@$F$2")
+_sxy = lambda a, b: float(((_Dn[a] - _Dn[a].mean()) * (_Dn[b] - _Dn[b].mean())).sum())
+_ssq = lambda a: float(np.sqrt(((_Dn[a] - _Dn[a].mean()) ** 2).sum()))
+_g432 = [[SP("x"), None, None, None, IN("Km", span=2)],
+         [SP("y"), None, None, None, IN("ActualMins", span=2)],
+         [None],
+         [SP("1. Σ (x − x̄)(y − ȳ): do they move together?"), None, None, None, OUT(f"=SUMPRODUCT(({_chX}-AVERAGE({_chX}))*({_chY}-AVERAGE({_chY})))", "#,##0.0", span=2, ans=_sxy("Km", "ActualMins"))],
+         [SP("2. √Σ (x − x̄)²"), None, None, None, OUT(f"=SQRT(SUMPRODUCT(({_chX}-AVERAGE({_chX}))^2))", "#,##0.0", span=2, ans=_ssq("Km"))],
+         [SP("3. √Σ (y − ȳ)²"), None, None, None, OUT(f"=SQRT(SUMPRODUCT(({_chY}-AVERAGE({_chY}))^2))", "#,##0.0", span=2, ans=_ssq("ActualMins"))],
+         [SP("r = 1 ÷ (2 × 3)"), None, None, None, OUT("=@F4/(@F5*@F6)", "+0.000;-0.000", ans=_Dn.Km.corr(_Dn.ActualMins))],
+         [SP("CORREL says"), None, None, None, OUT(f"=CORREL({_chX},{_chY})", "+0.000;-0.000", ans=_Dn.Km.corr(_Dn.ActualMins))],
+         [SP("Same?"), None, None, None, CHK('=IF(ABS(@F7-@F8)<0.0005,"✔ the formula and CORREL agree","✘")')]]
+_rc = lambda a, b: _Dn[a].corr(_Dn[b])
+I["4.3.2"] = [LV("Pearson's r, built by hand", _g432, [
+    ("Read Km vs ActualMins", f"Step 1 is big and positive: long trips go with long times. r = {_rc('Km', 'ActualMins'):+.3f}"),
+    ("Change @F2 to Rating", f"r = {_rc('Km', 'Rating'):+.3f}: step 1 is small, the pluses and minuses cancel"),
+    ("Change @F2 to Km", "r = +1.000: anything correlates perfectly with itself (the matrix diagonal)"),
+    ("Ask: 'Why divide by steps 2 and 3?'", "To remove the units: km × minutes becomes a pure number between −1 and +1"),
+], reset="Reset: Km in @F1; ActualMins in @F2", dv=[("@F1:@F2", _vars3)], cf=_CHK("@F9"))]
+
+# ---------------------------------------------------------------- 4.3.3 the matrix, per city (heat colours)
+_cf3 = '((@$F$1="(All)")+(tDeliv[City]=@$F$1)>0)'
+_g433 = [[SP("City"), None, None, None, IN("(All)", span=3)],
+         [None],
+         [H("", span=2), None] + sum([[H(v, span=2), None] for v in _vars3], [])]
+for i, a in enumerate(_vars3):
+    row = [L(a, span=2), None]
+    for j, b in enumerate(_vars3):
+        row += [OUT(f"=CORREL(FILTER(tDeliv[{a}],{_cf3}),FILTER(tDeliv[{b}],{_cf3}))", "0.00", span=2, ans=_rc(a, b), dyn=True), None]
+    _g433.append(row)
+_g433 += [[None],
+          [SP("Strongest pair (not the diagonal)"), None, None, None,
+           OUT('=IF(MAX(ABS(@D5),ABS(@D6),ABS(@D7),ABS(@F6),ABS(@F7),ABS(@H7))=ABS(@D6),"Km & Fee",IF(MAX(ABS(@D5),ABS(@D6),ABS(@D7),ABS(@F6),ABS(@F7),ABS(@H7))=ABS(@D5),"Km & ActualMins","another pair"))', span=4, ans="Km & Fee")],
+          [SP("Deliveries used"), None, None, None, OUT(f"=SUMPRODUCT({_cf3}*1)", "int", ans=len(_D))]]
+_cityr = lambda c, a, b: _D[_D.City == c][a].astype(float).corr(_D[_D.City == c][b].astype(float))
+I["4.3.3"] = [LV("Correlation matrix: every pair at once", _g433, [
+    ("Read the grid", f"Diagonal all 1; Km–Fee {_rc('Km', 'Fee'):.2f} (the fee is priced by distance); Km–ActualMins {_rc('Km', 'ActualMins'):.2f}; Rating weak with everything"),
+    ("Ask: 'Why is the grid a mirror image?'", "r(x, y) = r(y, x): the ToolPak shows only the lower half"),
+    ("Change @F1 to Abuja", f"Km–ActualMins drops to {_cityr('Abuja', 'Km', 'ActualMins'):.2f} on {int((_D.City == 'Abuja').sum())} deliveries: small groups wobble"),
+    ("Change @F1 to Ibadan", f"Km–Rating {_cityr('Ibadan', 'Km', 'Rating'):+.2f}: check the group sizes before you read anything into small differences"),
+], reset="Reset: (All) in @F1", dv=[("@F1", _cities)],
+    cf=[("@D4:@J7", "=ABS(@D4)>=0.7", "good"), ("@D4:@J7", "=ABS(@D4)<0.3", "blue")])]
+
+# ---------------------------------------------------------------- 4.3.4 read the ToolPak triangle
+_q434 = [("Why is the top-right half of the ToolPak table empty?", "It mirrors the bottom-left", ["It mirrors the bottom-left", "Excel ran out of room", "Those pairs are zero"]),
+         ("Why is every diagonal value 1?", "A variable matches itself", ["A variable matches itself", "Excel's default setting", "Rounding"]),
+         ("Km vs Fee is 1.000. What does that tell you?", "Fee is priced by km: one is redundant", ["Fee is priced by km: one is redundant", "Fees cause longer trips", "A data error"]),
+         ("Rating's values are all small. Meaning?", "Rating barely follows the others", ["Rating barely follows the others", "Ratings are wrong", "Ratings cause delays"]),
+         ("Which columns go in the Input Range?", "Number columns side by side", ["Number columns side by side", "Every column including City", "Exactly two columns"])]
+_g434, _n434 = quiz([(q, a, "") for q, a, _ in _q434], head=("Question", "Answer", "Check", None))
+_r434 = len(_g434) + 2
+_g434 += [[None], [SP("ToolPak Km vs ActualMins (type it)"), None, None, None, IN(0.889, "0.000")],
+          [SP("CORREL agrees?"), None, None, None, CHK(f'=IF(ABS(@F{_r434}-CORREL(tDeliv[Km],tDeliv[ActualMins]))<0.0005,"✔ "&TEXT(CORREL(tDeliv[Km],tDeliv[ActualMins]),"0.000"),"✘ CORREL gives "&TEXT(CORREL(tDeliv[Km],tDeliv[ActualMins]),"0.000"))')]]
+I["4.3.4"] = [LV("Read the ToolPak correlation triangle", _g434, [
+    ("Read each question. The class picks the answer in column F", "A tick or the right answer"),
+    ("Ask: 'Why not put City in the Input Range?'", "Correlation needs numbers: text columns make the ToolPak stop with an error"),
+    (f"Type 0.98 in @F{_r434}", "✘: a mis-copied value is caught against CORREL"),
+    ("Do it: Data > Data Analysis > Correlation > Km:Rating with headers > Labels in first row", "The 4 × 4 triangle"),
+], reset=f"Reset: select @F2:@F{_n434} and press Delete; 0.889 in @F{_r434}",
+    dv=[(f"@F{i}", opts) for i, (_, _, opts) in enumerate(_q434, 2)], cf=_CHK(f"@H2:@H{_n434}") + _CHK(f"@F{_r434 + 1}"))]
+
+# ---------------------------------------------------------------- 4.3.5 one typo hides a link
+_F5 = B("4.3.5").astype({"FertiliserKg": float, "YieldTonnes": float})
+_y5 = 'IF({FarmID:}="F115",@$F$1,{YieldTonnes:})'
+_rf = lambda v: _F5.FertiliserKg.corr(_F5.YieldTonnes.where(_F5.FarmID != "F115", v))
+_g435 = [[SP("F115's yield, as typed (tonnes)"), None, None, None, IN(59.5, "0.00")],
+         [None],
+         [SP("r, every farm"), None, None, None, OUT(f"=CORREL({{FertiliserKg:}},{_y5})", "+0.000;-0.000", ans=_rf(59.5), dyn=True)],
+         [SP("r, without F115"), None, None, None, OUT('=CORREL(FILTER({FertiliserKg:},{FarmID:}<>"F115"),FILTER({YieldTonnes:},{FarmID:}<>"F115"))', "+0.000;-0.000", ans=_F5[_F5.FarmID != "F115"].FertiliserKg.corr(_F5[_F5.FarmID != "F115"].YieldTonnes), dyn=True)],
+         [SP("F115 vs the other yields (z)"), None, None, None,
+          OUT('=(@F1-AVERAGE(FILTER({YieldTonnes:},{FarmID:}<>"F115")))/STDEV.S(FILTER({YieldTonnes:},{FarmID:}<>"F115"))', "+0.0;-0.0", ans=(59.5 - _F5[_F5.FarmID != "F115"].YieldTonnes.mean()) / _F5[_F5.FarmID != "F115"].YieldTonnes.std(), dyn=True)],
+         [SP("Verdict"), None, None, None, CHK('=IF(ABS(@F5)>3,"✘ F115 is "&TEXT(ABS(@F5),"0")&" SDs out: check it before trusting r",IF(ABS(@F3-@F4)>0.05,"✘ one farm still moves r by "&TEXT(ABS(@F3-@F4),"0.00"),"✔ F115 no longer distorts r"))')]]
+I["4.3.5"] = [LV("Look before you trust r: one typo hides a link", _g435, [
+    ("Read 59.5", f"r = {_rf(59.5):+.2f} with F115, {_F5[_F5.FarmID != 'F115'].FertiliserKg.corr(_F5[_F5.FarmID != 'F115'].YieldTonnes):+.2f} without: ✘ one farm hides the link"),
+    ("Ask: 'F115 sits 5 SDs above the other farms. What probably happened?'", "A slipped decimal point: 5.95 typed as 59.5"),
+    ("Type 5.95 in @F1", f"r = {_rf(5.95):+.2f}: ✔ the link reappears"),
+    ("Type 0.595 in @F1", f"r = {_rf(0.595):+.2f}: a small wrong value hurts much less than a huge one"),
+    ("Do it: Insert > Scatter on the two columns", "F115 floats far above the cloud"),
+], reset="Reset: 59.5 in @F1", cf=_CHK("@F6"))]
+
+# ---------------------------------------------------------------- 4.3.6 if fans caused cold drinks...
+_Hh = B("4.3.6").astype({"MaxTempC": float, "Fans": float, "ColdDrinks": float})
+_bF = np.polyfit(_Hh.Fans, _Hh.ColdDrinks, 1)
+_bT = np.polyfit(_Hh.MaxTempC, _Hh.ColdDrinks, 1)
+_g436 = [[SP("Month"), None, None, None, IN("Mar", span=2)],
+         [SP("Fans sold that month"), None, None, None, IN(231, "int")],
+         [None],
+         [SP("Temperature that month (°C)"), None, None, None, OUT("=INDEX(tHeat[MaxTempC],MATCH(@F1,tHeat[Month],0))", "0.0", ans=36.4)],
+         [SP("Actual cold drinks"), None, None, None, OUT("=INDEX(tHeat[ColdDrinks],MATCH(@F1,tHeat[Month],0))", "#,##0", ans=1674)],
+         [SP("Prediction if fans caused drinks"), None, None, None, OUT("=MAX(0,INTERCEPT(tHeat[ColdDrinks],tHeat[Fans])+SLOPE(tHeat[ColdDrinks],tHeat[Fans])*@F2)", "#,##0", ans=max(0, _bF[1] + _bF[0] * 231))],
+         [SP("Prediction from the heat"), None, None, None, OUT("=INTERCEPT(tHeat[ColdDrinks],tHeat[MaxTempC])+SLOPE(tHeat[ColdDrinks],tHeat[MaxTempC])*@F4", "#,##0", ans=_bT[1] + _bT[0] * 36.4)],
+         [SP("Which story survives?"), None, None, None,
+          OUT('=IF(ABS(@F6-@F5)<0.1*@F5,"Both fit: with the real fan sales you cannot tell the stories apart","Only the heat story: banning fans would not cool anyone\'s thirst")', span=8,
+              ans="Both fit: with the real fan sales you cannot tell the stories apart")]]
+I["4.3.6"] = [LV("If fans caused cold drinks: ban the fans and see", _g436, [
+    ("Read March", f"Actual 1,674 drinks. Both predictions are close ({max(0, _bF[1] + _bF[0] * 231):,.0f} and {_bT[1] + _bT[0] * 36.4:,.0f}): the data cannot tell the stories apart"),
+    ("Ask: 'A shop stops selling fans in March. What happens to cold drinks?' Type 0 in @F2",
+     f"The fan story predicts {max(0, _bF[1]):,.0f} drinks; the heat story still predicts {_bT[1] + _bT[0] * 36.4:,.0f}"),
+    ("Ask: 'Which would really happen?'", "People stay thirsty in 36°C heat: the heat drives both, fans do not drive drinks"),
+    ("Change @F1 to Aug and @F2 to 74", "A cool month: both predictions drop together, because both follow the temperature"),
+], reset="Reset: Mar in @F1; 231 in @F2", dv=[("@F1", list(_Hh.Month))])]
+
+# ---------------------------------------------------------------- 4.3.7 remove the confounder (partial correlation)
+_r3 = _Hh[["MaxTempC", "Fans", "ColdDrinks"]].corr()
+_pr = lambda a, b, c: (a - b * c) / np.sqrt((1 - b * b) * (1 - c * c))
+_g437 = [[SP("Hold temperature constant?"), None, None, None, IN("No")],
+         [SP("Only months at or above (°C)"), None, None, None, IN(None, "0.0")],
+         [None],
+         [SP("Months used"), None, None, None, OUT('=IF(@F2="",ROWS(tHeat[Month]),COUNTIF(tHeat[MaxTempC],">="&@F2))', "int", ans=12)],
+         [SP("r fans vs cold drinks (raw)"), None, None, None,
+          OUT('=IF(@F2="",CORREL(tHeat[Fans],tHeat[ColdDrinks]),IFERROR(CORREL(FILTER(tHeat[Fans],tHeat[MaxTempC]>=@F2),FILTER(tHeat[ColdDrinks],tHeat[MaxTempC]>=@F2)),"too few months"))', "+0.00;-0.00",
+              ans=_r3.loc["Fans", "ColdDrinks"], dyn=True)],
+         [SP("r with temperature held constant"), None, None, None,
+          OUT('=IF(@F1="No","(switch on)",(CORREL(tHeat[Fans],tHeat[ColdDrinks])-CORREL(tHeat[Fans],tHeat[MaxTempC])*CORREL(tHeat[ColdDrinks],tHeat[MaxTempC]))/SQRT((1-CORREL(tHeat[Fans],tHeat[MaxTempC])^2)*(1-CORREL(tHeat[ColdDrinks],tHeat[MaxTempC])^2)))',
+              "+0.00;-0.00", ans="(switch on)")],
+         [SP("Verdict"), None, None, None, CHK('=IF(@F1="No","✘ a confounder can hide in a raw r: hold it constant",IF(ABS(@F6)<0.3,"✔ the link vanishes: temperature was driving both","✔ a link remains after temperature"))')]]
+_p37 = _pr(_r3.loc["Fans", "ColdDrinks"], _r3.loc["Fans", "MaxTempC"], _r3.loc["ColdDrinks", "MaxTempC"])
+_hot = lambda t: _Hh[_Hh.MaxTempC >= t]
+I["4.3.7"] = [LV("Confounding: hold the temperature constant", _g437, [
+    ("Read the raw r", f"{_r3.loc['Fans', 'ColdDrinks']:+.2f}: fans and cold drinks look tightly linked"),
+    ("Change @F1 to Yes", f"{_p37:+.2f}: ✔ with temperature held constant, the link vanishes"),
+    ("Type 35 in @F2", f"Only the {len(_hot(35))} hottest months: raw r falls to {_hot(35).Fans.corr(_hot(35).ColdDrinks):+.2f}. Fix the heat and the 'link' mostly goes"),
+    ("Ask: 'Name a confounder in your own work'", "Store size behind both sales and staff; age behind both income and blood pressure; rain behind both umbrellas and traffic"),
+], reset="Reset: No in @F1; clear @F2", ok_empty=["@F2"], dv=[("@F1", ["Yes", "No"])], cf=_CHK("@F7"))]
+
+# ---------------------------------------------------------------- 4.3.8 red pen: responsible or overclaiming?
+_ok3 = ["Responsible", "Overclaims cause", "Missing r or n"]
+_rows438 = [("Longer trips cause slow deliveries.", "Overclaims cause", "'Cause' needs an experiment; say 'linked with'"),
+            ("Across 39 deliveries, longer trips were linked with longer times (r = 0.89).", "Responsible", "Says r, n and 'linked with'"),
+            ("Distance and time are strongly correlated.", "Missing r or n", "How strong? On how many?"),
+            ("Fan sales drive cold-drink sales in Kano.", "Overclaims cause", "Both follow the heat (4.3.7)"),
+            ("Over 12 months, fans and cold drinks rose together (r = 0.99), both following temperature.", "Responsible", "Names the confounder"),
+            ("Ratings are unrelated to distance.", "Missing r or n", "r = 0.10 on 39 trips: say 'weakly linked', with the numbers")]
+_g438, _n438 = quiz(_rows438, head=("Sentence", "Verdict", "Check", "Why"))
+I["4.3.8"] = [LV("Red pen: responsible or overclaiming?", _g438, [
+    ("Read each sentence. The class gives the verdict in column F", "A tick or the right verdict, and why"),
+    ("Ask: 'Which words are red flags?'", "causes, drives, leads to, because of, proves"),
+    ("Ask: 'What four things does a responsible sentence carry?'", "r, n, 'linked with', and what else might explain it (plus the scatter)"),
+], reset=f"Reset: select @F2:@F{_n438} and press Delete", dv=[(f"@F2:@F{_n438}", _ok3)], cf=_CHK(f"@H2:@H{_n438}"))]
 
 
 LIVE = {k: (v if isinstance(v, dict) else dict(live=v)) for k, v in I.items()}
