@@ -225,6 +225,14 @@ Naming standard:
   Examples, assignments, answer keys, capstone solutions, project workbooks and keys, attached workbooks). It also checks that no spilling
   formula runs into a merged cell or a table.
 - `check_xml.py`: OK on every rebuilt workbook.
+- `check_formulas.py`: 0 formula problems in all 35 workbooks of the pack. It reads every stored formula, chart range,
+  conditional format and drop-down list the way Excel 2021 does: LET names stored as `_xlpm.`, Excel 2021 functions
+  stored with their `_xlfn.` prefix, argument counts, table and column names, sheet references, and no `@` left over
+  in a chart range.
+- `check_structure.py`: 0 structural problems in all 35 workbooks: every number format code is valid, no merged
+  ranges overlap each other or a table, every table header matches its column name, and every drop-down list is valid
+  (no item holds a comma or a quote). These are the things that make Excel 2021 offer to repair a file.
+- The Tutor Practicals show the cell gridlines on every sheet.
 - `verify_xlsx.py` recalculates every formula on its own and compares the result with the value stored in the file.
   The Excel 2021 functions (XLOOKUP, FILTER, UNIQUE, SORT, SORTBY, SEQUENCE) are recalculated too, and for a formula
   that spills, every cell of the spill range is compared, not just the first one:
@@ -258,6 +266,8 @@ python3 _build/11_learner_assignments.py         # assignments + answer keys, We
 python3 _build/04_proj_i1.py  (i2, i3, s1-s4)    # capstone solutions and briefs, student projects and keys
 python3 _build/07_v3_week1_deck.py  (week2 … week4, capstone)  && python3 _build/rev/lint_v3.py N
 python3 _build/rev/excel_compat.py               # repair / Excel 2021 scan of every workbook
+python3 _build/prac/check_formulas.py <workbook.xlsx …>   # every stored formula as Excel 2021 reads it
+python3 _build/prac/check_structure.py <workbook.xlsx …>  # number formats, merges, tables, drop-down lists
 python3 _build/verify_xlsx.py <workbook.xlsx>    # every formula recalculated against its cached value
 python3 _build/learn/selftest.py <workbook.xlsx> # right answers marked ✓, wrong answers never ✓
 ```
