@@ -618,6 +618,9 @@ class LSheet:
                               self.b.F["chk"], "")
 
     def _dv(self, r, source):
+        items = [str(x) for x in source]
+        if any("," in x or '"' in x for x in items) or len(",".join(items)) > 255:   # Excel would repair (delete) the list
+            raise ValueError(f"drop-down items cannot hold a comma or a quote, max 255 characters: {items}")
         self.ws.data_validation(r, self.acol, r, self.acol, {"validate": "list", "source": list(source)})
 
     # ------------------------------------------------------------------ question types

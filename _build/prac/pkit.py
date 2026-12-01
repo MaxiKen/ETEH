@@ -47,7 +47,22 @@ CF_STYLES = {"bad": dict(bg_color="#F8CBAD", font_color="#9C0006", bold=True), "
              "pick": dict(bg_color="#FFEB9C", font_color="#7F6000", bold=True), "blue": dict(bg_color="#BDD7EE", font_color="#1F3A5F", bold=True)}
 FMTS = {"int": "#,##0", "dec1": "#,##0.0", "dec2": "#,##0.00", "dec3": "0.000", "dec4": "0.0000", "pct": "0.0%",
         "pct0": "0%", "naira": "₦#,##0", "naira2": "₦#,##0.00", "date": "yyyy-mm-dd", "time": "hh:mm", "gen": "General",
-        "text": "@", "dt": "yyyy-mm-dd hh:mm", "mon": "mmm yyyy"}
+        "text": "@", "dt": "yyyy-mm-dd hh:mm", "mon": "mmm yyyy", "pct1": "0.0%"}
+
+
+def valid_num_format(code):
+    """True when Excel can read the number format code (letters only as date/time/E codes, quoted or escaped)."""
+    if code in ("General", "@"):
+        return True
+    s = re.sub(r'"[^"]*"', "", code)                 # quoted text
+    s = re.sub(r"\\.", "", s)                       # escaped characters
+    s = re.sub(r"\[[^\]]*\]", "", s)                # [Red], [<100], [$-409], [h]
+    s = re.sub(r"_.|\*.", "", s)                      # spacing and fill characters
+    s = re.sub(r"General", "", s, flags=re.I)
+    s = re.sub(r"AM/PM|A/P|E[+-]|e[+-]", "", s)
+    if s.count('"') or s.count("[") != s.count("]"):
+        return False
+    return not re.search(r"[^0#?.,%;:/\-+()$ dmyhsDMYHSbBgGe@₦€£¥×]", s) and not re.search(r"[A-Za-z]", re.sub(r"[dmyhsDMYHSbBgGe]", "", s))
 LAST = 13                     # column N
 CHART_TYPES = {"column", "bar", "line", "pie", "doughnut", "scatter", "area", "radar"}
 
@@ -116,6 +131,8 @@ class _Render:
     def f(self, **k):
         key = json.dumps(k, sort_keys=True)
         if key not in self._f:
+            if "num_format" in k and not valid_num_format(k["num_format"]):
+                raise ValueError(f"invalid Excel number format {k['num_format']!r} (Excel would repair the file)")
             base = {"font_name": "Calibri", "font_size": 11, "valign": "top"}
             base.update(k)
             self._f[key] = self.wb.add_format(base)
@@ -202,7 +219,7 @@ class _Render:
         wb.close()
 
     def start_sheet(self, ws):
-        ws.hide_gridlines(2)
+        ws.hide_gridlines(0)                                 # gridlines on: students see the cell grid
         ws.set_column("A:A", 2)
         ws.set_column("B:B", 16)
         ws.set_column("C:C", 62)
@@ -300,7 +317,7 @@ class _Render:
         return r
 
     def module_sheet(self, m, ws):
-        ws.hide_gridlines(2)
+        ws.hide_gridlines(0)                                 # gridlines on: students see the cell grid
         ws.outline_settings(True, False, True, False)        # outline symbols ABOVE the hidden detail rows
         ws.set_column("A:A", 2)
         ws.set_column("B:E", 13)
@@ -509,6 +526,8 @@ class _Render:
                 if not isinstance(cell, dict):
                     cell = dict(v=cell)
                 v, role, kind = cell.get("v"), cell.get("role", "cell"), cell.get("fmt", "gen")
+                if kind == "bar":                     # the bar style, not a number format
+                    role, kind = "bar", "gen"
                 st = dict(self.LIVE_STYLE[role])
                 if cell.get("wrap"):
                     st["text_wrap"] = True
@@ -582,6 +601,8 @@ class _Render:
                 if c.get(key):
                     c[key] = self._lv_tok(c[key], r0, h, ns)
             c["vals"] = [self._lv_tok(v, r0, h, ns) for v in c["vals"]]
+            if c.get("combo"):                    # the line series of a combo chart uses the same @ cell tokens
+                c["combo"] = dict(c["combo"], vals=self._lv_tok(c["combo"]["vals"], r0, h, ns))
             if c.get("names"):
                 c["names"] = [self._lv_tok(n, r0, h, ns) if isinstance(n, str) and n.startswith("@") else n for n in c["names"]]
             r = self.chart(ws, sh, c, r, h, ns)
@@ -821,6 +842,8 @@ class _Render:
             ch.set_x_axis({"name": c.get("x_title"), "num_font": {"size": 9}})
             ch.set_y_axis({"name": c.get("y_title"), "num_font": {"size": 9}, "major_gridlines": {"visible": True, "line": {"color": "#E3E3E3"}},
                            **({"num_format": c["y_fmt"]} if c.get("y_fmt") else {})})
+            if c.get("y_fmt") and not valid_num_format(c["y_fmt"]):
+                raise ValueError(f"invalid chart number format {c['y_fmt']!r}")
             if c.get("combo") and c["combo"].get("y2", True):
                 ch.set_y2_axis({"name": c["combo"].get("axis")})
         if len(c["vals"]) == 1 and ctype not in ("pie", "doughnut") and not c.get("legend") and not c.get("combo"):

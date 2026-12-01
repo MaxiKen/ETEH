@@ -57,6 +57,7 @@ F = {
     "VLOOKUP": (3, 4), "WEEKDAY": (1, 2), "WEEKNUM": (1, 2), "WORKDAY": (2, 3), "YEAR": (1, 1), "GROWTH": (1, 4), "LINEST": (1, 4),
     "AREAS": (1, 1), "ADDRESS": (2, 5), "NORMDIST": (4, 4), "NORMINV": (3, 3), "NORMSDIST": (1, 1), "NORMSINV": (1, 1),
     "AVEDEV": (1, 255), "GEOMEAN": (1, 255), "HARMEAN": (1, 255), "TRIMMEAN": (2, 2), "FIXED": (1, 3), "DOLLAR": (1, 2),
+    "HEX2DEC": (1, 1), "DEC2HEX": (1, 2), "BIN2DEC": (1, 1), "DEC2BIN": (1, 2), "OCT2DEC": (1, 1), "DEC2OCT": (1, 2),
 }
 # future functions: stored as _xlfn.NAME (FILTER/SORT as _xlfn._xlws.NAME); value = (min, max, rule)
 FX = {
@@ -96,7 +97,7 @@ class Ctx:
         self.sheets, self.tables, self.names = sheets, tables, names
 
 
-def check(f, ctx, where, dv_cf=False):
+def check(f, ctx, where, dv_cf=False, home=None):
     """Return a list of problems for one stored formula (no leading '=')."""
     out = []
     if len(f) > 8192:
@@ -216,6 +217,8 @@ def check(f, ctx, where, dv_cf=False):
             if COLR.match(ref) or ROWR.match(ref):
                 continue
             mt = TABLE.match(ref)
+            if not mt and ref.startswith("[") and home:     # unqualified ref inside its own table (calculated column)
+                mt = TABLE.match(home + ref)
             if mt:
                 tn = mt.group(1)
                 if tn.lower() not in ctx.tables:
@@ -282,17 +285,18 @@ def scan(path):
     dn = wb.find("m:definedNames", NS)
     for d in (dn if dn is not None else []):
         defined[d.get("name").lower()] = d.text or ""
-    tables = {}
+    tables, tref = {}, {}
     for n in names:
         if n.startswith("xl/tables/") and n.endswith(".xml"):
             t = ET.fromstring(z.read(n))
             cols = [c.get("name") for c in t.find("m:tableColumns", NS)]
             tables[t.get("name").lower()] = cols
+            tref[n] = (t.get("name"), t.get("ref"))
     ctx = Ctx({s.lower() for s, _ in sheets}, tables, set(defined))
     probs = []
 
-    def add(where, f, dv_cf=False):
-        for p in check(f, ctx, where, dv_cf):
+    def add(where, f, dv_cf=False, home=None):
+        for p in check(f, ctx, where, dv_cf, home):
             probs.append(f"{where}: {p}   [{f[:110]}]")
 
     for nm, txt in defined.items():
@@ -304,10 +308,21 @@ def scan(path):
                 probs.append(f"table {tn}: column name {c!r} has [ ] # or ' (needs escaping in every reference)")
     for sname, spath in sheets:
         x = z.read(spath).decode("utf-8")
-        for m in re.finditer(r'<c r="([A-Z]+\d+)"[^>]*>\s*<f([^>]*)>([^<]*)</f>', x):
-            ref, attrs, body = m.group(1), m.group(2), html.unescape(m.group(3))
+        boxes = []                                       # tables on this sheet: (name, c1, r1, c2, r2)
+        rp = spath.replace("worksheets/", "worksheets/_rels/") + ".rels"
+        if rp in names:
+            for r in ET.fromstring(z.read(rp)):
+                if r.get("Target", "").find("tables/") >= 0:
+                    tp = "xl/tables/" + r.get("Target").split("tables/")[1]
+                    if tp in tref:
+                        a, b = tref[tp][1].split(":")
+                        ma, mb = CELL.match(a), CELL.match(b)
+                        boxes.append((tref[tp][0], col_n(ma.group(1)), int(ma.group(2)), col_n(mb.group(1)), int(mb.group(2))))
+        for m in re.finditer(r'<c r="([A-Z]+)(\d+)"[^>]*>\s*<f([^>]*)>([^<]*)</f>', x):
+            cc, rr, attrs, body = col_n(m.group(1)), int(m.group(2)), m.group(3), html.unescape(m.group(4))
+            home = next((b[0] for b in boxes if b[1] <= cc <= b[3] and b[2] <= rr <= b[4]), None)
             if body:
-                add(f"{sname}!{ref}", body)
+                add(f"{sname}!{m.group(1)}{rr}", body, home=home)
         for m in re.finditer(r"<cfRule\b[^>]*>(.*?)</cfRule>", x, re.S):
             for fm in re.finditer(r"<formula>([^<]*)</formula>", m.group(1)):
                 add(f"{sname} conditional format", html.unescape(fm.group(1)), True)

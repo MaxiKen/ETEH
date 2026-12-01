@@ -194,7 +194,7 @@ def m26(m, k):
     m.num("How many Replace Values steps would you need to fix every wrong Category spelling one by one?", 9,
           "Nine non-standard spellings (2.5.8): that is why a mapping table is better.")
     m.tf("Replace Values in Power Query treats FURNITURE and furniture as the same.", False, "It is case-sensitive.")
-    m.pick("What value makes a cell empty in Power Query?", ["null", "0", "\"\"", "N/A"], "null", "null = no value.")
+    m.pick("What value makes a cell empty in Power Query?", ["null", "0", "Empty text", "N/A"], "null", "null = no value.")
 
     # ------------------------------------------------------------------ 2.6.6
     sl = [(i + 2, v) for i, v in enumerate(DR.Order_Date) if isinstance(v, str) and re.match(r"\d\d/\d\d/\d{4}$", v)]

@@ -100,7 +100,8 @@ def m23(m, k):
           '=COUNTIF(tAdm23[Readmitted_30d],"Yes").', formula='=COUNTIF(tAdm23[Readmitted_30d],"Yes")', data="tAdm23")
     m.num("How many admissions were covered by Avon HMO? Use the HMO column.", int((A.HMO == "Avon HMO").sum()),
           '=COUNTIF(tAdm23[HMO],"Avon HMO").', formula='=COUNTIF(tAdm23[HMO],"Avon HMO")', data="tAdm23")
-    m.pick("What Delimiter value goes in Csv.Document for this file?", ['","', '";"', '"|"', '"#(tab)"'], '"|"', "The pipe.")
+    m.pick("What Delimiter value goes in Csv.Document for this file?", ["Comma", "Semicolon", "Pipe", "Tab"], "Pipe",
+           'The pipe: Delimiter="|".')
     m.tf("A fixed-width file is split by a delimiter character.", False, "Fixed width = split at character positions.")
 
     # ------------------------------------------------------------------ 2.3.4
