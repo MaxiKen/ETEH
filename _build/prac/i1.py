@@ -1002,7 +1002,7 @@ I["1.5.1"] = [LV("A live till: call out the quantities", [
 _feat = [("SUM", "every version", '=IFERROR(SUM(1,1)&"","✘")', "2"), ("IFS", "2019 and later", '=IFERROR(IFS(1=1,"✔ works"),"✘ #NAME?")', "✔ works"),
          ("TEXTJOIN", "2019 and later", '=IFERROR(TEXTJOIN("",TRUE,"✔"," works"),"✘ #NAME?")', "✔ works"),
          ("XLOOKUP", "2021 and Microsoft 365", '=IFERROR(XLOOKUP(2,{1,2},{"✘","✔ works"}),"✘ #NAME?")', "✔ works"),
-         ("LET", "2021 and Microsoft 365", '=IFERROR(LET(x,"✔ works",x),"✘ #NAME?")', "✔ works"),
+         ("LET", "2021 and Microsoft 365", '=IFERROR(LET(_xlpm.x,"✔ works",_xlpm.x),"✘ #NAME?")', "✔ works"),
          ("UNIQUE (dynamic arrays)", "2021 and Microsoft 365", '=IFERROR(INDEX(UNIQUE({"✔ works";"✔ works"}),1),"✘ #NAME?")', "✔ works")]
 I["1.5.2"] = [LV("Feature detector: open this block on any laptop", [
     [H("Function", span=2), None, H("Needs Excel", span=2), None, H("On this laptop")]] + [
