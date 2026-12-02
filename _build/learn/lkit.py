@@ -269,7 +269,7 @@ class LBook:
     def _solutions(self):
         ws = self.wb.add_worksheet("Solutions")
         self._sol_ws = ws
-        ws.hide_gridlines(2)
+        ws.hide_gridlines(1)                                 # gridlines on screen (not on the printed page), as in a new Excel file
         F = self.F
         ws.set_column("A:A", 2)
         ws.set_column("B:B", 10)
@@ -335,7 +335,7 @@ class LBook:
     def _start(self):
         ws = self.start
         F = self.F
-        ws.hide_gridlines(2)
+        ws.hide_gridlines(1)                                 # gridlines on screen (not on the printed page), as in a new Excel file
         ws.set_column("A:A", 2)
         ws.set_column("B:B", 26)
         ws.set_column("C:C", 44)
@@ -444,7 +444,7 @@ class LSheet:
         self.tutor_obj = None
         self.has_tutor = False
         ws, F, L = self.ws, book.F, self.L
-        ws.hide_gridlines(2)
+        ws.hide_gridlines(1)                                 # gridlines on screen (not on the printed page), as in a new Excel file
         for c, w in L["widths"].items():
             ws.set_column(f"{c}:{c}", w)
         ws.write_url("B1", "internal:'Start_Here'!A1", F["link"], "◄ Start_Here")

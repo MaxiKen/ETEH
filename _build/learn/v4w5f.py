@@ -201,9 +201,9 @@ def m58(m, k):
         "Where did the duplicates sit? Raw rows minus clean rows, faculty by faculty.",
         "=COUNTIF(tRegistry[Faculty],\"Science\")-COUNTIFS(tStudents[Faculty],\"Science\").",
         "Rehearse 'walk me through it' in 60 seconds: question, KPI cards, one chart, recommendation."], it)
-    m.pick("'How did you verify it?' The best answer is ...", ["Seven reconciliation tests, all PASS, ₦0 difference",
+    m.pick("'How did you verify it?' The best answer is ...", ["Seven reconciliation tests: all PASS with ₦0 difference",
                                                               "I checked it carefully", "The formulas looked right"],
-           "Seven reconciliation tests, all PASS, ₦0 difference", "Specifics from your work.")
+           "Seven reconciliation tests: all PASS with ₦0 difference", "Specifics from your work.")
 
     # ------------------------------------------------------------ P.8.9
     slide(m, "P.8.9")

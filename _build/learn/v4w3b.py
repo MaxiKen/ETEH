@@ -126,8 +126,8 @@ def m33(m, k):
           formula="=COUNTA(tDeliveries[delivery_id])", data="f34_deliveries")
     m.num("Same steps: export customers. Rows?", len(CU), "COUNTA of the key.", formula="=COUNTA(tCustomers[customer_id])", data="f34_customers")
     m.pick("Which route refreshes with Data › Refresh All?", ["ODBC connection", "CSV export"], "ODBC connection", "The CSV is a snapshot.")
-    m.pick("When is the CSV route the right choice?", ["The driver cannot be installed (Mac, locked laptop)", "Always", "For daily reports"],
-           "The driver cannot be installed (Mac, locked laptop)", "One-off analysis.")
+    m.pick("When is the CSV route the right choice?", ["The driver cannot be installed (a Mac or a locked laptop)", "Always", "For daily reports"],
+           "The driver cannot be installed (a Mac or a locked laptop)", "One-off analysis.")
     m.tf("A CSV export updates itself when the database changes.", False, "Export again.")
 
     # 3.3.9
@@ -286,8 +286,8 @@ def m34(m, k):
     q(m, "Same steps: Sales in the December file.", "SUMIFS", "tDash", [("Order_Date", ">=", D(2025, 12, 1)), ("Order_Date", "<=", D(2025, 12, 31))],
       "SUMIFS on dates.", col="Sales", fmt=N, data="f34_month")
     m.num("How many files are in the folder?", 12, "One per month.", data="f34_month")
-    m.pick("Next month's file arrives. What do you do?", ["Drop it in the folder, then Refresh All", "Build a 13th query", "Retype the data",
-                                                         "Email IT"], "Drop it in the folder, then Refresh All", "From Folder picks it up.")
+    m.pick("Next month's file arrives. What do you do?", ["Drop it in the folder and Refresh All", "Build a 13th query", "Retype the data",
+                                                         "Email IT"], "Drop it in the folder and Refresh All", "From Folder picks it up.")
     m.tf("From Folder appends files added later, on Refresh.", True, "Connect once.")
 
     # 3.4.10

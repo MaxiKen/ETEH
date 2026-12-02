@@ -446,9 +446,9 @@ def m32(m, k):
     m.num("Same steps: South-East orders (net lines).", v, "Two COUNTIFS added.", formula=fx, data="tLines")
     fx, v = NETX("tLines", [("customer_zone", "North-East")])
     m.num("Same steps: North-East net_revenue (the 6th zone).", v, "Two SUMIFS added.", fmt=N, formula=fx, data="tLines")
-    m.pick("In which order are the clauses written?", ["SELECT, FROM, WHERE, GROUP BY, ORDER BY, LIMIT",
-                                                      "FROM, SELECT, LIMIT, WHERE", "WHERE, SELECT, FROM", "LIMIT, ORDER BY, SELECT"],
-           "SELECT, FROM, WHERE, GROUP BY, ORDER BY, LIMIT", "Read it as a sentence.")
+    m.pick("In which order are the clauses written?", ["SELECT → FROM → WHERE → GROUP BY → ORDER BY → LIMIT",
+                                                      "FROM → SELECT → LIMIT → WHERE", "WHERE → SELECT → FROM", "LIMIT → ORDER BY → SELECT"],
+           "SELECT → FROM → WHERE → GROUP BY → ORDER BY → LIMIT", "Read it as a sentence.")
 
     # 3.2.15
     slide(m, "3.2.15")

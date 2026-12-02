@@ -292,7 +292,7 @@ def m36a(m, k):
         m.num(f"Same steps: {cat}, net quantity.", v, "SUMIFS × 2.", formula=f, data="tLines")
     f, v = NETX("tLines", [("category", "Automotive")], count=True)
     m.num("Same steps: Automotive, lines.", v, "Count rows.", formula=f, data="tLines")
-    m.pick("When do you prefer Group By to a PivotTable?", ["You need a fixed summary table to load, merge or chart",
-                                                           "Readers must re-slice", "Always"], "You need a fixed summary table to load, merge or chart",
+    m.pick("When do you prefer Group By to a PivotTable?", ["You need a fixed summary table for a merge or a chart",
+                                                           "Readers must re-slice", "Always"], "You need a fixed summary table for a merge or a chart",
            "A PivotTable re-slices.")
     m.tf("A Group By table follows slicers.", False, "It updates on Refresh only.")

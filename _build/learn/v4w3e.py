@@ -55,7 +55,7 @@ def m38(m, k):
              label="Worked example: check a principle on the sheet")
     m.short("Same steps: do the four zone cards add to the All card? Type TRUE or FALSE for "
             "=SUM of the four zone Net_sales cells = the All cell.", "TRUE", "They reconcile.", data="tCards")
-    m.pick("Where does the most important KPI go?", ["Largest, top-left", "Bottom-right", "Anywhere"], "Largest, top-left", "Hierarchy.")
+    m.pick("Where does the most important KPI go?", ["Largest and top-left", "Bottom-right", "Anywhere"], "Largest and top-left", "Hierarchy.")
     m.pick("Red is used only for…", ["Stores below target", "Decoration", "Every second bar"], "Stores below target", "Colour for meaning.")
     m.mc("The dashboard total differs from the ledger by ₦1. Result?", ["It will not be trusted", "Nobody notices", "It is fine", "Excel fixes it"],
          "A", "Every number reconciles.")
@@ -295,7 +295,7 @@ def m310(m, k):
     m.num("Same steps: Admission_Route values with a trailing space ('Elective ').", int((LD.Admission_Route == "Elective ").sum()),
           "Wildcard: Elective then any one character.", formula='=COUNTIF(tMsDirty[Admission_Route],"Elective?")', data="tMsDirty")
     m.num("Staging rows expected after the import (SELECT COUNT(*)).", len(LD), "Same as the CSV.", data="f310_mercy")
-    m.pick("Staging columns are typed as…", ["Text, exactly as received", "Numbers", "Dates"], "Text, exactly as received", "Clean later.")
+    m.pick("Staging columns are typed as…", ["Text: exactly as received", "Numbers", "Dates"], "Text: exactly as received", "Clean later.")
     m.tf("Fix the data while importing to save time.", False, "Stage as received, then clean with checks.")
 
     # 3.10.3
@@ -310,7 +310,7 @@ def m310(m, k):
           formula='=COUNTIF(tMsDirty[Ward],"mahog*")', data="tMsDirty")
     m.num("Exact duplicate rows (Power Query › Remove Duplicates removes them).", int(LD.duplicated().sum()), "From the check query.")
     m.num("Ward values expected after cleaning.", 4, "Iroko, Obeche, Baobab, Mahogany.")
-    m.pick("Fix 'BAOBAB WARD ' with…", ["Trim, then Capitalize Each Word", "Delete the rows", "Replace with blank"], "Trim, then Capitalize Each Word",
+    m.pick("Fix 'BAOBAB WARD ' with…", ["Trim and then Capitalize Each Word", "Delete the rows", "Replace with blank"], "Trim and then Capitalize Each Word",
            "Power Query Format.")
 
     # 3.10.4
@@ -340,5 +340,5 @@ def m310(m, k):
     m.num("Same steps: average bill control (2 decimals).", round(float(A.Bill_Amount_NGN.mean()), 2), "AVERAGE.", fmt="dec2",
           formula="=ROUND(AVERAGE(tAdm23[Bill_Amount_NGN]),2)", data="tAdm23")
     m.mc("Source 58,856, dashboard 58,855. Verdict?", ["FAIL: find the row", "PASS: close enough", "Round it", "Ignore"], "A", "One row is a FAIL.")
-    m.pick("Publish when…", ["Source, SQL and dashboard agree", "The dashboard looks good", "The boss asks"], "Source, SQL and dashboard agree",
+    m.pick("Publish when…", ["The dashboard agrees with the SQL and the source", "The dashboard looks good", "The boss asks"], "The dashboard agrees with the SQL and the source",
            "Record the check.")

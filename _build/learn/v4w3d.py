@@ -244,7 +244,7 @@ def m37(m, k):
     m.pick("Gridline colour?", ["Light grey", "Black", "Red"], "Light grey", "Do not compete with the data.")
     m.yn("Every column has a data label. Keep the gridlines?", "No", "Labels do the job.")
     m.tf("Minor gridlines usually help.", False, "Clutter.")
-    m.pick("Tick marks on a monthly axis?", ["None", "Every month, heavy", "Every day"], "None", "Clean.")
+    m.pick("Tick marks on a monthly axis?", ["None", "Heavy marks on every month", "Every day"], "None", "Clean.")
 
     # 3.7.6
     slide(m, "3.7.6")
@@ -264,7 +264,7 @@ def m37(m, k):
     for i, z in [(1, "South-South"), (3, "South-East")]:
         v = zs.loc[z, "Sales"]
         m.short(f"Same steps: the {z} label.", f"₦{v / 1e6:.1f}m", "₦ + millions, 1 decimal.", alts=(f"{v / 1e6:.1f}m", f"{v / 1e6:.1f}"))
-    m.pick("Monthly line with 48 points: label…", ["Only the peak", "Every point", "None, ever"], "Only the peak", "Label what matters.")
+    m.pick("Monthly line with 48 points: label…", ["Only the peak", "Every point", "None at all"], "Only the peak", "Label what matters.")
     m.tf("Labels like ₦250,128,366 are the most readable.", False, "Show ₦250.1m.")
 
     # 3.7.8
