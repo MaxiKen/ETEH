@@ -17,7 +17,10 @@ def dump(p):
         for row in ws.iter_rows():
             for c in row:
                 if c.value is not None:
-                    cells[c.coordinate] = c.value
+                    v = c.value
+                    if hasattr(v, "text") and hasattr(v, "ref"):      # dynamic-array formula: compare its text
+                        v = f"{{{v.ref}}}{v.text}"
+                    cells[c.coordinate] = v
         out[ws.title] = dict(cells=cells, merges=sorted(str(m) for m in ws.merged_cells.ranges),
                              dv=sorted((str(d.sqref), d.formula1) for d in ws.data_validations.dataValidation),
                              tables=sorted((t.name, t.ref) for t in ws.tables.values()))

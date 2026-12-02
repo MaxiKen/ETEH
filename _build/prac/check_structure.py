@@ -6,7 +6,8 @@
   * merged ranges that overlap each other or a table; tables that overlap each other
   * table header cells whose text differs from the table's column name (Excel rewrites the table)
   * dynamic-array formulas (cm="1") without xl/metadata.xml; shared formulas without a master
-  * list validations whose literal source is longer than 255 characters or holds a broken quote
+  * list validations whose literal source is longer than 255 characters or holds a broken quote, or whose items
+    were split at a comma (an item that is empty or starts/ends with a space)
   * sheet names longer than 31 characters or holding : \\ / ? * [ ]
 Exit code 1 when any problem is found.
 """
@@ -90,6 +91,10 @@ def scan(path):
                         probs.append(f"{sname}: list validation source longer than 255 characters")
                     if not re.fullmatch(r'"[^"]*"', v):
                         probs.append(f"{sname}: list validation literal is broken: {v[:60]}")
+                    items = v[1:-1].split(",")
+                    if any(i == "" or i != i.strip() for i in items):   # "Early, before ..." was split at its comma
+                        sq = re.search(r'sqref="([^"]+)"', m.group(1))
+                        probs.append(f"{sname}!{sq.group(1) if sq else '?'}: drop-down item split at a comma: {items[:4]}")
         # cell text by address (for table headers)
         cells = {}
         for m in re.finditer(r'<c r="([A-Z]+\d+)"([^>]*?)(?:/>|>(.*?)</c>)', x, re.S):

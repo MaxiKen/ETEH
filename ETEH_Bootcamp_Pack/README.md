@@ -231,8 +231,10 @@ Naming standard:
   in a chart range.
 - `check_structure.py`: 0 structural problems in all 35 workbooks: every number format code is valid, no merged
   ranges overlap each other or a table, every table header matches its column name, and every drop-down list is valid
-  (no item holds a comma or a quote). These are the things that make Excel 2021 offer to repair a file.
-- The Tutor Practicals show the cell gridlines on every sheet.
+  (no item holds a comma or a quote, and no choice has been split in two at a comma). These are the things that make
+  Excel 2021 offer to repair a file.
+- Every workbook in the pack shows the cell gridlines on every sheet: Tutor Practicals, Section Examples, Assignments,
+  Answer Keys, Capstone solutions and Project workbooks.
 - `verify_xlsx.py` recalculates every formula on its own and compares the result with the value stored in the file.
   The Excel 2021 functions (XLOOKUP, FILTER, UNIQUE, SORT, SORTBY, SEQUENCE) are recalculated too, and for a formula
   that spills, every cell of the spill range is compared, not just the first one:

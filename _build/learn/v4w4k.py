@@ -362,7 +362,7 @@ def audit_sheet(b):
     b.toc.append(("4.10 Audit Case", "A colleague's FY2025 zone shares with three planted errors: trace and fix them (4.10.1 - 4.10.4)",
                   "4.10.1 - 4.10.4"))
     F = b.F
-    ws.hide_gridlines(2)
+    ws.hide_gridlines(1)                                 # gridlines on screen (not on the printed page), as in a new Excel file
     ws.set_column(0, 0, 2)
     ws.set_column(1, 2, 16)
     ws.set_column(3, 5, 15)

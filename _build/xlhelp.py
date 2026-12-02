@@ -171,7 +171,7 @@ class Book:
         ws = self.cover_ws
         ws.activate()
         ws.set_first_sheet()
-        ws.hide_gridlines(2)
+        ws.hide_gridlines(1)                                 # gridlines on screen (not on the printed page), as in a new Excel file
         ws.set_column("A:A", 2)
         ws.set_column("B:B", 24)
         ws.set_column("C:C", 62)
@@ -232,7 +232,7 @@ class Sheet:
         self.ws = book.wb.add_worksheet(name)
         self.name = name
         ws = self.ws
-        ws.hide_gridlines(2)
+        ws.hide_gridlines(1)                                 # gridlines on screen (not on the printed page), as in a new Excel file
         ws.set_column(0, 0, 2)
         ws.set_column(1, LAST_COL, 13.5)
         if book.shared:

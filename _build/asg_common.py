@@ -17,8 +17,7 @@ from xlsxwriter.utility import xl_rowcol_to_cell
 from common import ASG, IPR
 from xlhelp import Book, LAST_COL
 
-KEYDIR = IPR / "Assignment_Answer_Keys"
-KEYDIR.mkdir(parents=True, exist_ok=True)
+KEYDIR = IPR / "Assignment_Answer_Keys"          # made only when a key is saved (Asg.__init__), not on import
 
 
 def _py(v):

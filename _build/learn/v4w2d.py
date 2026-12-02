@@ -577,8 +577,8 @@ def m26(m, k):
     for raw, new in [("order_id", "Order_ID"), ("unit_price", "Unit_Price_NGN"), ("payment_method", "Payment_Method")]:
         m.short(f"Same style: rename {raw}. What is the new name? (Capitalise each word; add _NGN to money columns.)", new,
                 f"{raw} → {new}.")
-    m.pick("Where should Rename steps go?", ["Early, before steps that use the column", "At the very end", "Anywhere", "In Excel"],
-           "Early, before steps that use the column", "Later steps refer to the name.")
+    m.pick("Where should Rename steps go?", ["Early: before any step that uses the column", "At the very end", "Anywhere", "In Excel"],
+           "Early: before any step that uses the column", "Later steps refer to the name.")
     m.tf("Renaming a column after a step that uses it can break that step.", True, "Steps refer to column names.")
 
     # ------------------------------------------------------------------ 2.6.19
