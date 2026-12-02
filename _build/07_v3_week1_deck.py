@@ -32,7 +32,7 @@ CFG = v3deck.Config(
     modules=MA + MB + MC,
     sheets={"1.1": "1.1 Intro to Analytics", "1.2": "1.2 Types of Analytics", "1.3": "1.3 Analytics Process",
             "1.4": "1.4 Industry Applications", "1.5": "1.5 Excel Interface", "1.6": "1.6 Working with Data",
-            "1.7": "1.7 Formulas & Functions", "1.8": "1.8 Excel Tables", "1.9": "1.9 Tidy Data Laws"},
+            "1.7": "1.7 Excel Tables", "1.8": "1.8 Formulas & Functions", "1.9": "1.9 Tidy Data Laws"},
     data=w1_data,
     summary=SUMMARY,
     glossary=GLOSSARY,

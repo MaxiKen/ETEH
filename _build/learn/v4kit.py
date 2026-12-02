@@ -102,8 +102,8 @@ class Kit:
             s = (f"Workbook: {d['book']}  ›  Worksheet: {d['sheet']}  ›  Table: {d['table']} (starts in cell {d['cell']})\n"
                  f"Dataset: {d['dataset']}   ·   Path: {d['path']}")
         elif d["kind"] == "range":
-            s = (f"Workbook: {d['book']}  ›  Worksheet: {d['sheet']}  ›  Range: {d['rng']} (a plain range: no table name "
-                 f"until Module 1.8)\nDataset: {d['dataset']}   ·   Path: {d['path']}")
+            s = (f"Workbook: {d['book']}  ›  Worksheet: {d['sheet']}  ›  Range: {d['rng']} (a plain range, not an Excel "
+                 f"table)\nDataset: {d['dataset']}   ·   Path: {d['path']}")
         else:
             s = (f"File: {d['file']}  ›  Folder: {d['folder']}\n"
                  f"Dataset: {d['dataset']}   ·   Path: {d['path']}")
@@ -304,7 +304,7 @@ class Mod:
         return self.tables[name]
 
     def range(self, df, name, dataset, fmts=None, label=None, hint=None, note=None):
-        """A plain block of cells (NOT an Excel table): used before tables are taught (Module 1.8).
+        """A plain block of cells (NOT an Excel table), e.g. the store range on the 1.8 Formulas & Functions sheet.
         `name` is only a key for questions; learners see the range address."""
         if label:
             self.label(label)

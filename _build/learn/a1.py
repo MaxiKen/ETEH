@@ -2,8 +2,8 @@
 
     Task 1  analytics words, the four types, the process, industries (1.1 - 1.4)
     Task 2  the Excel window and working with data (1.5 - 1.6)
-    Task 3  first formulas: BODMAS and SUM / AVERAGE / COUNT / COUNTA / MIN / MAX (1.7)
-    Task 4  Excel tables: sort, filter, Total Row (1.8)
+    Task 3  first formulas: BODMAS and SUM / AVERAGE / COUNT / COUNTA / MIN / MAX (1.8)
+    Task 4  Excel tables: sort, filter, Total Row (1.7)
     Task 5  tidy data (1.9)
 No SUMIFS, IF or lookups: those are Week 2. Filter-and-read questions are done with the filter button and the Total Row.
 """
@@ -31,10 +31,10 @@ def build(b):
                   "types of analytics, the analytics process and how industries use data.")
     t2 = b.module("T2", "T2 Excel & Data", "The Excel window and working with data",
                   "Modules 1.5 - 1.6: the Excel window, data types, formats, Find & Replace, Flash Fill and validation.")
-    t3 = b.module("T3", "T3 Formulas", "Formulas and the six essential functions",
-                  "Module 1.7: operators, BODMAS, references and F4, SUM, AVERAGE, COUNT, COUNTA, MAX, MIN.")
-    t4 = b.module("T4", "T4 Tables Sort Filter", "Excel tables: sort, filter and the Total Row",
-                  "Module 1.8: tables (Ctrl+T), structured references, sort, filter, Total Row, calculated columns.")
+    t3 = b.module("T3", "T3 Tables Sort Filter", "Excel tables: sort, filter and the Total Row",
+                  "Module 1.7: tables (Ctrl+T), structured references, sort, filter, Total Row, calculated columns.")
+    t4 = b.module("T4", "T4 Formulas", "Formulas and the six essential functions",
+                  "Module 1.8: operators, BODMAS, references and F4, SUM, AVERAGE, COUNT, COUNTA, MAX, MIN.")
     t5 = b.module("T5", "T5 Tidy Data", "Tidy data", "Module 1.9: the 12 tidy-data laws.")
 
     r_q1 = b.data("SalesQ1", q1, "One SuperMart sales line, January - March 2025",
@@ -98,30 +98,6 @@ def build(b):
 
     # ================================================================== T3
     m = t3
-    m.part("Part A · BODMAS and references")
-    m.num("What does =20+10*2 give?", "=20+10*2", 40, "Multiply first: 10 × 2 = 20, then 20 + 20 = 40.")
-    m.num("A sale of ₦10,000 plus 7.5% VAT. What does =10000*(1+7.5%) give?", "=10000*(1+7.5%)", 10750,
-          "Brackets first: 1 + 0.075 = 1.075; × 10,000.", fmt="naira")
-    m.mc("You copy =B2*$E$1 down one row. What does it become?", ["=B3*$E$2", "=B3*$E$1", "=B2*$E$1", "=C2*$E$1"], "B",
-         "$E$1 is absolute (F4) and does not move; B2 is relative and becomes B3.")
-    m.part("Part B · The six essential functions on tSalesQ1")
-    m.num("What were total Q1 sales? (SUM of Sales)", "=SUM(tSalesQ1[Sales])", int(q1.Sales.sum()), "SUM of the Sales column.",
-          fmt="naira")
-    m.num("What was total Q1 profit?", "=SUM(tSalesQ1[Profit])", int(q1.Profit.sum()), "SUM of the Profit column.", fmt="naira")
-    m.num("How many sales lines are there? (COUNTA of Order_ID)", "=COUNTA(tSalesQ1[Order_ID])", len(q1), "COUNTA counts filled cells.")
-    m.num("What is the average sale per line? (nearest naira)", "=ROUND(AVERAGE(tSalesQ1[Sales]),0)", round(float(q1.Sales.mean())),
-          "AVERAGE of Sales (round to the nearest naira).", fmt="naira")
-    m.num("What is the largest single sale? (MAX)", "=MAX(tSalesQ1[Sales])", int(q1.Sales.max()), "MAX of Sales.", fmt="naira")
-    m.num("What is the biggest loss on one line? (MIN of Profit; the answer is negative)", "=MIN(tSalesQ1[Profit])",
-          int(q1.Profit.min()), "MIN of Profit.", fmt="naira")
-    m.num("Overall Q1 profit margin = total profit ÷ total sales. What is it? (as a %)",
-          "=SUM(tSalesQ1[Profit])/SUM(tSalesQ1[Sales])", float(q1.Profit.sum() / q1.Sales.sum()),
-          "Divide the two totals; format as %.", fmt="pct")
-    m.num("What is the total 2025 annual target of all 12 stores? (tStores)", "=SUM(tStores[Annual_Target_2025])",
-          int(st.Annual_Target_2025.sum()), "SUM of the target column.", fmt="naira")
-
-    # ================================================================== T4
-    m = t4
     m.part("Part A · Tables")
     m.mc("Which shortcut turns a range into an Excel table?", ["Ctrl+T", "Ctrl+B", "Ctrl+E", "Ctrl+1"], "A",
          "Insert › Table does the same.")
@@ -143,6 +119,30 @@ def build(b):
     m.num("Clear the filters. Filter Zone to North-Central only. How many lines are shown?", None,
           int((q1.Zone == "North-Central").sum()), "Filter › North-Central.", do=True)
     m.yn("Does the Total Row include rows hidden by a filter?", "No", "It uses SUBTOTAL, which skips hidden rows.")
+
+    # ================================================================== T4
+    m = t4
+    m.part("Part A · BODMAS and references")
+    m.num("What does =20+10*2 give?", "=20+10*2", 40, "Multiply first: 10 × 2 = 20, then 20 + 20 = 40.")
+    m.num("A sale of ₦10,000 plus 7.5% VAT. What does =10000*(1+7.5%) give?", "=10000*(1+7.5%)", 10750,
+          "Brackets first: 1 + 0.075 = 1.075; × 10,000.", fmt="naira")
+    m.mc("You copy =B2*$E$1 down one row. What does it become?", ["=B3*$E$2", "=B3*$E$1", "=B2*$E$1", "=C2*$E$1"], "B",
+         "$E$1 is absolute (F4) and does not move; B2 is relative and becomes B3.")
+    m.part("Part B · The six essential functions on tSalesQ1")
+    m.num("What were total Q1 sales? (SUM of Sales)", "=SUM(tSalesQ1[Sales])", int(q1.Sales.sum()), "SUM of the Sales column.",
+          fmt="naira")
+    m.num("What was total Q1 profit?", "=SUM(tSalesQ1[Profit])", int(q1.Profit.sum()), "SUM of the Profit column.", fmt="naira")
+    m.num("How many sales lines are there? (COUNTA of Order_ID)", "=COUNTA(tSalesQ1[Order_ID])", len(q1), "COUNTA counts filled cells.")
+    m.num("What is the average sale per line? (nearest naira)", "=ROUND(AVERAGE(tSalesQ1[Sales]),0)", round(float(q1.Sales.mean())),
+          "AVERAGE of Sales (round to the nearest naira).", fmt="naira")
+    m.num("What is the largest single sale? (MAX)", "=MAX(tSalesQ1[Sales])", int(q1.Sales.max()), "MAX of Sales.", fmt="naira")
+    m.num("What is the biggest loss on one line? (MIN of Profit; the answer is negative)", "=MIN(tSalesQ1[Profit])",
+          int(q1.Profit.min()), "MIN of Profit.", fmt="naira")
+    m.num("Overall Q1 profit margin = total profit ÷ total sales. What is it? (as a %)",
+          "=SUM(tSalesQ1[Profit])/SUM(tSalesQ1[Sales])", float(q1.Profit.sum() / q1.Sales.sum()),
+          "Divide the two totals; format as %.", fmt="pct")
+    m.num("What is the total 2025 annual target of all 12 stores? (tStores)", "=SUM(tStores[Annual_Target_2025])",
+          int(st.Annual_Target_2025.sum()), "SUM of the target column.", fmt="naira")
 
     # ================================================================== T5
     m = t5

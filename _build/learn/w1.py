@@ -3,8 +3,8 @@
 Progression rule for Week 1
     1.1 - 1.4  words and ideas only (data, information, analytics, process, industries): no numbers to work out
     1.5 - 1.6  find things in Excel and read the status bar: still no formulas
-    1.7        first formulas: operators, BODMAS, references, and the six essential functions on tStores25
-    1.8        Excel tables: structured references, sort, filter, Total Row, calculated columns
+    1.7        Excel tables: structured references, sort, filter, Total Row, calculated columns
+    1.8        formulas: operators, BODMAS, references, and the six essential functions on tStores25
     1.9        tidy data laws, spotting problems in tDirtySales
 """
 from __future__ import annotations
@@ -53,10 +53,10 @@ def build(b):
     m16 = b.module("1.6", "1.6 Working with Data", "Working with Data in Excel",
                    "Entering values, the six data types, editing, copy and Paste Special, AutoFill, Flash Fill, "
                    "formatting (Ctrl+1), Freeze Panes, Find & Replace, Go To Special and Data Validation.")
-    m17 = b.module("1.7", "1.7 Formulas & Functions", "Excel Formulas and Core Functions",
+    m18 = b.module("1.8", "1.8 Formulas & Functions", "Excel Formulas and Core Functions",
                    "Formulas start with =, operators and BODMAS, relative and absolute references (F4), "
                    "AutoSum and the six essential functions SUM, AVERAGE, COUNT, COUNTA, MAX, MIN, and error values.")
-    m18 = b.module("1.8", "1.8 Excel Tables", "Organising Data with Excel Tables",
+    m17 = b.module("1.7", "1.7 Excel Tables", "Organising Data with Excel Tables",
                    "Rows are records and columns are variables, Ctrl+T, table names, structured references such as "
                    "tStores25[Sales], sorting, filtering, Remove Duplicates, calculated columns and the Total Row.")
     m19 = b.module("1.9", "1.9 Tidy Data Laws", "Twelve Tidy Data Laws",
@@ -67,25 +67,25 @@ def build(b):
                     "One SuperMart store, financial year 2025 (12 stores)",
                     fmts={"Sales": "naira", "Profit": "naira", "Target": "naira", "Orders": "int"},
                     widths={"Store_Name": 27, "Store_Manager": 18, "Sales": 14, "Profit": 13, "Target": 14},
-                    used_in="1.5, 1.6, 1.7, 1.8",
+                    used_in="1.5, 1.6, 1.7, 1.7",
                     calc={"Margin": ("=[@Profit]/[@Sales]", "pct", st.Margin.tolist()),
                           "Attainment": ("=[@Sales]/[@Target]", "pct", st.Attainment.tolist())})
     ref_stu = b.data("Students", stu, "One Kingsway University student, 2024/2025 first semester",
-                     fmts={"Level": "gen"}, used_in="1.7, 1.8")
+                     fmts={"Level": "gen"}, used_in="1.8, 1.7")
     ref_sa = b.data("Sales", sales, "One SuperMart sales line (one product on one order), 2022-2025",
                     fmts={"Row_ID": "gen", "Order_Date": "date", "Sales": "naira", "Profit": "naira", "Discount": "pct0"},
-                    widths={"Order_ID": 16, "Customer_Name": 20, "Store_Name": 26, "Category": 15}, used_in="1.8")
+                    widths={"Order_ID": 16, "Customer_Name": 20, "Store_Name": 26, "Category": 15}, used_in="1.7")
     ref_d = b.data("DirtySales", dirty, "One line of the raw FY2025 store export, exactly as received (deliberately untidy)",
                    fmts={"Order_Date": "date", "Row_ID": "gen"}, widths={"Order_ID": 16, "Store_Name": 26, "Zone": 16},
                    used_in="1.6, 1.9")
-    for m, refs in ((m15, [ref_st]), (m16, [ref_st, ref_d]), (m17, [ref_st, ref_stu]), (m18, [ref_st, ref_stu, ref_sa]),
+    for m, refs in ((m15, [ref_st]), (m16, [ref_st, ref_d]), (m18, [ref_st, ref_stu]), (m17, [ref_st, ref_stu, ref_sa]),
                     (m19, [ref_d])):
         m.set_refs(refs)
 
     # ------------------------------------------------------------------ tutor sections (top of every sheet), then students
     from tut import t1
     t1.build(b)
-    for m in (m11, m12, m13, m14, m15, m16, m17, m18, m19):
+    for m in (m11, m12, m13, m14, m15, m16, m18, m17, m19):
         m.student()
 
     # ================================================================== 1.1
@@ -264,8 +264,8 @@ def build(b):
     m.do("On Data_Stores25, look at cell C2. Is the value Text or Number? (Type Text or Number.)", "Text",
          "C2 holds the zone 'South-West', which is text.")
 
-    # ================================================================== 1.7
-    m = m17
+    # ================================================================== 1.8
+    m = m18
     m.example("the six essential functions on tStores25",
               ["Click an empty cell on this sheet and type = to start a formula.",
                "Type the function name and an opening bracket, e.g. =SUM(",
@@ -310,8 +310,8 @@ def build(b):
     m.mc("You typed =SUMM(E2:E13). Which error appears?", ["#VALUE!", "#REF!", "#NAME?", "#N/A"], "C",
          "#NAME? = Excel does not recognise the name. Fix the spelling to SUM.")
 
-    # ================================================================== 1.8
-    m = m18
+    # ================================================================== 1.7
+    m = m17
     m.example("structured references",
               ["Click any cell in the data and press Ctrl+T to turn it into a table (the data sheets are already tables).",
                "Name the table on the Table Design tab, e.g. tStores25.",

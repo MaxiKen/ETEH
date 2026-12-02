@@ -7,8 +7,8 @@ SUMMARY = {
     "1.4": "Name the key measures and typical analytics questions in nine industries.",
     "1.5": "Choose editions and file formats, save safely, name every part of the window and navigate fast.",
     "1.6": "Enter, edit, fill, format and validate data; use Freeze Panes, page setup and Find & Replace.",
-    "1.7": "Write formulas with correct order and references, use the six essential functions, fix errors.",
-    "1.8": "Build named Excel tables with structured references; sort, filter and remove duplicates safely.",
+    "1.7": "Build named Excel tables with structured references; sort, filter and remove duplicates safely.",
+    "1.8": "Write formulas with correct order and references, use the six essential functions, fix errors.",
     "1.9": "Apply the twelve tidy data laws and document a dataset with a data dictionary.",
 }
 

@@ -291,7 +291,7 @@ def m11(m, k):
            [["Business problem", "'Profit is falling though sales grow'"],
             ["Analytical question", "'Which category's margin fell from 2024 to 2025?'"],
             ["Data needed", "Sales lines: Category, Year, Sales, Profit"],
-            ["Measure", "Margin = Profit ÷ Sales (you will learn to work it out in Module 1.7)"]], spans=[3, 9])
+            ["Measure", "Margin = Profit ÷ Sales (you will learn to work it out in Module 1.8)"]], spans=[3, 9])
     cat = W.table("tCat25")
     m.grid(["Category", "Margin 2024", "Margin 2025"], [[r.Category, pc(r.Margin_2024), pc(r.Margin)] for r in cat.itertuples()],
            spans=[4, 4, 4], label="The answer, read from the data")
@@ -555,7 +555,7 @@ def m13(m, k):
     m.say("Transformation changes the shape or format of clean data so it is ready for analysis: adding new columns, "
           "grouping, reshaping and combining tables. Cleaning fixes what is wrong; transformation adds what is missing.")
     m.grid(["Start with", "Create", "Taught in"],
-           [["Order_Date", "Year, Month, Quarter", "Week 2"], ["Sales, Profit", "Margin", "Module 1.7"],
+           [["Order_Date", "Year, Month, Quarter", "Week 2"], ["Sales, Profit", "Margin", "Module 1.8"],
             ["Discount", "Discount band (none, 1-20%, above 20%)", "Week 2"],
             ["Lines per store", "One row per store (totals)", "Week 2 (PivotTables)"],
             ["Sales + store list", "Sales with Zone and Target added", "Week 2 (lookups)"]], spans=[3, 6, 3])
@@ -624,7 +624,8 @@ def m13(m, k):
                              ["One message per chart", "Jargon"], ["State assumptions", "Hiding bad news"]], spans=[6, 6])
     m.mc("What should come FIRST when you present a finding?", ["Every step you took", "The headline answer", "The jargon",
                                                                   "The raw data"], "B", "Lead with the answer.")
-    m.pick("Which is better in a presentation?", ["₦17.9m", "₦17,957,612"], "₦17.9m", "Round numbers are easier to hear.")
+    m.pick("Which is better in a presentation: ₦17.9m or the exact ₦17,957,612?", ["₦17.9m", "The exact figure"], "₦17.9m",
+           "Round numbers are easier to hear.")
     m.pick("'Pilot the cap in two stores for one quarter' is which part?", ["Headline", "Evidence", "Recommendation",
                                                                             "Next step"], "Next step", "It says what to do next.")
 
@@ -650,7 +651,7 @@ def m13(m, k):
            [["Analysing before agreeing the question", "Write a SMART objective first"],
             ["Skipping cleaning", "Check every column for blanks, wrong types and duplicates"],
             ["A wrong join that double-counts", "Check totals against the source (Week 3)"],
-            ["Averaging percentages", "Work the rate out again from totals (Module 1.7)"],
+            ["Averaging percentages", "Work the rate out again from totals (Module 1.8)"],
             ["Calling a correlation a cause", "Look for other explanations"],
             ["Overwriting the raw data", "Keep raw data on its own sheet; work on a copy"]], spans=[5, 7])
     m.mc("How do you avoid overwriting the raw data?",

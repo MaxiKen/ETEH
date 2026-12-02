@@ -615,87 +615,87 @@ X16 = {
         tip="Data > Data Validation > Circle Invalid Data marks existing bad entries."),
 }
 
-X17 = {
-    "1.7.1": dict(
+X18 = {
+    "1.8.1": dict(
         pic=P.formula([("=", "starts every formula"), ("C5", "a cell reference"), ("*", "an operator"),
                        ("D5", "another reference")], "Formula anatomy", result="Qty × UnitPrice for one order"),
         why="Formulas recalculate when inputs change; that is what makes Excel better than a calculator.",
         mistake="Typing the numbers (=3*45000) instead of the cell addresses; the result no longer follows the data.",
         tip="Click the cells while building a formula instead of typing their addresses."),
-    "1.7.2": dict(
+    "1.8.2": dict(
         pic=P.formula([("=", None), ("SUM", "function name"), ("(", None), ("G5:G24", "argument: the range"), (")", None)],
                       "Function anatomy", result="Adds 20 bills in one step"),
         why="Functions do long or tricky calculations in a few characters and are hard to get wrong.",
         mistake="Leaving a space between the function name and the bracket, or forgetting the closing bracket.",
         tip="Type =SU and press Tab to accept the suggestion; Excel adds the opening bracket."),
-    "1.7.3": dict(
+    "1.8.3": dict(
         pic=P.compare(("Formula", ["=E5+E6+E7+…", "Any calculation you write", "Long and fragile"]),
                       ("Function", ["=SUM(E5:E14)", "A ready-made calculation", "Short, survives inserted rows"]),
                       "Same answer, different robustness", tone="neutral"),
         why="Functions keep working when rows are inserted inside the range; long + chains do not.",
         mistake="Thinking a formula and a function are rivals. Most formulas contain functions.",
         tip="If you type more than three + signs, use SUM."),
-    "1.7.4": dict(
+    "1.8.4": dict(
         pic=P.compare(("Without =", ["5+3", "Excel stores text"]), ("With =", ["=5+3", "Excel calculates 8"]),
                       "The equal sign switches calculation on"),
         why="A missing = is the most common beginner error; the cell silently shows text.",
         mistake="Starting with a space before = (' =5+3'), which also makes text.",
         tip="If a formula shows as text, check the cell is not formatted as Text, then re-enter it."),
-    "1.7.5": dict(
+    "1.8.5": dict(
         pic=P.stack([("Brackets ( )", "first"), ("Powers ^", "second"), ("× and ÷", "third, left to right"),
                      ("+ and −", "last, left to right")], "Order of operations", pyramid=False),
         why="Without brackets, the answer can be wrong but believable (VAT, discounts, averages).",
         mistake="=A1+B1/2 halves only B1. Write =(A1+B1)/2 to average two cells.",
         tip="When unsure, add brackets; they never hurt."),
-    "1.7.6": dict(
+    "1.8.6": dict(
         pic=P.compare(("Typed number", ["=45000-30000", "Wrong when the price changes"]),
                       ("Cell reference", ["=D5-E5", "Updates by itself"]), "Point at the data, don't copy it"),
         why="References keep results linked to the data, so one correction fixes every result.",
         mistake="Referring to the wrong row after sorting part of a table.",
         tip="Double-click a formula cell: each reference is coloured to match its box on the sheet."),
-    "1.7.7": dict(
+    "1.8.7": dict(
         pic=P.cards([("Relative D5", "moves when copied: D6, D7…"), ("Absolute $H$5", "never moves: always the VAT rate"),
                      ("Mixed $H5 / H$5", "column or row locked")], "Reference types (press F4 to cycle)",
                     icons=["⇣", "⚓", "⇢"]),
         why="One fixed setting (a VAT rate) used by many rows needs an absolute reference; otherwise copies point at blanks.",
         mistake="Copying =D5*H5 down and getting zeros because H5 moved to H6, H7…",
         tip="Put rates and settings in labelled cells and lock them with F4."),
-    "1.7.8": dict(
+    "1.8.8": dict(
         pic=P.cards([("+", "add"), ("−", "subtract"), ("*", "multiply"), ("/", "divide"), ("^", "power")],
                     "Arithmetic operators", icons=["+", "−", "×", "÷", "xⁿ"]),
         why="Most business measures (annual pay, margin, daily rate) are one operator applied to two columns.",
         mistake="Using x for multiply. Excel needs *.",
         tip="Annual = monthly * 12; daily rate = monthly / working days."),
-    "1.7.9": dict(
+    "1.8.9": dict(
         pic=P.cards([("SUM", "total"), ("AVERAGE", "mean"), ("MIN / MAX", "smallest / largest"),
                      ("COUNT", "how many numbers"), ("COUNTA", "how many non-empty")], "Core functions"),
         why="These five answer most first questions about any dataset: how much, typical, extremes, how many.",
         mistake="Using COUNT on a text column (it returns 0). Use COUNTA for text.",
         tip="Run all five on a new column as a quick health check."),
-    "1.7.10": dict(
+    "1.8.10": dict(
         pic=P.path(["Formulas", "Insert Function (fx)", "search 'average'", "fill the boxes"], "Insert Function",
                    result="Excel writes =AVERAGE(...)"),
         why="fx explains each argument, so learners can use functions they have never seen.",
         mistake="Closing the dialog before checking the preview result at the bottom.",
         tip="Shift+F3 opens Insert Function from the keyboard."),
-    "1.7.11": dict(
+    "1.8.11": dict(
         pic=P.path(["Click under the column", "Alt + =", "check the range", "Enter"], "AutoSum",
                    result="=SUM(...) of the column above"),
         why="AutoSum is the fastest route to a total and guesses the range for you.",
         mistake="Accepting AutoSum's guess when a blank cell stopped it early.",
         tip="The AutoSum arrow also offers Average, Count, Max and Min."),
-    "1.7.12": dict(
+    "1.8.12": dict(
         pic=P.cards([("#DIV/0!", "dividing by zero or a blank"), ("#VALUE!", "text where a number is needed"),
                      ("#NAME?", "misspelt function or missing quotes"), ("#REF!", "a referenced cell was deleted"),
                      ("#N/A", "lookup found no match")], "Read the error: it tells you the cause", cols=5),
         why="Every error code names its cause; reading it saves time guessing.",
         mistake="Hiding all errors with IFERROR before understanding them; real problems disappear.",
         tip="Click the warning icon next to an error cell for Excel's explanation."),
-    "1.7.13": dict(
+    "1.8.13": dict(
         why="One formula filled down guarantees every row is calculated the same way.",
         mistake="Editing one row's formula by hand, so that row silently follows a different rule.",
         tip="Ctrl+D fills the formula from the cell above into the selection."),
-    "1.7.14": dict(
+    "1.8.14": dict(
         pic=P.formula([("Rate = ", None), ("part", "margin · passes · occupied beds"), (" ÷ ", None),
                        ("whole", "price · students · beds")], "One pattern in three sectors"),
         why="Recognising 'part ÷ whole' lets learners compute KPIs in any sector without new skills.",
@@ -703,8 +703,8 @@ X17 = {
         tip="Format the result as % immediately; a value above 100% is a warning sign."),
 }
 
-X18 = {
-    "1.8.1": dict(
+X17 = {
+    "1.7.1": dict(
         pic=P.sheet([["StaffID", "Name", "Dept", "MonthlySalary"], ["ST001", "Adaeze Okafor", "IT", 450000],
                      ["ST002", "Bola Ade", "HR", 320000], ["ST003", "Chidi Obi", "Sales", 280000]],
                     good=[(2, j) for j in range(4)], title="A dataset: every row the same kind of thing",
@@ -712,60 +712,60 @@ X18 = {
         why="Every tool in Excel (sort, filter, tables, PivotTables) expects this regular shape.",
         mistake="Adding notes, totals or blank rows inside the dataset.",
         tip="Keep notes and totals outside the table, to the side or on another sheet."),
-    "1.8.2": dict(
+    "1.7.2": dict(
         why="Describing data as 'n records × k variables' tells anyone its size and shape at once.",
         mistake="Counting the header row as a record.",
         tip="ROWS(table) and COLUMNS(table) give the shape and update when the table grows."),
-    "1.8.3": dict(
+    "1.7.3": dict(
         pic=P.compare(("Normal range", ["Just cells", "Formulas must be extended by hand", "No name"]),
                       ("Excel table", ["Knows its size and headers", "Grows with new rows", "Has a name (tRent)"]),
                       "Range vs table", tone="neutral"),
         why="Tables remove a whole class of errors: ranges that are too short after new data is added.",
         mistake="Building reports on ranges like A2:F21 that miss next month's rows.",
         tip="Look for the Table Design tab: if it appears when you click inside, it is a table."),
-    "1.8.4": dict(
+    "1.7.4": dict(
         pic=P.path(["Click inside the data", "Ctrl + T", "tick 'My table has headers'", "OK"], "Make a table",
                    result="Banding, filters and Table Design tab"),
         why="Turning data into a table first makes every later step (formulas, PivotTables, charts) safer.",
         mistake="Leaving 'My table has headers' unticked, so Excel adds Column1, Column2 and treats headers as data.",
         tip="Rename the table straight away (Table Design > Table Name)."),
-    "1.8.5": dict(
+    "1.7.5": dict(
         why="A consistent style makes tables readable and recognisable across a workbook.",
         mistake="Thinking a style change alters the data. It is presentation only.",
         tip="Pick one light style for the whole workbook; dark styles print badly."),
-    "1.8.6": dict(
+    "1.7.6": dict(
         pic=P.formula([("=SUM(", None), ("tOrders", "table name"), ("[Sales]", "column name"), (")", None)],
                       "Structured reference: reads like a sentence"),
         why="Structured references never go stale: when 10 orders are added, the total includes them automatically.",
         mistake="Renaming a column header and forgetting that formulas update the name automatically (they do; don't retype them).",
         tip="Type tOrders[ and Excel lists the columns to choose from."),
-    "1.8.7": dict(
+    "1.7.7": dict(
         why="Sorting shows top and bottom performers instantly; in a table each row stays together.",
         mistake="Sorting one selected column only, which scrambles names against marks.",
         tip="Sort from the header filter arrow so Excel always sorts the whole table."),
-    "1.8.8": dict(
+    "1.7.8": dict(
         pic=P.compare(("SUM", ["Adds ALL rows", "Ignores the filter"]), ("SUBTOTAL(109, …)", ["Adds VISIBLE rows only",
                                                                                             "Follows the filter"]),
                       "Totals under a filter", tone="neutral"),
         why="Managers filter to one city and expect totals to follow; SUBTOTAL does, SUM does not.",
         mistake="Reading a SUM under a filtered list and reporting it as the filtered total.",
         tip="The table Total Row uses SUBTOTAL automatically."),
-    "1.8.9": dict(
+    "1.7.9": dict(
         pic=P.before_after([["TxnID", "Amount"], ["TX1001", "15,000"], ["TX1002", "8,500"], ["TX1001", "15,000"]],
                            [["TxnID", "Amount"], ["TX1001", "15,000"], ["TX1002", "8,500"]], [(3, 0), (3, 1)], None,
                            "Remove Duplicates keeps the first copy", mid="Remove Duplicates"),
         why="Duplicated rows inflate totals and counts; a repeated transaction looks like extra money.",
         mistake="Removing duplicates on the wrong columns, e.g. Amount only, deleting different transactions of the same value.",
         tip="Copy the raw data first, or work in Power Query, so removed rows can be checked."),
-    "1.8.10": dict(
+    "1.7.10": dict(
         why="Calculated columns fill themselves for every row, including rows added later.",
         mistake="Overwriting one cell of a calculated column, creating an inconsistent row (Excel flags it with a green triangle).",
         tip="Type the formula once in the first row; Excel offers to fill the whole column."),
-    "1.8.11": dict(
+    "1.7.11": dict(
         why="A named table explains itself in every formula; the Total Row gives answers without writing formulas.",
         mistake="Leaving default names like Table1, which say nothing in formulas.",
         tip="Name tables with a t prefix and a plural noun: tLoans, tOrders, tStaff."),
-    "1.8.12": dict(
+    "1.7.12": dict(
         pic=P.cards([("Auto-expand", "new rows included"), ("Readable formulas", "tFuel[PricePerLitre]"),
                      ("Calculated columns", "fill themselves"), ("Built-in filters + Total Row", "quick answers")],
                     "Why tables beat ranges", icons=["↓", "Aa", "ƒ", "∑"]),
@@ -889,16 +889,16 @@ KEY = {
             "Hide rather than delete when formulas might depend on a column.",
             "Paste Values freezes results; Flash Fill is fast but static.",
             "Avoid merged cells; use Center Across Selection. Validation stops bad entries returning."],
-    "1.7": ["Every formula starts with =; functions are ready-made calculations inside formulas.",
-            "Brackets decide the order of operations.",
-            "Point at cells, never type numbers that live in the data.",
-            "F4 locks references: $H$5 stays put when copied.",
-            "Error codes name their cause: #DIV/0!, #VALUE!, #NAME?, #REF!, #N/A."],
-    "1.8": ["A dataset is records (rows) × variables (columns).",
+    "1.7": ["A dataset is records (rows) × variables (columns).",
             "Ctrl+T turns a range into a table that grows, names itself and fills calculated columns.",
             "Structured references (tOrders[Sales]) never go stale.",
             "SUBTOTAL(109, …) follows filters; SUM does not.",
             "Remove duplicates carefully, on the columns that define a duplicate."],
+    "1.8": ["Every formula starts with =; functions are ready-made calculations inside formulas.",
+            "Brackets decide the order of operations.",
+            "Point at cells, never type numbers that live in the data.",
+            "F4 locks references: $H$5 stays put when copied.",
+            "Error codes name their cause: #DIV/0!, #VALUE!, #NAME?, #REF!, #N/A."],
     "1.9": ["Tidy data: one record per row, one variable per column, one value per cell, one header row.",
             "No spacer rows, ISO dates, blank means unknown (not zero).",
             "Keep raw data apart from reports; reports point at the raw data.",

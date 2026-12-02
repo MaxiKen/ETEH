@@ -191,7 +191,7 @@ def m15(m, k):
     m.steps(["Click the sheet tab Data_Stores25.", "Click in the Name Box, type E5 and press Enter.",
              f"Excel jumps to cell E5. The Formula Bar shows {st.Sales[3]}: the sales of {st.Store_Name[3]}.",
              "Now type I5 in the Name Box and press Enter. The Formula Bar shows a formula (it starts with =). The cell "
-             "shows the answer; the Formula Bar shows how it was worked out. Formulas are taught in Module 1.7."],
+             "shows the answer; the Formula Bar shows how it was worked out. Formulas are taught in Module 1.8."],
             label="Worked example: jump to a cell with the Name Box")
     m.grid(["You type in the Name Box", "Excel goes to", "What is there"],
            [["E5", "Column E, row 5", f"Sales of {st.Store_Name[3]}: {naira(st.Sales[3])}"],
@@ -394,7 +394,7 @@ def m16(m, k):
              "Double-click the right edge of column B's letter: it fits the longest store name."],
             label="Worked example: hide and unhide a column")
     m.warn("Hidden rows are still included in totals and are easy to miss. Delete what you do not need; use filters "
-           "(Module 1.8) to hide rows for a while.")
+           "(Module 1.7) to hide rows for a while.")
     m.mc("A column's letters jump from C to E. What does that tell you?", ["Column D is hidden", "Column D was deleted forever",
                                                                          "Excel is broken", "Nothing"], "A",
          "A missing letter means a hidden column.")

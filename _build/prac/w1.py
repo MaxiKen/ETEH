@@ -378,7 +378,7 @@ m16 = M("1.6 Working with Data", "Module 1.6 Working with Data", [
       tasks=[("Is the check-in date a number underneath? =ISNUMBER({CheckIn@1})", "=ISNUMBER({CheckIn@1})", "gen"),
              ("Is the booking ID text? =ISTEXT({BookingID@1})", "=ISTEXT({BookingID@1})", "gen")]),
     T("1.6.2", "The Six Excel Data Types", "Number, text, date/time, logical (TRUE/FALSE), error, blank. This staff list has five of them; "
-      "the sixth (an error) appears in 1.7.12.", data=[blk(TYPES)],
+      "the sixth (an error) appears in 1.8.12.", data=[blk(TYPES)],
       tasks=[("=ISTEXT({Name@1})", "=ISTEXT({Name@1})", "gen"), ("=ISNUMBER({HireDate@1})", "=ISNUMBER({HireDate@1})", "gen"),
              ("=ISLOGICAL({Confirmed@1})", "=ISLOGICAL({Confirmed@1})", "gen"), ("=ISBLANK({Notes@1})", "=ISBLANK({Notes@1})", "gen")]),
     T("1.6.3", "Editing, Replacing and Clearing Cell Contents", "F2 edits in the cell; typing replaces; Delete clears contents only. "
@@ -439,7 +439,7 @@ m16 = M("1.6 Working with Data", "Module 1.6 Working with Data", [
              ("Data > Data Validation > List: South-West,South-East,South-South,North-West", "A drop-down appears in the cell")]),
 ])
 
-# ---------------------------------------------------------------------------------------------- 1.7
+# ---------------------------------------------------------------------------------------------- 1.8
 _pr = PRODUCTS.copy()
 _inv10 = RETAIL.head(10)[["OrderID", "Product", "Qty", "UnitPrice"]]
 _pw = POWER.head(20)
@@ -453,56 +453,56 @@ _err.loc[6, "ActualMins"] = "n/a"
 _r15b = RETAIL.head(15)[["OrderID", "Product", "Qty", "UnitPrice"]].copy()
 _r15b["Sales"] = None
 BEDS = pd.DataFrame([["Iroko", 20, 17], ["Obeche", 24, 22], ["Mahogany", 16, 11], ["Baobab", 12, 9]], columns=["Ward", "Beds", "Occupied"])
-m17 = M("1.7 Formulas & Functions", "Module 1.7 Formulas and Functions", [
-    T("1.7.1", "What is a Formula?", "A formula starts with = and calculates from cells. Line value = Qty × UnitPrice.",
+m18 = M("1.8 Formulas & Functions", "Module 1.8 Formulas and Functions", [
+    T("1.8.1", "What is a Formula?", "A formula starts with = and calculates from cells. Line value = Qty × UnitPrice.",
       data=[blk(_inv10)], tasks=[("Line value, first order ={Qty@1}*{UnitPrice@1}", "={Qty@1}*{UnitPrice@1}", "naira")]),
-    T("1.7.2", "What is a Function?", "A function is a ready-made formula with a name and brackets: =SUM(range). 20 electricity bills.",
+    T("1.8.2", "What is a Function?", "A function is a ready-made formula with a name and brackets: =SUM(range). 20 electricity bills.",
       data=[blk(_pw)], tasks=[("Total billed =SUM({Bill:})", "=SUM({Bill:})", "naira")]),
-    T("1.7.3", "Difference Between a Formula and a Function", "Both give the same total; the function is shorter and does not break "
+    T("1.8.3", "Difference Between a Formula and a Function", "Both give the same total; the function is shorter and does not break "
       "when rows are added.", data=[blk(_h10)],
       tasks=[("Formula: add each cell", addf("Revenue", 10), "naira"), ("Function: =SUM({Revenue:})", "=SUM({Revenue:})", "naira")]),
-    T("1.7.4", "The Equal Sign and Formula Structure", "Without = Excel stores text. Type 5+3 in one cell and =5+3 in another.",
+    T("1.8.4", "The Equal Sign and Formula Structure", "Without = Excel stores text. Type 5+3 in one cell and =5+3 in another.",
       tasks=[("=5+3", "=5+3", "int")], steps=[("Type 5+3 (no =) in any cell", "Excel shows the text 5+3, no calculation")]),
-    T("1.7.5", "Arithmetic Operators and Order of Operations (BODMAS)", "Brackets first, then ^, then * /, then + -.",
+    T("1.8.5", "Arithmetic Operators and Order of Operations (BODMAS)", "Brackets first, then ^, then * /, then + -.",
       tasks=[("=2+3*4", "=2+3*4", "int"), ("=(2+3)*4", "=(2+3)*4", "int"), ("=2^3", "=2^3", "int"), ("=10/4", "=10/4", "dec2")]),
-    T("1.7.6", "Cell References and Reference Types", "Point at cells, never type the numbers in, so results update when prices change.",
+    T("1.8.6", "Cell References and Reference Types", "Point at cells, never type the numbers in, so results update when prices change.",
       data=[blk(_pr)], tasks=[("Profit per unit, first product ={UnitPrice@1}-{UnitCost@1}", "={UnitPrice@1}-{UnitCost@1}", "naira")],
       steps=[("Change {UnitPrice@1} to 150000", "The profit updates to ₦32,000 by itself")]),
-    T("1.7.7", "Relative, Absolute and Mixed References (F4)", "VAT (7.5%) lives in ONE cell on the right. $ locks it so the formula "
+    T("1.8.7", "Relative, Absolute and Mixed References (F4)", "VAT (7.5%) lives in ONE cell on the right. $ locks it so the formula "
       "can be copied down every product.",
       data=[blk(_pr, ["ProductID", "Product", "Category", "UnitPrice"]),
             dict(rows=[["Setting", "Rate"], ["VAT", 0.075]], fmts={"Rate": "pct"}, caption="Settings")],
       tasks=[("VAT on the first product ={UnitPrice@1}*${2:Rate}${2:1}", "={UnitPrice@1}*${2:Rate}${2:1}", "naira2"),
              ("VAT on the fifth product (same formula copied down)", "={UnitPrice@5}*${2:Rate}${2:1}", "naira2")]),
-    T("1.7.8", "Basic Math Formulas", "Add, subtract, multiply, divide with cell references. Payroll for 12 staff.",
+    T("1.8.8", "Basic Math Formulas", "Add, subtract, multiply, divide with cell references. Payroll for 12 staff.",
       data=[blk(_s12, ["StaffID", "Name", "Dept", "MonthlySalary", "Bonus"])],
       tasks=[("Annual salary, first person ={MonthlySalary@1}*12", "={MonthlySalary@1}*12", "naira"),
              ("Bonus amount ={MonthlySalary@1}*{Bonus@1}", "={MonthlySalary@1}*{Bonus@1}", "naira"),
              ("Difference between the first two salaries ={MonthlySalary@1}-{MonthlySalary@2}", "={MonthlySalary@1}-{MonthlySalary@2}", "naira"),
              ("Daily rate (22 working days) ={MonthlySalary@1}/22", "={MonthlySalary@1}/22", "naira")]),
-    T("1.7.9", "Core Built-in Functions", "SUM, AVERAGE, MIN, MAX, COUNT on 24 months of rainfall (Lagos and Kano). COUNT counts "
+    T("1.8.9", "Core Built-in Functions", "SUM, AVERAGE, MIN, MAX, COUNT on 24 months of rainfall (Lagos and Kano). COUNT counts "
       "numbers, COUNTA counts anything.", data=[blk(_rain24)],
       tasks=[("=AVERAGE({RainfallMm:})", "=AVERAGE({RainfallMm:})", "dec1"), ("=MIN({RainfallMm:})", "=MIN({RainfallMm:})", "int"),
              ("=MAX({RainfallMm:})", "=MAX({RainfallMm:})", "int"), ("=COUNT({RainfallMm:})", "=COUNT({RainfallMm:})", "int"),
              ("=COUNTA({City:})", "=COUNTA({City:})", "int")]),
-    T("1.7.10", "Using Insert Function (fx)", "fx helps you find a function and fill its boxes. Average farm yield:", data=[blk(_farm20)],
+    T("1.8.10", "Using Insert Function (fx)", "fx helps you find a function and fill its boxes. Average farm yield:", data=[blk(_farm20)],
       steps=[("Click an empty cell > fx next to the formula bar > search 'average' > OK", "The Function Arguments box"),
              ("Number1: select {YieldTonnes:} > OK", f"{_farm20.YieldTonnes.mean():.2f}")]),
-    T("1.7.11", "AutoSum and the Six Essential Functions", "Alt+= inserts SUM. The AutoSum drop-down gives Average, Count, Max, Min.",
+    T("1.8.11", "AutoSum and the Six Essential Functions", "Alt+= inserts SUM. The AutoSum drop-down gives Average, Count, Max, Min.",
       data=[blk(_pw)], steps=[("Click the cell just below the last Bill and press Alt+=", f"=SUM(…) appears; Enter gives {ng(_pw.Bill.sum())}"),
                               ("AutoSum drop-down > Max on the kWh column", f"{_pw.kWh.max()}")],
       tasks=[("COUNTA counts the meter numbers (text) =COUNTA({MeterNo:})", "=COUNTA({MeterNo:})", "int")]),
-    T("1.7.12", "Understanding Formula Errors", "Each error has a cause. Speed = Km ÷ hours. One delivery has 0 minutes and one has 'n/a' "
+    T("1.8.12", "Understanding Formula Errors", "Each error has a cause. Speed = Km ÷ hours. One delivery has 0 minutes and one has 'n/a' "
       "typed in.", data=[blk(_err, hl=[(4, "ActualMins"), (7, "ActualMins")], fmts={"ActualMins": "gen"})],
       tasks=[("Speed (km/h), first delivery ={Km@1}/({ActualMins@1}/60)", "={Km@1}/({ActualMins@1}/60)", "dec1"),
              dict(label="#DIV/0!: ={Km@4}/({ActualMins@4}/60) (0 minutes)", formula="={Km@4}/({ActualMins@4}/60)", ans="#DIV/0!"),
              dict(label="#VALUE!: ={Km@7}/({ActualMins@7}/60) (text in a number column)", formula="={Km@7}/({ActualMins@7}/60)", ans="#VALUE!"),
              dict(label="#NAME?: =SUMM({Km:}) (misspelt function)", formula=None, ans="#NAME?")]),
-    T("1.7.13", "Copying and Extending Formulas Across Data", "Write once, double-click the fill handle to copy down all 15 rows.",
+    T("1.8.13", "Copying and Extending Formulas Across Data", "Write once, double-click the fill handle to copy down all 15 rows.",
       data=[blk(_r15b, fmts={"Sales": "naira"})],
       tasks=[("Sales for the first order (put it in {Sales@1}) ={Qty@1}*{UnitPrice@1}", "={Qty@1}*{UnitPrice@1}", "naira")],
       steps=[("Type the formula in {Sales@1}, then double-click its fill handle", f"All 15 fill; the last is {ng(_r15b.Qty.iloc[-1] * _r15b.UnitPrice.iloc[-1])}")]),
-    T("1.7.14", "Practical Multi-Sector Calculations", "One calculation per sector, each on its own data.",
+    T("1.8.14", "Practical Multi-Sector Calculations", "One calculation per sector, each on its own data.",
       data=[blk(_pr, ["Product", "UnitPrice", "UnitCost"], caption="Retail: products"),
             blk(UNIV, ["Name", "Total"], 15, caption="University: 15 students"),
             dict(rows=[list(BEDS.columns)] + BEDS.values.tolist(), caption="Hospital: beds today")],
@@ -511,7 +511,7 @@ m17 = M("1.7 Formulas & Functions", "Module 1.7 Formulas and Functions", [
              ("Hospital: bed occupancy =SUM({3:Occupied:})/SUM({3:Beds:})", "=SUM({3:Occupied:})/SUM({3:Beds:})", "pct")]),
 ])
 
-# ---------------------------------------------------------------------------------------------- 1.8
+# ---------------------------------------------------------------------------------------------- 1.7
 _s20 = STAFF.head(20)
 _u20 = UNIV.head(20)
 _u20s = _u20.sort_values("Total", ascending=False)
@@ -519,52 +519,52 @@ _ib = DELIV[DELIV.City == "Ibadan"]
 _dup = pd.concat([MOMO.head(15), MOMO.iloc[[2, 7, 11]]]).reset_index(drop=True)
 _ln20 = LOANS.head(20)
 _fuel12 = FUEL[FUEL.State.isin(["Lagos", "FCT"])].reset_index(drop=True)
-m18 = M("1.8 Excel Tables", "Module 1.8 Excel Tables", [
-    T("1.8.1", "What is a Dataset?", "A dataset is a rectangle of related data: one header row, one record per row, one fact per column. "
+m17 = M("1.7 Excel Tables", "Module 1.7 Excel Tables", [
+    T("1.7.1", "What is a Dataset?", "A dataset is a rectangle of related data: one header row, one record per row, one fact per column. "
       "A staff register:", data=[blk(_s20)]),
-    T("1.8.2", "Rows as Records, Columns as Variables", "Each row = one staff member (a record); each column = one fact about them "
+    T("1.7.2", "Rows as Records, Columns as Variables", "Each row = one staff member (a record); each column = one fact about them "
       "(a variable).", data=[blk(_s20)],
       tasks=[("Number of records =ROWS({StaffID:})", "=ROWS({StaffID:})", "int"),
              ("Number of variables =COLUMNS({StaffID}{h}:{Status}{h})", "=COLUMNS({StaffID}{h}:{Status}{h})", "int")]),
-    T("1.8.3", "Normal Range vs Excel Table", "Left: a normal range. Right: the same rows as an Excel table (banded, filter buttons, a name).",
+    T("1.7.3", "Normal Range vs Excel Table", "Left: a normal range. Right: the same rows as an Excel table (banded, filter buttons, a name).",
       data=[blk(RENT, ["Area", "Type", "Bedrooms", "AnnualRent"], 10, caption="Normal range"),
             blk(RENT, ["Area", "Type", "Bedrooms", "AnnualRent"], 10, table="tCompare", caption="Excel table")]),
-    T("1.8.4", "Converting a Range to a Table with Ctrl+T", "Click inside the data and press Ctrl+T.",
+    T("1.7.4", "Converting a Range to a Table with Ctrl+T", "Click inside the data and press Ctrl+T.",
       data=[blk(HOTEL, ["BookingID", "CheckIn", "RoomType", "Channel", "Nights", "Rate", "Status"], 25)],
       steps=[("Click {BookingID@1} > Ctrl+T > tick 'My table has headers' > OK", "Banded rows, filter buttons, Table Design tab")]),
-    T("1.8.5", "Creating and Formatting Excel Tables", "Change the style and banding from Table Design.",
+    T("1.7.5", "Creating and Formatting Excel Tables", "Change the style and banding from Table Design.",
       data=[blk(_farm20, table="tStyle")],
       steps=[("Click in the table > Table Design > pick another style", "New colours, same data"),
              ("Table Design > untick Banded Rows; tick First Column", "Stripes disappear; FarmID turns bold")]),
-    T("1.8.6", "Table Headers and Structured References", "Formulas can use table and column names instead of addresses. "
+    T("1.7.6", "Table Headers and Structured References", "Formulas can use table and column names instead of addresses. "
       "The table is called tOrders.", data=[blk(RETAIL, ["OrderID", "OrderDate", "Store", "Category", "Qty", "Sales"], 30, table="tOrders")],
       tasks=[("=SUM(tOrders[Sales])", "=SUM(tOrders[Sales])", "naira"), ("=AVERAGE(tOrders[Qty])", "=AVERAGE(tOrders[Qty])", "dec2"),
              ("=COUNTA(tOrders[OrderID])", "=COUNTA(tOrders[OrderID])", "int"),
              ('=SUMIFS(tOrders[Sales],tOrders[Category],"Electronics")', '=SUMIFS(tOrders[Sales],tOrders[Category],"Electronics")', "naira")]),
-    T("1.8.7", "Sorting Data", "Sort students from the highest total to the lowest.",
+    T("1.7.7", "Sorting Data", "Sort students from the highest total to the lowest.",
       data=[blk(_u20, ["MatricNo", "Name", "Faculty", "Total", "Grade"], table="tSort")],
       steps=[("Total filter button > Sort Largest to Smallest", f"{_u20s.Name.iloc[0]} ({_u20s.Total.iloc[0]}) first, {_u20s.Name.iloc[-1]} ({_u20s.Total.iloc[-1]}) last")],
       result=[["Name", "Total"]] + _u20s[["Name", "Total"]].values.tolist()),
-    T("1.8.8", "Filtering Data", "Show only one city's deliveries; SUBTOTAL counts only the visible rows.",
+    T("1.7.8", "Filtering Data", "Show only one city's deliveries; SUBTOTAL counts only the visible rows.",
       data=[blk(DELIV, ["DeliveryID", "Date", "Rider", "City", "Km", "Fee", "Status"], table="tFilter")],
       steps=[("City filter button > tick only Ibadan > OK", f"{len(_ib)} rows show")],
       tasks=[(f"=SUBTOTAL(109,tFilter[Fee]): {ng(DELIV.Fee.sum())} now; after the Ibadan filter it shows {ng(_ib.Fee.sum())}",
               "=SUBTOTAL(109,tFilter[Fee])", "naira")]),
-    T("1.8.9", "Removing Duplicates", "The agent's export repeated three transactions at the bottom. Data > Remove Duplicates keeps the first copy.",
+    T("1.7.9", "Removing Duplicates", "The agent's export repeated three transactions at the bottom. Data > Remove Duplicates keeps the first copy.",
       data=[blk(_dup, ["TxnID", "DateTime", "Agent", "Type", "Amount", "Fee"], table="tDup", hl=[(16, "TxnID"), (17, "TxnID"), (18, "TxnID")])],
       steps=[("Click in the table > Data > Remove Duplicates > OK", "3 duplicate values found and removed; 15 unique values remain")],
       tasks=[("Total before removing duplicates =SUM(tDup[Amount])", "=SUM(tDup[Amount])", "naira")]),
-    T("1.8.10", "Auto-Expansion and Calculated Columns", "Type next to or below a table and it grows; a formula in one row fills the "
+    T("1.7.10", "Auto-Expansion and Calculated Columns", "Type next to or below a table and it grows; a formula in one row fills the "
       "whole column.", data=[blk(_pr, ["ProductID", "Product", "UnitPrice", "UnitCost"], table="tCalc")],
       steps=[("Type Margin in the cell right of UnitCost's header", "The table grows to include the new column"),
              ("In the first Margin cell type =[@UnitPrice]-[@UnitCost] and press Enter",
               f"All 12 rows fill: {ng(_pr.UnitPrice[0] - _pr.UnitCost[0])}, {ng(_pr.UnitPrice[1] - _pr.UnitCost[1])} …"),
              ("Type P13 under the last ProductID", "The table grows one row; the Margin formula copies down")]),
-    T("1.8.11", "Table Design, Total Row and Naming Tables", "Name the table and switch on the Total Row.",
+    T("1.7.11", "Table Design, Total Row and Naming Tables", "Name the table and switch on the Total Row.",
       data=[blk(_ln20, ["LoanID", "Branch", "Sector", "LoanAmount", "TenorMonths", "Status"], table="tTotal")],
       steps=[("Table Design > Table Name: type tLoans > Enter", "The table has a meaningful name"),
              ("Table Design > tick Total Row", f"A Total row appears; pick Sum under LoanAmount: {ng(_ln20.LoanAmount.sum())}")]),
-    T("1.8.12", "Why Excel Tables Are Better Than Normal Ranges", "Formulas on a table include new rows automatically.",
+    T("1.7.12", "Why Excel Tables Are Better Than Normal Ranges", "Formulas on a table include new rows automatically.",
       data=[blk(_fuel12, table="tGrow")],
       tasks=[("Average petrol price =AVERAGE(tGrow[PricePerLitre])", "=AVERAGE(tGrow[PricePerLitre])", "dec1")],
       steps=[("Type Kano, Jan, 1010 in the row under the table", "The table grows and the average changes with no edit")]),
