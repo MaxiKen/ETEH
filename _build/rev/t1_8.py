@@ -4,293 +4,352 @@ SALES = "SuperMart_Stores_Sales_2022_2025.csv"
 
 TOPICS = [
     T("1.8.1",
-      what="A **dataset** is a collection of related records stored in one consistent shape: one header row at the top, "
-           "one row per record, one column per detail, and no gaps, totals or notes mixed into the data. When a dataset "
-           "has this shape, every Excel tool (sort, filter, formulas, PivotTables) works on it without trouble.",
-      like="A dataset is like a well-kept class register: names down the side, dates across the top, one tick per box. "
-           "Anyone can count attendance from it quickly.",
-      how=["Check there is exactly one header row, in row 1.",
-           "Check every row is one record and every column one detail.",
-           "Check there are no blank rows, subtotals or notes inside."],
-      tip="Read the data dictionary before you use any dataset.",
-      trap="Treating a printed report, with titles and subtotals, as a dataset.",
-      who="Bootcamp Files",
-      case="The bootcamp catalogue (00_Data_Dictionary_and_Catalogue.xlsx) describes each dataset. The analyst checks "
-           "that the SuperMart sales file has the right shape.",
-      steps=["Open the Catalogue sheet and find the SuperMart sales row.",
-             "Open " + SALES + " and confirm the rows and columns.",
-             "Check that Row_ID is unique (no duplicates)."],
-      table=[["Property", "SuperMart sales file"],
-             ["Header rows", "1 (row 1)"],
-             ["Records (rows)", "9,994 sales lines"],
-             ["Columns", "21"],
-             ["One row means", "One product line in an order"]],
-      split=5.20,
-      so="The file has the shape of a proper dataset, so every tool in this course will work on it directly."),
+      what="A **formula** is an instruction you write in a cell to make Excel calculate. It always starts with an **equal "
+           "sign (=)**. A formula usually points to other cells, such as =R2-U2, instead of typing the numbers, so when "
+           "those cells change the answer changes too.",
+      like="A formula is like a recipe card that says 'two cups of whatever rice is in the bag'. If the rice changes, "
+           "the instruction still works. You never rewrite the recipe.",
+      how=["Click the cell where the answer should go.",
+           "Type = then click the cells and type the operators (+ − * /).",
+           "Press Enter, then check the Formula Bar."],
+      tip="Point to cells in formulas; avoid typing numbers inside them.",
+      trap="Forgetting the = sign; Excel then stores your formula as plain text.",
+      who="SuperMart Retail",
+      case="The SuperMart file shows Sales and Profit for each line but not the cost. For four 2025 lines the analyst "
+           "wants cost (Sales − Profit) and margin (Profit ÷ Sales).",
+      steps=["In V6685 type =R6685-U6685 (cost).",
+             "In W6685 type =U6685/R6685 and format it as a percentage (margin).",
+             "Copy both formulas to the other rows."],
+      table=[["Row_ID", "Sales", "Profit", "Cost", "Margin"],
+             ["6683", "₦48,896", "₦8,557", "₦40,339", "17.5%"],
+             ["6684", "₦474,430", "₦199,261", "₦275,169", "42.0%"],
+             ["6686", "₦454,560", "−₦107,958", "₦562,518", "−23.8%"],
+             ["6688", "₦310,744", "−₦26,635", "₦337,379", "−8.6%"]],
+      split=4.40,
+      so="Two short formulas reveal what the file didn't show: two of these four lines sold below cost."),
 
     T("1.8.2",
-      what="In a dataset each **row is a record**: one thing that happened or one item, such as one sale, one admission "
-           "or one student. Each **column is a variable**: one detail about that record, such as date, amount or ward. "
-           "Knowing exactly what one row means (the **grain**) stops you counting the wrong thing.",
-      like="Think of a church offering register: each line is one envelope (a record), and the columns are name, date "
-           "and amount (variables). Count lines and you count envelopes, not people.",
-      how=["Ask: what does one row represent?",
-           "Find the ID column that makes each row unique.",
-           "Count unique IDs of other things (orders, patients) separately."],
-      tip="Write down the grain ('one row = one …') at the top of your notes.",
-      trap="Counting rows and calling them customers or orders when a row is something smaller.",
-      who="Multi-Sector",
-      case="A manager asks 'how many orders?' and 'how many patients?' The analyst checks what one row means in each "
-           "file before counting.",
-      steps=["Read the grain in the catalogue for each file.",
-             "Count all rows (records).",
-             "Count unique Order_ID or Patient_ID values with Remove Duplicates or a PivotTable."],
-      table=[["File", "One row =", "Rows", "Unique"],
-             ["SuperMart sales", "order line", "9,994", "5,009 orders"],
-             ["Lifecare admissions", "admission", "54,860", "48,803 patients"],
-             ["Crestview students", "student", "6,607", "6,607 students"]],
-      split=4.40,
-      so="9,994 rows are only 5,009 orders. Know the grain before you count, or your answers will be inflated."),
+      what="A **function** is a ready-made formula with a name, built into Excel. You write its name and give it "
+           "**arguments** (the inputs) in brackets: =SUM(R2:R3313). Functions do jobs that would be long or impossible "
+           "with + − * / alone, such as adding thousands of cells, finding the middle value, or making decisions with "
+           "IF.",
+      like="A function is like a blender. You put in the ingredients (arguments), press one button, and get the result. "
+           "You don't need to know how the motor works.",
+      how=["Type = then the function name, e.g. =SUM(",
+           "Select or type the arguments, separated by commas.",
+           "Close the bracket and press Enter."],
+      tip="Read the yellow tooltip that appears as you type; it lists the arguments.",
+      trap="Typing =R2+R3+R4+… for thousands of cells instead of =SUM(R2:R3313).",
+      who="SuperMart Retail",
+      case="The analyst has the 2025 sales lines in a sheet, with Sales in R2:R3313. She needs the total, the average, "
+           "the middle value and the number of lines.",
+      steps=["Type =SUM(R2:R3313).",
+             "Type =AVERAGE(R2:R3313), =MEDIAN(R2:R3313) and =COUNT(R2:R3313).",
+             "Compare the average with the median."],
+      table=[["Function", "Returns (2025 lines)"],
+             ["=SUM(R2:R3313)", "₦733,215,255"],
+             ["=AVERAGE(R2:R3313)", "₦221,381"],
+             ["=MEDIAN(R2:R3313)", "₦53,810"],
+             ["=COUNT(R2:R3313)", "3,312"]],
+      split=5.20,
+      so="The average line is ₦221k, but half of all lines are below ₦54k. A few big sales pull the average up."),
 
     T("1.8.3",
-      what="A **normal range** is just a block of cells; Excel does not know where it starts or ends. An **Excel Table** "
-           "(made with **Ctrl+T**) is a named object with a fixed edge. It grows automatically when you add rows, keeps "
-           "filter buttons on the headers, and lets formulas use column names instead of cell addresses.",
-      like="A normal range is like goods spread loose on a market table. An Excel Table is the same goods in a labelled "
-           "crate: easy to move, count and add to without losing anything.",
-      how=["Click any cell in the data.",
-           "Press Ctrl+T and confirm 'My table has headers'.",
-           "Name it in Table Design › Table Name (e.g. tblSales)."],
-      tip="Turn every dataset into a Table before analysing it.",
-      trap="Writing formulas on a normal range; new rows added later are left out.",
+      what="Every function is used inside a formula, but not every formula uses a function. **=R2-U2** is a formula "
+           "with only operators. **=SUM(R2:R10)** is a formula that uses a function. Most real work combines both, for "
+           "example =SUM(U2:U10)/SUM(R2:R10).",
+      like="A formula is a full meal; a function is a ready-made ingredient, like stock cubes. Some meals use them, some "
+           "don't, and most good meals mix ready-made and fresh ingredients.",
+      how=["Use operators for simple sums between a few cells.",
+           "Use functions for ranges, decisions and lookups.",
+           "Combine them when you need to, e.g. =SUM(…)/SUM(…)."],
+      tip="Prefer a function when a range has more than a few cells.",
+      trap="Dividing two averages when you need the ratio of the two totals.",
       who="SuperMart Retail",
-      case="In January 2026 SuperMart will add new sales rows to the bottom of the sales sheet. The analyst compares how "
-           "a normal range and a Table handle this.",
-      steps=["On a normal range, write =SUM(R2:R9995) and add a new row 9996.",
-             "Convert the data to a Table and write =SUM(tblSales[Sales]).",
-             "Add a new row and compare which total includes it."],
-      table=[["Capability", "Normal range", "Excel Table"],
-             ["New rows included", "No (fixed R2:R9995)", "Yes, automatically"],
-             ["Filter buttons", "Must add", "Built in"],
-             ["Formulas by name", "No", "tblSales[Sales]"],
-             ["Banded rows", "Manual", "Automatic"]],
-      split=4.70,
-      so="The Table total includes new rows by itself; the range total silently misses them."),
+      case="The analyst needs three results for 2025: one line's cost, the total profit, and the overall margin. Which "
+           "need functions?",
+      steps=["Cost of one line: =R2-U2 (operators only).",
+             "Total profit: =SUM(U2:U3313) (one function).",
+             "Overall margin: =SUM(U2:U3313)/SUM(R2:R3313) (both together)."],
+      table=[["Need", "Formula", "Type"],
+             ["Cost of one line", "=R2-U2", "Operators only"],
+             ["Total profit", "=SUM(U2:U3313)", "Function"],
+             ["Overall margin", "=SUM(U2:U3313)/SUM(R2:R3313)", "Both: 12.7%"]],
+      split=4.30,
+      so="Use whichever fits: operators for simple sums, functions for ranges, and both together for ratios."),
 
     T("1.8.4",
-      what="To convert data into a Table, click **any one cell** inside it and press **Ctrl+T**. Excel selects the whole "
-           "block, asks if your data has headers, and creates a Table with banded rows and filter buttons. Then give it a "
-           "clear name in **Table Design › Table Name**.",
-      like="It is like registering a business with CAC. The shop is the same, but now it has an official name and "
-           "boundaries that everyone recognises.",
-      how=["Click one cell inside the data (no need to select it all).",
-           "Press Ctrl+T, tick 'My table has headers', click OK.",
-           "Type a name in Table Design › Table Name, e.g. tblSales."],
-      tip="Name tables with a 'tbl' prefix: tblSales, tblStores.",
-      trap="Leaving the default name Table1; formulas become hard to read.",
+      what="A formula always starts with **=**. After it come **cell references** (R2), **operators** (+ − * /), "
+           "**functions** (SUM), **numbers** (1.075) and sometimes **text** in double quotes (\"Loss\"). Excel works "
+           "it out and shows the result. The Formula Bar keeps showing the formula itself.",
+      like="A formula is like a sentence with grammar rules. The = is the capital letter at the start. References and "
+           "operators are the words. Break the rules and Excel cannot understand you.",
+      how=["Start with =.",
+           "Put text in double quotes: \"Loss\".",
+           "Check that every opening bracket has a closing one."],
+      tip="Put fixed values (like a tax rate) in their own cell and refer to it.",
+      trap="Typing a space or an apostrophe before =; the formula shows as text.",
       who="SuperMart Retail",
-      case="The analyst turns the SuperMart sales sheet and the store directory into Tables so they can be used in "
-           "formulas and PivotTables.",
-      steps=["Open " + SALES + ", click A1 and press Ctrl+T, then OK.",
-             "Name it tblSales; check the Name Box list shows it.",
-             "Repeat for SuperMart_Stores_Directory.csv and name it tblStores."],
-      table=[["Step", "What you see"],
-             ["Ctrl+T", "Dotted border around A1:U9995"],
-             ["OK", "Banded rows, filter buttons"],
-             ["Table Name", "tblSales (9,994 rows)"],
-             ["Second table", "tblStores (12 rows)"]],
+      case="The analyst writes one formula that labels each 2025 line as 'Loss' or 'Profit' and wants to understand "
+           "every part of it.",
+      steps=["In V2 type =IF(U2<0,\"Loss\",\"Profit\").",
+             "Read each part using the table.",
+             "Copy the formula down and count the 'Loss' rows with the filter."],
+      table=[["Part", "In =IF(U2<0,\"Loss\",\"Profit\")"],
+             ["Equal sign", "="],
+             ["Function", "IF"],
+             ["Reference and operator", "U2<0"],
+             ["Text results", "\"Loss\" and \"Profit\""]],
       split=5.20,
-      so="Two keystrokes and a name turned plain ranges into Tables that formulas can refer to by name."),
+      so="Each part has a job. Copied down, the formula flags all 620 loss-making lines of 2025."),
 
     T("1.8.5",
-      what="The **Table Design** tab controls how a Table looks: the style (colours), banded rows, a bold header, a "
-           "total row, and the filter buttons. These settings change only the look, never the data. A plain, light "
-           "style with banded rows is easiest to read.",
-      like="Choosing a table style is like choosing the uniform for a school. It makes everything look neat and "
-           "consistent, but the pupils inside are the same.",
-      how=["Click inside the Table and open Table Design.",
-           "Pick a light style from Table Styles.",
-           "Tick Header Row and Banded Rows; untick Banded Columns."],
-      tip="Use one light style for all data tables in a workbook.",
-      trap="Dark, heavy styles that make numbers hard to read when printed.",
+      what="When a formula has several operators, Excel follows **BODMAS**: **B**rackets first, then **O**rders "
+           "(powers, ^), then **D**ivision and **M**ultiplication, then **A**ddition and **S**ubtraction. Use brackets "
+           "to make Excel calculate in the order you mean.",
+      like="It is like getting dressed: shirt before tie, socks before shoes. Change the order and the result looks "
+           "very wrong, even with the same clothes.",
+      how=["Write the calculation in words first.",
+           "Put brackets around the part that must happen first.",
+           "Test it with simple numbers you can check in your head."],
+      tip="Add brackets whenever there is any doubt; they never hurt.",
+      trap="Writing =Price*1-Discount, which subtracts the discount rate itself instead of applying it.",
       who="SuperMart Retail",
-      case="The tblStores table will be printed for the area managers' meeting. The analyst makes it easy to read.",
-      steps=["Click inside tblStores › Table Design › Table Styles › a light blue style.",
-             "Keep Header Row and Banded Rows ticked.",
-             "Format Annual_Target_2025 with a ₦ number format."],
-      table=[["Setting", "Choice", "Reason"],
-             ["Table style", "Light", "Prints clearly"],
-             ["Banded rows", "On", "Easy to follow across"],
-             ["Banded columns", "Off", "Less clutter"],
-             ["Filter buttons", "On", "Quick filtering"]],
-      split=4.90,
-      so="A light, banded table is easy on the eye on screen and on paper, and the data is untouched."),
+      case="A list price is ₦100,000 and the discount is 20% (0.2). A new analyst writes =100000*1-0.2 and gets a strange "
+           "answer. Why?",
+      steps=["Type =100000*1-0.2 and note the result.",
+             "Type =100000*(1-0.2) and note the result.",
+             "Explain the difference using BODMAS."],
+      table=[["Formula", "Order Excel uses", "Result"],
+             ["=100000*1-0.2", "100000×1, then −0.2", "₦99,999.80"],
+             ["=100000*(1-0.2)", "(1−0.2) first, then ×", "₦80,000"],
+             ["=2+3*4", "3×4, then +2", "14"],
+             ["=(2+3)*4", "2+3, then ×4", "20"]],
+      split=4.70,
+      so="Brackets turned a meaningless ₦99,999.80 into the correct ₦80,000. The order of operations matters."),
 
     T("1.8.6",
-      what="In a Table, formulas can use **column names** instead of addresses. These are called **structured "
-           "references**. =SUM(tblSales[Sales]) adds the whole Sales column. Inside the table, [@Profit] means 'Profit "
-           "on this row'. They are easier to read and always cover every row.",
-      like="It is like calling a person by name ('Mama Bisi') instead of 'the woman in the third stall from the "
-           "left'. The name still works if she moves stalls.",
-      how=["Type =SUM( and click the column header area of the Table.",
-           "Excel writes tblSales[Sales] for you.",
-           "In a new column, type = and click a cell in the same row to get [@Column]."],
-      tip="Use short, clear headers without spaces (Sales, Order_Date).",
-      trap="Vague headers like 'Column1' or 'Amt' make structured references meaningless.",
+      what="A **cell reference** is a cell's address used in a formula: R2, a range like R2:R3313, or a cell on another "
+           "sheet like Rates!B1. A **relative** reference (R2) moves when you copy the formula. An **absolute** "
+           "reference ($B$1) stays fixed. That is how one tax-rate cell can serve thousands of rows.",
+      like="Relative is like saying 'the house next to mine': it changes depending on where you stand. Absolute is a "
+           "full address, '12 Allen Avenue, Ikeja', which is the same from anywhere.",
+      how=["Put the fixed value (e.g. VAT 7.5%) in one cell, e.g. B1.",
+           "In the formula, lock it: =A4*$B$1.",
+           "Copy the formula down; A4 moves but $B$1 does not."],
+      tip="Keep every fixed rate in one labelled cell and lock it with $.",
+      trap="Forgetting the $; copied formulas then point at empty cells and give 0.",
       who="SuperMart Retail",
-      case="The analyst calculates SuperMart's 4-year totals and adds a margin column using structured references in "
-           "tblSales.",
-      steps=["Type =SUM(tblSales[Sales]) and =SUM(tblSales[Profit]).",
-             "Add a column called Margin and type =[@Profit]/[@Sales].",
-             "Read the formulas aloud: they explain themselves."],
-      table=[["Formula", "Result"],
-             ["=SUM(tblSales[Sales])", "₦2,297,200,862"],
-             ["=COUNTA(tblSales[Order_ID])", "9,994"],
-             ["=[@Profit]/[@Sales] (Row_ID 6684)", "42.0%"]],
-      split=5.20,
-      so="Structured references read like sentences and always include every row of the Table."),
+      case="SuperMart must show 7.5% VAT on some invoices. The rate sits in cell B1. The analyst calculates VAT for "
+           "several sales without retyping 7.5%.",
+      steps=["Type 7.5% in B1 and the sales amounts in A4:A6.",
+             "In B4 type =A4*$B$1 and in C4 type =A4+B4.",
+             "Copy B4:C4 down to row 6."],
+      table=[["Sale (A)", "VAT =A4*$B$1", "Total =A4+B4"],
+             ["₦474,430", "₦35,582.25", "₦510,012.25"],
+             ["₦100,000", "₦7,500.00", "₦107,500.00"],
+             ["₦48,896", "₦3,667.20", "₦52,563.20"]],
+      split=4.90,
+      so="If the VAT rate changes, you edit B1 once and every row updates. That is the power of references."),
 
     T("1.8.7",
-      what="**Sorting** puts rows in order by one or more columns: smallest to largest, A to Z, or newest first. Use "
-           "**Data › Sort** to sort by several levels, for example by store, then by sales. In a Table, whole rows move "
-           "together, so records never get mixed up.",
-      like="Sorting is like arranging the queue at a bank: first by ticket colour (level 1), then by ticket number "
-           "(level 2). Everyone keeps their own ticket.",
-      how=["Click inside the Table.",
-           "Data › Sort › Add Level for each column you want.",
-           "Choose the order for each level and click OK."],
-      tip="Sort the whole Table, never a single column on its own.",
-      trap="Selecting one column and sorting it alone; values get separated from their rows.",
+      what="Press **F4** while your cursor is on a reference to cycle its locks: A1 → **$A$1** (both locked) → **A$1** "
+           "(row locked) → **$A1** (column locked). The $ sign locks the part after it. Mixed references let one formula "
+           "fill a whole grid, down and across.",
+      like="Think of seats in a hall. $A$1 is a reserved seat: always the same one. A$1 means 'always the front row, any "
+           "column'. $A1 means 'always the aisle seat, any row'.",
+      how=["Click into the reference in the formula bar.",
+           "Press F4 until the $ signs are where you need them.",
+           "Fill the formula down and across, then check one corner cell."],
+      tip="Test a corner cell of the grid after filling; it shows whether locks are right.",
+      trap="Locking both parts ($A$1) when you need one to move.",
       who="SuperMart Retail",
-      case="The finance team wants to see the worst loss-making sales lines of 2025 first, to understand what went "
-           "wrong.",
-      steps=["Filter Order_Date to 2025.",
-             "Data › Sort › Profit › Smallest to Largest.",
-             "Read the top rows: product, store, discount and loss."],
-      table=[["Top row after sorting", "Value"],
-             ["Product", "Cubify CubeX 3D Printer"],
-             ["Store", "Onitsha - Main Market"],
-             ["Sales / Discount", "₦7,999,980 at 50% off"],
-             ["Profit", "−₦3,839,990"]],
-      split=5.20,
-      so="One sort shows the single worst sale: a 3D printer sold at half price lost ₦3.8m. Deep discounts again."),
+      case="Management wants 2026 targets for three stores under growth rates of 5%, 10% and 15%. The 2025 targets are in "
+           "B2:B4 and the growth rates in C1:E1.",
+      steps=["In C2 type =$B2*(1+C$1): the column of B and the row of 1 are locked.",
+             "Fill C2 right to E2, then fill C2:E2 down to row 4.",
+             "Check E4: it should use B4 and E1."],
+      table=[["Store (2025 target)", "+5%", "+10%", "+15%"],
+             ["Lagos - Ikeja (₦142m)", "₦149.1m", "₦156.2m", "₦163.3m"],
+             ["Port Harcourt - GRA (₦97m)", "₦101.8m", "₦106.7m", "₦111.5m"],
+             ["Lagos - Lekki (₦63m)", "₦66.2m", "₦69.3m", "₦72.5m"]],
+      split=4.70,
+      so="One formula with mixed references filled all nine cells correctly. That is far faster and safer than typing "
+         "nine formulas."),
 
     T("1.8.8",
-      what="**Filtering** hides the rows you don't need, so you see only the ones that match your conditions. The rows "
-           "are not deleted. Every Table has filter buttons on its headers, with tick boxes, a search box, and number, "
-           "text and date filters. You can filter several columns at once.",
-      like="Filtering is like using the search on a shopping app: 'phones, under ₦200,000, Lagos delivery'. The other "
-           "products still exist; you just don't see them.",
-      how=["Click the filter arrow on a header.",
-           "Tick values, or use Number/Date Filters for conditions.",
-           "Read the row count at the bottom left; clear filters when done."],
-      tip="Check the status bar: 'X of Y records found' confirms the filter.",
-      trap="Forgetting a filter is on, then reporting totals from hidden data.",
+      what="Most business sums use five basic **operators**: plus (+), minus (−), times (*), divide (/) and power "
+           "(^). With these you can work out profit, margin, growth, share of total and average price. Learn these "
+           "few patterns and you can answer most everyday questions.",
+      like="These patterns are like the times tables you learnt in primary school. Once you know them by heart, you use "
+           "them everywhere without thinking.",
+      how=["Growth % = (new − old) / old.",
+           "Share % = part / total.",
+           "Margin % = profit / sales; average price = sales / quantity."],
+      tip="Format results as % or ₦ so their meaning is obvious.",
+      trap="Calculating growth as new/old and forgetting to subtract 1.",
       who="SuperMart Retail",
-      case="Abuja - Wuse lost ₦8.8m in 2025. The area manager wants to see only that store's loss-making lines.",
-      steps=["Filter Order_Date to 2025 and Store_Name to Abuja - Wuse.",
-             "Profit filter › Number Filters › Less Than › 0.",
-             "Select the Profit column and read Count and Sum in the Status Bar."],
-      table=[["Abuja - Wuse (FY2025)", "Value"],
-             ["All lines", "317"],
-             ["Loss-making lines", "162"],
-             ["Total loss on those lines", "−₦11.8m"]],
-      split=5.20,
-      so="More than half of Wuse's lines lose money. The manager now has a list of 162 lines to investigate."),
+      case="The analyst prepares four headline numbers for 2025 using only basic operators and the yearly totals.",
+      steps=["Growth: =(733215255-609205599)/609205599.",
+             "Ikeja share: =146388345/733215255.",
+             "Margin: =93439242/733215255; average order: =733215255/1687."],
+      table=[["Calculation", "Pattern", "Result"],
+             ["Sales growth 2024→25", "(new−old)/old", "+20.4%"],
+             ["Ikeja share of sales", "part/total", "20.0%"],
+             ["Profit margin", "profit/sales", "12.7%"],
+             ["Average order value", "sales/orders", "₦434,627"]],
+      split=4.90,
+      so="Four patterns produce the four numbers a CEO asks for first. In a real sheet, use cell references, not "
+         "typed numbers."),
 
     T("1.8.9",
-      what="**Data › Remove Duplicates** deletes rows that repeat, keeping the first one. You choose which columns "
-           "decide a duplicate. Ticking **all columns** removes only exact copies. Ticking only one column, such as "
-           "Order_ID, removes every row that shares that value, even real, different records.",
-      like="It is like a register where the same pupil was written twice by mistake. Remove the exact double entry, "
-           "but don't delete twins just because they share a surname.",
-      how=["Copy the data first (or work on a copy of the file).",
-           "Data › Remove Duplicates; tick the columns that define a duplicate.",
-           "Read the message: how many removed, how many remain."],
-      tip="Tick all columns unless you are sure one column should be unique.",
-      trap="Removing duplicates on Order_ID; orders with several products lose real lines.",
+      what="A small set of functions does most daily work. **SUM** adds, **AVERAGE** finds the mean, **MEDIAN** finds the "
+           "middle value, **COUNT** counts cells with numbers, **COUNTA** counts cells that are not empty, **MAX** and "
+           "**MIN** find the largest and smallest, and **ROUND** rounds a value.",
+      like="These are like the basic tools in a mechanic's box: spanner, screwdriver, pliers. Most jobs need nothing "
+           "more, so learn to use them well.",
+      how=["Type =FUNCTION( and select the range.",
+           "Close the bracket and press Enter.",
+           "Compare COUNT with COUNTA to spot text in a number column."],
+      tip="Use COUNTA on an ID column to count records reliably.",
+      trap="Using COUNT on text columns; it returns 0 because it counts only numbers.",
       who="SuperMart Retail",
-      case="The dirty 2025 sales file has 60 exact duplicate rows. A junior analyst wants to remove duplicates using "
-           "Order_ID only. What would happen?",
-      steps=["On a copy, delete blank rows, then Remove Duplicates with all columns ticked.",
-             "Then, on the clean 3,312 rows, try Remove Duplicates with only Order_ID ticked.",
-             "Compare the rows left with the true 3,312 lines."],
-      table=[["Columns ticked", "Removed", "Left", "Correct?"],
-             ["All columns", "60", "3,312", "Yes"],
-             ["Then Order_ID only", "1,625", "1,687", "No: real lines lost"]],
+      case="The analyst summarises the 3,312 sales lines of 2025 (Sales in R2:R3313, Order_ID in B2:B3313) with the "
+           "core functions.",
+      steps=["Type =MAX(R2:R3313) and =MIN(R2:R3313).",
+             "Type =COUNT(B2:B3313) and =COUNTA(B2:B3313).",
+             "Explain why COUNT gives 0 for the Order_ID column."],
+      table=[["Formula", "Result", "Why"],
+             ["=MAX(R2:R3313)", "₦13,999,960", "Copier sale, Lekki"],
+             ["=MIN(R2:R3313)", "₦444", "Smallest line"],
+             ["=COUNT(B2:B3313)", "0", "Order IDs are text"],
+             ["=COUNTA(B2:B3313)", "3,312", "Counts non-empty cells"]],
       split=4.70,
-      so="Ticking only Order_ID deletes 1,625 genuine product lines. Choose duplicate keys carefully."),
+      so="Each function answers one simple question. Pick the right one: COUNT is for numbers, COUNTA for anything."),
 
     T("1.8.10",
-      what="Tables grow by themselves. Type in the row just below a Table and it **auto-expands** to include the new "
-           "row, copying formats and formulas. Type a formula in one cell of a new column and Excel fills the whole "
-           "column: a **calculated column**. Every row uses the same formula.",
-      like="It is like a family WhatsApp group: anyone new who joins automatically gets the group rules and all future "
-           "messages, without being added to each one separately.",
-      how=["Click the first empty column next to the Table and type a header.",
-           "Type the formula in the first row and press Enter; it fills down.",
-           "Type a new record below the Table; it joins the Table."],
-      tip="Let calculated columns fill themselves; don't copy formulas manually.",
-      trap="Typing a different formula in one row of a calculated column; it breaks consistency.",
-      who="SuperMart Retail",
-      case="The analyst adds a Margin column and a Loss_Flag column to tblSales, then adds a new January 2026 sale to "
-           "test auto-expansion.",
-      steps=["In V1 type Margin; in V2 type =[@Profit]/[@Sales] and press Enter.",
-             "In W1 type Loss_Flag; in W2 type =IF([@Profit]<0,\"Loss\",\"OK\").",
-             "Type a new row under the last row; check the formulas appear."],
-      table=[["Behaviour", "Normal range", "Excel Table"],
-             ["Formula in new column", "Copy down by hand", "Fills all 9,994 rows"],
-             ["New row typed below", "Outside the data", "Joins the Table"],
-             ["New row's formulas", "Missing", "Added automatically"]],
-      split=4.70,
-      so="One formula per column, filled automatically and kept for every new row. Much less risk of mistakes."),
+      what="The **fx** button next to the Formula Bar opens **Insert Function**. You can search by describing what you "
+           "want (for example 'middle value') and Excel suggests functions. Then a window shows each argument with a "
+           "short explanation and a live preview of the result.",
+      like="Insert Function is like asking a shop attendant: 'I need something to clean my shoes.' You describe the job "
+           "and they bring you the right product.",
+      how=["Click the cell, then click fx next to the Formula Bar.",
+           "Type a description and click Go.",
+           "Pick a function, fill in each argument box, check the preview, click OK."],
+      tip="Use fx whenever you are unsure of a function's arguments.",
+      trap="Guessing argument order; the dialog shows it clearly.",
+      who="ETEH Talent Salary Survey",
+      case="A learner wants the typical salary in ETEH_Talent_Salary_Survey.csv (salaries in G2:G1782) but cannot "
+           "remember which function gives the middle value.",
+      steps=["Click an empty cell and then fx.",
+             "Search 'middle value' and choose MEDIAN.",
+             "In Number1 type G2:G1782; the preview shows the answer. Click OK."],
+      table=[["In the dialog", "What you do or see"],
+             ["Search box", "middle value"],
+             ["Suggested", "MEDIAN"],
+             ["Number1", "G2:G1782"],
+             ["Result", "₦11,000,000"]],
+      split=5.20,
+      so="Without remembering the name, the learner found MEDIAN and the answer: the typical salary is ₦11.0m."),
 
     T("1.8.11",
-      what="**Table Design › Total Row** adds a total line under the Table. Click any cell in it to choose Sum, Average, "
-           "Count, Max, Min and more. The total row uses **SUBTOTAL**, so it calculates only the rows you can see. When "
-           "you filter, the totals change to match.",
-      like="It is like the running total on a supermarket receipt. Remove some items from the basket (filter them out) "
-           "and the total updates to only what you are buying.",
-      how=["Click inside the Table › Table Design › tick Total Row.",
-           "In the total row under Sales, choose Sum from the drop-down.",
-           "Apply a filter and watch the total change."],
-      tip="Use the total row for quick checks of filtered groups.",
-      trap="Typing =SUM() under a Table; it does not react to filters like SUBTOTAL does.",
+      what="**AutoSum** (**Alt+=**) inserts a SUM of the cells above or to the left in one step. Its drop-down arrow "
+           "(Home › Editing) offers the other common functions: **Average**, **Count Numbers**, **Max** and **Min**. "
+           "Always check the range Excel guesses before pressing Enter.",
+      like="AutoSum is like the 'total' button on a POS machine: one press and it adds everything above. You still "
+           "glance at the receipt to check it.",
+      how=["Click the cell below a column of numbers.",
+           "Press Alt+= and check the highlighted range.",
+           "Press Enter, or use the drop-down for Average, Max or Min."],
+      tip="Check the dotted border Excel draws before you press Enter.",
+      trap="A blank cell in the column makes AutoSum stop early and miss rows.",
       who="SuperMart Retail",
-      case="The analyst wants quick totals for different years and stores in tblSales without writing new formulas "
-           "each time.",
-      steps=["Tick Total Row; choose Sum under Sales and Count under Order_ID.",
-             "Filter Order_Date to 2025.",
-             "Then also filter Store_Name to Lagos - Ikeja."],
-      table=[["Filter applied", "Sum of Sales", "Count"],
-             ["None (2022–2025)", "₦2,297,200,862", "9,994"],
-             ["2025 only", "₦733,215,255", "3,312"],
-             ["2025, Lagos - Ikeja", "₦146,388,345", "663"]],
-      split=4.70,
-      so="The total row follows every filter, so you can check any group's total in seconds."),
+      case="The analyst has a 12-row table of 2025 sales by store (B2:B13) and needs the total, average, highest and "
+           "lowest store in seconds.",
+      steps=["Click B14 and press Alt+= then Enter.",
+             "In B15–B17 use the AutoSum drop-down: Average, Max, Min.",
+             "Check that each range is B2:B13."],
+      table=[["AutoSum choice", "Formula", "Result"],
+             ["Sum", "=SUM(B2:B13)", "₦733.2m"],
+             ["Average", "=AVERAGE(B2:B13)", "₦61.1m per store"],
+             ["Max", "=MAX(B2:B13)", "₦146.4m (Ikeja)"],
+             ["Min", "=MIN(B2:B13)", "₦31.6m (Owerri)"]],
+      split=4.90,
+      so="Four results in under a minute. The biggest store sells more than four times as much as the smallest."),
 
     T("1.8.12",
-      what="Tables prevent the most common spreadsheet failures. Formulas that miss new rows, PivotTables that don't "
-           "pick up new data, sorts that scramble records and charts that stop at the old last row all disappear when "
-           "the data is in a Table. It is the cheapest reliability upgrade in Excel.",
-      like="A Table is like putting your money in a bank account instead of under the mattress. Same money, but it is "
-           "tracked, protected and easy to add to.",
-      how=["Convert every dataset to a Table with Ctrl+T.",
-           "Build formulas, PivotTables and charts from the Table name.",
-           "Add new data at the bottom of the Table and click Refresh."],
-      tip="Build every PivotTable and chart on a Table, not a range.",
-      trap="Pointing reports at fixed ranges like A1:U9995 that will not grow.",
+      what="Error values are Excel's way of telling you what went wrong. **#DIV/0!** means dividing by zero or an empty "
+           "cell. **#VALUE!** means text was used where a number was needed. **#REF!** means a cell the formula used "
+           "was deleted. **#NAME?** means a misspelt function. **#N/A** means a lookup found no match.",
+      like="Errors are like warning lights on a car dashboard. Each light means something specific. Read it and fix that "
+           "problem, don't just cover the light with tape.",
+      how=["Click the error cell and read the formula.",
+           "Match the error to its meaning in the table.",
+           "Fix the cause; use IFERROR only when the error is expected."],
+      tip="Find the cause of each error before hiding it.",
+      trap="Wrapping everything in IFERROR(…,0); real problems disappear from view.",
       who="SuperMart Retail",
-      case="Each month SuperMart adds about 300 new sales lines. The analyst compares what breaks with a range and with a "
-           "Table.",
-      steps=["Build one report on A1:U9995 and one on tblSales.",
-             "Paste a month of new rows under the data.",
-             "Refresh both and compare totals."],
-      table=[["Failure", "With a range", "With a Table"],
-             ["SUM misses new rows", "Yes", "No"],
-             ["PivotTable misses data", "Yes", "No (refresh)"],
-             ["Chart stops early", "Yes", "No"],
-             ["Sort mixes up rows", "Possible", "No"]],
-      split=4.70,
-      so="With a Table, monthly updates just work. With a range, every report has to be fixed by hand each month."),
+      case="An analyst's sheet built on " + "SuperMart_Sales_2025_DIRTY.csv" + " is full of errors. Each one has a "
+           "different cause.",
+      steps=["Click each error cell and read its formula.",
+             "Identify the cause using the table.",
+             "Apply the fix and check the result."],
+      table=[["Error", "Cause in this sheet", "Fix"],
+             ["#VALUE!", "='₦239,240'*2 (text sale)", "Convert to a number"],
+             ["#DIV/0!", "Margin on a blank row", "Remove blank rows"],
+             ["#NAME?", "=SUMM(R2:R10)", "Correct to SUM"],
+             ["#REF!", "Column M deleted", "Rebuild the reference"]],
+      split=4.90,
+      so="Each error points to a specific cause. Fixing the cause is better than hiding the message."),
+
+    T("1.8.13",
+      what="Write a formula once, then **copy** it to every row. You can drag the fill handle, **double-click** it (fills "
+           "down as far as the data next to it), or use **Ctrl+D** (fill down) and **Ctrl+R** (fill right). Relative "
+           "references adjust automatically on each row.",
+      like="It is like printing a flyer: you design one, then the printer copies it hundreds of times. You don't redesign "
+           "each copy.",
+      how=["Write and check the formula in the first row.",
+           "Double-click the fill handle to fill to the last row.",
+           "Press Ctrl+Down to check the last row has the formula."],
+      tip="Double-click the fill handle to fill thousands of rows instantly.",
+      trap="A blank cell in the next column stops the double-click fill early.",
+      who="SuperMart Retail",
+      case="The analyst wrote =U2/R2 (margin) in V2 of the 2025 sheet. She needs it on all 3,312 lines without "
+           "dragging for minutes.",
+      steps=["Click V2 and check the result.",
+             "Double-click the small square at the bottom-right of V2.",
+             "Press Ctrl+Down: the last cell, V3313, should show =U3313/R3313."],
+      table=[["Method", "Action", "Best for"],
+             ["Double-click handle", "Double-click the square", "Long columns"],
+             ["Drag handle", "Drag down or right", "A few cells"],
+             ["Ctrl+D", "Select range, press Ctrl+D", "Selected range"],
+             ["Ctrl+R", "Select range, press Ctrl+R", "Filling across"]],
+      split=4.90,
+      so="One double-click filled 3,312 rows correctly, because each copy points to its own row."),
+
+    T("1.8.14",
+      what="Real work combines several operators and functions in one sheet to support a decision. A shop needs margin "
+           "and a loss flag. A university needs a grade. A hospital needs occupancy. A hotel needs a cancellation "
+           "rate. The building blocks are the same in every sector.",
+      like="Like a tailor who uses the same few tools (tape, chalk, scissors) to make a shirt, an agbada or a gown. "
+           "Different results, same skills.",
+      how=["Write the business rule in words.",
+           "Turn it into a formula with references.",
+           "Test it on one row you can check by hand."],
+      tip="Test every new formula on one row you can work out by hand.",
+      trap="Copying a formula from another sector without checking that its rule fits.",
+      who="Multi-Sector",
+      case="Four bootcamp organisations each need one key calculation. The analyst writes each formula and tests it on "
+           "real data.",
+      steps=["Write each rule in words.",
+             "Type the formula shown in the table.",
+             "Check the result against the value given."],
+      table=[["Sector", "Formula", "Result"],
+             ["Retail", "=U2/R2 (margin, Row_ID 6684)", "42.0%"],
+             ["University", "=IF(Exam>=70,\"A\",IF(Exam>=60,\"B\",\"C\"))", "Exam 61 → B"],
+             ["Hospital", "=Patients/520 (beds)", "2023 average 89.5%"],
+             ["Hotel", "=Cancelled/Bookings", "11,885/36,275 = 32.8%"]],
+      split=4.20,
+      so="The same skills (references, operators, IF) solve problems in every sector. Only the business rule "
+         "changes."),
 ]

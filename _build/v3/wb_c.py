@@ -1,4 +1,4 @@
-"""Week 1 workbook, modules 1.7 - 1.9 (edition 3)."""
+"""Week 1 workbook, modules 1.8 - 1.9 (edition 3)."""
 from __future__ import annotations
 
 import datetime as dt
@@ -21,21 +21,21 @@ def serial(d):
 
 
 # =====================================================================================================
-def m17(b, D):
+def m18(b, D):
     ST, STU, IK = D.ST, D.STU, D.IK
     F = b.F
-    m = ModuleSheet(b, "1.7 Formulas & Functions", "1.7  Excel Formulas and Core Functions",
-                    "Tutor walk-through after Module 1.7: formulas, order of operations, references, the core functions and formula errors",
-                    "1.7.1 - 1.7.14")
+    m = ModuleSheet(b, "1.8 Formulas & Functions", "1.8  Excel Formulas and Core Functions",
+                    "Tutor walk-through after Module 1.8: formulas, order of operations, references, the core functions and formula errors",
+                    "1.8.1 - 1.8.14")
     m.dataset([("tStores25", "Sheet Data_Stores25 (starts in A1)", "Row 2 = Lagos - Ikeja. Columns: E Sales, F Profit, G Orders, H Target, I Margin, J Attainment. "
                                                                     "From this sheet we refer to its cells as Data_Stores25!E2 (a reference to another sheet)."),
-               ("tStudents", "Sheet Data_Students (starts in A1)", "Kingsway students, used in 1.7.14."),
-               ("tPayMix, tDept23, tHotelSeg", "Sheet 1.4 Industry Applications", "Summary tables reused in 1.7.14."),
+               ("tStudents", "Sheet Data_Students (starts in A1)", "Kingsway students, used in 1.8.14."),
+               ("tPayMix, tDept23, tHotelSeg", "Sheet 1.4 Industry Applications", "Summary tables reused in 1.8.14."),
                ("Practice ranges", "On this sheet", "Small ranges for writing and copying your own formulas (white cells).")])
     ik, lk = ST.iloc[0], ST.iloc[1]
 
-    # ---------------------------------------------------------------- 1.7.1
-    m.topic("1.7.1", "What is a formula?",
+    # ---------------------------------------------------------------- 1.8.1
+    m.topic("1.8.1", "What is a formula?",
             "A formula is an expression that calculates a value. In Excel every formula starts with = and can combine values, cell references, operators and functions.")
     m.steps(["Click an empty cell and type =146388345-29366453. It works, but never updates: the numbers are typed in.",
              "Better: refer to the cells. =Data_Stores25!E2-Data_Stores25!F2 (Sales minus Profit = cost).",
@@ -47,8 +47,8 @@ def m17(b, D):
     m.ex("Write a formula for Lagos - Lekki's cost (row 3: Sales minus Profit).", "=Data_Stores25!E3-Data_Stores25!F3", int(lk.Sales - lk.Profit), N,
          short="Lekki cost")
 
-    # ---------------------------------------------------------------- 1.7.2
-    m.topic("1.7.2", "What is a function?",
+    # ---------------------------------------------------------------- 1.8.2
+    m.topic("1.8.2", "What is a function?",
             "A function is a ready-made formula built into Excel: =NAME(argument1, argument2, …). The arguments are the values you give it.")
     m.steps(["Type =SUM( and select the values, or use the table name: =SUM(tStores25[Sales]).",
              "Close the bracket and press Enter.",
@@ -61,8 +61,8 @@ def m17(b, D):
     m.ex("Round Lagos - Lekki's margin (row 3) to 3 decimals.", "=ROUND(Data_Stores25!F3/Data_Stores25!E3,3)", round(lk.Margin, 3), "dec3", tol=0.0004,
          short="Lekki margin, 3 decimals")
 
-    # ---------------------------------------------------------------- 1.7.3
-    m.topic("1.7.3", "Difference between a formula and a function",
+    # ---------------------------------------------------------------- 1.8.3
+    m.topic("1.8.3", "Difference between a formula and a function",
             "A formula is the whole calculation you write; a function is one named tool used inside it. Every function is used inside a formula, but not every formula uses a function.")
     m.steps(["=F2/E2 is a formula with no function.", "SUM(E2:E13) is a function.", "=SUM(F2:F13)/SUM(E2:E13) is one formula using two functions."])
     m.worked([("Chain margin: one formula, two functions", "=SUM(tStores25[Profit])/SUM(tStores25[Sales])", ST.Profit.sum() / ST.Sales.sum(), "pct", "")])
@@ -71,8 +71,8 @@ def m17(b, D):
     m.ex("What does =SUM(tStores25[Orders])/COUNT(tStores25[Orders]) return (average orders per store)?", "=SUM(tStores25[Orders])/COUNT(tStores25[Orders])",
          ST.Orders.mean(), "dec1", short="Average orders per store")
 
-    # ---------------------------------------------------------------- 1.7.4
-    m.topic("1.7.4", "The equal sign and formula structure",
+    # ---------------------------------------------------------------- 1.8.4
+    m.topic("1.8.4", "The equal sign and formula structure",
             "Start with =, then the calculation. Brackets come in pairs; commas separate arguments (some regions use semicolons). Excel colours each reference to help you check it.")
     m.steps(["Without =, Excel stores the text 'SUM(E2:E13)'.", "Every ( needs a ).", "Press Enter to finish, F2 to edit, Esc to cancel."])
     m.turn()
@@ -80,8 +80,8 @@ def m17(b, D):
     m.ex_text("What is wrong with =SUM(E2:E13 ? A) missing =  B) missing bracket  C) wrong range", "B")
     m.ex("Type =SUM(tStores25[Orders]) in the white cell. What does it return?", "=SUM(tStores25[Orders])", int(ST.Orders.sum()), "int", short="Total orders")
 
-    # ---------------------------------------------------------------- 1.7.5
-    m.topic("1.7.5", "Arithmetic operators and order of operations (BODMAS)",
+    # ---------------------------------------------------------------- 1.8.5
+    m.topic("1.8.5", "Arithmetic operators and order of operations (BODMAS)",
             "Excel works in a fixed order: Brackets, then powers (^), then Division and Multiplication left to right, then Addition and Subtraction. Use brackets to make the order certain.")
     m.steps(["Operators: + - * / ^ (power), % (percent), & (join text), = <> > < (compare).",
              "Work out the brackets first, then ^, then * and /, then + and -.",
@@ -95,8 +95,8 @@ def m17(b, D):
     m.ex("Write one formula for Lagos - Ikeja's sales plus 7.5% VAT (row 2).", "=Data_Stores25!E2*(1+7.5%)", float(ik.Sales * 1.075), N, tol=1,
          short="Ikeja sales plus VAT")
 
-    # ---------------------------------------------------------------- 1.7.6
-    m.topic("1.7.6", "Cell references and reference types",
+    # ---------------------------------------------------------------- 1.8.6
+    m.topic("1.8.6", "Cell references and reference types",
             "A cell reference identifies a cell or range by column letter and row number (E2, E2:E13), so a formula uses the cell's current value. "
             "Other types: another sheet (Data_Stores25!H2) and table columns (tStores25[Sales]).")
     m.steps(["Single cell: Data_Stores25!H2.", "Range: Data_Stores25!E2:E13.", "Table column: tStores25[Target], which grows with the table."])
@@ -107,9 +107,9 @@ def m17(b, D):
     m.ex("What number is in Data_Stores25!G4?", "=Data_Stores25!G4", int(ST.Orders[2]), "int", short="Data_Stores25!G4")
     m.ex("Total all 12 targets with a range reference.", "=SUM(Data_Stores25!H2:H13)", int(ST.Target.sum()), N, short="Total target")
 
-    # ---------------------------------------------------------------- 1.7.7
+    # ---------------------------------------------------------------- 1.8.7
     lines = IK.head(4)[["Sub_Category", "Sales"]].reset_index(drop=True)
-    m.topic("1.7.7", "Relative, absolute and mixed references (F4)",
+    m.topic("1.8.7", "Relative, absolute and mixed references (F4)",
             "When copied, a relative reference (C5) moves with the formula; an absolute reference ($G$5) stays fixed. Press F4 while the cursor is on a reference to cycle C5 › $C$5 › C$5 › $C5.")
     m.steps(["The VAT rate sits in one yellow cell.",
              "In the first white cell type = then click the Sales cell beside it, type *(1+ then click the VAT cell and press F4 to make it absolute, type ) and press Enter.",
@@ -134,14 +134,14 @@ def m17(b, D):
                            m.X["chk"], "")
     m.r = r0 + 6
     m.n += 1
-    m.key_txt.append((m.n, "1.7.7", f"First white cell: ={A(r0 + 1, 2)}*(1+{vat}); copied down, the row number changes and {vat} stays. "
+    m.key_txt.append((m.n, "1.8.7", f"First white cell: ={A(r0 + 1, 2)}*(1+{vat}); copied down, the row number changes and {vat} stays. "
                                     f"Results: {', '.join(f'₦{v * 1.075:,.2f}' for v in lines.Sales)}."))
     m.ws.write(r0, 9, f"Ex {m.n}", m.X["exid"])
     m.note(f"Ex {m.n}: the four white cells above are the exercise; each has its own check.")
 
-    # ---------------------------------------------------------------- 1.7.8
+    # ---------------------------------------------------------------- 1.8.8
     y = D.Y.set_index("Year").Sales
-    m.topic("1.7.8", "Basic math formulas",
+    m.topic("1.8.8", "Basic math formulas",
             "Most business measures are simple arithmetic on two columns: cost, margin, attainment, average order value and growth. Write each once, then copy it down.")
     m.steps(["Cost = Sales - Profit.", "Margin = Profit ÷ Sales.", "Attainment = Sales ÷ Target.", "Average order value = Sales ÷ Orders.",
              "Growth = (this year - last year) ÷ last year."])
@@ -156,8 +156,8 @@ def m17(b, D):
     m.ex("What was chain growth from 2023 to 2024?", "=(SUMIFS(tYears[Sales],tYears[Year],2024)-SUMIFS(tYears[Sales],tYears[Year],2023))/SUMIFS(tYears[Sales],tYears[Year],2023)",
          (y[2024] - y[2023]) / y[2023], "pct", short="Growth 2024 vs 2023")
 
-    # ---------------------------------------------------------------- 1.7.9
-    m.topic("1.7.9", "Core built-in functions",
+    # ---------------------------------------------------------------- 1.8.9
+    m.topic("1.8.9", "Core built-in functions",
             "Excel has over 450 functions in categories on the Formulas tab. A small core covers most analyst work: maths, statistics, text, date, logical (lookups follow in Week 2).")
     m.steps(["Maths: SUMIF(range, criteria, sum_range).", "Statistical: COUNTIF(range, criteria).", "Text: PROPER, TRIM, LEFT, LEN.",
              "Date: YEAR, MONTH, TODAY.", "Logical: IF(test, value_if_true, value_if_false)."])
@@ -176,8 +176,8 @@ def m17(b, D):
     m.ex_text('What does =IF(Data_Stores25!F6<0,"Loss","Profit") return for Benin City?', "Loss", formula='=IF(Data_Stores25!F6<0,"Loss","Profit")',
               short="IF for Benin City")
 
-    # ---------------------------------------------------------------- 1.7.10
-    m.topic("1.7.10", "Using Insert Function (fx)",
+    # ---------------------------------------------------------------- 1.8.10
+    m.topic("1.8.10", "Using Insert Function (fx)",
             "If you don't know a function's name or its arguments, let Excel guide you: the fx button opens a searchable list and a form for the arguments.")
     m.steps(["Click the white cell.", "Click fx beside the formula bar (or press Shift+F3).",
              "Search 'count cells that meet a condition' › COUNTIF › OK.",
@@ -187,8 +187,8 @@ def m17(b, D):
          int((ST.Attainment >= 1).sum()), "int", short="COUNTIF via fx")
     m.ex_text("Which keys open Insert Function? (Type it as Shift+F3)", "Shift+F3", alts=("shift f3",))
 
-    # ---------------------------------------------------------------- 1.7.11
-    m.topic("1.7.11", "AutoSum and the six essential functions",
+    # ---------------------------------------------------------------- 1.8.11
+    m.topic("1.8.11", "AutoSum and the six essential functions",
             "AutoSum (Alt+=) writes a SUM for the numbers above or to the left; its drop-down offers the other everyday functions: SUM, AVERAGE, COUNT, COUNTA, MAX, MIN.")
     m.steps(["Click under a column of numbers and press Alt+=; check the range Excel proposes; Enter.",
              "Use the AutoSum drop-down for Average, Count Numbers, Max and Min.",
@@ -200,8 +200,8 @@ def m17(b, D):
     m.ex("What is the largest store Profit?", "=MAX(tStores25[Profit])", ST.Profit.max(), N, short="Largest Profit")
     m.ex("What is the smallest number of Orders at any store?", "=MIN(tStores25[Orders])", int(ST.Orders.min()), "int", short="Fewest Orders")
 
-    # ---------------------------------------------------------------- 1.7.12
-    m.topic("1.7.12", "Understanding formula errors",
+    # ---------------------------------------------------------------- 1.8.12
+    m.topic("1.8.12", "Understanding formula errors",
             "An error value tells you what went wrong. Read it before you change anything; use IFERROR only for errors you expect.")
     m.steps(["#DIV/0!: dividing by zero or a blank.", "#N/A: a lookup found no match.", "#NAME?: Excel doesn't recognise a name (often a typo).",
              "#VALUE!: wrong type, e.g. text in maths.", "#REF!: the referenced cell was deleted.", "####: the column is too narrow (not an error)."])
@@ -210,9 +210,9 @@ def m17(b, D):
     for fx_, err in [("=1/0", "#DIV/0!"), ("=SUMM(E2:E13)", "#NAME?"), ('="abc"*2', "#VALUE!")]:
         m.ex_text(f"Which error does {fx_} show?", err)
 
-    # ---------------------------------------------------------------- 1.7.13
+    # ---------------------------------------------------------------- 1.8.13
     six = ST.iloc[:6][["Store_Name", "Sales", "Target"]].reset_index(drop=True)
-    m.topic("1.7.13", "Copying and extending formulas across data",
+    m.topic("1.8.13", "Copying and extending formulas across data",
             "Write a formula once in the first row, then extend it. Relative references adjust for each row.")
     m.steps(["In the first white cell type =C?/D? using that row's Sales and Target (click the cells).",
              "Select it and the five white cells below, then press Ctrl+D (fill down). Or double-click the fill handle.",
@@ -232,13 +232,13 @@ def m17(b, D):
         m.ws.write_formula(r, 5, f'=IF({e}="","",IF(ABS({e}-{c}/{d})>0.00001,"✗",IF(ISFORMULA({e}),"✓","✗ typed: use a formula")))', m.X["chk"], "")
     m.r = r0 + 8
     m.n += 1
-    m.key_txt.append((m.n, "1.7.13", f"First white cell: ={A(r0 + 1, 2)}/{A(r0 + 1, 3)}, filled down. Results: "
+    m.key_txt.append((m.n, "1.8.13", f"First white cell: ={A(r0 + 1, 2)}/{A(r0 + 1, 3)}, filled down. Results: "
                                      + ", ".join(f"{v:.1%}" for v in six.Sales / six.Target) + "."))
     m.ws.write(r0, 8, f"Ex {m.n}", m.X["exid"])
 
-    # ---------------------------------------------------------------- 1.7.14
+    # ---------------------------------------------------------------- 1.8.14
     dept = D.DEPT
-    m.topic("1.7.14", "Practical multi-sector calculations",
+    m.topic("1.8.14", "Practical multi-sector calculations",
             "The same few patterns (ratio of totals, average, rate) answer questions in every sector.")
     m.steps(["Retail margin: SUM(profit) ÷ SUM(sales).", "Rate: COUNTIF(column, \"Yes\") ÷ COUNTA(ID column).",
              "Average from a summary table: weight each group by its size (SUMPRODUCT, Week 2).", "Ratio of totals: total ÷ count."])
@@ -257,7 +257,7 @@ def m17(b, D):
 
 
 # =====================================================================================================
-def m18(b, D):
+def m17(b, D):
     ST, SA = D.ST, D.SALES
     s25 = D.s25
     F = b.F
@@ -265,15 +265,15 @@ def m18(b, D):
     jan = jan[["Order_ID", "Order_Date", "Customer_Name", "Category", "Sub_Category", "Sales", "Quantity", "Discount", "Profit"]].reset_index(drop=True)
     njan = len(jan)
     prac = pd.concat([jan.iloc[:5], jan.iloc[[4]], jan.iloc[5:12], jan.iloc[[11]], jan.iloc[12:]]).reset_index(drop=True)
-    m = ModuleSheet(b, "1.8 Excel Tables", "1.8  Organising Data with Excel Tables",
-                    "Tutor walk-through after Module 1.8: datasets, converting ranges to tables, structured references, sorting, filtering, duplicates and the Total Row",
-                    "1.8.1 - 1.8.12")
+    m = ModuleSheet(b, "1.7 Excel Tables", "1.7  Organising Data with Excel Tables",
+                    "Tutor walk-through after Module 1.7: datasets, converting ranges to tables, structured references, sorting, filtering, duplicates and the Total Row",
+                    "1.7.1 - 1.7.12")
     m.dataset([("tSales", "Sheet Data_Sales (starts in A1)", f"{len(SA):,} SuperMart sales lines, 2022-2025: one row per product line."),
                ("tStores25", "Sheet Data_Stores25 (starts in A1)", "12 store rows, used for structured references."),
                ("tDirtySales", "Sheet Data_DirtySales (starts in A1)", "The raw FY2025 export, used for Remove Duplicates (on a copy)."),
                ("Ikeja January practice range", "On this sheet, below", f"Lagos - Ikeja's {njan} lines from January 2025 plus 2 repeated rows. "
-                                                                       "It is a plain range, NOT a table: you convert it in 1.8.4 and use it for 1.8.4 - 1.8.12.")])
-    m.h("Ikeja January practice range (plain range: convert it to a table named tIkejaJan in 1.8.4)")
+                                                                       "It is a plain range, NOT a table: you convert it in 1.7.4 and use it for 1.7.4 - 1.7.12.")])
+    m.h("Ikeja January practice range (plain range: convert it to a table named tIkejaJan in 1.7.4)")
     m.r += 1                                   # keep a blank row so Ctrl+T does not pick up the heading
     top = m.s.frame(prac, fmts={"Order_Date": "date", "Sales": N, "Quantity": "int", "Discount": "pct0", "Profit": N})
     last = top + len(prac) - 1
@@ -283,8 +283,8 @@ def m18(b, D):
     m.ws.set_column(3, 3, 17)
     m.ws.set_column(4, 5, 14)
 
-    # ---------------------------------------------------------------- 1.8.1
-    m.topic("1.8.1", "What is a dataset?",
+    # ---------------------------------------------------------------- 1.7.1
+    m.topic("1.7.1", "What is a dataset?",
             "A dataset is a structured collection of related data, usually a table in which each row is one record and each column one variable.")
     m.steps(["Open Data_Sales: one header row, then one row per sales line.", "ROWS counts records; COLUMNS counts variables."])
     m.worked([("Records in tSales", "=ROWS(tSales)", len(SA), "int", ""), ("Variables in tSales", "=COLUMNS(tSales)", SA.shape[1], "int", "")])
@@ -292,24 +292,24 @@ def m18(b, D):
     m.ex("How many records are in tStudents?", "=ROWS(tStudents)", len(D.STU), "int", short="Records in tStudents")
     m.ex("How many variables (columns) does tStores25 have?", "=COLUMNS(tStores25)", 10, "int", short="Columns in tStores25")
 
-    # ---------------------------------------------------------------- 1.8.2
-    m.topic("1.8.2", "Rows as records, columns as variables",
+    # ---------------------------------------------------------------- 1.7.2
+    m.topic("1.7.2", "Rows as records, columns as variables",
             "Read across a row to learn everything about one record; read down a column to see one variable for every record. Statistics calls them observations and variables; databases call them records and fields.")
     m.steps(["On Data_Sales, row 4 is the record with Row_ID 3.", "Column K (Profit) is one variable for all 9,994 records."])
     m.turn()
     m.ex("What is the Profit of the record with Row_ID 3 (row 4 of Data_Sales)?", "=Data_Sales!K4", int(SA.Profit[2]), N, short="Profit of Row_ID 3")
     m.ex_text("In statistics, a column is called a …", "Variable", alts=("variables",))
 
-    # ---------------------------------------------------------------- 1.8.3
-    m.topic("1.8.3", "Normal range vs Excel table",
+    # ---------------------------------------------------------------- 1.7.3
+    m.topic("1.7.3", "Normal range vs Excel table",
             "A range is any block of cells. An Excel table is a range turned into a named, structured object that Excel manages: headers, styles, filters, and it grows with the data.")
     m.steps(["Range formula: =SUM(Data_Sales!H2:H9995): fixed addresses that miss new rows.", "Table formula: =SUM(tSales[Sales]): readable, and includes new rows."])
     m.worked([("Range reference", "=SUM(Data_Sales!H2:H9995)", SA.Sales.sum(), N, ""), ("Structured reference", "=SUM(tSales[Sales])", SA.Sales.sum(), N, "Same today; only this one grows.")])
     m.turn()
     m.ex("Total Profit in tSales with a structured reference.", "=SUM(tSales[Profit])", SA.Profit.sum(), N, short="Total Profit in tSales")
 
-    # ---------------------------------------------------------------- 1.8.4
-    m.topic("1.8.4", "Converting a range to a table with Ctrl+T",
+    # ---------------------------------------------------------------- 1.7.4
+    m.topic("1.7.4", "Converting a range to a table with Ctrl+T",
             "Click any cell inside the data and press Ctrl+T. Excel selects the whole block, provided it has no blank rows or columns.")
     m.steps(["Click any cell in the Ikeja January practice range.", "Press Ctrl+T; check the range covers every row and column; keep 'My table has headers' ticked; OK.",
              "Table Design › Table Name: type tIkejaJan and press Enter."])
@@ -318,16 +318,16 @@ def m18(b, D):
                       '=IFERROR(IF(ROWS(INDIRECT("tIkejaJan"))>0,"✓ Table tIkejaJan found: "&ROWS(INDIRECT("tIkejaJan"))&" rows"),"Not yet: convert the range and name it tIkejaJan")',
                       "Not yet: convert the range and name it tIkejaJan", key=f"tIkejaJan with {len(prac)} rows (before duplicates are removed).")
 
-    # ---------------------------------------------------------------- 1.8.5
-    m.topic("1.8.5", "Creating and formatting Excel tables",
+    # ---------------------------------------------------------------- 1.7.5
+    m.topic("1.7.5", "Creating and formatting Excel tables",
             "A new table gets a style straight away. Table Design lets you change the style and turn parts on or off without touching the cells.")
     m.steps(["Click inside tIkejaJan › Table Design › Table Styles: pick a light style.", "Tick or untick Banded Rows, First Column, Filter Button.",
              "Format whole columns: select a column of the table (click its header edge) › Ctrl+1."])
     m.do([("Apply a light table style and turn on First Column.", "Order_ID values are bold."),
           ("Format the Discount column of tIkejaJan as 0%.", "0.2 shows as 20%.")])
 
-    # ---------------------------------------------------------------- 1.8.6
-    m.topic("1.8.6", "Table headers and structured references",
+    # ---------------------------------------------------------------- 1.7.6
+    m.topic("1.7.6", "Table headers and structured references",
             "A structured reference refers to a table or column by name instead of by address, e.g. tStores25[Sales] for the whole Sales column, [@Profit] for this row's value.")
     m.steps(["Type =SUM(tStores25[ and pick the column from the list.", "Inside a table, [@Column] means this row's value.", "tStores25[[#Totals],[Sales]] refers to the Total Row (when it is on)."])
     m.worked([("=SUM(tStores25[Sales])", "=SUM(tStores25[Sales])", ST.Sales.sum(), N, ""),
@@ -337,10 +337,10 @@ def m18(b, D):
     m.ex("How many stores are in the South-East zone? Use a structured reference.", '=COUNTIF(tStores25[Zone],"South-East")', int((ST.Zone == "South-East").sum()),
          "int", short="South-East stores")
 
-    # ---------------------------------------------------------------- 1.8.7
+    # ---------------------------------------------------------------- 1.7.7
     big = prac.Customer_Name[prac.Sales.idxmax()]
     furn = prac[prac.Category == "Furniture"]
-    m.topic("1.8.7", "Sorting data",
+    m.topic("1.7.7", "Sorting data",
             "Sorting reorders whole rows by one or more columns. In a table, every column moves together, so records stay intact.")
     m.steps(["Click the Sales header arrow in tIkejaJan › Sort Largest to Smallest.",
              "Several levels: Data › Sort (Alt, A, S, S) › Category A to Z › Add Level › Sales Largest to Smallest › OK."])
@@ -350,8 +350,8 @@ def m18(b, D):
     m.ex_text("After the two-level sort (Category A-Z, then Sales largest first), which customer is in the first row?",
               furn.Customer_Name[furn.Sales.idxmax()])
 
-    # ---------------------------------------------------------------- 1.8.8
-    m.topic("1.8.8", "Filtering data",
+    # ---------------------------------------------------------------- 1.7.8
+    m.topic("1.7.8", "Filtering data",
             "A filter hides rows you don't need, without deleting them. Each column arrow offers text, number or date filters.")
     m.steps(["Category arrow › untick Select All › tick Technology › OK.", "The status bar shows 'x of y records found'.", "Clear the filter: Data › Clear (or the arrow › Clear Filter)."])
     m.turn()
@@ -360,8 +360,8 @@ def m18(b, D):
     m.ex("Clear it, then Number Filters › Less Than › 0 on Profit. How many rows are shown?", f'=COUNTIF({R["Profit"]},"<0")', int((prac.Profit < 0).sum()), "int",
          short="Rows with a loss")
 
-    # ---------------------------------------------------------------- 1.8.9
-    m.topic("1.8.9", "Removing duplicates",
+    # ---------------------------------------------------------------- 1.7.9
+    m.topic("1.7.9", "Removing duplicates",
             "Remove Duplicates deletes rows whose chosen columns repeat an earlier row. Decide first what makes a row unique, and work on a copy.")
     m.steps(["Clear any filters. Click inside tIkejaJan › Data › Remove Duplicates.", "Keep every column ticked (a duplicate = the same in every column) › OK.",
              "Excel reports how many duplicates it removed and how many unique rows remain.",
@@ -372,8 +372,8 @@ def m18(b, D):
     m.note("Why 74? 60 repeated records plus 14 of the 15 empty rows (empty rows are identical to each other, so Excel keeps one and removes 14). "
            "Delete the one remaining empty row: 3,387 - 74 - 1 = 3,312 rows, matching the clean FY2025 file.")
 
-    # ---------------------------------------------------------------- 1.8.10
-    m.topic("1.8.10", "Auto-expansion and calculated columns",
+    # ---------------------------------------------------------------- 1.7.10
+    m.topic("1.7.10", "Auto-expansion and calculated columns",
             "Type in the row under a table and the table grows to include it. Type a formula in an empty column next to it and the formula fills every row: a calculated column.")
     m.steps(["Type Margin in the first empty column to the right of tIkejaJan's headers.", "In its first row type =[@Profit]/[@Sales] and press Enter: every row fills.",
              "Format the column as %."])
@@ -382,9 +382,9 @@ def m18(b, D):
                       '=IFERROR(IF(COUNT(INDIRECT("tIkejaJan[Margin]"))=ROWS(INDIRECT("tIkejaJan")),"✓ Margin fills every row","Margin column incomplete"),"Not yet: add a Margin column to tIkejaJan")',
                       "Not yet: add a Margin column to tIkejaJan", key="Margin = [@Profit]/[@Sales] in every row of tIkejaJan.")
 
-    # ---------------------------------------------------------------- 1.8.11
+    # ---------------------------------------------------------------- 1.7.11
     tech = jan[jan.Category == "Technology"].Sales.sum()
-    m.topic("1.8.11", "Table design, Total Row and naming tables",
+    m.topic("1.7.11", "Table design, Total Row and naming tables",
             "Give every table a meaningful name (t + a clear noun). The Total Row adds quick totals that respect filters: it uses SUBTOTAL.")
     m.steps(["Table Design › tick Total Row (or Ctrl+Shift+T).", "Click the Total Row cell under Sales › choose Sum.", "Filter Category = Technology: the total changes to the visible rows only.",
              "Formulas › Name Manager (Ctrl+F3) lists every table and name."])
@@ -393,8 +393,8 @@ def m18(b, D):
          short="Technology Sales total")
     m.ex_text("Which function does the Total Row write?", "SUBTOTAL")
 
-    # ---------------------------------------------------------------- 1.8.12
-    m.topic("1.8.12", "Why Excel tables are better than normal ranges",
+    # ---------------------------------------------------------------- 1.7.12
+    m.topic("1.7.12", "Why Excel tables are better than normal ranges",
             "Tables remove a whole class of mistakes: rows missed by formulas, formulas copied to only some rows, unreadable references and records scrambled by sorting one column.")
     m.steps(["Write =SUM(tIkejaJan[Sales]) somewhere on this sheet.", "Add a row under tIkejaJan with Sales 100000.", "Watch the SUM grow by 100,000. A fixed range like B5:B36 would not."])
     m.turn()
@@ -637,6 +637,6 @@ def m19(b, D):
 
 
 def build(b, D):
-    m17(b, D)
     m18(b, D)
+    m17(b, D)
     m19(b, D)

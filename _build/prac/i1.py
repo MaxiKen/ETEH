@@ -1286,7 +1286,7 @@ I["1.6.2"] = [LV("Type challenge: make Excel produce each data type", [
     [("Type something in @D2 that is a number", "✔. Then text in @D3 (any word)"),
      ("@D4 needs a date: someone types 2025-06-12", "✔ date"),
      ("@D5 needs a logical: type TRUE, or =5>3", "✔: TRUE and FALSE are their own type"),
-     ("@D6 needs an error: how? Type =1/0", "#DIV/0! and ✔: errors are values too, and 1.7.12 explains each one"),
+     ("@D6 needs an error: how? Type =1/0", "#DIV/0! and ✔: errors are values too, and 1.8.12 explains each one"),
      ("Look at @D7: already ✔ while it is empty", "Blank is a type. Type a space in @D7: ✘. A space is text, not blank, a common hidden problem"),
      ("Read @F8", "6 / 6: number, text, date, logical, error, blank")],
     reset="Reset: select @D2:@D7 > Home > Clear > Clear All",
@@ -1486,11 +1486,11 @@ I["1.6.14"] = [LV("Clean-up scoreboard: get every counter to 0", _g1614, [
     cf=[("@H2:@H4", "=@H2=0", "good"), ("@H2:@H4", "=@H2>0", "bad")])]
 
 
-# ============================================================================================================== 1.7
-d = B("1.7.1")
+# ============================================================================================================== 1.8
+d = B("1.8.1")
 _ops = ["*", "+", "-", "/"]
 _k171 = 1
-I["1.7.1"] = [LV("Build a formula from its parts", [
+I["1.8.1"] = [LV("Build a formula from its parts", [
     [SP("Pick an order"), None, None, None, IN(d.OrderID[0]), None, N("Each order's Qty and UnitPrice come from the table above")],
     [SP("Pick an operator"), None, None, None, IN("*")],
     [SP("Qty  (operator)  UnitPrice"), None, None, None,
@@ -1513,10 +1513,10 @@ I["1.7.1"] = [LV("Build a formula from its parts", [
      f"@F7 shows the formula text. Same {ng(d.Qty[0] * d.UnitPrice[0])}, but this one will update"),
 ], reset=f"Reset: type {d.OrderID[0]} in @F1, * in @F2; delete @F6", dv=[("@F1", "{OrderID:}"), ("@F2", _ops)])]
 
-d = B("1.7.2")
+d = B("1.8.2")
 _fn = ["SUM", "AVERAGE", "MIN", "MAX", "COUNT"]
 _vals = {"SUM": d.Bill.sum(), "AVERAGE": d.Bill.mean(), "MIN": d.Bill.min(), "MAX": d.Bill.max(), "COUNT": len(d)}
-I["1.7.2"] = [LV("One range, five functions: pick a name", [
+I["1.8.2"] = [LV("One range, five functions: pick a name", [
     [SP("Function name"), None, None, None, IN("SUM")],
     [SP("The formula you would type"), None, None, None, OUT('="="&@F1&"("&"{Bill:}"&")"', span=2)],
     [SP("Result on the 20 bills"), None, None, None,
@@ -1531,10 +1531,10 @@ I["1.7.2"] = [LV("One range, five functions: pick a name", [
     ("In a spare cell type =SUM( and stop", "The tooltip shows SUM(number1, [number2], …): the arguments the function needs"),
 ], reset="Reset: type SUM in @F1", dv=[("@F1", _fn)])]
 
-d = B("1.7.3")
+d = B("1.8.3")
 _plus = "=" + "+".join(f"{{Revenue@{k}}}" for k in range(1, len(d) + 1))
 _k3 = 5
-I["1.7.3"] = [LV("Insert a booking: which total notices?", [
+I["1.8.3"] = [LV("Insert a booking: which total notices?", [
     [H("", span=3), None, None, H("Total"), H("Formula inside", span=3)],
     [C("Formula: every cell added with +", span=3), None, None, OUT(_plus, "naira"),
      C("=F…+F…+F…  (10 separate references)", span=3, text=True)],
@@ -1557,7 +1557,7 @@ for i, (t, a) in enumerate(_eq, 2):
     _g174.append([C(t, span=2, text=True), None, IN(None), IN(None),
                   OUT(f'=IF(@E{i}="","",IF(ISFORMULA(@E{i}),"Calculation = "&@E{i},"Text: "&@E{i}))', span=2, ans=""), None,
                   OUT(f'=IF(OR(@D{i}="",@E{i}=""),"",IF(LEFT(@F{i},4)=LEFT(@D{i},4),"✔","✘"))', wrap=False, ans="")])
-I["1.7.4"] = [LV("Text or calculation? Predict, then type", _g174, [
+I["1.8.4"] = [LV("Text or calculation? Predict, then type", _g174, [
     ("For each row: will Excel calculate this, or keep it as text? Pick in column D", "Most get 5+3 and =5+3 right"),
     ("Type each entry in column E exactly as shown in column B", "5+3 stays text; =5+3 gives 8"),
     ("Look at @E4 (+5+3) in the formula bar", "Excel added the = for you: =+5+3. A leading + also starts a formula"),
@@ -1574,7 +1574,7 @@ _g175 += [[None],
           [SP("Target: make 20 using only 2, 3 and 4 →", 2), None, IN(None),
            OUT('=IF(@D8="","",IF(AND(@D8=20,ISNUMBER(FIND("2",FORMULATEXT(@D8))),ISNUMBER(FIND("3",FORMULATEXT(@D8))),'
                'ISNUMBER(FIND("4",FORMULATEXT(@D8)))),"✔ hit: "&FORMULATEXT(@D8),"✘ "&@D8&", try again"))', span=3, ans="")]]
-I["1.7.5"] = [LV("BODMAS: predict before you press Enter", _g175, [
+I["1.8.5"] = [LV("BODMAS: predict before you press Enter", _g175, [
     ("Cover column E. Read the first formula and predict the result; type it in @D2", "Many say 20; Excel says 14: × before +"),
     ("Do the rest one at a time", "20 (brackets first), 8 (÷ before −), 16 (power first)"),
     ("Last row, =-2^2 (@E6)", "Excel says 4: the minus sign is applied before the power. Write =-(2^2) for −4"),
@@ -1582,7 +1582,7 @@ I["1.7.5"] = [LV("BODMAS: predict before you press Enter", _g175, [
 ], reset="Reset: select @D2:@D6 and @D8 and press Delete",
     cf=[("@F2:@F6", '=@F2="✔"', "good"), ("@F2:@F6", '=@F2="✘"', "bad")])]
 
-d = B("1.7.6")
+d = B("1.8.6")
 _trap = {3: "price", 4: "cost"}
 _g176 = [[H("Product", span=2), None, H("Profit per unit"), H("Formula inside", span=3)]]
 for k in range(1, 6):
@@ -1597,7 +1597,7 @@ _g176 += [[SP("Total of these five", 2), None, OUT("=SUM(@D2:@D6)", "naira")],
           [SP("Same total straight from the table", 2), None,
            OUT("=SUMPRODUCT({UnitPrice@1}:{UnitPrice@5}-{UnitCost@1}:{UnitCost@5})", "naira")]]
 _p6 = d.head(5)
-I["1.7.6"] = [LV("Two of these formulas have a number typed in. Find them", _g176, [
+I["1.8.6"] = [LV("Two of these formulas have a number typed in. Find them", _g176, [
     ("Read @D2:@D6 and both totals", f"All look right; both totals are {ng((_p6.UnitPrice - _p6.UnitCost).sum())}"),
     (f"Change {{UnitCost@3}} ({d.Product[2]}) from {int(d.UnitCost[2]):,} to 30000",
      f"The table total drops by {ng(30000 - d.UnitCost[2])}; @D4 does not move. @D8 and @D7 disagree (red)"),
@@ -1607,7 +1607,7 @@ I["1.7.6"] = [LV("Two of these formulas have a number typed in. Find them", _g17
 ], reset=f"Reset: type {int(d.UnitCost[2])} in {{UnitCost@3}} and {int(d.UnitPrice[3])} in {{UnitPrice@4}}",
     cf=[("@D7:@D8", "=@D$7<>@D$8", "bad"), ("@D7:@D8", "=@D$7=@D$8", "good")])]
 
-d = B("1.7.7")
+d = B("1.8.7")
 _g177 = [[SP("VAT rate (one cell)", 3), None, None, IN(0.075, "pct")],
          [H("Product"), H("Price"), None, None, H("VAT with $  (=Price*@$E$1)", tok=True), H("VAT without $  (copied)"), H("Formula in that cell", span=2)]]
 for j in range(5):
@@ -1615,7 +1615,7 @@ for j in range(5):
     _g177.append([C(d.Product[j]), OUT(f"={{UnitPrice@{j + 1}}}", "naira"), None, None,
                   OUT(f"=@C{gi}*@$E$1", "naira"), OUT(f"=@C{gi}*@E{1 + j}", "naira"),
                   C(f"=@C{gi}*@E{1 + j}", tok=True, span=2)])
-I["1.7.7"] = [LV("Copy a VAT formula down, with and without $", _g177, [
+I["1.8.7"] = [LV("Copy a VAT formula down, with and without $", _g177, [
     ("Look at @F3:@F7 and @G3:@G7", f"With $: every row has VAT. Without $: only {d.Product[0]} is right; the rest show ₦0"),
     ("Read column H", "Without $ the rate reference slid down one row per row (@E1, @E2, @E3 …), onto empty cells"),
     ("Change the rate in @E1 to 10%", "The whole $ column updates; the copied column still has one correct cell"),
@@ -1624,8 +1624,8 @@ I["1.7.7"] = [LV("Copy a VAT formula down, with and without $", _g177, [
 ], reset="Reset: type 7.5% in @E1; Ctrl+Z the copy (column G must again show one right row and four ₦0)",
     ok_empty=["E2", "E3", "E4", "E5"])]
 
-d = B("1.7.8")
-I["1.7.8"] = [LV("Payroll calculator: pick a staff member", [
+d = B("1.8.8")
+I["1.8.8"] = [LV("Payroll calculator: pick a staff member", [
     [SP("Staff member"), None, None, None, IN(d.Name[0])],
     [SP("Pay rise to test"), None, None, None, IN(0, "pct0")],
     [SP("Working days this month"), None, None, None, IN(22, "int")],
@@ -1640,15 +1640,15 @@ I["1.7.8"] = [LV("Payroll calculator: pick a staff member", [
     ("Read @F5:@F9", f"{d.Name[0]}: {ng(d.MonthlySalary[0])} a month, {ng(d.MonthlySalary[0] * 12)} a year, bonus {ng(d.MonthlySalary[0] * d.Bonus[0])}, {ng(d.MonthlySalary[0] / 22)} a day"),
     ("Type 10% in @F2", f"Every line moves; the change is {ng(d.MonthlySalary[0] * 0.1)}. All four operators are at work"),
     ("Type 20 in @F3", f"Only the daily rate changes: {ng(d.MonthlySalary[0] * 1.1 / 20)}"),
-    ("Type 0 in @F3", "#DIV/0!: dividing by zero is impossible (more in 1.7.12)"),
+    ("Type 0 in @F3", "#DIV/0!: dividing by zero is impossible (more in 1.8.12)"),
     ("Pick another name in @F1", "Same formulas, new person"),
 ], reset=f"Reset: {d.Name[0]} in @F1, 0% in @F2, 22 in @F3", dv=[("@F1", "{Name:}")])]
 
-d = B("1.7.9")
+d = B("1.8.9")
 _kano = d[d.City == "Kano"].RainfallMm
 _kz = row_of(d, (d.City == "Kano") & (d.RainfallMm == 0))
 _fx = '=IF(@F1="Both",{f}({{RainfallMm:}}),{f}IFS({{RainfallMm:}},{{City:}},@F1))'
-I["1.7.9"] = [LV("Pick a city, then break COUNT", [
+I["1.8.9"] = [LV("Pick a city, then break COUNT", [
     [SP("City"), None, None, None, IN("Both")],
     [SP("SUM"), None, None, None, OUT('=IF(@F1="Both",SUM({RainfallMm:}),SUMIFS({RainfallMm:},{City:},@F1))', "#,##0")],
     [SP("AVERAGE"), None, None, None, OUT(_fx.format(f="AVERAGE"), "#,##0.0")],
@@ -1664,10 +1664,10 @@ I["1.7.9"] = [LV("Pick a city, then break COUNT", [
     ("Pick Lagos", f"Average {d[d.City == 'Lagos'].RainfallMm.mean():.1f}: more than double Kano's"),
 ], reset=f"Reset: type 0 in {{RainfallMm@{_kz}}}, Both in @F1", dv=[("@F1", ["Both", "Lagos", "Kano"])])]
 
-d = B("1.7.10")
+d = B("1.8.10")
 _st = "Benue"
 _avg = d[d.State == _st].YieldTonnes.mean()
-I["1.7.10"] = [LV("Fill the fx boxes, the checker marks it", [
+I["1.8.10"] = [LV("Fill the fx boxes, the checker marks it", [
     [SP("State to average"), None, None, None, IN(_st)],
     [SP("Build it here with fx: AVERAGEIF →"), None, None, None, IN(None, "dec2")],
     [SP("Checker"), None, None, None,
@@ -1682,7 +1682,7 @@ I["1.7.10"] = [LV("Fill the fx boxes, the checker marks it", [
 ], reset=f"Reset: delete @F2, type {_st} in @F1", dv=[("@F1", sorted(d.State.unique()))],
     cf=[("@F3", '=LEFT(@F3,1)="✔"', "good"), ("@F3", '=LEFT(@F3,1)="✘"', "bad")])]
 
-d = B("1.7.11")
+d = B("1.8.11")
 _bills = [int(x) for x in d.Bill[:8]]
 _gap = 4                                # 0-based position left empty: a meter not read this month
 _g1711 = [[H("Meter"), H("Bill")]]
@@ -1690,7 +1690,7 @@ for j in range(8):
     _g1711.append([C(d.MeterNo[j]), C(_bills[j], "naira") if j != _gap else HL(None, "naira")])
 _g1711 += [[L("Alt+= here →"), IN(None, "naira"), None, OUT('=IF(@C10="","",IF(@C10=SUM(@C2:@C9),"✔ all 8 rows","✘ AutoSum stopped at the gap: only "&TEXT(@C10,"#,##0")))', span=4, ans="")]]
 _below = sum(_bills[_gap + 1:])
-I["1.7.11"] = [LV("AutoSum guesses the range: watch it guess wrong", _g1711, [
+I["1.8.11"] = [LV("AutoSum guesses the range: watch it guess wrong", _g1711, [
     ("Click @C10 and press Alt+=", f"Excel proposes a range: only the cells below the gap ({d.MeterNo[_gap]} has no reading)"),
     ("Press Enter", f"{ng(_below)} and ✘: AutoSum stops at the first empty cell"),
     (f"Type 0 in @C{2 + _gap}", f"Still {ng(_below)}: the formula keeps its old range. Click @C10, press F2 to see"),
@@ -1699,7 +1699,7 @@ I["1.7.11"] = [LV("AutoSum guesses the range: watch it guess wrong", _g1711, [
 ], reset=f"Reset: delete @C10 and @C{2 + _gap}",
     cf=[("@E10", '=LEFT(@E10,1)="✔"', "good"), ("@E10", '=LEFT(@E10,1)="✘"', "bad")])]
 
-d = B("1.7.12")
+d = B("1.8.12")
 _err = ('"#NULL!: two ranges that do not meet","#DIV/0!: dividing by zero or by an empty cell","#VALUE!: text where a number is needed",'
         '"#REF!: the cell it pointed at was deleted","#NAME?: a misspelt function or name","#NUM!: an impossible number",'
         '"#N/A: the value was not found","getting data","#SPILL!: something blocks the answer","","","","#CALC!: an empty result"')
@@ -1713,7 +1713,7 @@ _g1712 += [[None],
            [SP("Speed of delivery (km/h)", 2), None, IN(d.DeliveryID[3]),
             OUT('=INDEX({Km:},MATCH(@D8,{DeliveryID:},0))/(INDEX({ActualMins:},MATCH(@D8,{DeliveryID:},0))/60)', "dec1", ans="#DIV/0!"),
             OUT(_dec.format(i=8), span=4, ans="#DIV/0!: dividing by zero or by an empty cell")]]
-I["1.7.12"] = [LV("Error factory: make each error, then read it", _g1712, [
+I["1.8.12"] = [LV("Error factory: make each error, then read it", _g1712, [
     ("Type the five formulas from column D into @E2:@E6, one at a time", "Each error appears; column F explains it in plain words"),
     ("Look at @E8: delivery DL-7004", "#DIV/0!: its ActualMins is 0"),
     (f"Pick {d.DeliveryID[6]} in @D8", "#VALUE!: someone typed n/a in ActualMins"),
@@ -1722,7 +1722,7 @@ I["1.7.12"] = [LV("Error factory: make each error, then read it", _g1712, [
 ], reset=f"Reset: delete @E2:@E6, type 0 back in DL-7004's ActualMins, pick {d.DeliveryID[3]} in @D8",
     dv=[("@D8", "{DeliveryID:}")])]
 
-d = B("1.7.13")
+d = B("1.8.13")
 _q = [int(x) for x in d.Qty[:8]]
 _p = [int(x) for x in d.UnitPrice[:8]]
 _hole = 4
@@ -1730,7 +1730,7 @@ _g1713 = [[H("Order"), H("UnitPrice"), H("Qty"), H("Sales")]]
 for j in range(8):
     _g1713.append([C(d.OrderID[j]), C(_p[j], "naira"), HL(None) if j == _hole else C(_q[j]), C(None, "naira")])
 _g1713 += [[SP("Sales cells filled", 3), None, None, OUT('=COUNT(@E2:@E9)&" of 8"')]]
-I["1.7.13"] = [LV("Double-click the fill handle: where does it stop?", _g1713, [
+I["1.8.13"] = [LV("Double-click the fill handle: where does it stop?", _g1713, [
     ("Click @E2, type =@C2*@D2, Enter. Click @E2 again", f"{ng(_p[0] * _q[0])}"),
     ("Double-click the small square at the bottom-right of @E2", f"It fills down and stops at {d.OrderID[_hole - 1]}: the red Qty cell next to it is empty. @E10 says {_hole} of 8"),
     ("Would you have noticed in a list of 5,000 rows?", "Always press Ctrl+Down after filling to check it reached the end"),
@@ -1738,9 +1738,9 @@ I["1.7.13"] = [LV("Double-click the fill handle: where does it stop?", _g1713, [
     ("Click @E9 and press F2", "=@C9*@D9: each copy points at its own row (relative references)"),
 ], reset="Reset: delete @E2:@E9 and the red Qty cell")]
 
-r14, u14, h14 = B("1.7.14", 1), B("1.7.14", 2), B("1.7.14", 3)
+r14, u14, h14 = B("1.8.14", 1), B("1.8.14", 2), B("1.8.14", 3)
 _m0 = 1 - r14.UnitCost.sum() / r14.UnitPrice.sum()
-I["1.7.14"] = [LV("Three sectors, three dials", [
+I["1.8.14"] = [LV("Three sectors, three dials", [
     [H("Sector", span=2), None, H("Dial"), H("Set to"), H("Live result", span=2), None, H("Status")],
     [C("Retail", span=2), None, C("Discount on every price"), IN(0, "pct0"),
      OUT("=1-SUM({1:UnitCost:})/(SUM({1:UnitPrice:})*(1-@E2))", "pct", span=2), None,
@@ -1760,11 +1760,11 @@ I["1.7.14"] = [LV("Three sectors, three dials", [
     cf=[("@H2:@H4", '=LEFT(@H2,1)="✔"', "good"), ("@H2:@H4", '=LEFT(@H2,1)="✘"', "bad")])]
 
 
-# ============================================================================================================== 1.8
-d = B("1.8.1")
+# ============================================================================================================== 1.7
+d = B("1.7.1")
 _all = "{StaffID@1}:{Status@%d}" % len(d)
 _k2 = 2
-I["1.8.1"] = [LV("Dataset health check: break the rules, watch the checks", [
+I["1.7.1"] = [LV("Dataset health check: break the rules, watch the checks", [
     [H("Rule", span=4), None, None, None, H("Live check"), H("OK?")],
     [C("One record per row: every StaffID is different", span=4), None, None, None,
      OUT('=SUMPRODUCT(({StaffID:}<>"")/COUNTIF({StaffID:},{StaffID:}&""))&" unique of "&ROWS({StaffID:})'),
@@ -1786,9 +1786,9 @@ I["1.8.1"] = [LV("Dataset health check: break the rules, watch the checks", [
 ], reset="Reset: Ctrl+Z until all four checks are ✔",
     cf=[("@G2:@G5", '=@G2="✔"', "good"), ("@G2:@G5", '=@G2="✘"', "bad")])]
 
-d = B("1.8.2")
+d = B("1.7.2")
 _vars = list(d.columns)
-I["1.8.2"] = [LV("Pick a record and a variable: they cross at one cell", [
+I["1.7.2"] = [LV("Pick a record and a variable: they cross at one cell", [
     [SP("Record (a row): StaffID"), None, None, None, IN(d.StaffID[6])],
     [SP("Variable (a column)"), None, None, None, IN("Location")],
     [SP("The cell where they cross"), None, None, None,
@@ -1806,9 +1806,9 @@ I["1.8.2"] = [LV("Pick a record and a variable: they cross at one cell", [
     ("Right-click the Status column header > Insert, type Phone in the header", f"@F7 becomes {len(d.columns) + 1}. Ctrl+Z"),
 ], reset=f"Reset: {d.StaffID[6]} in @F1, Location in @F2", dv=[("@F1", "{StaffID:}"), ("@F2", _vars)])]
 
-n3 = B("1.8.3", 1)
+n3 = B("1.7.3", 1)
 _lk = int(n3.AnnualRent[(n3.Area == "Lekki Phase 1") & (n3.Type == "Duplex")].iloc[0])
-I["1.8.3"] = [LV("Sort one column in each: which keeps its rows together?", [
+I["1.7.3"] = [LV("Sort one column in each: which keeps its rows together?", [
     [H("Rent of the Lekki Phase 1 Duplex (should be " + f"{ng(_lk)})", span=4), None, None, None, H("Reads"), H("OK?")],
     [C("From the normal range (left)", span=4), None, None, None,
      OUT('=SUMIFS({1:AnnualRent:},{1:Area:},"Lekki Phase 1",{1:Type:},"Duplex")', "naira"), CHK(f'=IF(@F2={_lk},"✔","✘ rows scrambled")')],
@@ -1825,8 +1825,8 @@ I["1.8.3"] = [LV("Sort one column in each: which keeps its rows together?", [
 ], reset="Reset: Ctrl+Z the sorts",
     cf=[("@G2:@G3", '=LEFT(@G2,1)="✔"', "good"), ("@G2:@G3", '=LEFT(@G2,1)="✘"', "bad")])]
 
-d = B("1.8.4")
-I["1.8.4"] = [LV("Is it a table yet? A cell that only works once it is", [
+d = B("1.7.4")
+I["1.7.4"] = [LV("Is it a table yet? A cell that only works once it is", [
     [SP("Bookings in a table called tBookings"), None, None, None,
      OUT('=IFERROR(ROWS(INDIRECT("tBookings[BookingID]")),"no table called tBookings yet")', span=3, ans="no table called tBookings yet")],
     [SP("Cancelled bookings in tBookings"), None, None, None,
@@ -1839,9 +1839,9 @@ I["1.8.4"] = [LV("Is it a table yet? A cell that only works once it is", [
     ("Table Design > Convert to Range > Yes", "Back to a normal range: @F1 goes back to 'no table'"),
 ], reset="Reset: delete the new booking row; if the table still exists, Table Design > Convert to Range, then Home > Clear > Clear Formats on the old table area")]
 
-d = B("1.8.5")
+d = B("1.7.5")
 _crops = sorted(d.Crop.unique())
-I["1.8.5"] = [LV("Table formatting that follows a choice", [
+I["1.7.5"] = [LV("Table formatting that follows a choice", [
     [SP("Highlight this crop in the table"), None, None, None, IN("Rice")],
     [SP("Farms growing it"), None, None, None, OUT("=COUNTIF(tStyle[Crop],@F1)", "int")],
     [SP("Average yield (tonnes)"), None, None, None, OUT("=AVERAGEIF(tStyle[Crop],@F1,tStyle[YieldTonnes])", "dec2")],
@@ -1853,11 +1853,11 @@ I["1.8.5"] = [LV("Table formatting that follows a choice", [
 ], reset="Reset: Rice in @F1; restore the original table style", dv=[("@F1", _crops)],
     cf=[("{FarmID@1}:{YieldTonnes@%d}" % len(d), "=${Crop@1}=@$F$1", "blue")])]
 
-d = B("1.8.6")
+d = B("1.7.6")
 _stores = sorted(d.Store.unique())
 _cats = sorted(d.Category.unique())
 _v = lambda s, c: int(d[(d.Store == s) & (d.Category == c)].Sales.sum())
-I["1.8.6"] = [LV("Structured references read like a sentence", [
+I["1.7.6"] = [LV("Structured references read like a sentence", [
     [SP("Store"), None, None, None, IN("Bodija")],
     [SP("Category"), None, None, None, IN("Electronics")],
     [SP("Sales  =SUMIFS(tOrders[Sales], tOrders[Store], store, tOrders[Category], category)"), None, None, None,
@@ -1872,10 +1872,10 @@ I["1.8.6"] = [LV("Structured references read like a sentence", [
     ("Type Sales back in the header", "The formula follows again"),
 ], reset="Reset: Bodija in @F1, Electronics in @F2; header back to Sales", dv=[("@F1", _stores), ("@F2", _cats)])]
 
-d = B("1.8.7")
+d = B("1.7.7")
 _top = d.sort_values("Total", ascending=False, kind="stable")
 _fac = d.sort_values(["Faculty", "Total"], ascending=[True, False], kind="stable")
-I["1.8.7"] = [LV("Who is in row 1? Predict, sort, check", [
+I["1.7.7"] = [LV("Who is in row 1? Predict, sort, check", [
     [H("", span=3), None, None, H("Live: first row of tSort", span=2), None, H("Your prediction"), H("Check")],
     [C("Name in the first row", span=3), None, None, OUT("=INDEX(tSort[Name],1)", span=2), None, IN(None),
      CHK('=IF(@G2="","",IF(@G2=@E2,"✔","✘"))')],
@@ -1891,7 +1891,7 @@ I["1.8.7"] = [LV("Who is in row 1? Predict, sort, check", [
 ], reset="Reset: sort MatricNo A to Z; delete @G2:@G3",
     cf=[("@H2:@H3", '=@H2="✔"', "good"), ("@H2:@H3", '=@H2="✘"', "bad")])]
 
-d = B("1.8.8")
+d = B("1.7.8")
 _ch = [(int(d[d.City == "Ibadan"].Fee.sum()), int((d.City == "Ibadan").sum()), "City = Ibadan"),
        (int(d[d.Status == "Late"].Fee.sum()), int((d.Status == "Late").sum()), "Status = Late"),
        (int(d[d.Rider == "Rukayat Okafor"].Fee.sum()), int((d.Rider == "Rukayat Okafor").sum()), "Rider = Rukayat Okafor")]
@@ -1904,7 +1904,7 @@ for j, (fee, n, _) in enumerate(_ch):
     gi = 6 + j
     _g188.append([C(f"{n} rows worth {ng(fee)}", span=4), None, None, None,
                   CHK(f'=IF(AND(@F1={n},@F2={fee}),"✔ cracked","…")')])
-I["1.8.8"] = [LV("Crack the filter", _g188, [
+I["1.7.8"] = [LV("Crack the filter", _g188, [
     ("Read @F1:@F3", f"{len(d)} rows, {ng(d.Fee.sum())} both ways: nothing filtered yet"),
     ("Challenge 1: which filter gives the first target? Try it", f"Answer: {_ch[0][2]}. @F2 drops to {ng(_ch[0][0])}; @F3 stays {ng(d.Fee.sum())}"),
     ("Clear the filter (Data > Clear). Challenge 2", f"{_ch[1][2]}: {_ch[1][1]} rows"),
@@ -1913,11 +1913,11 @@ I["1.8.8"] = [LV("Crack the filter", _g188, [
 ], reset="Reset: Data > Clear (all filters off)",
     cf=[("@F6:@F8", '=LEFT(@F6,1)="✔"', "good")])]
 
-d = B("1.8.9")
+d = B("1.7.9")
 _u = d.drop_duplicates()
 _dups = len(d) - len(_u)
 _over = int(d.Amount.sum() - _u.Amount.sum())
-I["1.8.9"] = [LV("Duplicate detector: before and after", [
+I["1.7.9"] = [LV("Duplicate detector: before and after", [
     [SP("Rows in the table"), None, None, None, OUT("=ROWS(tDup[TxnID])", "int")],
     [SP("Different TxnIDs"), None, None, None, OUT("=SUMPRODUCT(1/COUNTIF(tDup[TxnID],tDup[TxnID]))", "int")],
     [SP("Duplicate rows"), None, None, None, OUT("=@F1-@F2", "int")],
@@ -1932,9 +1932,9 @@ I["1.8.9"] = [LV("Duplicate detector: before and after", [
 ], reset="Reset: Ctrl+Z until @F1 shows %d" % len(d),
     cf=[("@F3", "=@F3>0", "bad"), ("@F3", "=@F3=0", "good")])]
 
-d = B("1.8.10")
+d = B("1.7.10")
 _mg = int((d.UnitPrice - d.UnitCost).sum())
-I["1.8.10"] = [LV("Watch the table grow", [
+I["1.7.10"] = [LV("Watch the table grow", [
     [SP("Rows in tCalc"), None, None, None, OUT("=ROWS(tCalc[ProductID])", "int")],
     [SP("Columns in tCalc"), None, None, None, OUT("=COLUMNS(tCalc[#Headers])", "int", ans=len(d.columns))],
     [SP("Total of a Margin column"), None, None, None,
@@ -1946,9 +1946,9 @@ I["1.8.10"] = [LV("Watch the table grow", [
     ("Type P13 under the last ProductID, then a price and cost", f"@F1 shows {len(d) + 1}; the Margin formula copied itself into the new row"),
 ], reset="Reset: delete the P13 row (right-click > Delete > Table Rows) and the Margin column (right-click > Delete > Table Columns)")]
 
-d = B("1.8.11")
+d = B("1.7.11")
 _dflt = int(d[d.Status == "Default"].LoanAmount.sum())
-I["1.8.11"] = [LV("Name the table, then use the name", [
+I["1.7.11"] = [LV("Name the table, then use the name", [
     [SP("Loan book in a table called tLoans"), None, None, None,
      OUT('=IFERROR(SUM(INDIRECT("tLoans[LoanAmount]")),"no table called tLoans yet")', "naira", span=3, ans="no table called tLoans yet")],
     [SP("Share of the book in Default"), None, None, None,
@@ -1962,9 +1962,9 @@ I["1.8.11"] = [LV("Name the table, then use the name", [
     ("Data > Clear", "All 20 loans again"),
 ], reset="Reset: Data > Clear; untick Total Row; rename the table back to tTotal")]
 
-d = B("1.8.12")
+d = B("1.7.12")
 _n = len(d)
-I["1.8.12"] = [LV("Add a month: which average notices?", [
+I["1.7.12"] = [LV("Add a month: which average notices?", [
     [H("", span=4), None, None, None, H("Rows used"), H("Average price")],
     [C("By table name  =AVERAGE(tGrow[PricePerLitre])", span=4), None, None, None,
      OUT("=ROWS(tGrow[PricePerLitre])", "int"), OUT("=AVERAGE(tGrow[PricePerLitre])", "dec1")],
@@ -2183,7 +2183,7 @@ I["1.9.10"] = [LV("The South-West report is short of money", [
     cf=[("@F3", "=@F3>0", "bad"), ("@F3", "=@F3=0", "good")])]
 
 d = B("1.9.12")
-_reg = list(B("1.8.1").columns)
+_reg = list(B("1.7.1").columns)
 _g1912 = [[SP("Look up a column"), None, None, None, IN("HireDate")],
           [SP("Meaning"), None, None, None, OUT('=IFERROR(INDEX({Meaning:},MATCH(@F1,{Column:},0)),"✘ not documented")', span=3)],
           [SP("Type"), None, None, None, OUT('=IFERROR(INDEX({Type:},MATCH(@F1,{Column:},0)),"")', span=2)],
@@ -2203,7 +2203,7 @@ _g1912 += [[None] * 1, [H("Add a dictionary row:  Column"), H("Meaning", span=2)
            [IN(None), IN(None, span=2), None, IN(None), IN(None, span=2)]]
 I["1.9.12"] = [LV("Data dictionary: look up, then find the gap", _g1912, [
     ("Pick HireDate, then MonthlySalary in @F1", "What it means, its type and where it came from, without asking anyone"),
-    ("Look at the Documented? checks", "Every column of the 1.8 staff register is checked against the dictionary. Gender: ✘ add it"),
+    ("Look at the Documented? checks", "Every column of the 1.7 staff register is checked against the dictionary. Gender: ✘ add it"),
     ("Fill the blue row: Gender | Staff gender | Text (list) | HR system", "Gender turns ✔: documentation is part of the dataset"),
     ("Pick Gender in @F1", "It is still 'not documented' up there: the lookup reads the dictionary table only. Move the new row into the dictionary to finish"),
 ], reset="Reset: HireDate in @F1; delete the blue dictionary row", dv=[("@F1", _reg)],

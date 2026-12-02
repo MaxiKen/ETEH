@@ -1,9 +1,9 @@
 """Edition 4 · Week 1 · extra practice for Modules 1.5 - 1.9.
 
 1.5 - 1.6  still NO formulas: Name Box, status bar, Find All, sort and count by eye.
-1.7        formulas and the seven functions taught in 1.7 (SUM, AVERAGE, COUNT, COUNTA, MAX, MIN, COUNTIF) on plain ranges
-           and other-sheet references (Data_Sales, Data_Students, rStores17).
-1.8        the same, with structured references (tSales[Sales]); sort, filter, Remove Duplicates.
+1.7        Excel tables with structured references (tSales[Sales]); sort, filter, Remove Duplicates.
+1.8        formulas and the seven functions taught in 1.8 (SUM, AVERAGE, COUNT, COUNTA, MAX, MIN, COUNTIF) on plain ranges
+           and other-sheet references (Data_Sales, Data_Students, rStores18).
 1.9        the tidy laws checked with counts on tDirtySales.
 Every student formula repeats the practical directly above it with one thing changed.
 """
@@ -388,9 +388,9 @@ def x1614(m, k):
               data="tDirtySales")
 
 
-# ====================================================================== 1.7 (formulas)
-def x171(m, k):
-    t = m.tables["rStores17"]
+# ====================================================================== 1.8 (formulas)
+def x181(m, k):
+    t = m.tables["rStores18"]
     b = ST
     c = t.cell
     practical(m, "a cell formula: how far is each store from its target?", [
@@ -402,13 +402,13 @@ def x171(m, k):
     for i in (2, 6, 8, 11):
         f = f"={c(i, 'Sales')}-{c(i, 'Target')}"
         m.num(f"Same steps for {b.Store_Name[i]}: type {f}; a negative answer means below target.", b.Sales[i] - b.Target[i],
-              "Sales minus Target.", formula=f, data="rStores17")
+              "Sales minus Target.", formula=f, data="rStores18")
     f = f"={c(3, 'Sales')}-{c(3, 'Profit')}"
     m.num(f"Cost of {b.Store_Name[3]} = Sales − Profit: type {f}.", b.Sales[3] - b.Profit[3], "Sales minus profit.", formula=f,
-          data="rStores17")
+          data="rStores18")
 
 
-def x172(m, k):
+def x182(m, k):
     practical(m, "SUM gets information out of a big dataset", [
         f"QUESTION: how much did SuperMart sell in four years (2022-2025)? The data is {len(SA):,} lines on Data_Sales.",
         "Click an empty cell here. Type =SUM( then click the Data_Sales tab, click H2, press Ctrl+Shift+Down Arrow, type ) and Enter.",
@@ -426,8 +426,8 @@ def x172(m, k):
          "A", "The colon means 'to'.")
 
 
-def x173(m, k):
-    t = m.tables["rStores17"]
+def x183(m, k):
+    t = m.tables["rStores18"]
     practical(m, "combine functions in one formula: profit per order", [
         "A function inside a formula: profit per order = total profit ÷ total orders.",
         f"Type =SUM({t.rng('Profit')})/SUM({t.rng('Orders')}) and press Enter.",
@@ -436,13 +436,13 @@ def x173(m, k):
              label="Worked example: SUM ÷ SUM")
     f = f"=SUM({t.rng('Sales')})/SUM({t.rng('Target')})"
     m.num(f"Same steps: chain attainment (total sales ÷ total target). Type {f}.", ST.Sales.sum() / ST.Target.sum(),
-          "SUM(Sales) ÷ SUM(Target).", fmt="pct", formula=f, data="rStores17")
+          "SUM(Sales) ÷ SUM(Target).", fmt="pct", formula=f, data="rStores18")
     for a_, b_, txt in [("Sales", "Quantity", "average sales per item sold"), ("Profit", "Quantity", "average profit per item sold")]:
         f = f"=SUM({sr(a_)})/SUM({sr(b_)})"
         m.num(f"On Data_Sales: {txt}. Type {f}.", SA[a_].sum() / SA[b_].sum(), f"{a_} ÷ items.", formula=f, data="tSales")
 
 
-def x174(m, k):
+def x184(m, k):
     for q, opts, a in [("You type SUM(E16:E27) without =. What does the cell show?", ["The text SUM(E16:E27)", "The total", "#NAME?", "0"], "A"),
                        ("Which is a correctly written formula?", ["=E16-F16", "E16-F16=", "(E16-F16)", "E16 minus F16"], "A"),
                        ("A formula's result appears in the cell; where do you see the formula itself?", ["The Formula Bar", "The status bar",
@@ -451,11 +451,11 @@ def x174(m, k):
         m.mc(q, opts, a, "See the formula structure above.")
 
 
-def x175(m, k):
+def x185(m, k):
     practical(m, "BODMAS with real numbers", [
         "Excel works out Brackets, then powers (^), then × and ÷, then + and −.",
         "Average of two store sales: =(E16+E17)/2 adds first because of the brackets. Without them, =E16+E17/2 halves only E17."])
-    t = m.tables["rStores17"]
+    t = m.tables["rStores18"]
     c = t.cell
     m.worked([("Average of the two Lagos stores (right)", f"=({c(0, 'Sales')}+{c(1, 'Sales')})/2", (ST.Sales[0] + ST.Sales[1]) / 2, "naira", ""),
               ("Without brackets (wrong)", f"={c(0, 'Sales')}+{c(1, 'Sales')}/2", ST.Sales[0] + ST.Sales[1] / 2, "naira", "Divides only Lekki")],
@@ -464,10 +464,10 @@ def x175(m, k):
         m.num(f"Type {f}. What does Excel show?", v, "Brackets, powers, × ÷, then + −.", formula=f)
     f = f"=({c(4, 'Sales')}+{c(5, 'Sales')})/2"
     m.num(f"Average sales of {ST.Store_Name[4]} and {ST.Store_Name[5]}: type {f}.", (ST.Sales[4] + ST.Sales[5]) / 2, "Brackets first.",
-          formula=f, data="rStores17")
+          formula=f, data="rStores18")
 
 
-def x176(m, k):
+def x186(m, k):
     practical(m, "point at a cell on another sheet", [
         "A reference to another sheet is SheetName!Cell. Type = then click the Data_Stores25 tab, click E5, press Enter.",
         f"Excel writes =Data_Stores25!E5 and shows {naira(ST.Sales[3])} ({ST.Store_Name[3]})."])
@@ -481,8 +481,8 @@ def x176(m, k):
     m.pick("Which is an absolute reference?", ["$E$16", "E16", "E$16", "$E16"], "$E$16", "Both column and row locked.")
 
 
-def x177(m, k):
-    t = m.tables["rStores17"]
+def x187(m, k):
+    t = m.tables["rStores18"]
     c = t.cell
     tot = t.rng("Sales", absolute=True)
     practical(m, "share of total: lock the total with $", [
@@ -494,18 +494,18 @@ def x177(m, k):
     for i in (5, 7, 10):
         f = f"={c(i, 'Sales')}/SUM({tot})"
         m.num(f"Same steps: share of {ST.Store_Name[i]}. Type {f}.", ST.Sales[i] / ST.Sales.sum(), "Its sales ÷ locked total.",
-              fmt="pct", formula=f, data="rStores17")
+              fmt="pct", formula=f, data="rStores18")
     ptot = t.rng("Profit", absolute=True)
     f = f"={c(0, 'Profit')}/SUM({ptot})"
     m.num(f"Same idea on Profit: Lagos - Ikeja's share of chain profit. Type {f}.", ST.Profit[0] / ST.Profit.sum(), "Profit ÷ total profit.",
-          fmt="pct", formula=f, data="rStores17")
+          fmt="pct", formula=f, data="rStores18")
     m.mc(f"You copy ={c(0, 'Sales')}/SUM({t.rng('Sales')}) (no $) down one row. What goes wrong?",
          ["The total range moves down one row too, so it misses a store", "Nothing", "It shows #NAME?", "It becomes text"], "A",
          "Relative references move when copied.")
 
 
-def x178(m, k):
-    t = m.tables["rStores17"]
+def x188(m, k):
+    t = m.tables["rStores18"]
     c = t.cell
     practical(m, "four measures for any store", [
         f"Margin = Profit ÷ Sales: ={c(2, 'Profit')}/{c(2, 'Sales')}.  Attainment = Sales ÷ Target: ={c(2, 'Sales')}/{c(2, 'Target')}.",
@@ -520,10 +520,10 @@ def x178(m, k):
                                                    ("Sales", "Orders", "naira", "average order value"), ("Profit", "Orders", "naira", "profit per order")]):
         f = f"={c(j, a)}/{c(j, b)}"
         m.num(f"Same steps: {nm_} of {ST.Store_Name[j]}. Type {f}.", ST[a][j] / ST[b][j], f"{a} ÷ {b}.", fmt=fmt, formula=f,
-              data="rStores17")
+              data="rStores18")
 
 
-def x179(m, k):
+def x189(m, k):
     practical(m, "MAX, MIN and AVERAGE on the student list", [
         f"Highest score: =MAX({ur('Final_Score')}). Lowest: =MIN(...). Average: =AVERAGE(...).",
         "Same pattern on any column: change only the column letter."])
@@ -541,7 +541,7 @@ def x179(m, k):
         m.num(f"On Data_Sales: type {f}.", v, f"{fn} of {col}.", fmt="pct" if col == "Discount" else "naira", formula=f, data="tSales")
 
 
-def x1710(m, k):
+def x1810(m, k):
     practical(m, "COUNTIF: how many rows meet a condition?", [
         "Formulas › Insert Function (fx) › COUNTIF. Range = the column to look in; Criteria = what to count.",
         f'How many sales lines were Furniture? Range {sr("Category")}, Criteria "Furniture" › OK.',
@@ -560,7 +560,7 @@ def x1710(m, k):
         m.num(f"Same steps: count {col} = {crit.strip(chr(34))}. Type {f}.", int(mask.sum()), f"COUNTIF on {col}.", formula=f, data=tbl)
 
 
-def x1711(m, k):
+def x1811(m, k):
     q = SA.Quantity
     practical(m, "AutoSum's six functions on one column", [
         f"Select an empty cell. Home › AutoSum arrow ▾ › Sum, Average, Count Numbers, Max, Min. Point each at {sr('Quantity')}.",
@@ -579,7 +579,7 @@ def x1711(m, k):
                                                        "COUNT gives the number of names", "Both give 0"], "A", "COUNT counts numbers only.")
 
 
-def x1712(m, k):
+def x1812(m, k):
     errs = ["#DIV/0!", "#NAME?", "#VALUE!", "#REF!"]
     for f, a in [("=E16/0", "A"), ("=SUMM(E16:E27)", "B"), ('=E16+"Lagos"', "C"), ("a formula pointing at a deleted column", "D")]:
         m.mc(f"Which error do you get from {f}?", errs, a, f"{errs['ABCD'.index(a)]}.")
@@ -587,17 +587,17 @@ def x1712(m, k):
     m.mc("How do you fix ####?", ["Widen the column", "Delete the formula", "Press F4", "Type the number again"], "A", "It is only too narrow.")
 
 
-def x1713(m, k):
-    t = m.tables["rStores17"]
+def x1813(m, k):
+    t = m.tables["rStores18"]
     c = t.cell
     practical(m, "write once, copy down 12 rows", [
-        f"In the first empty column next to rStores17, row {t.first_row}, type ={c(0, 'Sales')}-{c(0, 'Profit')} (cost of the first store).",
+        f"In the first empty column next to the store range in block 1.8.1, row {t.first_row}, type ={c(0, 'Sales')}-{c(0, 'Profit')} (cost of the first store).",
         f"Double-click the fill handle (small square, bottom-right of the cell): Excel copies it down to row {t.last_row}.",
         f"Click the copy on row {t.first_row + 4}: it says ={c(4, 'Sales')}-{c(4, 'Profit')}. Relative references moved down."])
     for i in (4, 9):
         f = f"={c(i, 'Sales')}-{c(i, 'Profit')}"
         m.num(f"After copying, what is the cost on row {t.first_row + i} ({ST.Store_Name[i]})? Type {f} to check.", ST.Sales[i] - ST.Profit[i],
-              "Sales − Profit.", formula=f, data="rStores17")
+              "Sales − Profit.", formula=f, data="rStores18")
     sc, pc_ = t.colletter("Sales"), t.colletter("Profit")
     m.mc(f"The formula ={sc}{t.first_row}-{pc_}{t.first_row} is copied down 3 rows. What does the copy say?",
          [f"={sc}{t.first_row + 3}-{pc_}{t.first_row + 3}", f"={sc}{t.first_row}-{pc_}{t.first_row}",
@@ -605,7 +605,7 @@ def x1713(m, k):
     m.tf("Double-clicking the fill handle copies a formula down as far as the data next to it goes.", True, "Fast filling.")
 
 
-def x1714(m, k):
+def x1814(m, k):
     practical(m, "the same rate pattern on the sales data", [
         "Rate = COUNTIF(condition) ÷ COUNTA(all rows).",
         f'Share of sales lines that are Technology: =COUNTIF({sr("Category")},"Technology")/COUNTA({sr("Row_ID")}).'])
@@ -621,8 +621,8 @@ def x1714(m, k):
               data=tbl)
 
 
-# ====================================================================== 1.8 (structured references)
-def x181(m, k):
+# ====================================================================== 1.7 (structured references)
+def x171(m, k):
     for s, a in [("tSales", "One product line on an order"), ("tStudents", "One student"), ("tStores25", "One store"),
                  ("tDirtySales", "One raw export line")]:
         m.pick(f"In {s}, one row is ...", ["One product line on an order", "One student", "One store", "One raw export line"], a, f"{a}.")
@@ -630,21 +630,22 @@ def x181(m, k):
     m.num("How many records does tStudents have?", len(SU), f"{NU} − 1.", data="tStudents")
 
 
-def x182(m, k):
+def x172(m, k):
     m.num("How many variables (columns) does tSales have?", len(SA.columns), "A to K.", data="tSales")
     m.num("How many variables does tDirtySales have?", len(DI.columns), "A to I.", data="tDirtySales")
     for s, a in [("Matric_No", "Identifier"), ("Final_Score", "Measure"), ("Faculty", "Category"), ("Order_Date", "Date")]:
         m.pick(f"What kind of variable is {s}?", ["Identifier", "Measure", "Category", "Date"], a, f"{a}.")
 
 
-def x183(m, k):
+def x173(m, k):
     for s, a in [("Grows automatically when you add a row", "Excel table"), ("Uses addresses like E2:E13", "Normal range"),
                  ("Has filter buttons and banded rows built in", "Excel table"), ("Formulas say tStores25[Sales]", "Excel table")]:
         m.pick(f"Normal range or Excel table? {s}", ["Normal range", "Excel table"], a, f"{a}.")
 
 
-def x184(m, k):
-    m.do([("Copy rStores17 (sheet 1.7) and paste it on a new sheet. Click any cell in it.", "One cell inside the data"),
+def x174(m, k):
+    m.do([("Select the store data in block 1.7.3, copy it (Ctrl+C), and on a new sheet use Paste Special › Values "
+           "(Ctrl+Alt+V, V). Click any cell in it.", "A plain copy of the data; one cell inside it is selected"),
           ("Press Ctrl+T, tick 'My table has headers', OK.", "Banded rows and filter buttons appear"),
           ("Table Design › Table Name: type tMyStores and press Enter.", "The table now has a name")])
     m.mc("What must be true before Ctrl+T?", ["One header row and no blank rows or columns", "The data is sorted", "All cells are bold",
@@ -652,19 +653,20 @@ def x184(m, k):
     m.short("What is the shortcut to turn a range into a table? (Type it like Ctrl+T.)", "Ctrl+T", "Or Ctrl+L.", alts=("Ctrl+L",))
 
 
-def x185(m, k):
+def x175(m, k):
     for s, a in [("Change the colour style", "Table Design › Table Styles"), ("Turn banded rows off", "Table Design › Banded Rows"),
                  ("Show the filter buttons again", "Data › Filter (or Ctrl+Shift+L)"), ("Turn the table back into a range", "Table Design › Convert to Range")]:
         m.pick(f"How? {s}", ["Table Design › Table Styles", "Table Design › Banded Rows", "Data › Filter (or Ctrl+Shift+L)",
                              "Table Design › Convert to Range"], a, f"{a}.")
 
 
-def x186(m, k):
+def x176(m, k):
     practical(m, "structured references on the big tables", [
-        f"Total sales 2022-2025 by name: =SUM(tSales[Sales]) gives {naira(SA.Sales.sum())}: the same as block 1.7.2, but readable.",
+        f"Total sales 2022-2025 by name: =SUM(tSales[Sales]) gives {naira(SA.Sales.sum())}, and the formula says which column it adds.",
         'COUNTIF by name: =COUNTIF(tSales[Category],"Furniture").',
         "Type =SUM(tSa, press Tab to accept tSales, type [ and pick Sales from the list, close with ] and )."])
     m.worked([("All sales 2022-2025", "=SUM(tSales[Sales])", SA.Sales.sum(), "naira", ""),
+              ("Average discount", "=AVERAGE(tSales[Discount])", SA.Discount.mean(), "pct", "AVERAGE: the mean of the column"),
               ("Furniture lines", '=COUNTIF(tSales[Category],"Furniture")', int((SA.Category == "Furniture").sum()), "int", "")],
              label="Worked example: column names instead of addresses")
     for f, v, fmt, tbl in [("=SUM(tSales[Profit])", SA.Profit.sum(), "naira", "tSales"), ("=AVERAGE(tSales[Discount])", SA.Discount.mean(), "pct", "tSales"),
@@ -675,7 +677,7 @@ def x186(m, k):
         m.num(f"Same steps: type {f}.", v, "Structured reference.", fmt=fmt, formula=f, data=tbl)
 
 
-def x187(m, k):
+def x177(m, k):
     top = SU.sort_values("Final_Score", ascending=False).iloc[0]
     practical(m, "sort a big table and read the top row", [
         "On Data_Students click the Final_Score filter arrow › Sort Largest to Smallest.",
@@ -692,7 +694,7 @@ def x187(m, k):
     m.tf("Sorting one column on its own (outside a table) can mix up the rows.", True, "Always sort the whole table.")
 
 
-def x188(m, k):
+def x178(m, k):
     practical(m, "filter, then read the status bar", [
         "On Data_Sales click the Category filter arrow › untick (Select All) › tick Furniture › OK.",
         f"Select the visible Sales cells: the status bar Count shows {int((SA.Category == 'Furniture').sum()):,} and Sum shows "
@@ -708,7 +710,7 @@ def x188(m, k):
           "At-risk students.", data="tStudents")
 
 
-def x189(m, k):
+def x179(m, k):
     practical(m, "Remove Duplicates on a COPY of the raw export", [
         "Right-click the Data_DirtySales tab › Move or Copy › tick Create a copy › OK. Work on the copy, never the original.",
         "Click inside the table › Data › Remove Duplicates › keep all columns ticked › OK.",
@@ -720,23 +722,23 @@ def x189(m, k):
     m.tf("Remove Duplicates keeps the first copy of each repeated row.", True, "It deletes the later repeats.")
 
 
-def x1810(m, k):
-    t = m.tables.get("tCalc18")
+def x1710(m, k):
+    t = m.tables.get("tCalc17")
     if t is None:
         return
     practical(m, "a calculated column fills itself", [
-        "Click the first empty column right of tCalc18, type the header Margin, press Enter.",
+        "Click the first empty column right of tCalc17, type the header Margin, press Enter.",
         f"In the first row type = then click the Profit cell, type /, click the Sales cell: Excel writes =[@Profit]/[@Sales].",
         "Press Enter: the whole column fills at once. Add a row under the table and it fills too."])
     m.worked([("Margin of the first store", f"={t.cell(0, 'Profit')}/{t.cell(0, 'Sales')}", ST.Profit[0] / ST.Sales[0], "pct", "")],
              label="Worked example: the first row of the calculated column")
     for i in (3, 7, 10):
         f = f"={t.cell(i, 'Profit')}/{t.cell(i, 'Sales')}"
-        m.num(f"Same steps: margin on row {i + 1} of tCalc18 ({ST.Store_Name[i]}). Type {f} to check it.", ST.Profit[i] / ST.Sales[i],
-              "Profit ÷ Sales.", fmt="pct", formula=f, data="tCalc18")
+        m.num(f"Same steps: margin on row {i + 1} of tCalc17 ({ST.Store_Name[i]}). Type {f} to check it.", ST.Profit[i] / ST.Sales[i],
+              "Profit ÷ Sales.", fmt="pct", formula=f, data="tCalc17")
 
 
-def x1811(m, k):
+def x1711(m, k):
     practical(m, "the Total Row", [
         "Click inside tStores25 (Data_Stores25) › Table Design › tick Total Row.",
         "In the Total Row under Sales choose Sum; under Margin choose Average; under Orders choose Max.",
@@ -748,7 +750,7 @@ def x1811(m, k):
     m.num("Now filter Zone = South-South. What does the Sales Total Row (Sum) show?", sw.Sales.sum(), "Only visible rows.", data="tStores25")
 
 
-def x1812(m, k):
+def x1712(m, k):
     for s, a in [("Formulas grow with new rows", "Table"), ("Easy-to-read formulas (tSales[Sales])", "Table"),
                  ("Needs manual range updates when rows are added", "Range"), ("Built-in Total Row and filters", "Table")]:
         m.pick(f"Table or plain range? {s}", ["Table", "Range"], a, f"{a}.")
@@ -871,7 +873,7 @@ EXTRAS = {f"1.5.{i}": f for i, f in enumerate([x151, x152, x153, x154, x155, x15
                                                 x1514, x1515, x1516, x1517], 1)}
 EXTRAS.update({f"1.6.{i}": f for i, f in enumerate([x161, x162, x163, x164, x165, x166, x167, x168, x169, x1610, x1611, x1612,
                                                      x1613, x1614], 1)})
-EXTRAS.update({f"1.7.{i}": f for i, f in enumerate([x171, x172, x173, x174, x175, x176, x177, x178, x179, x1710, x1711, x1712,
-                                                     x1713, x1714], 1)})
-EXTRAS.update({f"1.8.{i}": f for i, f in enumerate([x181, x182, x183, x184, x185, x186, x187, x188, x189, x1810, x1811, x1812], 1)})
+EXTRAS.update({f"1.8.{i}": f for i, f in enumerate([x181, x182, x183, x184, x185, x186, x187, x188, x189, x1810, x1811, x1812,
+                                                     x1813, x1814], 1)})
+EXTRAS.update({f"1.7.{i}": f for i, f in enumerate([x171, x172, x173, x174, x175, x176, x177, x178, x179, x1710, x1711, x1712], 1)})
 EXTRAS.update({f"1.9.{i}": f for i, f in enumerate([x191, x192, x193, x194, x195, x196, x197, x198, x199, x1910, x1911, x1912], 1)})

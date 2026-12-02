@@ -497,155 +497,155 @@ T16 = {
              "data, then protect it."),
 }
 
-T17 = {
-    "1.7.1": dict(
+T18 = {
+    "1.8.1": dict(
         concept=("Formula", "an instruction that starts with = and calculates a result from values or cells, e.g. "
                  "=C5*D5."),
         about="10 order lines with quantity and unit price.",
         link="=Qty × UnitPrice gives {a0} for the first order. Change the quantity and the result follows, because the "
              "formula points at the cells instead of a typed number."),
-    "1.7.2": dict(
+    "1.8.2": dict(
         concept=("Function", "a ready-made formula with a name and brackets that does a common job: =SUM(range), "
                  "=AVERAGE(range)."),
         about="20 household electricity bills from different distribution companies (Discos).",
         link="One short function adds 20 bills: {a0}. Writing =G5+G6+... for 20 cells would be long and easy to get "
              "wrong."),
-    "1.7.3": dict(
+    "1.8.3": dict(
         concept=("Formula vs function", "every function is used inside a formula, but not every formula uses a "
                  "function. =A1+A2+A3 is a formula; =SUM(A1:A3) uses a function."),
         about="10 hotel bookings with revenue.",
         link="Both give {a0} and {a1}: the same answer. The function is shorter and keeps working when rows are "
              "inserted inside the range, so prefer functions for anything longer than a few cells."),
-    "1.7.4": dict(
+    "1.8.4": dict(
         concept=("The equal sign", "= tells Excel 'calculate this'. Without it Excel stores what you typed as text."),
         link="=5+3 shows {a0}; 5+3 without = stays as the text '5+3'. A missing = is one of the most common beginner "
              "errors."),
-    "1.7.5": dict(
+    "1.8.5": dict(
         concept=("Order of operations (BODMAS)", "Excel calculates Brackets first, then powers (^), then × and ÷, then "
                  "+ and −."),
         link="=2+3*4 gives {a0} but =(2+3)*4 gives {a1}. Same numbers, different answers: brackets decide the order, so "
              "use them whenever there is doubt."),
-    "1.7.6": dict(
+    "1.8.6": dict(
         concept=("Cell reference", "using a cell's address (D5) in a formula instead of typing its value, so the "
                  "result updates when the value changes."),
         about="SuperMart's 12 products with unit price and unit cost.",
         link="Profit per unit = price − cost = {a0}. Change the price and the profit changes by itself. A typed number "
              "would silently go out of date."),
-    "1.7.7": dict(
+    "1.8.7": dict(
         concept=[("Relative reference (D5)", "moves when the formula is copied."),
                  ("Absolute reference ($H$5)", "stays fixed. F4 adds the $ signs."),
                  ("Mixed ($H5 or H$5)", "fixes only the column or only the row.")],
         about="Left: 12 products with unit price. Right: one settings cell holding the VAT rate (7.5%).",
         link="VAT on the first product is {a0}; copied to the fifth it is {a1}. The price reference moved row by row; "
              "the $-locked rate did not. One rate cell feeds every product, so a VAT change is one edit."),
-    "1.7.8": dict(
+    "1.8.8": dict(
         concept=("Arithmetic formulas", "+ − × ÷ with cell references cover most everyday business calculations."),
         about="Payroll for 12 staff: monthly salary and bonus %.",
         link="Annual salary {a0}, bonus {a1}, difference between two salaries {a2}, daily rate {a3}. Four operators "
              "answer four payroll questions."),
-    "1.7.9": dict(
+    "1.8.9": dict(
         concept=("Core functions", "SUM, AVERAGE, MIN, MAX, COUNT, COUNTA. COUNT counts numbers only; COUNTA counts any "
                  "non-empty cell."),
         about="24 months of rainfall, temperature and humidity: 12 for Lagos and 12 for Kano.",
         link="Average {a0:dec1} mm, driest month {a1} mm (Kano's dry season), wettest {a2} mm, {a3} rainfall numbers "
              "and {a4} city labels. Five functions give a full first description of any number column."),
-    "1.7.10": dict(
+    "1.8.10": dict(
         concept=("Insert Function (fx)", "a dialog that finds a function by description and explains each argument "
                  "box."),
         about="20 farms with state, crop, hectares, fertiliser, rainfall, workers and yield.",
         link="fx builds =AVERAGE(...) on the yield column for you. Use it whenever you do not remember a function's "
              "arguments."),
-    "1.7.11": dict(
+    "1.8.11": dict(
         concept=("AutoSum (Alt+=)", "inserts SUM for the numbers above; its drop-down gives AVERAGE, COUNT, MAX and "
                  "MIN."),
-        about="The same 20 electricity bills as 1.7.2.",
+        about="The same 20 electricity bills as 1.8.2.",
         link="Alt+= gives the bill total in one key press; COUNTA confirms {a0} meters. AutoSum is the fastest way to a "
              "first check of any column."),
-    "1.7.12": dict(
+    "1.8.12": dict(
         concept=("Formula errors", "#DIV/0! (divide by zero), #VALUE! (text where a number is needed), #NAME? (unknown "
                  "function name). Each error tells you its cause."),
         about="10 deliveries. One has 0 minutes recorded and one has 'n/a' typed in the minutes column.",
         link="A clean row gives {a0:dec1} km/h. The 0-minute row gives {a1}, the text row gives {a2}, and the typo SUMM "
              "gives {a3}. Read the error, find the cell, fix the data."),
-    "1.7.13": dict(
+    "1.8.13": dict(
         concept=("Copying formulas", "write the formula once and copy it down; relative references adjust for each "
                  "row."),
         about="15 orders with an empty Sales column.",
         link="One formula, {a0} for the first row, then a double-click fills all 15. The same formula on every row "
              "means the same rule on every row."),
-    "1.7.14": dict(
+    "1.8.14": dict(
         concept=("Same tools, any sector", "the same few formulas answer questions in retail, education and health."),
         about="Three small tables: SuperMart products (price and cost), 15 student totals and today's beds per ward.",
         link="Retail margin {a0}, pass rate {a1}, bed occupancy {a2}. Three sectors, the same pattern: a part divided "
              "by a whole."),
 }
 
-T18 = {
-    "1.8.1": dict(
+T17 = {
+    "1.7.1": dict(
         concept=("Dataset", "a rectangle of related data: one header row, one record per row, one fact per column, no "
                  "gaps."),
         about="SuperMart's staff register: 20 staff, 11 columns. Look at its shape, not its numbers.",
         link="Every row is the same kind of thing (a staff member) and every column holds one kind of fact. That "
              "regular shape is what lets Excel sort, filter, total and summarise it."),
-    "1.8.2": dict(
+    "1.7.2": dict(
         concept=[("Record", "one row: everything known about ONE item (here, one staff member)."),
                  ("Variable", "one column: ONE fact recorded for every item (here, e.g. Dept or Salary).")],
         about="The same staff register: 20 records × 11 variables.",
         link="ROWS counts {a0} records and COLUMNS counts {a1} variables. When someone asks 'how big is the data?', "
              "answer in records × variables."),
-    "1.8.3": dict(
+    "1.7.3": dict(
         concept=[("Normal range", "cells that happen to sit together; Excel does not know they belong together."),
                  ("Excel table", "a named, structured block: banded rows, filter buttons, automatic growth and column "
                   "names usable in formulas.")],
         about="Left: 10 rental listings as a normal range. Right: the same 10 rows as an Excel table.",
-        link="Same data, different behaviour: only the table knows its own size and column names. Topics 1.8.4-1.8.12 "
+        link="Same data, different behaviour: only the table knows its own size and column names. Topics 1.7.4-1.7.12 "
              "show what that buys you."),
-    "1.8.4": dict(
+    "1.7.4": dict(
         concept=("Ctrl+T", "turns the range around the selected cell into an Excel table in one step."),
         about="25 hotel bookings as a normal range, ready to convert.",
         link="One shortcut gives banding, filters and a Table Design tab. Make it a habit: data first goes into a "
              "table."),
-    "1.8.5": dict(
+    "1.7.5": dict(
         concept=("Table styles", "the table's look (colours, banding, bold first column) is changed from Table Design "
                  "without touching the data."),
         about="20 farms already stored as a table.",
         link="Style is presentation only; the values and formulas stay the same."),
-    "1.8.6": dict(
+    "1.7.6": dict(
         concept=("Structured reference", "a formula that uses the table and column name, e.g. tOrders[Sales], instead of "
                  "a cell range like G5:G34."),
         about="30 orders stored as an Excel table named tOrders.",
         link="=SUM(tOrders[Sales]) gives {a0} and reads like a sentence. Electronics alone is {a3}. If 10 more orders "
              "are added, every one of these formulas includes them automatically."),
-    "1.8.7": dict(
+    "1.7.7": dict(
         concept=("Sorting", "reorders the rows by one or more columns (A-Z, largest to smallest). Whole rows move "
                  "together."),
         about="20 students with faculty, total and grade.",
         link="Sorted by total, the top and bottom students are visible at once. Because the data is a table, each name "
              "stays with its own mark."),
-    "1.8.8": dict(
+    "1.7.8": dict(
         concept=[("Filtering", "hides the rows that do not match, without deleting anything."),
                  ("SUBTOTAL(109, ...)", "a SUM that counts only the visible rows.")],
         about="40 deliveries in a table named tFilter, with city, distance, fee and status.",
         link="Unfiltered, SUBTOTAL shows {a0}; filter to Ibadan and it drops to Ibadan's fees only. SUM would keep "
              "showing the full total, so use SUBTOTAL under filtered lists."),
-    "1.8.9": dict(
+    "1.7.9": dict(
         concept=("Duplicate", "the same record appearing more than once. It inflates every count and total."),
         about="18 mobile-money transactions in a table named tDup. The last three rows repeat earlier transactions.",
         link="Before cleaning the total is {a0}; after Remove Duplicates, 15 unique transactions remain and the "
              "total falls. Reporting the first number would overstate the agent's business."),
-    "1.8.10": dict(
+    "1.7.10": dict(
         concept=[("Auto-expansion", "a table grows when you type directly below or beside it."),
                  ("Calculated column", "a formula typed once in a table column fills the whole column.")],
         about="SuperMart's 12 products with price and cost, stored as a table.",
         link="One Margin formula fills 12 rows and also fills row 13 when a new product is added. No copying, no "
              "forgotten rows."),
-    "1.8.11": dict(
+    "1.7.11": dict(
         concept=[("Table name", "a meaningful name (tLoans) used in formulas and lookups."),
                  ("Total Row", "a built-in last row with Sum, Average, Count and so on per column.")],
         about="20 loans stored as a table.",
         link="tLoans tells any reader what the table holds, and the Total Row gives the loan book's value without "
              "writing a formula."),
-    "1.8.12": dict(
+    "1.7.12": dict(
         concept=("Why tables", "formulas, charts and PivotTables built on a table include new rows automatically; on a "
                  "normal range they do not."),
         about="Petrol prices per litre for 12 state-months, stored as a table named tGrow.",

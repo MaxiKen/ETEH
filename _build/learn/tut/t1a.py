@@ -445,7 +445,7 @@ def m13(b, D):
     any_ik = int(DI.Store_Name.dropna().str.lower().eq("lagos - ikeja").sum())
     m.topic("1.3.5", "Data cleaning and preparation",
             "Data cleaning is finding and correcting (or removing) errors and inconsistencies so the data is accurate, complete and consistent. "
-            "First profile the problems with formulas, then fix them (fixing is practised in 1.6, 1.8 and 1.9).")
+            "First profile the problems with formulas, then fix them (fixing is practised in 1.6, 1.7 and 1.9).")
     m.steps(["Count the rows: =ROWS(tDirtySales).",
              "Find empty rows: =COUNTBLANK(tDirtySales[Order_ID]) counts rows with no order number.",
              "Find numbers stored as text: COUNTA counts every filled cell, COUNT only numbers, so the difference is text.",
@@ -561,7 +561,7 @@ def m13(b, D):
     m.steps(["Accuracy: reconcile a total with its source (store totals must equal the sales lines).",
              "Completeness: count blanks.",
              "Validity: check values are in an allowed range (discounts between 0 and 80%).",
-             "Uniqueness: duplicates are removed in 1.8.9 (60 repeated records in tDirtySales)."])
+             "Uniqueness: duplicates are removed in 1.7.9 (60 repeated records in tDirtySales)."])
     m.worked([("tStores25 total sales", "=SUM(tStores25[Sales])", ST.Sales.sum(), N, ""),
               ("FY2025 total from the sales lines", '=SUMIFS(tSales[Sales],tSales[Order_Date],">="&DATE(2025,1,1))', tot25, N, ""),
               ("Reconciled?", '=IF(SUM(tStores25[Sales])=SUMIFS(tSales[Sales],tSales[Order_Date],">="&DATE(2025,1,1)),"Match","Investigate")',

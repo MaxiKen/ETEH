@@ -3,8 +3,8 @@
 Progression for Week 1
     1.1 - 1.4  words and ideas only: students read small tables; no formulas, no functions
     1.5 - 1.6  find your way round Excel: Name Box, status bar, formatting tools; still no formulas
-    1.7        first formulas on a plain range, then functions (SUM, MAX, AVERAGE, COUNT, COUNTA, MIN, COUNTIF)
-    1.8        Excel tables and structured references, sort, filter, remove duplicates, Total Row
+    1.7        Excel tables and structured references, sort, filter, remove duplicates, Total Row
+    1.8        formulas on a plain range, then functions (SUM, MAX, AVERAGE, COUNT, COUNTA, MIN, COUNTIF)
     1.9        the twelve tidy data laws, checked on the raw store export
 """
 from __future__ import annotations
@@ -43,12 +43,12 @@ def build(b):
         ("1.6", "1.6 Working with Data", "Working with Data in Excel",
          "Entering values, data types, editing, Paste Special, AutoFill, Flash Fill, formatting, Freeze Panes, printing, "
          "Find & Replace, Go To Special and Data Validation.", B.m16),
-        ("1.7", "1.7 Formulas & Functions", "Excel Formulas and Core Functions",
-         "Formulas start with =, operators and BODMAS, relative and absolute references (F4), basic measures, the six "
-         "essential functions, COUNTIF with Insert Function, and error values.", C.m17),
-        ("1.8", "1.8 Excel Tables", "Organising Data with Excel Tables",
+        ("1.7", "1.7 Excel Tables", "Organising Data with Excel Tables",
          "Datasets, records and variables, Ctrl+T, table names, structured references, sorting, filtering, Remove "
-         "Duplicates, calculated columns and the Total Row.", C.m18),
+         "Duplicates, calculated columns and the Total Row.", C.m17),
+        ("1.8", "1.8 Formulas & Functions", "Excel Formulas and Core Functions",
+         "Formulas start with =, operators and BODMAS, relative and absolute references (F4), basic measures, the six "
+         "essential functions, COUNTIF with Insert Function, and error values.", C.m18),
         ("1.9", "1.9 Tidy Data Laws", "Twelve Tidy Data Laws",
          "The twelve laws that keep data easy to analyse, checked on the raw store export tDirtySales.", C.m19),
     ]
@@ -73,7 +73,7 @@ def build(b):
     k.data("Sales", sales, "SuperMart Sales Lines 2022-2025",
            "One SuperMart sales line (one product on one order), 2022-2025",
            fmts={"Row_ID": "gen", "Order_Date": "date", "Sales": "naira", "Profit": "naira", "Discount": "pct0"},
-           widths={"Order_ID": 16, "Customer_Name": 20, "Store_Name": 26, "Category": 15}, used_in="1.8")
+           widths={"Order_ID": 16, "Customer_Name": 20, "Store_Name": 26, "Category": 15}, used_in="1.7")
     k.data("DirtySales", dirty, "SuperMart Raw Store Export FY2025 (untidy)",
            "One line of the raw FY2025 store export, exactly as received (deliberately untidy)",
            fmts={"Order_Date": "date", "Row_ID": "gen"}, widths={"Order_ID": 16, "Store_Name": 26, "Zone": 16},

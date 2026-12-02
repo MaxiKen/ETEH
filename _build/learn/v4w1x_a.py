@@ -1,4 +1,4 @@
-"""Edition 4 · Week 1 · extra practice for Modules 1.1 - 1.4 (NO formulas: the Week 1 progression keeps formulas for 1.7).
+"""Edition 4 · Week 1 · extra practice for Modules 1.1 - 1.4 (NO formulas: the Week 1 progression keeps formulas for 1.8).
 
 Each function runs at the END of its tutor block (Kit.extras hook). It adds a PRACTICAL the tutor does live in Excel
 (read cells, select a column and read Sum / Average / Count / Min / Max on the status bar, sort by eye, compare two
@@ -92,7 +92,7 @@ def x112(m, k):
         "QUESTION: how much did these 12 sales lines sell in total? One raw line cannot answer it; a total can.",
         f"Select the Sales cells {t.rng('Sales')} (click {t.cell(0, 'Sales')}, then Shift+click {t.cell(11, 'Sales')}).",
         f"Read Sum on the status bar: {naira(ik.Sales.sum())}. Twelve raw facts have become one piece of information.",
-        "Read Maximum too: the biggest single sale. In block 1.7 you will learn to keep these results with SUM and MAX."])
+        "Read Maximum too: the biggest single sale. In block 1.8 you will learn to keep these results with SUM and MAX."])
     m.worked([("Total sales of the 12 lines", f"(status bar Sum of {t.rng('Sales')})", ik.Sales.sum(), "naira", "Information: 'how much?'"),
               ("Largest single sale", f"(status bar Maximum of {t.rng('Sales')})", ik.Sales.max(), "naira", "Information: 'biggest?'")],
              label="Worked example: the status bar turns data into information")
@@ -709,7 +709,7 @@ def x1312(m, k):
         f"The right chain margin is total profit ÷ total sales: {nm(st.Profit.sum())} ÷ {nm(st.Sales.sum())} = {pc(right)}.",
         "They differ because a small store counts as much as a big one in the plain average. Never average percentages across groups."])
     m.worked([("Average of the 12 margins (WRONG)", f"(status bar Average of {DS}!I2:I13)", st.Margin.mean(), "pct", "Small stores weigh too much"),
-              ("Chain margin (RIGHT)", "(total profit ÷ total sales)", right, "pct", "Formulas for this come in 1.7")],
+              ("Chain margin (RIGHT)", "(total profit ÷ total sales)", right, "pct", "Formulas for this come in 1.8")],
              label="Worked example: never average percentages across groups")
     sb_q(m, "Average", DS, "J2:J13", st.Attainment, "Attainment (the WRONG way to get chain attainment)", "pct", data="tStores25")
     m.num(f"The RIGHT chain attainment is total sales ÷ total target. With Sum of Sales = {nm(st.Sales.sum())} and Sum of "

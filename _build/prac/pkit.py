@@ -1,7 +1,7 @@
 """Tutor Practicals kit: one small, simple example per slide topic.
 
 A topic is plain data:
-    T("1.7.8", "Basic Math Formulas", "One-line note.",
+    T("1.8.8", "Basic Math Formulas", "One-line note.",
       data=[["Item", "Price", "Qty"], ["Rice", 45000, 2], ...],      # tiny block (or a list of blocks)
       tasks=[("Total for Rice: Price x Qty", "=C~1*D~1", "naira")],   # yellow cell + grey answer + hidden finished formula
       steps=[("Select B~h:D~n > Ctrl+T", "A striped table")],         # things done with the mouse
@@ -11,7 +11,7 @@ Row tokens inside formulas / chart ranges: ~h header row, ~1..~9 data rows, ~n l
 ~n2 / ~n3 last row of block 2 / 3.  Columns are written as plain letters (block 1 starts at column B).
 
 Layout of every topic (vertical, nothing overlaps):
-    band   "1.7.8  Basic Math Formulas"
+    band   "1.8.8  Basic Math Formulas"
     note   one or two lines
     data   block(s) side by side
     tasks  label (B:E) | TYPE HERE (F, yellow) | ANSWER (G, grey)

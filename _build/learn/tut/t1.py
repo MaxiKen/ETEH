@@ -1,6 +1,6 @@
 """Week 1 tutor sections (modules 1.1 - 1.9): every one of the 111 mini-sections, on the Week 1 Section Examples sheets.
 
-Content files: t1a.py (1.1 - 1.3), t1b.py (1.4 - 1.6), t1c.py (1.7 - 1.9). Tables named on the slides (tStores25, tSales,
+Content files: t1a.py (1.1 - 1.3), t1b.py (1.4 - 1.6), t1c.py (1.8 - 1.9). Tables named on the slides (tStores25, tSales,
 tDirtySales, tStudents) are the workbook's Data_ sheets; small teaching tables (tIkejaLines, tCat25 ...) sit on the module
 sheet that uses them.
 """
@@ -14,7 +14,7 @@ import pandas as pd
 import w1_data as W
 import w1x
 
-EXPECT = {"1.1": 14, "1.2": 6, "1.3": 12, "1.4": 10, "1.5": 17, "1.6": 14, "1.7": 14, "1.8": 12, "1.9": 12}
+EXPECT = {"1.1": 14, "1.2": 6, "1.3": 12, "1.4": 10, "1.5": 17, "1.6": 14, "1.7": 12, "1.8": 14, "1.9": 12}
 
 
 def data():
@@ -47,7 +47,7 @@ def data():
 
 # ---------------------------------------------------------------- student practice: Week 1 scope
 # 1.1 - 1.4 are words only (no calculations); 1.5 - 1.6 read values (status bar, filters) but write no formulas;
-# 1.7 adds arithmetic and the six essential functions (plus ROUND); 1.8 adds structured references and COUNTIF.
+# 1.8 adds arithmetic and the six essential functions (plus ROUND); 1.7 adds structured references and COUNTIF.
 # Anything that needs a Week 2 function (SUMIF(S), IF, LEFT, MID, TRIM, PROPER, VALUE, SUBSTITUTE, SUMPRODUCT ...) is
 # dropped from the practice or turned into a filter-and-read task.
 def rules_for(D):

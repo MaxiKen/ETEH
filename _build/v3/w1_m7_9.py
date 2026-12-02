@@ -1,9 +1,9 @@
-"""Week 1 edition-3 slide copy: Modules 1.7 (formulas), 1.8 (Excel tables) and 1.9 (tidy data laws).
+"""Week 1 edition-3 slide copy: Modules 1.7 (Excel tables), 1.8 (formulas) and 1.9 (tidy data laws).
 Formula results are computed from table tStores25 (FY2025 store summary) in _build/w1_data.py."""
 from v3kit import T
 
-M17 = dict(
-    id="1.7", title="Excel Formulas and Core Functions",
+M18 = dict(
+    id="1.8", title="Excel Formulas and Core Functions",
     subtitle="Writing formulas, order of operations, cell references, the essential functions and fixing errors.",
     objectives=["Tell a formula from a function and write both with correct structure.",
                 "Apply BODMAS and the Excel operators correctly.",
@@ -11,7 +11,7 @@ M17 = dict(
                 "Use AutoSum, Insert Function and the six essential functions.",
                 "Recognise and fix formula errors, and copy formulas safely across a dataset."],
     topics=[
-        T("1.7.1", "What is a Formula?",
+        T("1.8.1", "What is a Formula?",
           defn="A formula is an expression that calculates a value. In Excel every formula starts with an equal sign "
                "(=) and can combine values, cell references, operators and functions.",
           simple="A formula is a calculation you write once. Excel shows the result in the cell and recalculates it "
@@ -23,7 +23,7 @@ M17 = dict(
           fx_label="FORMULAS ON tStores25 (TABLE STARTING IN A1; ROW 2 = LAGOS - IKEJA)",
           watch="Refer to cells, not typed numbers. A typed number is hidden inside the formula and goes out of date."),
 
-        T("1.7.2", "What is a Function?",
+        T("1.8.2", "What is a Function?",
           defn="A function is a predefined formula built into Excel that performs a specific calculation using the "
                "values (arguments) you give it, in the form =NAME(argument1, argument2, …).",
           simple="A function is a ready-made shortcut. Instead of =E2+E3+E4+… for twelve stores, you write "
@@ -35,7 +35,7 @@ M17 = dict(
               ["=ROUND(F2/E2, 3)", "0.201", "Margin rounded to 3 decimals: two arguments"]],
           fx_label="FUNCTIONS AND ARGUMENTS"),
 
-        T("1.7.3", "Difference Between a Formula and a Function",
+        T("1.8.3", "Difference Between a Formula and a Function",
           simple="Every function is used inside a formula, but not every formula uses a function. A formula is the "
                  "whole calculation; a function is one built-in tool inside it.",
           grid=dict(label="Formula vs function", widths=[1.2, 2.4, 2.4], size=13, rows=[
@@ -45,7 +45,7 @@ M17 = dict(
               ["Example", "=F2/E2", "SUM(E2:E13)"],
               ["Both together", "=SUM(F2:F13)/SUM(E2:E13)", "Chain margin: 12.7%"]])),
 
-        T("1.7.4", "The Equal Sign and Formula Structure",
+        T("1.8.4", "The Equal Sign and Formula Structure",
           simple="Start with =, then the calculation. Excel colours each reference in the formula and outlines the same "
                  "cells on the sheet, which helps you check it.",
           diagram=("flow", dict(steps=["=", "SUM", "(", "E2:E13", ")", "/", "12"],
@@ -56,7 +56,7 @@ M17 = dict(
                   "Commas separate arguments (some regions use semicolons)", "Press Enter to finish; F2 to edit"],
           points_label="RULES"),
 
-        T("1.7.5", "Arithmetic Operators and Order of Operations (BODMAS)",
+        T("1.8.5", "Arithmetic Operators and Order of Operations (BODMAS)",
           defn="Excel evaluates a formula in a fixed order: Brackets, then powers (Orders), then Division and "
                "Multiplication (left to right), then Addition and Subtraction (left to right).",
           simple="Excel does not read left to right. Use brackets to make the order you want certain.",
@@ -68,7 +68,7 @@ M17 = dict(
               ["=100-20/4", "95", "Divide first"], ["=50000*(1+7.5%)", "53,750", "Price plus 7.5% VAT"]],
           fx_label="BODMAS IN ACTION", order=["grid", "fx"], split=0.5),
 
-        T("1.7.6", "Cell References and Reference Types",
+        T("1.8.6", "Cell References and Reference Types",
           defn="A cell reference identifies a cell or range by its column letter and row number (C4, E2:E13), so a "
                "formula uses the cell's current value.",
           simple="References make formulas reusable. When copied, a reference either moves with the formula (relative) "
@@ -80,9 +80,9 @@ M17 = dict(
               ["Mixed", "E$2 or $E2", "Only the part without $ shifts"],
               ["Range", "E2:E13", "A block of cells from E2 to E13"],
               ["Other sheet", "'Inputs'!B1", "A cell on another worksheet"],
-              ["Structured", "tStores25[Sales]", "A table column by name (Module 1.8)"]])),
+              ["Structured", "tStores25[Sales]", "A table column by name (Module 1.7)"]])),
 
-        T("1.7.7", "Relative, Absolute and Mixed References (F4)",
+        T("1.8.7", "Relative, Absolute and Mixed References (F4)",
           simple="Put fixed inputs in their own cell and lock them with $. Press F4 while the cursor is on a reference "
                  "to cycle E2 → $E$2 → E$2 → $E2.",
           like="An absolute reference is like your home address on every letter you send: the letters change, the "
@@ -93,7 +93,7 @@ M17 = dict(
               ["4", "=E4*$B$1", "Same pattern for every row"]]),
           watch="Without the $, the copy in row 3 becomes =E3*B2: the rate cell slides away and the answers are wrong."),
 
-        T("1.7.8", "Basic Math Formulas",
+        T("1.8.8", "Basic Math Formulas",
           simple="Most business measures are simple arithmetic on two columns. Write it once, then copy it down.",
           fx=[["Cost = Sales − Profit", "=E2-F2", "₦117,021,892"],
               ["Margin = Profit ÷ Sales", "=F2/E2", "20.1%"],
@@ -104,7 +104,7 @@ M17 = dict(
           fx_widths=[2.8, 2.6, 1.3], fx_head=["Measure", "Formula", "Result (Ikeja)"], order=["fx"],
           watch="Margin and attainment are ratios. Format them as %, and never add percentages across stores."),
 
-        T("1.7.9", "Core Built-in Functions",
+        T("1.8.9", "Core Built-in Functions",
           simple="Excel has over 450 functions, grouped by category on the Formulas tab. A small core covers most "
                  "analyst work; later weeks add more.",
           grid=dict(label="Function categories and the core functions", widths=[1.3, 2.4, 2.4], size=12, rows=[
@@ -117,7 +117,7 @@ M17 = dict(
               ["Lookup", "XLOOKUP, VLOOKUP (Week 2)", "Bring Target into the sales lines"]],
               note="SUMIF for South-West gives ₦250,128,366 (Ikeja + Lekki + Ibadan).")),
 
-        T("1.7.10", "Using Insert Function (fx)",
+        T("1.8.10", "Using Insert Function (fx)",
           simple="If you don't know a function's name or its arguments, let Excel guide you. The fx button opens a "
                  "searchable list and a form for the arguments.",
           steps=["Click the cell for the result", "Click fx beside the formula bar (or press Shift+F3)",
@@ -129,7 +129,7 @@ M17 = dict(
                   "[Square brackets] = optional argument", "Tab accepts the suggested function name"],
           points_label="WHILE TYPING", order=["steps", "points"], split=0.58),
 
-        T("1.7.11", "AutoSum and the Six Essential Functions",
+        T("1.8.11", "AutoSum and the Six Essential Functions",
           simple="AutoSum (Alt+=) writes a SUM for the numbers above or to the left. Its drop-down gives the other "
                  "everyday functions.",
           fx=[["=SUM(tStores25[Sales])", "₦733,215,255", "Total"],
@@ -141,7 +141,7 @@ M17 = dict(
           fx_label="THE SIX ESSENTIALS ON tStores25",
           watch="COUNT ignores text. If COUNT is lower than COUNTA on a number column, some numbers are stored as text."),
 
-        T("1.7.12", "Understanding Formula Errors",
+        T("1.8.12", "Understanding Formula Errors",
           simple="An error value tells you what went wrong. Read it before you change anything.",
           grid=dict(label="Error values and their fixes", widths=[1.1, 2.4, 2.6], size=12, rows=[
               ["Error", "Meaning", "Usual fix"],
@@ -155,7 +155,7 @@ M17 = dict(
           watch="IFERROR hides every error, including real mistakes. Fix the cause first; use IFERROR only for "
                 "expected cases."),
 
-        T("1.7.13", "Copying and Extending Formulas Across Data",
+        T("1.8.13", "Copying and Extending Formulas Across Data",
           simple="Write the formula once in the first row, then extend it. Relative references adjust for each row.",
           grid=dict(label="Ways to extend a formula", widths=[1.8, 3], size=12.5, rows=[
               ["Method", "How"],
@@ -168,7 +168,7 @@ M17 = dict(
                   "Check the last row: did the fill reach the end?"],
           points_label="AFTER COPYING, CHECK", order=["grid", "points"], split=0.6),
 
-        T("1.7.14", "Practical Multi-Sector Calculations",
+        T("1.8.14", "Practical Multi-Sector Calculations",
           simple="The same few formula patterns (ratio, average, rate) answer questions in every sector.",
           grid=dict(label="One pattern, five sectors (results from our datasets)", widths=[1.6, 1.8, 2.6, 1.3], size=12, rows=[
               ["Sector", "Measure", "Formula pattern", "Result"],
@@ -185,8 +185,8 @@ M17 = dict(
                "Read error values before fixing; check copied formulas in several rows."],
 )
 
-M18 = dict(
-    id="1.8", title="Organising Data with Excel Tables",
+M17 = dict(
+    id="1.7", title="Organising Data with Excel Tables",
     subtitle="Datasets, records and variables, and why Excel tables (Ctrl+T) are the foundation of every analysis.",
     objectives=["Describe a dataset in terms of records (rows) and variables (columns).",
                 "Convert a range to an Excel table and format, name and total it.",
@@ -194,7 +194,7 @@ M18 = dict(
                 "Sort, filter and remove duplicates correctly.",
                 "Explain why tables beat plain ranges."],
     topics=[
-        T("1.8.1", "What is a Dataset?",
+        T("1.7.1", "What is a Dataset?",
           defn="A dataset is a structured collection of related data, usually arranged as a table in which each row is "
                "one record and each column is one variable.",
           simple="A dataset is all the data about one subject in one place: every sale, every student, every admission.",
@@ -207,7 +207,7 @@ M18 = dict(
               ["Atlantic Pearl bookings (tBookings)", "38,400", "one room booking"],
               ["SuperMart Online orders (tOrdersOnline)", "11,000", "one order line"]])),
 
-        T("1.8.2", "Rows as Records, Columns as Variables",
+        T("1.7.2", "Rows as Records, Columns as Variables",
           simple="Read across a row and you learn everything about one record. Read down a column and you see one "
                  "variable for every record.",
           ex=dict(t="tSales", cols=["Row_ID", "Order_ID", "Order_Date", "Store_Name", "Category", "Sales", "Profit"], n=4,
@@ -217,7 +217,7 @@ M18 = dict(
               ["Header", "Variable name", "Field name"]]),
           order=["ex", "grid"], stack=True),
 
-        T("1.8.3", "Normal Range vs Excel Table",
+        T("1.7.3", "Normal Range vs Excel Table",
           defn="A range is any block of cells. An Excel table is a range converted into a named, structured object that "
                "Excel manages: it has headers, styles, filters, and grows with the data.",
           simple="Data in a plain range is just cells. Turning it into a table tells Excel 'this is one dataset', and "
@@ -230,7 +230,7 @@ M18 = dict(
               ["Filters and style", "Added by hand", "Built in, banded rows"],
               ["References", "=SUM(H2:H9995)", "=SUM(tSales[Sales])"]])),
 
-        T("1.8.4", "Converting a Range to a Table with Ctrl+T",
+        T("1.7.4", "Converting a Range to a Table with Ctrl+T",
           simple="Click any cell inside the data and press Ctrl+T. Excel selects the whole block, provided it has no "
                  "blank rows or columns.",
           steps=["Click one cell inside the data", "Press Ctrl+T (or Insert › Table)",
@@ -242,18 +242,18 @@ M18 = dict(
           points_label="BEFORE YOU PRESS CTRL+T", order=["steps", "points"], split=0.6,
           watch="If Excel's proposed range stops early, there is a blank row or column. Delete it and try again."),
 
-        T("1.8.5", "Creating and Formatting Excel Tables",
+        T("1.7.5", "Creating and Formatting Excel Tables",
           simple="A new table gets a style straight away. Table Design lets you change the style and turn parts on or "
                  "off without touching the cells.",
           grid=dict(label="Table Design › Table Style Options", widths=[1.7, 3], size=12.5, rows=[
               ["Option", "Effect"], ["Header Row", "Show or hide the header"], ["Banded Rows", "Alternate row shading for reading"],
-              ["First / Last Column", "Bold the first or last column"], ["Total Row", "Adds a totals row (see 1.8.11)"],
+              ["First / Last Column", "Bold the first or last column"], ["Total Row", "Adds a totals row (see 1.7.11)"],
               ["Filter Button", "Show or hide the drop-down arrows"]]),
           points=["Pick a light, simple style from Table Styles", "Format whole columns: Sales as ₦ #,##0, Discount as %",
                   "Formats extend to new rows automatically", "Convert to Range removes the table but keeps the look"],
           points_label="GOOD PRACTICE", order=["grid", "points"], split=0.55),
 
-        T("1.8.6", "Table Headers and Structured References",
+        T("1.7.6", "Table Headers and Structured References",
           defn="A structured reference refers to a table or its columns by name instead of by cell address, for "
                "example tStores25[Sales] for the whole Sales column.",
           simple="Names are easier to read than addresses, and they grow with the table.",
@@ -265,7 +265,7 @@ M18 = dict(
           watch="Header names must be unique and should have no spaces. 'Store_Name' is easier to type in a formula "
                 "than 'Store Name'."),
 
-        T("1.8.7", "Sorting Data",
+        T("1.7.7", "Sorting Data",
           simple="Sorting reorders whole rows by one or more columns. In a table, every column moves together, so "
                  "records stay intact.",
           ex=dict(t="tStores25", cols=["Store_Name", "Zone", "Sales"], n=5,
@@ -276,7 +276,7 @@ M18 = dict(
           steps_label="MULTI-LEVEL SORT", order=["ex", "steps"], split=0.5,
           watch="In a plain range, sorting one selected column alone scrambles the records. Always sort the whole table."),
 
-        T("1.8.8", "Filtering Data",
+        T("1.7.8", "Filtering Data",
           simple="A filter hides the rows you don't need, without deleting them. Each column's arrow offers text, "
                  "number or date filters.",
           ex=dict(t="tStores25", cols=["Store_Name", "Zone", "Profit"], rows=lambda d: d[d.Profit < 0], n=5,
@@ -287,7 +287,7 @@ M18 = dict(
           order=["ex", "grid"],
           watch="SUM still counts hidden rows. Use the table's Total Row (SUBTOTAL) to total only the visible rows."),
 
-        T("1.8.9", "Removing Duplicates",
+        T("1.7.9", "Removing Duplicates",
           simple="Duplicate records inflate counts and totals. Remove Duplicates deletes rows whose chosen columns "
                  "repeat an earlier row.",
           grid=dict(label="Duplicates in the dirty SuperMart file (tDirtySales)", widths=[1.9, 2.4], size=12.5, rows=[
@@ -299,7 +299,7 @@ M18 = dict(
           steps_label="HOW", order=["grid", "steps"], split=0.48,
           watch="Choosing too few columns (e.g. only Customer_Name) deletes real records. Decide what makes a row unique first."),
 
-        T("1.8.10", "Auto-Expansion and Calculated Columns",
+        T("1.7.10", "Auto-Expansion and Calculated Columns",
           defn="A calculated column is a table column whose formula, typed once, fills every row automatically and "
                "continues into new rows.",
           simple="Type a new row under a table and the table grows to include it. Type a formula in an empty column "
@@ -313,7 +313,7 @@ M18 = dict(
                   "include them too", "Undo (Ctrl+Z) once to stop a formula filling the column"],
           points_label="WHY IT MATTERS", order=["steps", "points"], split=0.58),
 
-        T("1.8.11", "Table Design, Total Row and Naming Tables",
+        T("1.7.11", "Table Design, Total Row and Naming Tables",
           simple="Give every table a meaningful name, and use the Total Row for quick totals that respect filters.",
           grid=dict(label="Total Row (Table Design › Total Row, or Ctrl+Shift+T)", widths=[1.4, 2.6], size=12.5, rows=[
               ["Choose", "Excel writes"], ["Sum", "=SUBTOTAL(109,[Sales])"], ["Average", "=SUBTOTAL(101,[Sales])"],
@@ -323,7 +323,7 @@ M18 = dict(
                   "Rename in Table Design › Table Name", "All names: Formulas › Name Manager (Ctrl+F3)"],
           points_label="NAMING TABLES", order=["grid", "points"], split=0.55),
 
-        T("1.8.12", "Why Excel Tables Are Better Than Normal Ranges",
+        T("1.7.12", "Why Excel Tables Are Better Than Normal Ranges",
           simple="Tables remove a whole class of mistakes: missed rows, formulas not copied, hard-to-read references.",
           grid=dict(label="Six reasons to use tables", widths=[1.8, 3.4], size=12.5, rows=[
               ["Benefit", "What it prevents"],
